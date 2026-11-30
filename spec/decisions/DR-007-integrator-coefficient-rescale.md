@@ -48,9 +48,14 @@ convention differs; the recorded row-2 figure uses the longer record below.)
    non-ideality still to be paid for.
 3. **At that floor integrator 1 still swings 1.94 V<sub>pp</sub>**, so no
    coefficient scaling satisfies §5.4's 1.39 V<sub>pp</sub> read as
-   differential while meeting row 2. Integrator 2 can (0.3 → 1.03). The
-   differential reading of §5.4 is therefore unachievable at the 80 dB
-   target, and an agent may not resolve that by choosing a number.
+   differential while meeting row 2. Integrator 2 can (0.3 → 1.03). This is
+   a finding about **coefficient scaling in the loop topology as modelled**,
+   not about the architecture: it was not tested against a topology lever
+   such as input feedforward (the EE review of this PR reports about
+   1.06 V<sub>pp</sub> at the same SNDR; **not reproduced in this record**).
+   Whether the differential reading of §5.4 is reachable at the 80 dB target
+   is therefore **open**, and an agent may not resolve that by choosing a
+   number.
 
 ## Decision (coefficients)
 
@@ -91,6 +96,24 @@ for OTA finite gain, settling, kT/C, charge injection, comparator offset and
 jitter** (#126, #127 and siblings). Whether it is enough is **not measured**
 and is the central open risk. If the non-idealities do not fit, the cheaper
 lever is a larger `C1` (more swing), not a smaller one.
+
+**Update: now measurable, and it weighs against `C1` = 0.3.** The simulated
+OTA swing / gain-compression bench `sim/ota-swing/record.json` (issue #331,
+on `main`, cell `c0p3` parameterised from this PR's sizing, 7 DR-002
+anchors, ngspice transistor-level; simulated, not measured) gives, at the
+integrator-1 swings recorded above, closed-loop gain below the small-signal
+value by up to **20 dB** at `ss`/1.620 V/125 °C (54.6 → 34.3 dB) and 15.6 dB
+at `ss`/1.620 V/−40 °C (58.6 → 43.1 dB); the 1 dB compression point at
+`ss`/1.620 V/125 °C is 1.02 V<sub>pp</sub>, against a 2.30 V<sub>pp</sub>
+swing. The gain-loss mechanism alone is therefore already a large claim on
+the 3.34 dB, and the EE review reports that finite gain alone brings row 2
+to 79.47 dB at that corner (**that figure is the reviewer's; it is not
+re-derived here**). So "whether it is enough" is no longer unmeasured: the
+margin is not demonstrated, and `C1` = 0.3 is **not** shown to be viable at
+the slow corners. This record does not change the coefficient on that basis
+(a different `C1`, or a topology change, is a design decision for the
+follow-up below), but the "compromise" wording above must not be read as
+validated.
 
 ## Transistor-level re-run of the #125 bench
 
@@ -150,18 +173,30 @@ V<sub>pp</sub>), so the pre-#129 switch cell was not the cause of that gap.
 
 **The transistor-level swing is about 20 % above the model's** (2.475 vs
 2.113 V<sub>pp</sub> at `tt`), not the 10 % seen at 0.5/0.5 where the circuit
-was railing. Why is not diagnosed here. It is exactly what DR-001 item 3's
+was railing. Why is not fully diagnosed here: the transient figures are
+continuous-time extremes and the model's are sampled-state extremes, so they
+are not like-for-like (the EE review reports the sampled states in `samples-*`
+agree within about 5 %; not re-derived here). It is exactly what DR-001 item 3's
 integrator-waveform cross-check exists to examine, and `sim/bmodel/xcheck.py`
 has not been re-run on the new samples (see Consequences).
 
 ## Open decision for the operator
 
+**Status update (2026-11-30).** Step 1 of the operator's 2026-11-17 ruling on
+#148 (a simulated OTA swing / gain-compression result) has been delivered:
+`sim/ota-swing/record.json` (see "Margin over row 2"). Item 2's last sentence
+below is therefore satisfied as evidence, and it shows the integrator-1 swing
+is far past the OTA's compression point at the slow corners. The
+per-node-vs-differential question and the topology lever (finding 3) remain
+the operator's; the wording below is the original framing, kept as written.
+
 §5.4 gives one number, 1.39 V<sub>pp</sub>, and does not say whether it is
 per-node or differential. Measurement now bounds the choice:
 
-1. **Differential reading stands**: not achievable with this architecture at
-   80 dB (finding 3). Row 11 cannot pass; the spec needs a change. Not
-   something an agent may do.
+1. **Differential reading stands**: not achievable by coefficient scaling at
+   80 dB (finding 3); a topology lever (input feedforward) is **unpriced** and
+   might reach it. Absent that, row 11 cannot pass and the spec needs a
+   change. Not something an agent may do.
 2. **Per-node reading** (1.39 V<sub>pp</sub> per output node): integrator 1
    passes at every anchor. The recorded single-ended spans (`o1p_max -
    o1p_min`, which is a continuous-time extreme on the p side only) are at
