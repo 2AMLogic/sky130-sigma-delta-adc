@@ -18,8 +18,9 @@ that qualify it (record length, window, bin bandwidth, the amplitude sweep),
 every record since `666923c` (issue #110) carries a `code_sha256` map — the
 repo-relative path and sha256 of each source file that determines the number
 — because `git_commit` / `git_dirty` cannot name that code: a record is
-written before the commit that contains it, so the tree is dirty on every run
-and the stamped commit is only the base the run started from. The eight
+written before the commit that contains it, so the tree is usually dirty
+(`git_dirty` is `true` on most records, not all: `20261118T071215Z-f45c2c29.json`
+reports `false`) and the stamped commit is only the base the run started from. The eight
 records written before the map carry none.
 
 ## `DRIFT` is expected and is not a defect by itself
@@ -45,16 +46,20 @@ started from:
 
     git diff <git_commit> -- sim/bmodel/run.py
 
-An empty diff proves nothing moved. A non-empty one is an upper bound on the
-change, not the change itself: the tree was dirty when the record was written,
-so it also shows the edits that were still uncommitted at the time. The exact
+Treat this diff as a clue, not proof. An empty diff does not prove nothing
+moved: edits made while the tree was dirty may have been reverted before the
+commit. A non-empty one also shows the edits that were uncommitted at the time,
+and the base commit can return different bytes from the stamped file (for
+`20261116T202526Z-155d8e27.json`, `9fa9dd8286:sim/bmodel/run.py` hashes to
+`e77fc261e6f6…`, the stamp is `6f51b30618fc…`). The exact
 version is the one that hashes to the stamp:
 
     git log --format=%h -- sim/bmodel/run.py
     git show <commit>:sim/bmodel/run.py | sha256sum
 
-Walk the commits until one hashes to the record's `run.py` entry; the diff
-from there is the whole change under the number. For the nine mapped records
+Walk the commits until one hashes to the record's `run.py` entry and verify the
+recovered bytes against the stamp; the diff from there is the whole change under
+the number. If no commit's blob matches the stamp, the exact change is unknown. For the nine mapped records
 that version is `5c8a286`, and `git diff 5c8a286 -- sim/bmodel/run.py` is
 exactly `56fcd44`'s removal of an uncalled `load_params`.
 

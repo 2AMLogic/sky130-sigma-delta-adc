@@ -184,6 +184,35 @@ class Malformed(CheckerCase):
     def test_stamp_that_is_not_a_string(self):
         self.assert_rejected(code_sha256={"sim/bmodel/run.py": 123})
 
+    def assert_later_record_survives(self, **kw):
+        self.tree.record("a_bad.json", **kw)
+        self.tree.record("b_good.json", self.tree.stamp(*SOURCES))
+        rc, out, err = self.run_checker()
+        self.assertEqual(rc, 1)
+        self.assertEqual(record_names(out), ["b_good.json"])
+        self.assertIn("MALFORMED", err)
+        self.assertIn("1 malformed", out)
+        self.assertIn("3 entries: 3 OK", out)
+
+    def test_git_commit_that_is_not_a_string(self):
+        self.assert_later_record_survives(git_commit=123)
+
+    def test_null_code_sha256_is_not_a_legacy_record(self):
+        self.assert_later_record_survives(code_sha256=None)
+
+    def test_absolute_key_is_rejected(self):
+        self.assert_later_record_survives(
+            code_sha256={str(self.tree.src["sim/bmodel/run.py"]): "0" * 64})
+
+    def test_key_escaping_the_repo_is_rejected(self):
+        self.assert_later_record_survives(code_sha256={"../outside.py": "0" * 64})
+
+    def test_symlink_escaping_the_repo_is_rejected(self):
+        with tempfile.TemporaryDirectory() as other:
+            (pathlib.Path(other) / "x.py").write_text("x\n")
+            (self.tree.root / "link.py").symlink_to(pathlib.Path(other) / "x.py")
+            self.assert_later_record_survives(code_sha256={"link.py": "0" * 64})
+
     def test_one_bad_record_does_not_hide_the_rest(self):
         self.tree.record("good.json", self.tree.stamp(*SOURCES))
         self.tree.record("bad.json", raw="{")
@@ -217,7 +246,11 @@ class CommittedRecords(unittest.TestCase):
         for path in sorted(COMMITTED.glob("*.json")):
             _, entries, _ = cp.check_record(path, cp.run.REPO)
             for e in entries:
-                self.assertEqual(e.tree, digest(cp.run.REPO / e.rel), (path.name, e.rel))
+                target = cp.run.REPO / e.rel
+                if e.status == cp.MISSING:  # a retired file stays report-only
+                    self.assertFalse(target.is_file(), (path.name, e.rel))
+                else:
+                    self.assertEqual(e.tree, digest(target), (path.name, e.rel))
 
 
 if __name__ == "__main__":

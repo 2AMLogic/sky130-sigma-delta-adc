@@ -14,7 +14,9 @@ tree and prints one line per entry:
 and one line for a record that carries no map. A record is append-only
 evidence, so its stamp is never rewritten: DRIFT is information about code
 that moved on, never a failure. Exits 0 whatever the drift; non-zero only for
-a record that cannot be read or parsed. Nothing in CI runs this.
+a record that cannot be read or parsed. CI runs only its unit tests (fixture
+trees, plus one pass over the committed records in which a MISSING file is
+reported, not asserted on), never the checker itself as a gate.
 """
 import argparse
 import collections
@@ -44,24 +46,31 @@ def check_record(path, repo):
     """(git_commit, [Entry], has_map) for one record, entries sorted by path.
 
     Raises OSError when the file cannot be read and ValueError when it is not
-    a JSON object or its code_sha256 is not a map of path -> string: the only
-    conditions the checker exits non-zero on. Opens the record for reading
+    a JSON object, its git_commit is not a string, or its code_sha256 is present
+    but not a map of repo-relative path (resolving under the repo) -> string: the
+    only conditions the checker exits non-zero on. An omitted or null-free map
+    is valid; a present one must be an object. Opens the record for reading
     only.
     """
     with open(path) as f:
         rec = json.load(f)
     if not isinstance(rec, dict):
         raise ValueError(f"{path}: not a JSON object")
-    cmap = rec.get("code_sha256")
-    if cmap is not None:
-        if not isinstance(cmap, dict):
-            raise ValueError(f"{path}: code_sha256 is not an object")
-        for rel, sha in cmap.items():
-            if not isinstance(sha, str):
-                raise ValueError(f"{path}: code_sha256[{rel!r}] is not a string")
-    entries = [] if cmap is None else [
-        Entry(rel, sha, *classify(repo, rel, sha)) for rel, sha in sorted(cmap.items())]
-    return rec.get("git_commit"), entries, cmap is None
+    commit = rec.get("git_commit")
+    if commit is not None and not isinstance(commit, str):
+        raise ValueError(f"{path}: git_commit is not a string")
+    has_map = "code_sha256" in rec
+    cmap = rec["code_sha256"] if has_map else {}
+    if not isinstance(cmap, dict):
+        raise ValueError(f"{path}: code_sha256 is not an object")
+    root = pathlib.Path(repo).resolve()
+    for rel, sha in cmap.items():
+        if not isinstance(sha, str):
+            raise ValueError(f"{path}: code_sha256[{rel!r}] is not a string")
+        if pathlib.PurePath(rel).is_absolute() or not (root / rel).resolve().is_relative_to(root):
+            raise ValueError(f"{path}: code_sha256 key {rel!r} is not a path under the repo")
+    entries = [Entry(rel, sha, *classify(repo, rel, sha)) for rel, sha in sorted(cmap.items())]
+    return commit, entries, not has_map
 
 
 def show(path):
