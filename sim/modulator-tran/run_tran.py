@@ -24,7 +24,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
 import settling_common as sc  # noqa: E402
-from settling_common import pdk_stamp, run_klt, sha256  # noqa: E402
+from settling_common import require_pinned_stamp, run_klt, sha256  # noqa: E402
 
 sys.path.insert(0, str(HERE))
 import make_request as mk  # noqa: E402
@@ -92,12 +92,16 @@ def measurement_map(corner):
 
 # ------------------------------------------------------------ record gates --
 def anchors_complete(corners, expected=len(mk.ANCHOR_POINTS)):
-    """True if the report holds one entry per DR-002 anchor; else print REFUSE."""
-    if len(corners) != expected:
-        print(f"REFUSE: {len(corners)} of {expected} anchor points returned; "
-              "no record written", file=sys.stderr)
-        return False
-    return True
+    """True if the report holds one entry per DR-002 anchor; else print REFUSE.
+
+    The row count AND the identities (issue #393): the rule itself is
+    `sc.anchors_complete`, and this bench's corner entries -- a report
+    corner's process, supply_v and temperature_c -- convert to the hashable
+    anchor identity at the boundary here. A same-count substitution of one
+    anchor is not coverage.
+    """
+    return sc.anchors_complete([sc.corner_key(c) for c in corners.values()],
+                               expected)
 
 
 def scalars_present(corners):
@@ -497,11 +501,7 @@ def main():
     record_name = a.record_name or B.RECORD_NAME
 
     pin = json.load(open(REPO / "sim/pdk.json"))
-    root, stamp = pdk_stamp(pin["variant"], a.pdk_root)
-    if stamp != pin["sources_stamp"]:
-        print(f"REFUSE: PDK at {root} is '{stamp}', pinned '{pin['sources_stamp']}'",
-              file=sys.stderr)
-        return 2
+    root, stamp = require_pinned_stamp(pin, a.pdk_root)
     out = HERE / record_name
     if a.record and out.exists():
         print(f"REFUSE: {out.name} exists; records are append-only "

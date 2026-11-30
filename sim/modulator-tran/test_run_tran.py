@@ -12,6 +12,10 @@ What is pinned here:
   a clock that did not run at fs, and two power routes that disagree each
   refuse the record (issue #94's rule for this bench: a partial or failed batch
   submit must not become a record).
+- A same-count substitution -- the 27 C tt anchor's corner replaced by a
+  125 C one at the same voltage, corner ID updated to match -- refuses it
+  too: coverage is anchor identities, not a row count (issue #393, the
+  shared rule in settling_common).
 - A corner that *fails* a limit is still recorded, and recorded as failing --
   the opposite of a missing corner, and what the issue asks for.
 - The request is what the record says it is: 7 DR-002 anchors with `vclk`
@@ -26,28 +30,21 @@ What is pinned here:
 - The per-clock reduction: the sampling grid, the analytic u[n], and the
   bitstream polarity.
 """
-import importlib.util
-import io
 import json
 import math
 import pathlib
 import sys
 import unittest
-from contextlib import redirect_stderr
 
 HERE = pathlib.Path(__file__).resolve().parent
+# `sim/` is not on sys.path under `python3 -I`: isolated mode drops CWD and
+# PYTHONPATH, and `discover -s sim/modulator-tran` puts only the bench directory
+# there. run_tran.py inserts it once loaded, which is too late for this import.
+sys.path.insert(0, str(HERE.parent))
 
+import runner_test_common as rtc                                    # noqa: E402
 
-def load_runner():
-    """Load run_tran.py by path: 'modulator-tran' is not an importable name."""
-    spec = importlib.util.spec_from_file_location("run_tran_under_test",
-                                                  HERE / "run_tran.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-RUNNER = load_runner()
+RUNNER = rtc.load_runner("run_tran_under_test", HERE / "run_tran.py")
 MK = sys.modules["make_request"]          # put on sys.path by run_tran.py above
 REQUEST = json.loads((HERE / "request.json").read_text())
 ANCHOR_IDS = tuple(f"{p}/vclk={v:.3f}_vdda={v:.3f}V/{t:g}C"
@@ -101,12 +98,7 @@ def report(n_anchors=len(ANCHOR_IDS), n_clocks=None, **over):
             "environment": {"engine_version": "46"}, "measurements": []}
 
 
-def refuses(fn, *args, **kw):
-    """(result, stderr) of a gate, so the REFUSE text is asserted too."""
-    buf = io.StringIO()
-    with redirect_stderr(buf):
-        ok = fn(*args, **kw)
-    return ok, buf.getvalue()
+refuses = rtc.call
 
 
 class RecordGates(unittest.TestCase):
@@ -124,7 +116,24 @@ class RecordGates(unittest.TestCase):
         corners, _ = RUNNER.extract(report(n_anchors=6))
         ok, err = refuses(RUNNER.anchors_complete, corners)
         self.assertFalse(ok)
-        self.assertIn("6 of 7 anchor points", err)
+        self.assertIn("6 of 7 DR-002 anchor points", err)
+
+    def test_same_count_substitution_is_refused(self):
+        rep = report()
+        for vdda, temp in [(1.8, 125), (1.8, 27.5), (1.8004, 27)]:
+            with self.subTest(vdda=vdda, temp=temp):
+                rep["corners"][0] = report_corner(f"tt/vclk={vdda}_vdda={vdda}V/{temp}C")
+                corners, samples = RUNNER.extract(rep)
+                self.assertEqual(len(corners), len(ANCHOR_IDS))
+                self.assertTrue(RUNNER.scalars_present(corners))
+                self.assertTrue(RUNNER.samples_present(samples))
+                self.assertTrue(RUNNER.clock_ran_at_fs(corners))
+                self.assertTrue(RUNNER.power_routes_agree(corners, WINDOW_S))
+                ok, err = refuses(RUNNER.anchors_complete, corners)
+                self.assertFalse(ok)
+                self.assertIn("missing: [('tt', 1.8, 27)]", err)
+                key = ("tt", vdda, float(temp))
+                self.assertIn(f"unexpected: [{key!r}]", err)
 
     def test_missing_scalar_measurement_is_refused(self):
         # A fleet job that dies still returns one entry per point, so the
