@@ -2,6 +2,10 @@
 
 Chronological record of merged PRs and closed issues, maintained by the Guide role.
 
+### 2026-11-30
+
+- **PR #402**: chore: resync installed Loom surfaces
+
 ### 2026-11-26
 
 - **PR #395**: fix: share the DR-002 anchor coverage gate between the anchor benches
