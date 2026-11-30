@@ -106,7 +106,7 @@ the *conversion range*, half a step beyond the outermost quantizer level. For
 has no level at ±Δ to reach. Taking the amplitude the outer levels actually
 reach, `((2^N − 1)/2)·Δ`, gives `10·log10(1.5·(2^N − 1)²)`. The two forms
 differ by `20·log10(2^N/(2^N − 1))`: 6.02 dB at `N` = 1, 0.001 dB at `N` = 13,
-0.0003 dB at `N` = 16.
+0.00013 dB at `N` = 16.
 
 So the error is specific to the single-bit case, which is exactly the
 architecture row 3 ratifies. §5.5's 16-bit arithmetic is unaffected.
@@ -129,15 +129,26 @@ amplitude dependence was not measured away from −6 dBFS. The *term* is
 measured; its *attribution* to the effective gain is indicative. This does
 not affect the decision below, which rests on the measured brick-wall figure.
 
-### The decimator flatters the figure
+### The `sinc^3` reference decimator flatters the figure (and is not the row-10 chain)
 
-The leading hypothesis in #108 was that the sinc^3 decimator's finite
-stopband aliases out-of-band shaped noise into 0–20 kHz, costing SNDR. It is
-refuted: the committed path reads **1.15 dB higher** than a brick wall, not
-lower. The CIC's passband droop reaches −2.74 dB at 20 kHz, where the shaped
-noise is largest, and that attenuation (+1.86 dB on the in-band noise power)
-exceeds what aliasing gives back (0.154 of the drooped in-band noise power,
-−0.71 dB). Row 10 is untouched and no droop compensation is added.
+The leading hypothesis in #108 was that `run.py`'s `sinc^3` reference
+decimator's finite stopband aliases out-of-band shaped noise into 0–20 kHz,
+costing SNDR. For that path it is refuted: the committed `sinc^3` path reads
+**1.15 dB higher** than a brick wall, not lower. The uncompensated CIC's
+passband droop reaches −2.74 dB at 20 kHz, where the shaped noise is largest,
+and that attenuation (+1.86 dB on the in-band noise power) exceeds what
+aliasing gives back (0.154 of the drooped in-band noise power, −0.71 dB).
+
+That +1.15 dB is, however, an artefact of `run.py`'s uncompensated `sinc^3`
+reference decimator — not margin delivered by the row-10 decimator chain.
+Row 8 forbids a −2.74 dB passband droop (ripple ≤ 0.1 dB), and the
+implemented row-10 RTL chain (`rtl/decimator.v`: CIC order 4, R = 16, then a
+droop-compensating 41-tap FIR ÷4) removes it. In the repo's committed
+cross-check (`verification/decimator/xcheck_record-i107.json`, source B +
+bit-exact RTL model, simulated, N = 2^16, 4-term Blackman-Harris, bin
+1.2207 Hz, 0–20 kHz) on the same ideal bitstream at −6 dBFS, the implemented
+row-10 chain reads **84.61 dB** — 1.56 dB below `sinc^3` (86.17 dB) and
+0.41 dB below brick-wall (85.02 dB). Row 10 is untouched here.
 
 ## Decision
 
@@ -163,12 +174,16 @@ exceeds what aliasing gives back (0.154 of the drooped in-band noise power,
 
 ### Stated consequences
 
-- **The headroom shrinks by 6 dB.** At the ratified operating point the ideal
-  ceiling is 88.2 dB, so the 80 dB target leaves **8.2 dB** for all
-  non-idealities, not the "about 20 dB" rationale row 2 claimed. Against the
-  86.2 dB ideal model B actually reaches, the margin is **6.2 dB**. Correcting
-  arithmetic is not a relaxation: the margin was always this, and the spec
-  mis-stated it.
+- **The headroom shrinks by 6 dB (and further through the row-10 decimator).**
+  At the ratified operating point the ideal ceiling is 88.2 dB, so the 80 dB
+  target leaves **8.2 dB** for all non-idealities, not the "about 20 dB"
+  rationale row 2 claimed. Against the 86.2 dB ideal model B reaches through
+  its uncompensated `sinc^3` reference decimator, the margin is **6.2 dB**;
+  against the **84.61 dB** the same ideal bitstream reaches through the
+  row-8-compliant row-10 RTL decimator chain
+  (`verification/decimator/xcheck_record-i107.json`), the margin is **4.6 dB**.
+  Correcting arithmetic is not a relaxation: the margin was always this, and
+  the spec mis-stated it.
 - **The 90 dB stretch is out of reach at the target bandwidth too.** §4
   previously said it could be pursued at `BW` = 20 kHz "with the
   non-idealities held 10 dB tighter". The corrected ceiling at the row-11
@@ -179,15 +194,20 @@ exceeds what aliasing gives back (0.154 of the drooped in-band noise power,
   adjust a row to fit.
 - **Quantization takes a larger share of the §5.3 budget.** At the corrected
   ceiling the in-band quantization power at −6 dBFS is 2.7 × 10⁻¹⁰ V²
-  (4.3 × 10⁻¹⁰ V² taking ideal model B's simulated figure instead of the
-  bound), against the 6.9 × 10⁻¹¹ V² §5.3 quoted. It therefore consumes about
-  30 % of the 9.0 × 10⁻¹⁰ V² "everything else" half of the allocation (48 %
-  from the model figure), against about 8 % before. The allocation still
-  closes and is **not** re-cut here; §5.3 says measured shares replace the
-  split through a decision record, and that is a separate decision.
-- **Nothing is owed by the decimator.** Row 10 and the committed sinc^3 path
-  are vindicated, not implicated: both the droop and the aliasing are
-  quantified and the net is favourable.
+  (4.3 × 10⁻¹⁰ V² taking ideal model B's `sinc^3` figure of 86.2 dB, or
+  6.2 × 10⁻¹⁰ V² taking the implemented row-10 RTL chain's 84.61 dB), against
+  the 6.9 × 10⁻¹¹ V² §5.3 quoted. It therefore consumes about 30 % of the
+  9.0 × 10⁻¹⁰ V² "everything else" half of the allocation (48 % from `sinc^3`,
+  69 % from the row-10 RTL chain), against about 8 % before. The allocation
+  still closes and is **not** re-cut here; §5.3 says measured shares replace
+  the split through a decision record, and that is a separate decision.
+- **Aliasing is not the cause of the #108 gap, but `sinc^3`'s +1.15 dB gain
+  is not delivered by row 10.** Both droop and aliasing on `run.py`'s
+  uncompensated `sinc^3` path are quantified and net favourable (+1.15 dB),
+  refuting #108's aliasing hypothesis. Because that gain comes from a
+  −2.74 dB passband droop forbidden by row 8, the flat-passband row-10 RTL
+  chain (`rtl/decimator.v`) removes it and reads 84.61 dB (−1.56 dB below
+  `sinc^3`, `verification/decimator/xcheck_record-i107.json`). Row 10 stands.
 - `sim/bmodel/test_bmodel.py`'s `IdealVsFormula` no longer pins an
   unexplained deficit against the uncorrected bound. It asserts the corrected
   bound, the 6.02 dB convention error, that the two conventions agree at
@@ -215,9 +235,13 @@ exceeds what aliasing gives back (0.154 of the drooped in-band noise power,
   premature: `CLAUDE.md` holds the second-order single-bit design as the one
   that must close first, and all four are ratified-row changes. This record
   states the consequence; acting on it is a separate ratified decision.
-- **(d) Replace the sinc^3 decimator or add droop compensation**, on the
-  original hypothesis that aliasing caused the gap. Rejected: the measurement
-  refutes the hypothesis, and row 10 fixes the CIC order.
+- **(d) Replace `run.py`'s `sinc^3` reference decimator with a flat-passband
+  chain inside this record.** Rejected as scope: #108's aliasing hypothesis
+  against `run.py` is refuted, row 10's implemented RTL chain
+  (`rtl/decimator.v`) already carries droop-compensating FIR equalization to
+  meet row 8, and its −1.56 dB difference from `sinc^3` (84.61 dB vs
+  86.17 dB) is already quantified in
+  `verification/decimator/xcheck_record-i107.json` and disclosed here.
 - **(e) Design a long-FIR brick-wall decimator for the comparison.**
   Rejected: an FFT of the bitstream at `fs`, summed over the same band with
   the same window and exclusions, is the same measurement with no filter
@@ -230,13 +254,13 @@ In `modulator-adc.md`, as of `a85df18`:
 
 | Line(s) | Was | Becomes |
 |---|---|---|
-| 82–84 (rationale row 2) | ceiling 100.2 dB at full scale, "80 dB leaves about 20 dB for all non-idealities" | ceiling 94.2 dB full scale / 88.2 dB at the row-11 input; 80 dB leaves about 8 dB, and about 6 dB against ideal model B |
+| 82–84 (rationale row 2) | ceiling 100.2 dB at full scale, "80 dB leaves about 20 dB for all non-idealities" | ceiling 94.2 dB full scale / 88.2 dB at the row-11 input; 80 dB leaves about 8 dB (~6 dB against `sinc^3` model B, ~4.6 dB against the row-10 RTL chain) |
 | 173–181 (§4, first bullet) | `OSR` = 64 ceiling 85.2 dB; the 90 dB stretch "can still be pursued at the target bandwidth, where the ceiling is 100.2 dB" | `OSR` = 64 ceiling 79.2 dB full scale / 73.2 dB at the row-11 input; a second bullet records that the target-bandwidth stretch claim is now false |
-| 195–207 (§5.1) | `6.02·N + 1.76`; `7.78 − 12.90 + 5·10·log10(OSR)`; 85.2 / 100.2 / 115.3 dB; "subtract 6 dB: 94.2 dB" | `10·log10(1.5·(2^N − 1)²)`; `1.76 − 12.90 + 5·10·log10(OSR)`; 79.2 / 94.2 / 109.3 dB with a −6 dBFS column; "subtract 6 dB: 88.2 dB", plus the measured model B figure and the 94.2 dB coincidence warning |
-| 228 (§5.3) | quantization 6.9 × 10⁻¹¹ V² at −6 dBFS | 2.7 × 10⁻¹⁰ V² from the corrected bound (4.3 × 10⁻¹⁰ V² from ideal model B), with the share of the allocation it now takes |
+| 195–207 (§5.1) | `6.02·N + 1.76`; `7.78 − 12.90 + 5·10·log10(OSR)`; 85.2 / 100.2 / 115.3 dB; "subtract 6 dB: 94.2 dB" | `10·log10(1.5·(2^N − 1)²)`; `1.76 − 12.90 + 5·10·log10(OSR)`; 79.2 / 94.2 / 109.3 dB with a −6 dBFS column; "subtract 6 dB: 88.2 dB", plus the measured model B (`sinc^3` and row-10 RTL chain) figures and the 94.2 dB coincidence warning |
+| 228 (§5.3) | quantization 6.9 × 10⁻¹¹ V² at −6 dBFS | 2.7 × 10⁻¹⁰ V² from the corrected bound (4.3 × 10⁻¹⁰ V² from `sinc^3` model B, 6.2 × 10⁻¹⁰ V² from the row-10 RTL chain), with the share of the allocation it now takes |
 
 No row of §1.1 changes. §5.2, §5.4 and §5.5 are unaffected; §5.5 is checked
-above and its `N` = 16 arithmetic is within 0.0003 dB either way.
+above and its `N` = 16 arithmetic is within 0.00013 dB either way.
 
 Outside `spec/`, `measurements/characterization.md` cited the superseded
 94.2 dB ceiling and called the gap unexplained; its row-2 note is corrected to

@@ -158,10 +158,17 @@ corner in the cited record, or the only one it has.
   [DR-007](../spec/decisions/DR-007-single-bit-ideal-ceiling.md)** (94.2 dB at
   -6 dBFS). DR-007 attributes that gap and corrects the section: 6.02 dB of it
   was the formula's full-scale convention for a single-bit quantizer, 3.20 dB
-  is the real single-bit loop against the corrected bound, and the sinc^3
-  decimator gives 1.15 dB back. The corrected ceiling at this operating point
-  is 88.2 dB, so 86.17 dB sits 2.1 dB below it and the margin to the 80 dB
-  target of row 2 is about 6 dB. The decomposition is recorded in
+  is the real single-bit loop against the corrected bound (to 85.02 dB
+  brick-wall), and `run.py`'s uncompensated `sinc^3` reference decimator gives
+  1.15 dB back via its −2.74 dB passband droop at 20 kHz. The corrected
+  ceiling at this operating point is 88.2 dB, so 86.17 dB (`sinc^3` reference)
+  sits 2.1 dB below it (~6 dB margin to row 2's 80 dB target). Through the
+  row-8-compliant row-10 RTL decimator chain (CIC-4 + droop-compensating FIR),
+  which removes that droop, the same ideal bitstream reads **84.61 dB** (−1.56
+  dB below `sinc^3`, margin about **4.6 dB** to 80 dB; source B + bit-exact
+  RTL model, simulated, N = 2^16, 4-term Blackman-Harris, bin 1.2207 Hz,
+  0–20 kHz, `verification/decimator/xcheck_record-i107.json`). The
+  decomposition is recorded in
   `sim/bmodel/records/20261130T201348Z-ceiling-gap-f8b2fa44.json`, written by
   `sim/bmodel/ceiling_gap.py` (source B, simulated, issue #108); the record
   carries `code_sha256` for the four source files behind it.

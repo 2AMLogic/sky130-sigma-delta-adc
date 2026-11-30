@@ -84,10 +84,13 @@ every corner in DR-002. It does not mean a T transient of the full record.
    **88.2 dB at the −6 dBFS input of row 11** (§5.1, corrected by
    [DR-007](decisions/DR-007-single-bit-ideal-ceiling.md)), so 80 dB leaves
    about **8 dB** for all non-idealities at the ratified operating point —
-   about 6 dB against the 86.2 dB ideal behavioural model B reaches there
-   (simulated). Before DR-007 this row read "about 20 dB" off a ceiling
-   stated 6.02 dB too high for a single-bit quantizer. The target does not
-   move; the margin is what changed.
+   about 6 dB against the 86.2 dB ideal behavioural model B reaches through
+   its uncompensated `sinc^3` reference decimator, and about **4.6 dB**
+   against the **84.6 dB** the same ideal bitstream reaches through the
+   row-8-compliant row-10 RTL decimator chain (simulated,
+   `verification/decimator/xcheck_record-i107.json`). Before DR-007 this row
+   read "about 20 dB" off a ceiling stated 6.02 dB too high for a single-bit
+   quantizer. The target does not move; the margin is what changed.
 3. **Modulator.** Second-order single-bit is the architecture that must
    close first (`CLAUDE.md`). A higher order or multi-bit modulator does
    not drive any other row until it does.
@@ -223,7 +226,7 @@ amplitude `2^(N−1)·Δ` — half a step beyond the outermost quantizer level. 
 single-bit feedback of row 3 is ±1, so full scale is ±1, not ±2
 (`sim/bmodel/model.py`, row 11). The two forms differ by
 `20·log10(2^N / (2^N − 1))`: **6.02 dB at `N` = 1**, 0.001 dB at `N` = 13 and
-0.0003 dB at `N` = 16, so §5.5 is unaffected.
+0.00013 dB at `N` = 16, so §5.5 is unaffected.
 
 With `L` = 2, `N` = 1: `1.76 − 12.90 + 5·10·log10(OSR)`
 
@@ -243,13 +246,19 @@ means the superseded one.
 
 This is a bound on a linear model with a quantizer error that is white with
 variance `Δ²/12`; a real single-bit loop does not reach it. Ideal behavioural
-model B reads **86.2 dB** at `OSR` = 128 and −6 dBFS (source B, simulated,
-N = 2^16 output samples, 4-term Blackman-Harris, bin 1.2207 Hz, band
-0 – 20 kHz). DR-007 splits the 2.1 dB difference by measurement into the
-loop's own behaviour (−3.2 dB) and the sinc^3 decimator's passband droop
-(+1.2 dB, a gain: the droop attenuates more shaped noise than the filter's
-finite stopband aliases back in). Reproduce with
-`python3 -I sim/bmodel/ceiling_gap.py --params sim/bmodel/ideal.json`.
+model B reads **86.2 dB** at `OSR` = 128 and −6 dBFS through `run.py`'s
+uncompensated `sinc^3` reference decimator (source B, simulated, N = 2^16
+output samples, 4-term Blackman-Harris, bin 1.2207 Hz, band 0 – 20 kHz).
+DR-007 splits the 2.1 dB difference by measurement into the loop's own
+behaviour (−3.2 dB, to 85.0 dB brick-wall) and the `sinc^3` reference
+decimator's passband droop (+1.2 dB, a gain: its −2.74 dB droop at 20 kHz
+attenuates more shaped noise than its finite stopband aliases back in). That
+droop violates row 8 (ripple ≤ 0.1 dB) and is removed by the implemented
+row-10 RTL decimator chain (CIC-4 + droop-compensating FIR), through which
+the same ideal bitstream reads **84.6 dB** (source B + bit-exact RTL model,
+simulated, N = 2^16, 4-term Blackman-Harris, bin 1.2207 Hz, band 0 – 20 kHz,
+`verification/decimator/xcheck_record-i107.json`). Reproduce the gap split
+with `python3 -I sim/bmodel/ceiling_gap.py --params sim/bmodel/ideal.json`.
 
 ### 5.2 Clock and rates
 
@@ -280,10 +289,12 @@ Assumptions, each stated so it can be challenged:
   (88.2 dB against the 0.18 V² signal); it was 6.9 × 10⁻¹¹ V² before
   [DR-007](decisions/DR-007-single-bit-ideal-ceiling.md). It therefore spends
   about 30 % of the 9.0 × 10⁻¹⁰ V² "everything else" half on its own, against
-  about 8 % before — and about 48 % if ideal behavioural model B's simulated
-  86.2 dB is used in place of the bound. The allocation still closes and is
-  **not** re-cut here; that is the separate decision record the previous
-  bullet calls for.
+  about 8 % before — about 48 % if ideal behavioural model B's simulated
+  86.2 dB (`sinc^3` reference) is used, and about 69 % (6.2 × 10⁻¹⁰ V²) if
+  the implemented row-10 RTL decimator chain's simulated 84.6 dB
+  (`verification/decimator/xcheck_record-i107.json`) is used in place of the
+  bound. The allocation still closes and is **not** re-cut here; that is the
+  separate decision record the previous bullet calls for.
 - Worst-case temperature 125 °C = 398.15 K, so `kT` = 5.497 × 10⁻²¹ J.
 - Sampled noise on a differential input, counting the input and the
   reference sampling phases and both sides: `4·kT / Cs`, spread over
