@@ -70,6 +70,14 @@ CHECKS=(
   # disagrees; a file with no count sentence asserts nothing. Same
   # fixtures-only shape as the content-hash gate above.
   ".|python3 -I manifests/check_prose_counts.py"
+  # Decision-record numbers are unique (issue #408). A record is cited by
+  # its number, and the number lives only in the filename, so two PRs that
+  # each pick "the next free DR number" add differently named files and git
+  # merges them without a conflict -- three open PRs each carried a DR-007.
+  # Fails when two primary spec/decisions/DR-NNN-*.md share a number; a
+  # corrigendum shares its parent's by design and is exempt. Its fixtures
+  # run in the `spec` unittest discovery below. Tool-free: stdlib only.
+  ".|python3 -I spec/check_decision_numbers.py"
   # Item 6 (digital partition) is discharged by a recorded
   # `not_applicable`, which klt signoff hash-binds to two JSON files under
   # spec/. klt cannot see that those files are a projection of the ratified
