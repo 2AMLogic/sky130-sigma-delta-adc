@@ -177,13 +177,25 @@ grading band and `record-i140.json`'s historical **[1 Hz, 20 kHz]**
 simulated baseband: for an **ideal pure-`1/f` spectrum** (variance
 proportional to `ln(f_hi / f_lo)`), shifting the lower edge from 1 Hz to
 1.2207 Hz reduces the integral by 2.01 %, i.e. **0.088 dB** ("within
-0.09 dB"). Because the simulated spectrum is flatter than ideal `1/f` at
-the top of the band (0.84 dB simulated vs. 1.56 dB ideal `1/f` between
-1 Hz and 20 Hz), 0.088 dB is a conservative upper bound on the edge shift,
-and the archived 1 Hz integrals are cited as-is with their 1 Hz edge
-named. The **20 Hz** edge is rejected: on the `6ce52dc` grid it would
-credit the line 0.84 dB it has not earned (the grid-stable 1.209–1.218×
-ratio above).
+0.09 dB"). That figure is an **ideal-`1/f` reference estimate only**; it
+is not a bound on the archived simulated spectrum. The archive reports
+integrals from 1 Hz and from 20 Hz; their ratio (0.84 dB at the anchor)
+fixes the total power between those two edges but cannot locate how much
+of it lies below 1.2207 Hz, so no empirical correction at 1.2207 Hz is
+claimed here. A direct integral of the archived-revision spectrum at
+1.2207 Hz would be needed to quantify it, and none is supplied. The
+archived 1 Hz integrals are cited as-is with their 1 Hz edge named. The
+**20 Hz** edge is rejected: on the `6ce52dc` grid it would credit the
+line 0.84 dB it has not earned (the grid-stable 1.209–1.218× ratio
+above).
+
+The historical miss does not depend on the edge correction. At the
+`6ce52dc` anchor (`tt/1.800V/27C`) the archived `ampq`
+`var_audio_band_V2` (20 Hz–20 kHz) is **9.30 × 10⁻⁹ V²**, about 20.7×
+(13.2 dB) the 4.5 × 10⁻¹⁰ V² line, and flicker dominates that band.
+Extending the integral down to 1.22 Hz only adds non-negative power, so the
+miss stands at any edge between 1 Hz and 20 Hz. This is a pre-change-cell
+disclosed miss, not a pass, and the line is not relaxed.
 
 **Why 4.5 × 10⁻¹⁰ V².** (i) **Planning convention, not a derived physical
 value:** §5.3 splits unevidenced allocations in halves (total → thermal /
