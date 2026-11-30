@@ -162,7 +162,7 @@ corner in the cited record, or the only one it has.
   decimator gives 1.15 dB back. The corrected ceiling at this operating point
   is 88.2 dB, so 86.17 dB sits 2.1 dB below it and the margin to the 80 dB
   target of row 2 is about 6 dB. The decomposition is recorded in
-  `sim/bmodel/records/20261113T155236Z-ceiling-gap-f8b2fa44.json`, written by
+  `sim/bmodel/records/20261130T201348Z-ceiling-gap-f8b2fa44.json`, written by
   `sim/bmodel/ceiling_gap.py` (source B, simulated, issue #108); the record
   carries `code_sha256` for the four source files behind it.
 - **Rows 5, 12 (T, OTA settling bound).** `sim/ota-settling/record-i51-rcm2M-cff100f.json`: ngspice,

@@ -188,8 +188,11 @@ this document says so rather than leaving it to be discovered:
   90 dB stretch could still be pursued at the *target* bandwidth, "where the
   ceiling is 100.2 dB, only with the non-idealities held 10 dB tighter". That
   is false: the corrected ceiling at `OSR` = 128 is 88.2 dB at the −6 dBFS
-  input of row 11, **below** 90 dB, so no tightening of the non-idealities
-  reaches the stretch with this architecture at this input. Row 2's stretch
+  input of row 11, **below** 90 dB. That figure is a white-error,
+  fixed-NTF linear estimate, not a proven upper bound on the nonlinear loop's
+  peak SNDR, and the ideal model B run (86.17 dB) is one tone at one
+  amplitude; together they show a shortfall against 90 dB at that operating
+  point, not an impossibility over the permitted input range. Row 2's stretch
   column keeps its ratified 90 dB and now rests on row 3's stretch
   architecture, or on a ratified change to row 11; DR-007 does not adjust a
   row to fit.

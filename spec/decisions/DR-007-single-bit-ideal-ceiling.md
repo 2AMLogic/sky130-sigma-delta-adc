@@ -23,7 +23,10 @@ share from it.
 With the estimator fix of #107 on `main`, ideal behavioural model B reads
 **86.17 dB** at the same operating point (source B, simulated, N = 2^16
 output samples, 4-term Blackman-Harris, bin 1.2207 Hz, 0–20 kHz,
-`sim/bmodel/records/20261113T142853Z-f8b2fa44.json`). That is 8.08 dB below
+`sim/bmodel/records/20261113T142853Z-f8b2fa44.json`; re-run at the head of
+this change as `sim/bmodel/records/20261130T201422Z-f8b2fa44.json`, same
+86.17050637350252 dB, with `code_sha256` matching the sources then on disk).
+That is 8.08 dB below
 the stated ceiling, and before this record the gap was unexplained (#108).
 A ceiling the architecture cannot approach is not a usable headroom argument,
 so the gap had to be attributed before any non-ideality budget read against
@@ -32,11 +35,14 @@ it could mean anything.
 `sim/bmodel/ceiling_gap.py` (added by this change) generates one bitstream at
 the row-11 operating point and reads it three ways. The record of this
 decision is
-`sim/bmodel/records/20261113T155236Z-ceiling-gap-f8b2fa44.json`, which carries
+`sim/bmodel/records/20261130T201348Z-ceiling-gap-f8b2fa44.json`, which carries
 `code_sha256` naming the four source files that produced it (issue #110);
 records are append-only, so the earlier
-`20261113T152634Z-ceiling-gap-f8b2fa44.json` is kept as written but predates
-that field and is not the record cited here. Everything in it is
+`20261113T152634Z-ceiling-gap-f8b2fa44.json` (predates that field) and
+`20261113T155236Z-ceiling-gap-f8b2fa44.json` (its `code_sha256` for `model.py`
+and `run.py` went stale when `main` was merged into this branch) are kept as
+written and are not the records cited here. The cited record was regenerated
+at the merged head and reproduces every figure below unchanged. Everything in it is
 **simulated**, source B, and not cross-checked against T.
 
     spec 5.1 as written                      94.25 dB   (closed form)
@@ -77,7 +83,16 @@ record states the analysed length and the tone residual for each path. The
 difference is left in place deliberately: the sinc^3 figure here is then
 bit-identical to the committed `run.py` figure (86.17050637350252 dB), which is
 what the decomposition has to explain. The residual is carried entirely by the
-`sinc3_decimator` term and is bounded by the fold cross-check's +0.08 dB.
+`sinc3_decimator` term. The fold cross-check's +0.08 dB is a prediction
+discrepancy, **not** a bound on the window effect: an EE-key replay that
+extended the same stream by two decimated samples (coherent 65536-sample
+record) reported 86.26 dB against 86.17 dB, a change of about 0.09 dB. That
+replay was not re-run for this record, and the figures in this record keep the
+65534-sample asymmetry, so the `sinc3_decimator` term carries an uncertainty
+of roughly 0.1 dB from it.
+The same record also reads the row-11 limit as `10^(-6/20)` = 0.5012·`VREF`
+(−6 dBFS), not exactly 0.5·`VREF` (−6.0206 dBFS); the effect on the figures is
+about 0.02 dB and is not corrected here.
 Whether `run.py` should analyse the full requested length is a separate
 question about that script, not about this ceiling, and is filed separately.
 
