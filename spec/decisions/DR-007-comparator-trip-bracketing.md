@@ -1,5 +1,5 @@
 # DR-007: The comparator's offset is not separately bracketable at
-`sf`/1.620 V/−40 °C — the corner stays filed, with a one-sided simulated bound
+`sf`/1.620 V/−40 °C — the corner stays filed, with a simulated observation
 
 - **Status**: proposed; ratified by the operator's approval of the PR that
   lands it (issue #150)
@@ -93,14 +93,21 @@ integrator's behaviour, not the comparator's.
    measure the integrator's failure to track its commanded targets at a
    corner where `sim/integrator-settling` already fails — a wider sweep
    cannot make the stimulus well-formed.
-2. **The bound that holds instead is one-sided, measured**: at this corner
-   the comparator's threshold lies above the sweep as delivered,
-   `v_trip` > −1.410 mV (equivalently `comparator_offset` > −1.41 mV =
-   −1.17e-3 FS). No upper bound on the offset and no bound on the
-   hysteresis exists at this corner. The grid-level model-B parameters are
-   unchanged: `comparator_offset` ≤ 1.0e-04 FS and `comparator_hysteresis`
-   ≤ 5.8e-04 FS (upper bound) remain bounds **over the 44 bracketed
-   corners**, exactly as published.
+2. **What is recorded instead is an observation, not an offset bound**: at
+   this corner the comparator and decision stayed low (y = −1) at all 24
+   sampled clocks, through a graded rising sweep whose largest held
+   differential (clock 12, averaged 50–80 ns after the clock edge) was
+   −1.409573 mV. Model B switches up when `x2 + offset > h/2`, so staying
+   low at input x gives `offset ≤ h/2 − x`: with unknown hysteresis h it
+   constrains only the combination h/2 − offset, gives no lower bound on the
+   offset (even at h = 0 it gives `offset ≤ +1.41 mV`), and gives no bound on
+   the hysteresis. No offset or hysteresis bound exists at this corner. The
+   grid-level figures are unchanged and cover the **44 bracketed corners**
+   only: the largest offset *estimate* is 1.013e-04 FS (121.6 µV) with
+   staircase resolution ±2.09e-04 FS (±251 µV), so the midpoint alone is not
+   an upper bound on |offset|; the hysteresis upper bound is 5.81e-04 FS
+   (rounded outward from 5.80717e-04). These are deterministic systematic
+   PVT results; no mismatch or yield claim is made.
 3. **`record.json` stays `pass = false` and the corner stays named in
    `corners_without_a_bracketed_trip`** (DR-003: a failing corner is filed,
    not papered over). The record carries `bracket_failures` =
@@ -114,10 +121,22 @@ integrator's behaviour, not the comparator's.
    the sweep **as delivered** (top −1.410 mV at the last graded decision),
    and the sweep as delivered was itself several millivolts below design.
 
+**Scope of this disposition (historical netlist).** The record and the
+probe both cite modulator SHA-256 `3a7b0cec…`; the modulator at the PR head
+hashes to `d07a9014…` and differs on the integrator path that drives the
+comparator (low-threshold input transmission gates, added PMOS paths on
+`Sci`/`Scr`). The trip deck, comparator wrapper and core, OTA and PDK pin
+match. This record therefore describes the **historical netlist only**: the
+claim that the corner is unbracketable, and the integrator-settling
+diagnosis above, are not re-established on the PR-head netlist. Any current
+44- or 45-corner claim needs a fresh grid, and the single-corner probe
+(`run_trip_probe.py`) should be re-run on the head netlist before deciding
+whether the sweep needs widening.
+
 **What would change this disposition**: a settling fix in
 `sim/integrator-settling` at VDDA = 1.620 V (its own open work), after which
 this bench's grid is re-run. If a future grid brackets all 45 corners, this
-record is superseded and the offset bound becomes a two-sided 45-corner one.
+record is superseded and the offset estimate becomes a 45-corner one.
 
 ## Rejected alternatives
 

@@ -335,19 +335,24 @@ the same clock (the buffers are not the slow part; the latch regeneration at
 
 | | value | FS | corner |
 |---|---|---|---|
-| worst \|offset\| | **122 µV** | 1.0e-04 | `sf`/1.620 V/27 °C |
-| … resolution there (±step/2) | ±251 µV | ±2.1e-04 | |
-| hysteresis, upper bound | **697 µV** | 5.8e-04 | `fs`/1.980 V/−40 °C |
+| largest \|offset\| **estimate** (staircase midpoint) | **121.6 µV** | 1.013e-04 | `sf`/1.620 V/27 °C |
+| … resolution there (±step/2) | ±251 µV | ±2.09e-04 | |
+| hysteresis, upper bound (rounded outward) | **697 µV** | 5.81e-04 | `fs`/1.980 V/−40 °C |
 | … lower bound | 0 | 0 | every corner |
 | median hysteresis reading | 593 µV ≈ 1.19 steps | | |
 | staircase step | 502 µV (`sf`/1.800 V/125 °C) … 6.6 µV (`ss`/1.620 V/−40 °C) | | |
 
 Both quantities come out **below what this staircase can resolve**: every
-offset is smaller than its own ±step/2, and the median hysteresis reading is
-1.19 steps against the 1.00 step a comparator with no hysteresis at all
-would read. The honest statement is a bound, and it is the one to give model
-B: `comparator_offset` ≤ 1.0e-04 FS and `comparator_hysteresis` ≤ 5.8e-04 FS
-over the 44 bracketed corners. That is consistent with the topology — the
+offset estimate is smaller than its own ±step/2, and the median hysteresis
+reading is 1.19 steps against the 1.00 step a comparator with no hysteresis
+at all would read. The honest statement is therefore an estimate with its
+resolution for the offset — largest estimate 1.013e-04 FS ± 2.09e-04 FS, so
+the midpoint alone does not bound the true offset magnitude — and an upper
+bound for the hysteresis: `comparator_hysteresis` ≤ 5.81e-04 FS (rounded
+outward from 5.80717e-04) over the 44 bracketed corners. These are
+deterministic PVT results on the historical modulator netlist (SHA-256
+`3a7b0cec…`, which the record cites; the PR-head modulator hashes to
+`d07a9014…`), systematic behaviour only — no mismatch or yield claim. This is consistent with the topology — the
 comparator is symmetric and its latch is reset by `phi1` every clock, so it
 has no memory to carry hysteresis in.
 
@@ -375,9 +380,15 @@ The disposition is therefore **not separately bracketable**: widening the
 sweep would grade the integrator's failure at a corner where
 `sim/integrator-settling` records every VDDA = 1.620 V point as unsettled
 (`int1` fails all 15 of them, `int2` fails 35 of 45 including those same
-15), not the comparator. The one-sided measured bound at this corner is
-`v_trip` > −1.410 mV; the grid-level bounds above remain the 44-corner
-figures, and model B's parameters are unchanged.
+15), not the comparator. What was observed at this corner is only that the comparator stayed low
+through the graded rising sweep, whose largest held differential (clock 12)
+was −1.409573 mV, averaged 50–80 ns after the clock edge. That constrains the
+combination h/2 − offset, not the offset alone, so **no offset bound is
+claimed here**. The probe and the grid ran on the historical modulator netlist
+(SHA-256 `3a7b0cec…`); the PR-head netlist (`d07a9014…`) has different input
+switches, so this disposition is scoped to that netlist and a current
+44- or 45-corner claim needs a fresh grid. The grid-level figures above stay
+the historical 44-corner figures, and model B's parameters are unchanged.
 
 **About the committed record's own `pass_criterion` prose (2026-11-15):** it
 describes the `trip` gate as "the sweep spans at least +/-3.5 mV". That gate
