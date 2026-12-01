@@ -22,10 +22,11 @@ itself before importing this one.
 What lives here is the scaffold, not the rule. The admission rule has one
 implementation (`sim/settling_common.py`); this is the one implementation of
 the harness that asserts it, so a change to the rule no longer needs two
-hand-synchronized test edits. Both benches still assert the issue #94 rule
-independently -- each binds `FailedSubmitRefusalTests` to its own variant pair
-and its own refusal strings -- and every bench-specific gate, derivation and
-fixture check stays in its own bench's test module.
+hand-synchronized test edits. Each bench still asserts the issue #94 rule
+independently -- it binds `FailedSubmitRefusalTests` to its own variant pair
+and refusal strings, and a runner that offers `--from-partials` binds
+`FromPartialsTests` the same way -- and every bench-specific gate, derivation
+and fixture check stays in its own bench's test module.
 
 This is the test-side half of the consolidation `sim/settling_common.py` made
 on the runner side for exactly these benches (issue #57).
@@ -36,6 +37,7 @@ import io
 import json
 import pathlib
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -92,26 +94,43 @@ def call(fn, *args, **kw):
     return verdict, err.getvalue()
 
 
+def report(status="pass", job="job-0001", **extra_env):
+    """A fake `klt sim` report: the `environment` block a fleet job hands back,
+    plus any `extra_env` a bench's runner derives result fields from."""
+    return {"status": status,
+            "environment": {"engine_version": "ngspice-47", "engine_host": "fleet-node-1",
+                            "remote": {"job_id": job}, **extra_env}}
+
+
+def fake_klt_version(*a, **k):
+    """What the harness answers a runner's `klt --version` with: no klt runs."""
+    return subprocess.CompletedProcess(a, 0, stdout="klt 0.0.0-test\n", stderr="")
+
+
 class RunnerCase(unittest.TestCase):
     """Runs main() against a temporary HERE with run_klt / require_pinned_stamp patched.
 
-    No fleet, no ngspice, no klt. `shas()` is NOT faked: the real request and
-    deck files are copied into the temporary HERE, so the .partials hash gate
-    is exercised as written.
+    No fleet, no ngspice, no klt: `run_klt` and `require_pinned_stamp` are
+    patched, and so is the `klt --version` a runner asks for when it builds a
+    record. `shas()` is NOT faked: the real request and deck files are copied
+    into the temporary HERE, so the .partials hash gate is exercised as written.
 
     A bench binds the knobs. Class attributes: `RUNNER` (the module under
-    test), `BENCH` (the directory the real inputs are copied from), `VARIANTS`,
+    test), `BENCH` (the directory the real inputs are copied from), `MK` (the
+    bench's `make_request` module, if it has one), `VARIANTS`, `RECORD_NAME`,
     `TMP_PREFIX`, `ARGV0`, `NGSPICE`, `GRID_POINTS`. Hooks: `deck_name()`,
     `default_corners()`, and -- where a bench needs more -- `input_names()`,
-    `partial_summary()`, `partial_name()`, `shas()`, `patch_here()` and
-    `patch_extra()`.
+    `partial_summary()`, `partial_name()`, `submit_tag()`, `shas()`,
+    `patch_here()` and `patch_extra()`.
     """
 
     maxDiff = None
 
     RUNNER = None          # the runner module under test
     BENCH = None           # the bench directory holding the committed inputs
+    MK = None              # the bench's make_request module: its HERE follows the runner's
     VARIANTS = ()          # the variants a bare `--record` run submits
+    RECORD_NAME = "record.json"   # what a bare `--record` run writes
     TMP_PREFIX = "test-runner-"
     ARGV0 = "runner.py"
     NGSPICE = "ngspice-47"
@@ -151,10 +170,18 @@ class RunnerCase(unittest.TestCase):
         """The filename variant `v`'s partial is cached under."""
         return f"{v}.json"
 
+    def submit_tag(self, v):
+        """The run_klt tag variant `v` is submitted under."""
+        return v
+
     @contextlib.contextmanager
     def patch_here(self):
-        """Point the runner at the temporary bench directory, for shas()."""
-        with mock.patch.object(self.RUNNER, "HERE", self.here):
+        """Point the runner -- and its make_request module, when bound -- at the
+        temporary bench directory, for shas()."""
+        with contextlib.ExitStack() as st:
+            st.enter_context(mock.patch.object(self.RUNNER, "HERE", self.here))
+            if self.MK is not None:
+                st.enter_context(mock.patch.object(self.MK, "HERE", self.here))
             yield
 
     def shas(self, v, **kw):
@@ -192,6 +219,11 @@ class RunnerCase(unittest.TestCase):
             json.dumps(d, indent=2) + "\n")
         return d
 
+    def write_all_partials(self, stale=None):
+        """Cache every variant, so only a failed submit can refuse the run."""
+        for v in self.VARIANTS:
+            self.write_partial(v, stale=(v == stale))
+
     def run_main(self, argv, submits):
         """main() with argv; `submits` maps run_klt tag -> its return value."""
         def fake_run_klt(request_path, probe, tmpdir, tag, probe_path, **kw):
@@ -201,7 +233,7 @@ class RunnerCase(unittest.TestCase):
 
         out, err = io.StringIO(), io.StringIO()
         with contextlib.ExitStack() as st:
-            st.enter_context(mock.patch.object(self.RUNNER, "HERE", self.here))
+            st.enter_context(self.patch_here())
             st.enter_context(mock.patch.object(self.RUNNER, "PARTIALS", self.partials))
             st.enter_context(mock.patch.object(
                 self.RUNNER, "ARTIFACTS", self.here / ".artifacts"))
@@ -211,6 +243,9 @@ class RunnerCase(unittest.TestCase):
             st.enter_context(mock.patch.object(self.RUNNER, "run_klt", fake_run_klt))
             st.enter_context(mock.patch.object(
                 self.RUNNER.tempfile, "mkdtemp", lambda *a, **k: str(self.work)))
+            if hasattr(self.RUNNER, "subprocess"):     # `klt --version`, on a record
+                st.enter_context(mock.patch.object(
+                    self.RUNNER.subprocess, "run", fake_klt_version))
             self.patch_extra(st)
             st.enter_context(mock.patch.object(sys, "argv", [self.ARGV0, *argv]))
             st.enter_context(contextlib.redirect_stdout(out))
@@ -218,7 +253,13 @@ class RunnerCase(unittest.TestCase):
             rc = self.RUNNER.main()
         return rc, out.getvalue(), err.getvalue()
 
-    def assertNoRecord(self, name="record.json"):
+    def record(self, name=None):
+        """The record `name` (default `RECORD_NAME`), parsed."""
+        return json.loads((self.here / (self.RECORD_NAME if name is None else name))
+                          .read_text())
+
+    def assertNoRecord(self, name=None):
+        name = self.RECORD_NAME if name is None else name
         self.assertFalse((self.here / name).exists(),
                          f"{name} was written from a run that should have refused")
 
@@ -237,25 +278,22 @@ class FailedSubmitRefusalTests:
 
     Knobs: `REQUESTED` is the variant submitted and made to fail; `OTHER` is a
     variant not requested this invocation, whose partial must still be reused.
-    `REUSE_FMT` and `REFUSE_FMT` are that runner's own two lines.
+    `REUSE_FMT` and `REFUSE_FMT` are that runner's own two lines (`{v}` is the
+    variant, `{partial}` its partial's filename).
     """
 
     REQUESTED = None
     OTHER = None
-    REUSE_FMT = "{v}: reusing {v}.json"
+    REUSE_FMT = "{v}: reusing {partial}"
     REFUSE_FMT = "REFUSE: no result for {v}"
-
-    def write_all_partials(self, stale=None):
-        """Cache every variant, so only the failed submit can refuse the run."""
-        for v in self.VARIANTS:
-            self.write_partial(v, stale=(v == stale))
 
     def test_requested_variant_with_failed_submit_refuses_despite_matching_partial(self):
         self.write_all_partials()
-        before = (self.partials / f"{self.REQUESTED}.json").read_text()
+        partial = self.partial_name(self.REQUESTED)
+        tag = self.submit_tag(self.REQUESTED)
+        before = (self.partials / partial).read_text()
 
-        rc, out, err = self.run_main(
-            ["--variant", self.REQUESTED, "--record"], {self.REQUESTED: None})
+        rc, out, err = self.run_main(["--variant", self.REQUESTED, "--record"], {tag: None})
 
         self.assertEqual(rc, 1)
         self.assertNoRecord()
@@ -263,16 +301,17 @@ class FailedSubmitRefusalTests:
         self.assertIn(self.REFUSE_FMT.format(v=self.REQUESTED), err)
         self.assertNotIn("falling back to the saved", out + err)
         # A variant not requested this time still comes from its partial ...
-        self.assertIn(self.REUSE_FMT.format(v=self.OTHER), out)
+        self.assertIn(self.REUSE_FMT.format(v=self.OTHER,
+                                            partial=self.partial_name(self.OTHER)), out)
         # ... and the failed one's partial is left on disk to re-run into.
-        self.assertEqual((self.partials / f"{self.REQUESTED}.json").read_text(), before)
-        self.assertEqual(self.calls, [self.REQUESTED])
+        self.assertEqual((self.partials / partial).read_text(), before)
+        self.assertEqual(self.calls, [tag])
 
     def test_stale_partial_with_failed_submit_also_refuses(self):
         self.write_all_partials(stale=self.REQUESTED)
 
         rc, _, err = self.run_main(
-            ["--variant", self.REQUESTED, "--record"], {self.REQUESTED: None})
+            ["--variant", self.REQUESTED, "--record"], {self.submit_tag(self.REQUESTED): None})
 
         self.assertEqual(rc, 1)
         self.assertNoRecord()
@@ -283,7 +322,73 @@ class FailedSubmitRefusalTests:
 
         rc, _, err = self.run_main(
             ["--variant", self.REQUESTED, "--record", "--record-name", "record-retry.json"],
-            {self.REQUESTED: None})
+            {self.submit_tag(self.REQUESTED): None})
 
         self.assertEqual(rc, 1)
         self.assertNoRecord("record-retry.json")
+
+
+class FromPartialsTests:
+    """`--from-partials` and the append-only `--record`, as test methods.
+
+    A plain mixin, NOT a TestCase, for the same reason as
+    `FailedSubmitRefusalTests`. Mix it into a bench whose runner offers
+    `--from-partials`: the rule lives in `sim/settling_common.py` -- nothing
+    is submitted, the record is assembled from sha-matching cached partials
+    only (a missing or stale one refuses rather than being invented), and an
+    existing record is never overwritten.
+
+    Knob: `REQUESTED` is the variant whose partial is withheld or made stale.
+    """
+
+    REQUESTED = None
+
+    def test_assembles_without_submitting_anything(self):
+        self.write_all_partials()
+
+        rc, _, err = self.run_main(["--from-partials", "--record"], {})
+
+        self.assertEqual(rc, 0, f"stderr={err!r}")
+        self.assertEqual(self.calls, [], "--from-partials must submit nothing")
+        assembled_from = self.record()["assembled_from"]
+        self.assertIn("cached .partials/", assembled_from)
+        self.assertIn("nothing was submitted", assembled_from)
+
+    def test_a_missing_partial_refuses_rather_than_inventing_one(self):
+        self.write_all_partials()
+        (self.partials / self.partial_name(self.REQUESTED)).unlink()
+
+        rc, _, err = self.run_main(["--from-partials", "--record"], {})
+
+        self.assertEqual(rc, 1)
+        self.assertIn(f"no cached partial for {self.REQUESTED}", err)
+        self.assertNoRecord()
+        self.assertEqual(self.calls, [])
+
+    def test_a_stale_partial_refuses(self):
+        """The hash gate still applies: a deck change invalidates the cache."""
+        self.write_all_partials(stale=self.REQUESTED)
+
+        rc, _, err = self.run_main(["--from-partials", "--record"], {})
+
+        self.assertEqual(rc, 1)
+        self.assertIn("ignoring stale", err)
+        self.assertIn(f"no cached partial for {self.REQUESTED}", err)
+        self.assertNoRecord()
+
+    def test_variant_is_rejected_with_from_partials(self):
+        rc, _, err = self.run_main(["--from-partials", "--variant", self.REQUESTED], {})
+
+        self.assertEqual(rc, 2)
+        self.assertIn("--variant has no meaning", err)
+        self.assertEqual(self.calls, [])
+
+    def test_an_existing_record_is_never_overwritten(self):
+        (self.here / self.RECORD_NAME).write_text("{}\n")
+
+        rc, _, err = self.run_main(["--record"], {})
+
+        self.assertEqual(rc, 2)
+        self.assertIn("records are append-only", err)
+        self.assertEqual(self.calls, [], "nothing is submitted once the record exists")
+        self.assertEqual((self.here / self.RECORD_NAME).read_text(), "{}\n")

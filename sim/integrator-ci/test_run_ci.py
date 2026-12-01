@@ -31,7 +31,6 @@ What is pinned here:
   missing commit is a failure, because the workflow checks out full history for
   it; outside CI a shallow clone still skips.
 """
-import contextlib
 import json
 import math
 import os
@@ -50,7 +49,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
 import runner_test_common as rtc                                    # noqa: E402
-from runner_test_common import CORNER_IDS, PIN                      # noqa: E402
+from runner_test_common import CORNER_IDS                           # noqa: E402
 
 RUNNER = rtc.load_runner("run_ci_under_test", HERE / "run_ci.py")
 MK = sys.modules["make_request"]          # put on sys.path by run_ci.py above
@@ -81,23 +80,21 @@ def mc_grid(per_point, n_samples=None):
 
 
 def report(status="pass", job="job-0001"):
-    return {"status": status,
-            "environment": {"engine_version": "ngspice-47", "engine_host": "fleet-node-1",
-                            "remote": {"job_id": job},
-                            "monte_carlo": {"n": MK.MC_N, "seed": MK.MC_SEED,
-                                            "vary": "mismatch"}}}
+    """A fleet report carrying the Monte Carlo block every variant's result derives from."""
+    return rtc.report(status, job, monte_carlo={"n": MK.MC_N, "seed": MK.MC_SEED,
+                                                "vary": "mismatch"})
 
 
 class RunnerCase(rtc.RunnerCase):
     """The shared harness, bound to this bench's runner and inputs.
 
-    Beyond the base: `make_request`'s HERE is redirected alongside the
-    runner's, `klt --version` is faked, and the Monte Carlo variants carry
-    their own request files, partial names and hashes.
+    Beyond the base, the Monte Carlo variants carry their own request files,
+    partial names and hashes.
     """
 
     RUNNER = RUNNER
     BENCH = HERE
+    MK = MK
     VARIANTS = GRID
     TMP_PREFIX = "test-run-ci-"
     ARGV0 = "run_ci.py"
@@ -117,21 +114,9 @@ class RunnerCase(rtc.RunnerCase):
     def partial_name(self, v, mc=False):
         return f"mc-{v}.json" if mc else f"{v}.json"
 
-    @contextlib.contextmanager
-    def patch_here(self):
-        with mock.patch.object(RUNNER, "HERE", self.here), mock.patch.object(MK, "HERE", self.here):
-            yield
-
     def shas(self, v, mc=False):
         with self.patch_here():
             return RUNNER.mc_shas(v) if mc else RUNNER.shas(v)
-
-    def patch_extra(self, st):
-        st.enter_context(mock.patch.object(MK, "HERE", self.here))
-        st.enter_context(mock.patch.object(
-            RUNNER.subprocess, "run",
-            lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout="klt 0.0.0-test\n",
-                                                        stderr="")))
 
     def all_grid_submits(self, dvod=None):
         """A passing nominal submit for every variant; dvod maps variant -> value."""
@@ -155,59 +140,11 @@ class FailedSubmitIsNotServedFromPartials(rtc.FailedSubmitRefusalTests, RunnerCa
             self.assertIn(v, err)
         self.assertEqual(self.calls, list(GRID))
 
-    def test_existing_record_is_never_overwritten(self):
-        (self.here / "record.json").write_text("{}\n")
 
-        rc, _, err = self.run_main(["--record"], self.all_grid_submits())
-
-        self.assertEqual(rc, 2)
-        self.assertIn("records are append-only", err)
-        self.assertEqual(self.calls, [], "nothing is submitted once the record exists")
-        self.assertEqual((self.here / "record.json").read_text(), "{}\n")
-
-
-class FromPartials(RunnerCase):
+class FromPartials(rtc.FromPartialsTests, RunnerCase):
     """--from-partials assembles a record from cached fleet results only."""
 
-    def test_assembles_without_submitting_anything(self):
-        for v in GRID:
-            self.write_partial(v)
-
-        rc, out, err = self.run_main(["--from-partials", "--record"], {})
-
-        self.assertEqual(rc, 0, f"stderr={err!r}")
-        self.assertEqual(self.calls, [], "--from-partials must submit nothing")
-        rec = json.loads((self.here / "record.json").read_text())
-        self.assertIn("cached .partials/", rec["assembled_from"])
-
-    def test_a_missing_partial_refuses_rather_than_inventing_one(self):
-        for v in GRID[1:]:
-            self.write_partial(v)
-
-        rc, _, err = self.run_main(["--from-partials", "--record"], {})
-
-        self.assertEqual(rc, 1)
-        self.assertIn("no cached partial for post_v0", err)
-        self.assertNoRecord()
-        self.assertEqual(self.calls, [])
-
-    def test_a_stale_partial_refuses(self):
-        """The hash gate still applies: a deck change invalidates the cache."""
-        self.write_partial("post_v0", stale=True)
-        for v in GRID[1:]:
-            self.write_partial(v)
-
-        rc, _, err = self.run_main(["--from-partials", "--record"], {})
-
-        self.assertEqual(rc, 1)
-        self.assertIn("ignoring stale", err)
-        self.assertIn("no cached partial for post_v0", err)
-        self.assertNoRecord()
-
-    def test_variant_is_rejected_with_from_partials(self):
-        rc, _, err = self.run_main(["--from-partials", "--variant", "post_v0"], {})
-        self.assertEqual(rc, 2)
-        self.assertIn("--variant has no meaning", err)
+    REQUESTED = "post_v0"
 
     def test_mc_record_can_be_reassembled_from_partials(self):
         n = MK.MC_N
