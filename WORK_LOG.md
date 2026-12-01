@@ -4,6 +4,7 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ### 2026-12-01
 
+- **PR #406**: chore(loom): resync installed Loom to v0.20.59
 - **PR #423**: refactor(sim): share one time_window mask helper across the three make_request benches
 - **Issue #422** (closed): Share one ngspice time-window mask helper across the make_request benches; record why masked min/max copies must stay
 - **PR #421**: fix(bmodel): keep make_item5_envelope stdlib-only and drop xcheck's unused datetime import
