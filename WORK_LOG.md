@@ -4,6 +4,10 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ### 2026-12-01
 
+- **PR #423**: refactor(sim): share one time_window mask helper across the three make_request benches
+- **Issue #422** (closed): Share one ngspice time-window mask helper across the make_request benches; record why masked min/max copies must stay
+- **PR #421**: fix(bmodel): keep make_item5_envelope stdlib-only and drop xcheck's unused datetime import
+- **Issue #419** (closed): sim/bmodel import hygiene: make_item5_envelope.py now needs numpy to hash files, and xcheck.py imports datetime unused
 - **PR #418**: refactor(sim): adopt the remaining shared helpers and drop dead bindings
 - **Issue #417** (closed): Finish shared helper adoption and drop dead parameters/constants across sim/ and sim/bmodel/
 - **PR #415**: test: share from-partials tests and patch hooks in runner_test_common
