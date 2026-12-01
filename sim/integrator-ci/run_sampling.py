@@ -412,7 +412,7 @@ def main():
             return 2
         if a.probe:
             res = sc.run_probe(
-                a.probe, tmp, run_klt_fn=run_klt, artifacts_dir=ARTIFACTS,
+                a.probe, tmp, run_klt_fn=run_klt,
                 request_fn=lambda v: HERE / f"request_i106_{v}.json",
                 probe_request_fn=lambda v: HERE / f"probe_request_i106-{v}.json",
                 tag_fn=lambda v: f"i106-{v}",

@@ -236,30 +236,38 @@ def require_pinned_pdk(pin, pdk_root):
     return root, stamp
 
 
-def anchor_units(process_map=None):
+def anchor_units(process_map=None, supplies=("vdda",)):
     """`corners.units` for the DR-002 anchor set (an explicit point list).
 
     `process_map` renames the process sections, e.g. {"tt": "tt_mm", ...} to
     select sky130's per-instance-mismatch `.lib` sections for a Monte Carlo
     run. `corners.units` is executed as given with no crossing, so the 7
     anchors stay 7 points instead of a 45-point grid minus 38 excludes.
+    `supplies` names the `supply_v` keys, each at the anchor's voltage: the
+    default is `vdda` alone; the modulator-tran bench, whose clock source is
+    rescaled per corner (`corners.supply_waveforms`), passes `("vdda", "vclk")`.
     """
     m = process_map or {}
-    return [{"process": m.get(p, p), "supply_v": {"vdda": v}, "temperature_c": t}
+    return [{"process": m.get(p, p), "supply_v": {s: v for s in supplies},
+             "temperature_c": t}
             for p, v, t in ANCHOR_POINTS]
 
 
-def measurement(name, expr, unit=None, limits=None):
+def measurement(name, expr, unit=None, limits=None, spec_row=None):
     """One entry of a request's `measurements` list.
 
     Hoisted from the six benches' identical local `e()` (issue #185); callers
     import it aliased as `e` so their measurement lists keep their spelling.
+    `spec_row` tags the spec table row a limit-bearing measurement is read
+    against; it is written only when given.
     """
     m = {"name": name, "expr": expr}
     if unit:
         m["unit"] = unit
     if limits:
         m["limits"] = limits
+    if spec_row:
+        m["spec_row"] = spec_row
     return m
 
 
@@ -562,7 +570,7 @@ def submit_variant(run_klt_fn, request_path, tmp, tag, probe_path, *,
     return result
 
 
-def run_probe(variant, tmp, *, run_klt_fn, artifacts_dir, request_fn,
+def run_probe(variant, tmp, *, run_klt_fn, request_fn,
               probe_request_fn, tag_fn, summarize_fn, shas_fn,
               env_fields=None, status_line=False, **run_klt_kw):
     """One local tt/27C/1.8V corner of one variant; None means refuse (exit 1).
@@ -570,7 +578,9 @@ def run_probe(variant, tmp, *, run_klt_fn, artifacts_dir, request_fn,
     The single-variant `--probe` shape every runner shares: submit locally,
     refuse with the probe's own exit-1 line if nothing came back, else hand
     the result dict to the caller (which prints its corners). No partial is
-    written for a probe.
+    written for a probe, and no .artifacts/ entry either: there is no
+    `artifacts_dir` argument because `submit_variant` forces None for every
+    probe (issue #417).
     """
     res = submit_variant(run_klt_fn, request_fn(variant), tmp, tag_fn(variant),
                          probe_request_fn(variant), variant=variant, probe=True,
