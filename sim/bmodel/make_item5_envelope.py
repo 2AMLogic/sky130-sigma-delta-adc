@@ -16,15 +16,16 @@ the envelope (refuses to overwrite; delete it first for a regeneration).
 
     python3 -I sim/bmodel/make_item5_envelope.py
 """
-import hashlib
 import json
 import pathlib
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
+sys.path.insert(0, str(HERE))  # python -I does not add the script directory
+import xcheck  # noqa: E402
+
 ENVELOPE = HERE / "item5-model-run.json"
-XCHECK = HERE / "xcheck-record.json"
 
 # corner_id -> committed long-record sweep (run.py --corner-file, N=2^16)
 RECORDS = {
@@ -36,10 +37,6 @@ RECORDS = {
     "sf/1.800V/27C": "sim/bmodel/records/20261116T202713Z-4a489626.json",
     "fs/1.800V/27C": "sim/bmodel/records/20261116T202736Z-24b179e2.json",
 }
-
-
-def sha256_file(rel):
-    return "sha256:" + hashlib.sha256((REPO / rel).read_bytes()).hexdigest()
 
 
 def build_records(recs):
@@ -55,7 +52,7 @@ def build_records(recs):
         records.append({
             "corner_id": cid,
             "file": rel,
-            "sha256": sha256_file(rel),
+            "sha256": xcheck.sha256(REPO / rel),
             "corner_params_file": rec.get("corner_params_file", {}).get("path"),
             "corner_params_sha256": rec.get("corner_params_file", {}).get("sha256"),
             "peak_sndr_db_uncross_checked": rec["peak_sndr_db"],
@@ -153,7 +150,7 @@ def main():
                     "path": "sim/bmodel/xcheck-record.json",
                     "scope": "repo",
                 },
-                "content_hash": sha256_file("sim/bmodel/xcheck-record.json"),
+                "content_hash": xcheck.sha256(REPO / "sim/bmodel/xcheck-record.json"),
             },
         },
     }
