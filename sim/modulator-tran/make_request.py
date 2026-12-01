@@ -20,7 +20,7 @@ sys.path.insert(0, str(HERE.parent))
 # and LONG copies it out of globals() below, so the record and the request are
 # built from the same place.
 from settling_common import (ANCHOR_POINTS, CAPACITY_WAIT_S, anchor_units,  # noqa: E402,F401
-                             measurement as e, request)
+                             measurement as e, request, time_window)
 
 # ----------------------------------------------------------------- timing ---
 FS_HZ = 5.12e6                 # spec row 5, modulator clock
@@ -135,14 +135,6 @@ SWING_MAX_VPP = 1.39
 P_ANA_MAX_W = 1.0e-3           # spec row 13
 
 
-def win_mask(lo, hi):
-    """ngspice control-language mask, 1 inside [lo, hi] and 0 outside.
-
-    `lt`/`gt`: bare < > are shell redirections in ngspice's control language.
-    """
-    return f"(time ge {lo:.12g})*(time le {hi:.12g})"
-
-
 def wmax(vec, mask):
     return f"vecmax({vec}*{mask} - 10*(1-{mask}))"
 
@@ -202,7 +194,7 @@ def measurements(n_rec=N_REC):
     """
     t_rec_from, t_rec0, t_rec1, _ = window(n_rec)
     rec_clocks = tuple(range(N_SETTLE, N_SETTLE + n_rec))
-    mask = win_mask(t_rec0, t_rec1)
+    mask = time_window(t_rec0, t_rec1)
     ms = [
         # --- what was actually simulated (reference validity, not a spec row)
         e("vdda_v", "v(vdda)[0]", "V"),
