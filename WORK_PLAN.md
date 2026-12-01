@@ -3,7 +3,7 @@
 Roadmap generated from current GitHub label state by the Guide role. Only the region between the markers is machine-generated.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-01T14:18:32Z (snapshot; compare against live labels)_
+_Generated: 2026-12-01T21:09:34Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -11,7 +11,7 @@ Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human 
 - **#115**: fix(spec): correct the section 5.1 ideal ceiling for the single-bit full-scale convention *(held: champion ratification hold)*
 - **#199**: comparator-decision: settle the sf/1.620V/-40C trip corner by measurement (DR-007, grounds reporting) *(held: champion ratification hold)*
 - **#257**: feat(design): rescale integrators to C1=C2=0.3 and record DR-007 *(held: champion ratification hold)*
-- **#406**: chore(loom): resync installed Loom to v0.20.59 *(held: champion merge-risk hold)*
+- **#426**: chore(loom): resync installed Loom to v0.20.65 *(held: champion merge-risk hold)*
 
 ## Very Important
 
@@ -63,7 +63,7 @@ PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-me
 - **#175**: docs(spec): add DR-009 amplifier 1/f line to the 5.3 noise budget, total unchanged — closes #142
 - **#199**: comparator-decision: settle the sf/1.620V/-40C trip corner by measurement (DR-007, grounds reporting) — closes #150 *(held: champion ratification hold)*
 - **#257**: feat(design): rescale integrators to C1=C2=0.3 and record DR-007 *(held: champion ratification hold)*
-- **#406**: chore(loom): resync installed Loom to v0.20.59 *(held: champion merge-risk hold)*
+- **#426**: chore(loom): resync installed Loom to v0.20.65 *(held: champion merge-risk hold)*
 
 ## Proposed
 
