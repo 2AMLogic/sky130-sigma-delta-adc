@@ -19,6 +19,17 @@ runners each hand-wrote it and the two disagreed -- the modulator's counted
 rows only, so a same-count substitution passed as coverage, and the OTA's
 keyed on the tuples a cached JSON partial returns as lists, so a reloaded
 run raised instead of recording.
+The time-window mask (`time_window`) is shared the same way (issue #422):
+modulator-tran, comparator-decision and integrator-ci hand-wrote five copies
+of `(time ge A)*(time le B)` under three spellings and two precisions, and
+only two of them said why it spells `ge`/`le`. Only the mask folds -- its
+shape is identical at every site, so one helper reproduces every committed
+request byte for byte. The masked min/max it is usually paired with
+(`vecmax(x*mask - S*(1-mask))` and its `vecmin` twin) stays per bench on
+purpose: those copies differ in parenthesisation and sentinel, and their
+text is pinned by `request_sha256` in the committed `record*.json`, so a
+regenerated request that moves one byte orphans the recorded result from
+the request that produced it.
 The settling benches share their measurement expressions, not just their
 names: `settling_measurements()` builds both benches' 14-entry list from
 per-bench timing and limit constants (the 2026-11-23 operator ruling on
@@ -269,6 +280,16 @@ def measurement(name, expr, unit=None, limits=None, spec_row=None):
     if spec_row:
         m["spec_row"] = spec_row
     return m
+
+
+def time_window(a, b):
+    """ngspice control-language mask vector, 1 inside [a, b] and 0 outside.
+
+    Hoisted from the benches' hand-written `win`/`win_mask`/inline copies
+    (issue #422). `ge`/`le` rather than `>=`/`<=`: bare angle brackets are
+    shell redirections in ngspice's control language.
+    """
+    return f"(time ge {a:.9g})*(time le {b:.9g})"
 
 
 def settling_measurements(t_step, t_sample, t_end, t_slew0, ideal_dv,
