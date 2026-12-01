@@ -4,6 +4,10 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ### 2026-11-30
 
+- **PR #411**: feat: fail CI when two decision records share a DR number
+- **Issue #408** (closed): spec/decisions: three open PRs each claim DR-007 (and two claim DR-009) and the duplicate merges without a conflict
+- **PR #412**: feat(sim/bmodel): add report-only code_sha256 drift checker for B-model records
+- **Issue #410** (closed): B-model evidence records stamp a code_sha256 map that nothing verifies against the tree
 - **PR #402**: chore: resync installed Loom surfaces
 
 ### 2026-11-26
