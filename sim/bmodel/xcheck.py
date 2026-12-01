@@ -85,7 +85,6 @@ here):
 - |mean(y_B) - mean(y_T)| <= 0.05
 """
 import argparse
-import datetime
 import json
 import pathlib
 import sys
