@@ -8,10 +8,10 @@ _Generated: 2026-12-01T13:15:44Z (snapshot; compare against live labels)_
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
-- **#406**: chore(loom): resync installed Loom to v0.20.59 *(held: champion merge-risk hold)*
-- **#257**: feat(design): rescale integrators to C1=C2=0.3 and record DR-007 *(held: champion ratification hold)*
-- **#199**: comparator-decision: settle the sf/1.620V/-40C trip corner by measurement (DR-007, grounds reporting) *(held: champion ratification hold)*
 - **#115**: fix(spec): correct the section 5.1 ideal ceiling for the single-bit full-scale convention *(held: champion ratification hold)*
+- **#199**: comparator-decision: settle the sf/1.620V/-40C trip corner by measurement (DR-007, grounds reporting) *(held: champion ratification hold)*
+- **#257**: feat(design): rescale integrators to C1=C2=0.3 and record DR-007 *(held: champion ratification hold)*
+- **#406**: chore(loom): resync installed Loom to v0.20.59 *(held: champion merge-risk hold)*
 
 ## Very Important
 
@@ -59,11 +59,11 @@ _None._
 
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
-- **#406**: chore(loom): resync installed Loom to v0.20.59 *(held: champion merge-risk hold)*
-- **#257**: feat(design): rescale integrators to C1=C2=0.3 and record DR-007 *(held: champion ratification hold)*
-- **#199**: comparator-decision: settle the sf/1.620V/-40C trip corner by measurement (DR-007, grounds reporting) — closes #150 *(held: champion ratification hold)*
-- **#175**: docs(spec): add DR-009 amplifier 1/f line to the 5.3 noise budget, total unchanged — closes #142
 - **#115**: fix(spec): correct the section 5.1 ideal ceiling for the single-bit full-scale convention — closes #108 *(held: champion ratification hold)*
+- **#175**: docs(spec): add DR-009 amplifier 1/f line to the 5.3 noise budget, total unchanged — closes #142
+- **#199**: comparator-decision: settle the sf/1.620V/-40C trip corner by measurement (DR-007, grounds reporting) — closes #150 *(held: champion ratification hold)*
+- **#257**: feat(design): rescale integrators to C1=C2=0.3 and record DR-007 *(held: champion ratification hold)*
+- **#406**: chore(loom): resync installed Loom to v0.20.59 *(held: champion merge-risk hold)*
 
 ## Proposed
 
