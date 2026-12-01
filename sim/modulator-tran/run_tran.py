@@ -46,7 +46,6 @@ ARTIFACTS = HERE / ".artifacts"   # raw klt report / batch receipt, gitignored
 # It is NOT a fresh mkdtemp on purpose: --resume re-launches only the shards a
 # previous run left unfinished, and the shard map it reads lives here.
 SCRATCH = PARTIALS / "klt-run"
-SAMPLES = HERE / "samples"        # committed per-anchor per-clock samples
 
 # The scalar measurements carried into the per-corner summary. The per-clock
 # sample cards (sb_/s1_/s2_) are read straight off the report instead: there
@@ -177,7 +176,7 @@ def power_routes_agree(corners, window_s, tol=POWER_ROUTE_TOL):
 
 
 # ------------------------------------------------------------- extraction --
-def extract(rep, rec_clocks=None, n_rec=None):
+def extract(rep, rec_clocks=None):
     """(summary corners, per-clock samples) from a klt sim report."""
     rec_clocks = mk.REC_CLOCKS if rec_clocks is None else rec_clocks
     corners, samples = {}, {}

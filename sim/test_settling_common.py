@@ -375,6 +375,52 @@ class SettlingMeasurements(unittest.TestCase):
             committed)
 
 
+class AnchorUnitsAndMeasurement(unittest.TestCase):
+    """The two helpers every bench's request builder shares (issues #185, #417).
+
+    `anchor_units` lists the DR-002 anchors with one supply per point by
+    default and one `supply_v` key per name in `supplies` otherwise (the
+    modulator-tran bench rescales `vclk` alongside `vdda`); `measurement` is
+    the per-bench `e()`, and carries `spec_row` only when given.
+    """
+
+    def test_default_supplies_is_vdda_at_the_anchor_voltage(self):
+        units = sc.anchor_units()
+        self.assertEqual([(u["process"], u["supply_v"], u["temperature_c"])
+                          for u in units],
+                         [(p, {"vdda": v}, t) for p, v, t in sc.ANCHOR_POINTS])
+
+    def test_process_map_still_renames_the_sections(self):
+        units = sc.anchor_units({"tt": "tt_mm"}, supplies=("vdda", "vclk"))
+        self.assertEqual(units[0]["process"], "tt_mm")
+        self.assertEqual(units[1]["process"], "ss")
+
+    def test_supplies_adds_one_supply_v_key_per_name_in_order(self):
+        units = sc.anchor_units(supplies=("vdda", "vclk"))
+        self.assertEqual([list(u["supply_v"]) for u in units],
+                         [["vdda", "vclk"]] * len(sc.ANCHOR_POINTS))
+        self.assertEqual([u["supply_v"] for u in units],
+                         [{"vdda": v, "vclk": v} for _, v, _ in sc.ANCHOR_POINTS])
+
+    def test_supplies_names_the_keys_without_crossing_them(self):
+        self.assertEqual(sc.anchor_units(supplies=("vdda", "vref"))[0]["supply_v"],
+                         {"vdda": 1.80, "vref": 1.80})
+        self.assertEqual(sc.anchor_units(supplies=())[0]["supply_v"], {})
+
+    def test_measurement_without_spec_row_has_no_such_key(self):
+        m = sc.measurement("o1_max", "vecmax(v(o1d))", "V")
+        self.assertEqual(list(m), ["name", "expr", "unit"])
+        self.assertNotIn("spec_row", sc.measurement("vdda_v", "v(vdda)[0]", "V",
+                                                    {"min": 1.6}))
+
+    def test_measurement_carries_spec_row_when_given(self):
+        m = sc.measurement("o1_swing_pp", "o1_max - o1_min", "V",
+                           {"max": 1.39}, "11")
+        self.assertEqual(m, {"name": "o1_swing_pp", "expr": "o1_max - o1_min",
+                             "unit": "V", "limits": {"max": 1.39}, "spec_row": "11"})
+        self.assertEqual(list(m), ["name", "expr", "unit", "limits", "spec_row"])
+
+
 class CommittedRequestsAreUnmoved(unittest.TestCase):
     """The pre-#126 benches' committed requests must still rebuild byte-exactly.
 
@@ -613,7 +659,7 @@ class RunVariantSet(unittest.TestCase):
         with contextlib.redirect_stderr(err):
             res = sc.run_probe(
                 "a", self.tmp / "work", run_klt_fn=self.fake_run_klt({}),
-                artifacts_dir=None, **self.hooks())
+                **self.hooks())
 
         self.assertIsNone(res)
         self.assertIn("a: no usable report", err.getvalue())
@@ -628,11 +674,14 @@ class RunVariantSet(unittest.TestCase):
             res = sc.run_probe(
                 "a", self.tmp / "work",
                 run_klt_fn=self.fake_run_klt({"a": (self.report(), self.corners())}),
-                artifacts_dir=None, status_line=True, **self.hooks())
+                status_line=True, **self.hooks())
 
         self.assertEqual(res["corners"], self.corners())
         self.assertIn('"status": "pass"', out.getvalue())
         self.assertFalse((self.partials / "a.json").exists())
+        # A probe never writes .artifacts/, whatever the bench's ARTIFACTS is:
+        # run_probe takes no artifacts_dir and submits with it forced to None.
+        self.assertEqual([kw["artifacts_dir"] for kw in self.kwargs], [None])
 
     # ---- --from-partials -------------------------------------------------
 

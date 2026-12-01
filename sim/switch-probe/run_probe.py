@@ -233,7 +233,7 @@ def sci_points():
     curves read side by side); only the device under probe differs.
     """
     rows = []
-    for name, (nmos, pmos, switch) in SCI_VARIANTS.items():
+    for name in SCI_VARIANTS:
         conds = (TG_CONDITIONS if name in SCI_FULL_CONDITION_VARIANTS
                  else (("fs", -40, 1.620),))
         for corner, temp, vdda in conds:

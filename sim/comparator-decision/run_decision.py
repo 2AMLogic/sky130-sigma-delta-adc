@@ -487,7 +487,7 @@ def main():
 
         if a.probe:
             res = sc.run_probe(
-                a.probe, tmp, run_klt_fn=run_klt, artifacts_dir=ARTIFACTS,
+                a.probe, tmp, run_klt_fn=run_klt,
                 request_fn=lambda v: HERE / f"request_{v}.json",
                 probe_request_fn=lambda v: HERE / f"probe_request_{v}.json",
                 tag_fn=lambda v: v, summarize_fn=summarize, shas_fn=shas,
