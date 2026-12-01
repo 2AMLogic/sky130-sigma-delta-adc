@@ -28,13 +28,7 @@ from unittest import mock
 
 import settling_common as sc
 import runner_test_common as rtc
-
-PROCESS = ("tt", "ss", "ff", "sf", "fs")
-VDDA = ("1p620", "1p800", "1p980")
-TEMP = ("m40", "27", "125")
-
-# DR-002 full grid: 5 process x 3 Vdda x 3 T, in the runner's corner_id shape.
-CORNER_IDS = tuple(f"{p}_{v}_{t}" for p in PROCESS for v in VDDA for t in TEMP)
+from runner_test_common import CORNER_IDS, PROCESS, TEMP, VDDA, call
 
 
 def measured(err_phase=1.2e-5, status="pass", diagnostics=()):
@@ -52,10 +46,6 @@ def unmeasured(status="fail", diagnostics=("batch_job_failed",)):
 
 def corner_set(n=sc.GRID_POINTS, factory=measured, **kwargs):
     return rtc.corner_set(CORNER_IDS, n, factory, **kwargs)
-
-
-def call(fn, *args, **kw):
-    return rtc.call(fn, *args, **kw)
 
 
 def record_request_pins(node, path="$"):
@@ -528,12 +518,7 @@ class RunVariantSet(unittest.TestCase):
             shas_fn=lambda v: {"request_sha256": v, "deck_sha256": v},
             summarize_fn=lambda v, c: {"corner_count": len(c)})
 
-    @staticmethod
-    def report(job="job-1"):
-        return {"status": "pass",
-                "environment": {"engine_version": "ngspice-47",
-                                "engine_host": "fleet-node-1",
-                                "remote": {"job_id": job}}}
+    report = staticmethod(rtc.report)
 
     @staticmethod
     def corners(n=2):
@@ -569,7 +554,7 @@ class RunVariantSet(unittest.TestCase):
         self.assertEqual(self.calls, ["b"], "a must not be re-submitted")
         self.assertIn("a: reusing a.json", out)
         self.assertEqual(results["a"]["remote"], {"job_id": "job-earlier-a"})
-        self.assertEqual(results["b"]["remote"], {"job_id": "job-1"})
+        self.assertEqual(results["b"]["remote"], {"job_id": "job-0001"})
         self.assertTrue((self.partials / "b.json").exists(),
                         "a fresh submit is cached")
 

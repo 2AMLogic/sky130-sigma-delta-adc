@@ -17,6 +17,7 @@ sys.path.insert(0, str(HERE))
 import run_gain as rg
 import runner_test_common as rtc
 import settling_common as sc
+from runner_test_common import call
 
 PROCESS = ("tt", "ss", "ff", "sf", "fs")
 VDDA = ("1.620V", "1.800V", "1.980V")
@@ -36,10 +37,6 @@ def unmeasured(status="fail", diagnostics=("batch_job_failed",)):
 
 def corner_set(n=sc.GRID_POINTS, factory=measured, **kw):
     return rtc.corner_set(CORNER_IDS, n, factory, **kw)
-
-
-def call(fn, *args, **kw):
-    return rtc.call(fn, *args, **kw)
 
 
 class Decibels(unittest.TestCase):
