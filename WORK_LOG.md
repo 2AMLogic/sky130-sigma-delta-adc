@@ -2,6 +2,13 @@
 
 Chronological record of merged PRs and closed issues, maintained by the Guide role.
 
+### 2026-12-01
+
+- **PR #418**: refactor(sim): adopt the remaining shared helpers and drop dead bindings
+- **Issue #417** (closed): Finish shared helper adoption and drop dead parameters/constants across sim/ and sim/bmodel/
+- **PR #415**: test: share from-partials tests and patch hooks in runner_test_common
+- **Issue #414** (closed): Finish consolidating duplicated RunnerCase hooks, --from-partials tests, and helpers into runner_test_common
+
 ### 2026-11-30
 
 - **PR #411**: feat: fail CI when two decision records share a DR number
