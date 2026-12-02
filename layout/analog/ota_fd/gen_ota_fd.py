@@ -62,16 +62,16 @@ from pathlib import Path
 # run from any working directory.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from layout_common import (GRID_UM, L_MET1_PIN,
+from layout_common import (L_MET1_PIN,
                            L_MET2, L_MET3, L_MET4, L_VIA2, L_VIA3,
                            MET34_SPACE_UM, MET34_W_UM, PAD34_UM, PDK_VARIANT,
-                           TRACK_PITCH_UM, TRUNK_PITCH_UM, VIA2_UM, VIA3_UM,
+                           VIA2_UM, VIA3_UM,
                            Anchor, Rect, RouteError,
-                           Router as RouterBase, WIRE_UM, assert_drc_clean,
+                           Router as RouterBase, assert_drc_clean,
                            collect_anchors as collect_cell_anchors,
                            compose_request, draw_compose_and_drc,
                            extract_nets, finalize_routing, finish_net,
-                           gen_blocks, group_anchors_by_net, klt_pin, nm,
+                           gen_blocks, group_anchors_by_net, klt_pin,
                            parse_extract_devices, ring_params, run, run_cli,
                            snap)
 
@@ -345,23 +345,29 @@ class Router(RouterBase):
     can never come within one pitch of each other and no met2-met2 spacing
     search is needed; met1 is the only layer the greedy search has to keep
     clear, and met3/met4 only carry the MiM risers.  The shared core lives in
-    layout_common.Router; the overrides below are the parts this generator
-    does differently -- the unrestricted column proposal and this cell's own
-    MiM risers.  The met2 search budget is the shared ``connect_met1`` reading
-    ``COL_BUDGET`` (24 here), and ``finish_trunks`` is the shared one (this
-    cell measured zero zero-height trunks, so the shared skip never fires).
+    layout_common.Router, and this cell states its routing rules through the
+    class-level policies: the full pitch range of column candidates and no
+    ``by_net`` bookkeeping of the metal the helpers add.  What stays an
+    override is this cell's own MiM risers.  The met2 search budget is the
+    shared ``connect_met1`` reading ``COL_BUDGET`` (24 here), and
+    ``finish_trunks`` is the shared one (this cell measured zero zero-height
+    trunks, so the shared skip never fires).
     """
 
     COL_BUDGET = 24
 
-    # -- candidate orders ------------------------------------------------------
-    def columns(self, x0: float, x1: float, pref: float):
-        k0 = int((self.x_lo - 2.0) // TRUNK_PITCH_UM)
-        k1 = int((self.x_hi + 2.0) // TRUNK_PITCH_UM) + 1
-        cands = [snap(k * TRUNK_PITCH_UM) for k in range(k0, k1 + 1)]
-        cands.sort(key=lambda c: (0 if x0 - 1e-9 <= c <= x1 + 1e-9 else 1,
-                                  abs(c - pref), c))
-        return [c for c in cands if nm(c) not in self.used_cols]
+    #: This cell's column rule (#400, operator ruling ``preserve``): every
+    #: pitch the window-plus-margin sweep reaches, where the sibling stops
+    #: at ``x_lo - 2.0`` / ``x_hi + 2.0``.  Every routed column lies strictly
+    #: inside that boundary (route-summary.json: [1.0, 353.0] in
+    #: [0.0, 355.28]) and the guard rings extend wider still, so the
+    #: overshoot is never needed -- but it is this cell's rule, kept.
+    CLIP_COLUMNS = False
+
+    #: This cell never reads ``by_net``, so the met1/met3/met4 metal the
+    #: shared helpers add is not booked there; ``finish_trunks`` still names
+    #: the net on every met2 trunk, as in every cell.
+    TAG_METAL_BY_NET = False
 
     # -- the three ways a net reaches a block ---------------------------------
     def connect_cap3(self, a: Anchor) -> tuple[float, float]:
