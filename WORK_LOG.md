@@ -6,6 +6,10 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ### 2026-12-02
 
+- **PR #443**: fix: share simulation record helpers and isolate klt fixture lookups
+- **Issue #442** (closed): Share klt_version, append-only output refusal, and db in settling_common; stop spawning klt in fixture tests
+- **PR #439**: refactor(analog): share Router.columns and per-cell routing policies
+- **Issue #400** (closed): Consolidate Router add_met1, add_met, and columns into layout_common.Router
 - **PR #440**: fix: require a complete cocotb suite before recording RTL results
 - **Issue #436** (closed): Share the cocotb result check so skipped RTL tests cannot count as passes
 - **PR #430**: refactor(analog): hoist add_met1/add_met into layout_common.Router
