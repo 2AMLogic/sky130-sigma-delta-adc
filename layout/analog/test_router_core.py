@@ -36,10 +36,11 @@ What is pinned here:
   mid-y, skips a track occupied by another net, and raises `RouteError` when
   no candidate is free.
 
-The base `Router` deliberately leaves `add_met1` to the cell generators
-(#201 owns where it belongs), so the tests drive a minimal subclass
-defining exactly the bucket indexing `met1_free` reads -- mirroring the
-generators' override. The generators themselves are not imported.
+`add_met1` is a shared base method too (#404 hoisted it out of the two
+generators; test_router_shared.py pins its bookkeeping directly), so the
+tests drive a bare `Router` -- except the route-spine assertions, which use
+a subclass that only records what `add_met1` placed, in placement order.
+The generators themselves are not imported.
 """
 import unittest
 
@@ -49,22 +50,19 @@ from layout_common import (Anchor, BUCKET_NM, L_VIA, MET1_SPACE_UM, Rect,
 GAP = nm(MET1_SPACE_UM)  # the met1 spacing every router search uses
 
 
-class AddMet1Router(Router):
-    """The base Router leaves add_met1 to the cell generators; the tests
-    need exactly the bucket index met1_free reads, so this subclass mirrors
-    the generators' override, plus a ``placed`` list of (net, rect) in
-    placement order that the route-spine assertions observe (production
-    routers keep no flat placement list)."""
+class PlacingRouter(Router):
+    """A recording wrapper for the route-spine assertions: production
+    routers keep no flat placement list, so this subclass notes every
+    (net, rect) `add_met1` is handed, in order, and leaves all of the
+    bookkeeping to the shared method."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.placed = []
 
     def add_met1(self, net, rects):
-        for rect in rects:
-            self.placed.append((net, rect))
-            for b in range(rect.y0 // BUCKET_NM, rect.y1 // BUCKET_NM + 1):
-                self.met1_index[b].append((net, rect))
+        self.placed.extend((net, rect) for rect in rects)
+        super().add_met1(net, rects)
 
 
 def via_shapes(router):
@@ -147,10 +145,10 @@ class RouterOkTests(unittest.TestCase):
 
 
 class Met1FreeTests(unittest.TestCase):
-    """met1_free over the bucketed index the generators' add_met1 builds."""
+    """met1_free over the bucketed index the shared add_met1 builds."""
 
     def setUp(self):
-        self.r = AddMet1Router(0.0, 10.0, 0.0, 4.0)
+        self.r = Router(0.0, 10.0, 0.0, 4.0)
         self.r.add_met1("n1", [Rect(0, 0, 1000, 1000)])
 
     def test_other_net_inside_spacing_is_rejected(self):
@@ -169,7 +167,7 @@ class Met1FreeTests(unittest.TestCase):
         # query entirely in bucket 1 (2000..3000 nm): the query's own bucket
         # does not hold the placed rect, so only the gap-widened bucket
         # range finds the clash.
-        r2 = AddMet1Router(0.0, 10.0, 0.0, 4.0)
+        r2 = Router(0.0, 10.0, 0.0, 4.0)
         placed = Rect(0, 0, 2000, 1900)
         r2.add_met1("n1", [placed])
         query = Rect(0, 2000, 2000, 3000)
@@ -185,7 +183,7 @@ class TrunkViaTests(unittest.TestCase):
     """add_trunk_via's via1 merge suppression, keyed per (net, column)."""
 
     def setUp(self):
-        self.r = AddMet1Router(0.0, 10.0, 0.0, 2.0)
+        self.r = Router(0.0, 10.0, 0.0, 2.0)
 
     def test_via1_suppression_ladder(self):
         self.r.add_trunk_via("s", 3.0, 1.0)
@@ -268,7 +266,7 @@ class RouteSpineTests(unittest.TestCase):
     """route_spine's greedy track search and the vias it drops."""
 
     def setUp(self):
-        self.r = AddMet1Router(0.0, 10.0, 0.0, 2.0)
+        self.r = PlacingRouter(0.0, 10.0, 0.0, 2.0)
 
     def test_takes_preferred_track_and_drops_both_vias(self):
         y = self.r.route_spine("s", 3.0, 1.0, 7.0, 2.0)

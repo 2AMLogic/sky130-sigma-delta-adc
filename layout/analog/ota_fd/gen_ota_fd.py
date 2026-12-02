@@ -62,7 +62,7 @@ from pathlib import Path
 # run from any working directory.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from layout_common import (BUCKET_NM, DBU, GRID_UM, L_MET1, L_MET1_PIN,
+from layout_common import (GRID_UM, L_MET1_PIN,
                            L_MET2, L_MET3, L_MET4, L_VIA2, L_VIA3,
                            MET34_SPACE_UM, MET34_W_UM, PAD34_UM, PDK_VARIANT,
                            TRACK_PITCH_UM, TRUNK_PITCH_UM, VIA2_UM, VIA3_UM,
@@ -346,28 +346,13 @@ class Router(RouterBase):
     search is needed; met1 is the only layer the greedy search has to keep
     clear, and met3/met4 only carry the MiM risers.  The shared core lives in
     layout_common.Router; the overrides below are the parts this generator
-    does differently -- bare ``add_met1``/``add_met`` that tag no shape with
-    its net, the unrestricted column proposal, and this cell's own MiM
-    risers.  The met2 search budget is the shared ``connect_met1`` reading
+    does differently -- the unrestricted column proposal and this cell's own
+    MiM risers.  The met2 search budget is the shared ``connect_met1`` reading
     ``COL_BUDGET`` (24 here), and ``finish_trunks`` is the shared one (this
     cell measured zero zero-height trunks, so the shared skip never fires).
     """
 
     COL_BUDGET = 24
-
-    # -- geometry bookkeeping -------------------------------------------------
-    def add_met1(self, net: str, rects: list[Rect]) -> None:
-        for rect in rects:
-            for b in range(rect.y0 // BUCKET_NM, rect.y1 // BUCKET_NM + 1):
-                self.met1_index[b].append((net, rect))
-            self.add_shape(L_MET1, rect)
-            self.wire_um[net] += max(rect.x1 - rect.x0, rect.y1 - rect.y0) / DBU
-
-    def add_met(self, layer, store, net: str, rects: list[Rect]) -> None:
-        for rect in rects:
-            store.append((net, rect))
-            self.add_shape(layer, rect)
-            self.wire_um[net] += (rect.x1 - rect.x0 + rect.y1 - rect.y0) / DBU
 
     # -- candidate orders ------------------------------------------------------
     def columns(self, x0: float, x1: float, pref: float):

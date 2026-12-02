@@ -17,7 +17,9 @@ What is pinned here:
 
 - Both generators carry the shared table: each re-exports the five helpers
   and the eight constants as the one layout_common object (same identity,
-  no re-pasted copy), so divergence cannot come back through an import.
+  no re-pasted copy), so divergence cannot come back through an import --
+  and (#404) each Router inherits the shared `add_met1`/`add_met` instead
+  of overriding them.
 - `group_anchors_by_net` buckets by net and raises the `net table mismatch`
   `RouteError` both ways: a net not in the table, and a table net with no
   anchors.
@@ -68,19 +70,6 @@ CONSTANTS = ("L_MET1_PIN", "L_VIA2", "L_VIA3", "VIA2_UM", "VIA3_UM",
              "MET34_W_UM", "MET34_SPACE_UM", "PAD34_UM")
 
 
-class AddMet1Router(Router):
-    """The base Router leaves add_met1 to the cell generators; the tests
-    need exactly the bucket index met1_free reads, so this subclass mirrors
-    the generators' override with nothing else added (the
-    test_router_core.py pattern)."""
-
-    def add_met1(self, net, rects):
-        for rect in rects:
-            for b in range(rect.y0 // layout_common.BUCKET_NM,
-                           rect.y1 // layout_common.BUCKET_NM + 1):
-                self.met1_index[b].append((net, rect))
-
-
 class Recorder:
     """A `run` stand-in that records each (argv, cwd) and replies in order."""
 
@@ -113,6 +102,17 @@ class BothGeneratorsCarryTheHelpersTests(unittest.TestCase):
                     self.assertIs(getattr(mod, const),
                                   getattr(layout_common, const))
 
+    def test_generator_routers_inherit_the_shared_add_met_methods(self):
+        # #404 hoisted both out of the generators: neither subclass carries
+        # its own copy (the OTA's untagged variant included), so the method
+        # object each Router resolves is the shared one.
+        for name, mod in (("gen_integrator", INTEGRATOR),
+                          ("gen_ota_fd", OTA_FD)):
+            with self.subTest(generator=name):
+                for method in ("add_met1", "add_met"):
+                    self.assertIs(getattr(mod.Router, method),
+                                  getattr(Router, method))
+
 
 class GroupAnchorsByNetTests(unittest.TestCase):
 
@@ -141,7 +141,7 @@ class GroupAnchorsByNetTests(unittest.TestCase):
 class FinishNetTests(unittest.TestCase):
 
     def setUp(self):
-        self.router = AddMet1Router(0.0, 20.0, 0.0, 20.0)
+        self.router = Router(0.0, 20.0, 0.0, 20.0)
 
     def test_sorts_placements_and_routes_one_spine_per_pair(self):
         hi = Anchor("n", "b2", "met1", 10.0, 0.0, 1.0, ["p2"])
@@ -194,7 +194,7 @@ class FinishNetTests(unittest.TestCase):
 class FinalizeRoutingTests(unittest.TestCase):
 
     def test_finishes_trunks_rounds_wire_lengths_and_serialises(self):
-        router = AddMet1Router(0.0, 20.0, 0.0, 20.0)
+        router = Router(0.0, 20.0, 0.0, 20.0)
         router.add_trunk_via("n", 2.0, 4.0)
         router.add_trunk_via("n", 2.0, 8.0)
         router.wire_um["m"] = 1.23456
