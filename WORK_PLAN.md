@@ -3,7 +3,7 @@
 Roadmap generated from current GitHub label state by the Guide role. Only the region between the markers is machine-generated.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-02T09:24:31Z (snapshot; compare against live labels)_
+_Generated: 2026-12-02T19:07:27Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -12,6 +12,7 @@ Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human 
 - **#199**: comparator-decision: settle the sf/1.620V/-40C trip corner by measurement (DR-007, grounds reporting) *(held: champion ratification hold)*
 - **#257**: feat(design): rescale integrators to C1=C2=0.3 and record DR-007 *(held: champion ratification hold)*
 - **#432**: chore(loom): resync installed Loom to v0.20.70 *(held: champion merge-risk hold)*
+- **#435**: chore(loom): resync installed Loom to v0.20.69 *(held: champion merge-risk hold)*
 
 ## Very Important
 
@@ -48,12 +49,13 @@ Issues currently being built (`loom:building`).
 
 - **#142**: Decision record: add an amplifier 1/f line to the spec 5.3 noise budget without changing the 80 dB total
 - **#150**: comparator-decision: the trip staircase does not bracket the comparator's trip point at sf/1.620V/-40C
+- **#400**: Consolidate Router add_met1, add_met, and columns into layout_common.Router
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-- **#433**: chore(loom): resync installed Loom to v0.20.69
+_None._
 
 ## Approved (Awaiting Merge)
 
@@ -64,6 +66,7 @@ PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-me
 - **#199**: comparator-decision: settle the sf/1.620V/-40C trip corner by measurement (DR-007, grounds reporting) — closes #150 *(held: champion ratification hold)*
 - **#257**: feat(design): rescale integrators to C1=C2=0.3 and record DR-007 *(held: champion ratification hold)*
 - **#432**: chore(loom): resync installed Loom to v0.20.70 *(held: champion merge-risk hold)*
+- **#435**: chore(loom): resync installed Loom to v0.20.69 *(held: champion merge-risk hold)*
 
 ## Proposed
 
@@ -75,10 +78,12 @@ Issues carrying `loom:curated`.
 - **#142**: Decision record: add an amplifier 1/f line to the spec 5.3 noise budget without changing the 80 dB total *(curated)*
 - **#150**: comparator-decision: the trip staircase does not bracket the comparator's trip point at sf/1.620V/-40C *(curated)*
 - **#290**: DR-001 decision-record change: ratify the long-record cross-check leg that row 2's remaining evidence waits on *(curated)* *(held)*
+- **#400**: Consolidate Router add_met1, add_met, and columns into layout_common.Router *(curated)*
 
 ## Proposed (Architect / Hermit)
 
-- **#400**: Consolidate Router add_met1, add_met, and columns into layout_common.Router *(hermit)* *(held)*
+- **#436**: Share the cocotb result check so skipped RTL tests cannot count as passes *(hermit)*
+- **#437**: Remove the pre-#306 fallback from the span seed-spread runner *(hermit)*
 
 ## Epics
 
@@ -88,15 +93,15 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 4 |
+| Operator merge-risk holds | 5 |
 | Very important | 1 |
 | Important | 6 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 2 |
+| In Progress (`loom:building`) | 3 |
 | Held, no other bucket | 18 |
-| PRs awaiting review | 1 |
-| Approved PRs awaiting merge | 5 |
-| Curated | 6 |
-| Architect / Hermit proposals | 1 |
+| PRs awaiting review | 0 |
+| Approved PRs awaiting merge | 6 |
+| Curated | 7 |
+| Architect / Hermit proposals | 2 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
