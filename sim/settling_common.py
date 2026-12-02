@@ -57,7 +57,7 @@ are toolchain, not bench content, and the local single-corner probe runners
 (`integrator-settling/run_diag.py`, `integrator-settling/run_variants.py`,
 `switch-probe/run_probe.py`, `integrator-ci/run_ci.py`) each need them.
 """
-import hashlib, json, pathlib, re, shutil, subprocess, sys
+import hashlib, json, math, pathlib, re, shutil, subprocess, sys
 
 GRID_POINTS = 45  # DR-002 full grid: 5 process x 3 T x 3 Vdda
 
@@ -82,6 +82,11 @@ KEYS = ("vod_pre", "vod_end", "step_dv", "vod_phase", "err_phase", "t_1e4", "t_1
 # the step on `batch_no_capacity`: the spot quota is shared, so a burst is
 # refused routinely. Host rule; overrides the request's `batch.capacity_wait_s`.
 CAPACITY_WAIT_S = 600
+
+
+def db(a):
+    """Convert a positive voltage gain (V/V) to dB."""
+    return None if a is None or a <= 0 else 20.0 * math.log10(a)
 
 
 def sha256(p):
@@ -158,6 +163,12 @@ def ngspice_version(log=None):
         m = re.search(r"ngspice-\d+",
                       subprocess.run(["ngspice", "-v"], capture_output=True, text=True).stdout)
     return m.group(0) if m else "unknown"
+
+
+def klt_version(provenance=None):
+    """Prefer the version that ran the simulation over the local installation."""
+    return (provenance or {}).get("klt_version") or subprocess.run(
+        ["klt", "--version"], capture_output=True, text=True).stdout.strip()
 
 
 def tool_version(cmd, pat):
@@ -660,6 +671,15 @@ def run_variant_set(want, run, tmp, *, run_klt_fn, artifacts_dir, request_fn,
             print(f"{v}: not cached in .partials/ -- this result cannot stand "
                   "in a record on its own; re-run this variant", file=sys.stderr)
     return results
+
+
+def refuse_existing_output(write, out, *, kind="records", flag="--record-name"):
+    """Report an attempted overwrite of an append-only output."""
+    path = pathlib.Path(out)
+    if write and path.exists():
+        print(f"REFUSE: {path.name} exists; {kind} are append-only (use {flag})", file=sys.stderr)
+        return True
+    return False
 
 
 def refuse_missing_variants(want, results, from_partials=False):

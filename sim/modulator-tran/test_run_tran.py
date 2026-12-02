@@ -45,6 +45,7 @@ sys.path.insert(0, str(HERE.parent))
 import runner_test_common as rtc                                    # noqa: E402
 
 RUNNER = rtc.load_runner("run_tran_under_test", HERE / "run_tran.py")
+RUNNER.klt_version = rtc.fake_klt_version
 MK = sys.modules["make_request"]          # put on sys.path by run_tran.py above
 REQUEST = json.loads((HERE / "request.json").read_text())
 ANCHOR_IDS = tuple(f"{p}/vclk={v:.3f}_vdda={v:.3f}V/{t:g}C"

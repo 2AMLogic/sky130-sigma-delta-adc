@@ -37,7 +37,6 @@ import io
 import json
 import pathlib
 import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -102,9 +101,9 @@ def report(status="pass", job="job-0001", **extra_env):
                             "remote": {"job_id": job}, **extra_env}}
 
 
-def fake_klt_version(*a, **k):
-    """What the harness answers a runner's `klt --version` with: no klt runs."""
-    return subprocess.CompletedProcess(a, 0, stdout="klt 0.0.0-test\n", stderr="")
+def fake_klt_version(provenance=None):
+    """Use the captured version when available, with a fixed local fallback."""
+    return (provenance or {}).get("klt_version") or "klt 0.0.0-test"
 
 
 class RunnerCase(unittest.TestCase):
@@ -243,9 +242,8 @@ class RunnerCase(unittest.TestCase):
             st.enter_context(mock.patch.object(self.RUNNER, "run_klt", fake_run_klt))
             st.enter_context(mock.patch.object(
                 self.RUNNER.tempfile, "mkdtemp", lambda *a, **k: str(self.work)))
-            if hasattr(self.RUNNER, "subprocess"):     # `klt --version`, on a record
-                st.enter_context(mock.patch.object(
-                    self.RUNNER.subprocess, "run", fake_klt_version))
+            if hasattr(self.RUNNER, "klt_version"):
+                st.enter_context(mock.patch.object(self.RUNNER, "klt_version", fake_klt_version))
             self.patch_extra(st)
             st.enter_context(mock.patch.object(sys, "argv", [self.ARGV0, *argv]))
             st.enter_context(contextlib.redirect_stdout(out))
