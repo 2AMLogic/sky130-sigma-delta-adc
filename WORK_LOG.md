@@ -2,8 +2,12 @@
 
 Chronological record of merged PRs and closed issues, maintained by the Guide role.
 
+## Entries
+
 ### 2026-12-02
 
+- **PR #440**: fix: require a complete cocotb suite before recording RTL results
+- **Issue #436** (closed): Share the cocotb result check so skipped RTL tests cannot count as passes
 - **PR #430**: refactor(analog): hoist add_met1/add_met into layout_common.Router
 - **Issue #404** (closed): Hoist duplicated add_met1/add_met from the two analog Router subclasses into layout_common.Router
 
