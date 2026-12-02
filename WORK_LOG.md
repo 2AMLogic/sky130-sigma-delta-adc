@@ -2,6 +2,11 @@
 
 Chronological record of merged PRs and closed issues, maintained by the Guide role.
 
+### 2026-12-02
+
+- **PR #430**: refactor(analog): hoist add_met1/add_met into layout_common.Router
+- **Issue #404** (closed): Hoist duplicated add_met1/add_met from the two analog Router subclasses into layout_common.Router
+
 ### 2026-12-01
 
 - **PR #406**: chore(loom): resync installed Loom to v0.20.59
