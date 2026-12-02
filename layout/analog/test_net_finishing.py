@@ -18,8 +18,8 @@ What is pinned here:
 - Both generators carry the shared table: each re-exports the five helpers
   and the eight constants as the one layout_common object (same identity,
   no re-pasted copy), so divergence cannot come back through an import --
-  and (#404) each Router inherits the shared `add_met1`/`add_met` instead
-  of overriding them.
+  and (#404, #400) each Router inherits the shared `add_met1`/`add_met`/
+  `columns` instead of overriding them.
 - `group_anchors_by_net` buckets by net and raises the `net table mismatch`
   `RouteError` both ways: a net not in the table, and a table net with no
   anchors.
@@ -56,7 +56,7 @@ from layout_common import (L_MET1_PIN, L_MET2, Anchor, Rect, RouteError,
                            Router, compose_request, draw_compose_and_drc,
                            finalize_routing, finish_net,
                            group_anchors_by_net)
-from layout_test_common import load_generator
+from layout_test_common import Recorder, load_generator
 
 
 INTEGRATOR = load_generator("integrator/gen_integrator.py")
@@ -68,20 +68,6 @@ HELPERS = ("group_anchors_by_net", "finish_net", "finalize_routing",
            "compose_request", "draw_compose_and_drc")
 CONSTANTS = ("L_MET1_PIN", "L_VIA2", "L_VIA3", "VIA2_UM", "VIA3_UM",
              "MET34_W_UM", "MET34_SPACE_UM", "PAD34_UM")
-
-
-class Recorder:
-    """A `run` stand-in that records each (argv, cwd) and replies in order."""
-
-    def __init__(self, replies):
-        self.replies = list(replies)
-        self.calls: list[tuple[list[str], pathlib.Path | None]] = []
-
-    def __call__(self, cmd, cwd=None, check=True):
-        self.calls.append((list(cmd), cwd))
-        reply = mock.Mock()
-        reply.stdout, reply.stderr = self.replies.pop(0)
-        return reply
 
 
 class BothGeneratorsCarryTheHelpersTests(unittest.TestCase):
@@ -102,14 +88,14 @@ class BothGeneratorsCarryTheHelpersTests(unittest.TestCase):
                     self.assertIs(getattr(mod, const),
                                   getattr(layout_common, const))
 
-    def test_generator_routers_inherit_the_shared_add_met_methods(self):
-        # #404 hoisted both out of the generators: neither subclass carries
-        # its own copy (the OTA's untagged variant included), so the method
+    def test_generator_routers_inherit_the_shared_router_methods(self):
+        # #404 hoisted add_met1/add_met and #400 columns out of the
+        # generators: neither subclass carries its own copy, so the method
         # object each Router resolves is the shared one.
         for name, mod in (("gen_integrator", INTEGRATOR),
                           ("gen_ota_fd", OTA_FD)):
             with self.subTest(generator=name):
-                for method in ("add_met1", "add_met"):
+                for method in ("add_met1", "add_met", "columns"):
                     self.assertIs(getattr(mod.Router, method),
                                   getattr(Router, method))
 

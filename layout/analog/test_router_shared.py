@@ -1,49 +1,48 @@
-"""Tests for the Router methods #201 and #404 unified into
+"""Tests for the Router methods #201, #404 and #400 unified into
 layout/analog/layout_common.py: `connect_met1` (one shared body, per-class
 `COL_BUDGET`, docstring and richer exhaust message in the single copy), the
 net-aware `add_shape` (the base bookkeeping the integrator's
 `summing_node_report()` reads), `finish_trunks` (one shared body that skips
 zero-height trunks -- measured in #201 to be unreachable in the OTA cell and
-to fire once, on an OTA escape's column, in the integrator), and the met1 /
-met3-met4 bookkeeping `add_met1`/`add_met` (#404 hoisted them out of the two
-generators, whose copies differed only in that the OTA named no net). Run:
+to fire once, on an OTA escape's column, in the integrator), and the three
+hoisted out of the generators: `add_met1`/`add_met` (#404) and the column
+proposal `columns` (#400). Run:
 python3 -I -m unittest discover -s layout/analog -p 'test_*.py'
 
 No klt, no PDK, no EDA tool, no network, no fixtures: pure geometry over the
-shared `Router`, exactly like test_router_core.py. The generators themselves
-are not imported; the two subclasses here carry only what the shared body
-reads (`columns`) plus the per-class `COL_BUDGET` the cells set (24 / 48), so
-a future divergence between the two cells has to come back through the shared
-body or break these pins.
+shared `Router`, exactly like test_router_core.py. The bookkeeping tests
+drive a bare `Router` (the base policies), and the budget tests subclasses
+that set only `COL_BUDGET`. The two rules the cells differ in -- the OTA
+proposes the full pitch range of columns and books none of its helper metal
+into `by_net`; the integrator clips the proposal at its routing boundary and
+books everything (operator ruling on #400, option `preserve`) -- are pinned
+on the production Router classes themselves, loaded from the generators, so
+a future divergence has to come back through the shared body or break these
+pins.
 """
 import unittest
 
 from layout_common import (Anchor, BUCKET_NM, L_MET1, L_MET2, L_MET3, L_MET4,
-                           L_VIA, Rect, RouteError, Router, VIA_UM, WIRE_UM,
-                           nm, snap)
+                           L_VIA, L_VIA2, L_VIA3, MET34_W_UM, PAD34_UM,
+                           Rect, RouteError, Router, VIA2_UM, VIA3_UM, VIA_UM,
+                           WIRE_UM, nm)
+from layout_test_common import load_generator
 
 
-class CellRouter(Router):
-    """Minimal stand-in for a cell generator's Router: `columns` genuinely
-    differs between the generators (unrestricted vs boundary-clipped), so the
-    tests use one fixed proposal for both budgets.  Everything else the
-    shared body reads -- `add_met1` included, since #404 -- is the base's
-    own."""
+OTA_FD = load_generator("ota_fd/gen_ota_fd.py")
+INTEGRATOR = load_generator("integrator/gen_integrator.py")
 
-    def columns(self, x0, x1, pref):
-        k0 = int((self.x_lo - 2.0) // 0.5)
-        k1 = int((self.x_hi + 2.0) // 0.5) + 1
-        cands = [snap(k * 0.5) for k in range(k0, k1 + 1)]
-        cands.sort(key=lambda c: (0 if x0 - 1e-9 <= c <= x1 + 1e-9 else 1,
-                                  abs(c - pref), c))
-        return [c for c in cands if nm(c) not in self.used_cols]
+#: (generator, its Router, `COL_BUDGET`, books helper metal into `by_net`,
+#: clips `columns` at the routing boundary): the per-cell rules #400 kept.
+CELLS = (("gen_ota_fd", OTA_FD.Router, 24, False, False),
+         ("gen_integrator", INTEGRATOR.Router, 48, True, True))
 
 
-class Budget24(CellRouter):
+class Budget24(Router):
     COL_BUDGET = 24
 
 
-class Budget48(CellRouter):
+class Budget48(Router):
     COL_BUDGET = 48
 
 
@@ -59,7 +58,7 @@ class SharedBodyTests(unittest.TestCase):
 
     def test_methods_live_on_the_base(self):
         for name in ("connect_met1", "finish_trunks", "add_shape",
-                     "add_met1", "add_met"):
+                     "add_met1", "add_met", "columns"):
             self.assertIn(name, Router.__dict__, name)
 
     def test_budget_subclasses_share_one_connect_met1(self):
@@ -71,26 +70,28 @@ class SharedBodyTests(unittest.TestCase):
 
 class AddShapeTaggingTests(unittest.TestCase):
     """The base add_shape books a net-tagged copy into `by_net` only when a
-    net is named; the shared finish_trunks and the #404 add_met1/add_met
-    always name one (AddMetTests), so what stays untagged is a cut (mcon,
-    the via drops) or a pad an in-cell connect_* method draws without one."""
+    net is named; the shared finish_trunks always names one, and the helpers
+    add_met1/add_met do where `TAG_METAL_BY_NET` is set (AddMetTests, the
+    base's rule -- CellPolicyTests pins the OTA's omission on its own
+    Router), so what stays untagged is a cut (mcon, the via drops) or a pad
+    an in-cell connect_* method draws without one."""
 
     def test_untagged_shape_enters_shapes_only(self):
-        r = CellRouter(0.0, 10.0, 0.0, 10.0)
+        r = Router(0.0, 10.0, 0.0, 10.0)
         rect = Rect.centred(5.0, 5.0, 0.5, 0.2)
         r.add_shape(L_MET2, rect)
         self.assertEqual(r.shapes, [(L_MET2, rect)])
         self.assertEqual(dict(r.by_net), {})
 
     def test_tagged_shape_enters_both(self):
-        r = CellRouter(0.0, 10.0, 0.0, 10.0)
+        r = Router(0.0, 10.0, 0.0, 10.0)
         rect = Rect.centred(5.0, 5.0, 0.5, 0.2)
         r.add_shape(L_MET2, rect, "n")
         self.assertEqual(r.shapes, [(L_MET2, rect)])
         self.assertEqual(r.by_net[("n", L_MET2)], [rect])
 
     def test_same_net_and_layer_accumulates(self):
-        r = CellRouter(0.0, 10.0, 0.0, 10.0)
+        r = Router(0.0, 10.0, 0.0, 10.0)
         a = Rect.centred(2.0, 5.0, 0.5, 0.2)
         b = Rect.centred(8.0, 5.0, 0.5, 0.2)
         r.add_shape(L_MET2, a, "n")
@@ -100,11 +101,11 @@ class AddShapeTaggingTests(unittest.TestCase):
 
 class AddMetTests(unittest.TestCase):
     """The met1 / met3-met4 bookkeeping #404 hoisted out of the two
-    generators: one body (the integrator's -- every rectangle is named to
-    `add_shape`, so both cells' met1 and met3/met4 runs land in `by_net`).
-    The two copies were identical apart from that net argument.  The wire
-    lengths here are what `finalize_routing` rounds into the route summary,
-    so each method's rule is pinned on its own."""
+    generators: one body.  The base books every rectangle into `by_net`
+    (`TAG_METAL_BY_NET`, the integrator's rule; CellPolicyTests pins the
+    OTA's omission on its own Router).  The wire lengths here are what
+    `finalize_routing` rounds into the route summary, so each method's rule
+    is pinned on its own."""
 
     def setUp(self):
         self.r = Router(0.0, 10.0, 0.0, 10.0)
@@ -165,6 +166,155 @@ class AddMetTests(unittest.TestCase):
         self.assertEqual(sorted(self.r.by_net), [("n", L_MET4)])
 
 
+class CellPolicyTests(unittest.TestCase):
+    """The two per-cell rules #400 preserved, read off the production Router
+    classes: both inherit the one shared body of each helper and state
+    their rule as a class-level policy instead of an override."""
+
+    def test_cells_inherit_the_shared_bodies(self):
+        for name, cell, _budget, _tag, _clip in CELLS:
+            with self.subTest(generator=name):
+                for method in ("columns", "add_met1", "add_met"):
+                    self.assertIs(getattr(cell, method), getattr(Router, method))
+
+    def test_cells_state_their_policies_and_budgets(self):
+        for name, cell, budget, tag, clip in CELLS:
+            with self.subTest(generator=name):
+                self.assertIs(cell.TAG_METAL_BY_NET, tag)
+                self.assertIs(cell.CLIP_COLUMNS, clip)
+                self.assertEqual(cell.COL_BUDGET, budget)
+
+    def test_add_met1_books_by_net_on_the_integrator_only(self):
+        run = Rect(1000, 1830, 5000, 2170)        # 4.0um by 0.34um
+        for name, cell, _budget, tag, _clip in CELLS:
+            with self.subTest(generator=name):
+                r = cell(0.0, 10.0, 0.0, 10.0)
+                r.add_met1("n", [run])
+                # Emission, the met1 index and the wire length are the same
+                # bookkeeping in both cells ...
+                self.assertEqual(r.shapes, [(L_MET1, run)])
+                self.assertEqual(r.met1_index[0], [("n", run)])
+                self.assertAlmostEqual(r.wire_um["n"], 4.0, places=9)
+                # ... only the by_net entry is the OTA's omission.
+                self.assertEqual(dict(r.by_net),
+                                 {("n", L_MET1): [run]} if tag else {})
+
+    def test_add_met_books_by_net_on_the_integrator_only(self):
+        riser = [Rect(1000, 1000, 1300, 4000), Rect(1000, 3700, 6000, 4000)]
+        for name, cell, _budget, tag, _clip in CELLS:
+            with self.subTest(generator=name):
+                r = cell(0.0, 10.0, 0.0, 10.0)
+                r.add_met(L_MET3, r.met3, "n", riser)
+                r.add_met(L_MET4, r.met4, "n", riser)
+                self.assertEqual(r.shapes,
+                                 [(L_MET3, rect) for rect in riser]
+                                 + [(L_MET4, rect) for rect in riser])
+                self.assertEqual(r.met3, [("n", rect) for rect in riser])
+                self.assertEqual(r.met4, [("n", rect) for rect in riser])
+                self.assertAlmostEqual(r.wire_um["n"], 2 * (3.3 + 5.3),
+                                       places=9)
+                self.assertEqual(dict(r.by_net),
+                                 {("n", L_MET3): riser, ("n", L_MET4): riser}
+                                 if tag else {})
+
+    def test_met2_trunks_are_tagged_in_both_cells(self):
+        # finish_trunks names the net to add_shape itself; the policy governs
+        # only the two helpers, so the OTA's one by_net entry is its trunks.
+        trunk = Rect.vwire(10.0, 2.0, 8.0, WIRE_UM)
+        for name, cell, _budget, _tag, _clip in CELLS:
+            with self.subTest(generator=name):
+                r = cell(0.0, 50.0, 0.0, 50.0)
+                r.trunk_y[("vout", 10.0)].extend([2.0, 8.0])
+                r.finish_trunks()
+                self.assertEqual([(layer, rect.as_um()) for layer, rect in r.shapes],
+                                 [(L_MET2, trunk.as_um())])
+                self.assertEqual([rect.as_um() for rect in r.by_net[("vout", L_MET2)]],
+                                 [trunk.as_um()])
+
+
+class CellColumnsPolicyTests(unittest.TestCase):
+    """`columns` on the production classes.  The sweep runs one pitch at a
+    time from the floor below the routing window's 2.0um margin to the
+    ceiling above it; in-anchor columns come first, then distance from pref
+    with the lower column first on a tie, and reserved columns never
+    appear.  The OTA keeps every pitch the sweep reaches; the integrator
+    keeps only those inside the margin, bounds inclusive."""
+
+    #: x_lo 2.2 / x_hi 4.2 puts the margin at 0.2..6.2, between pitches, so
+    #: the sweep's 0.0 and 6.5 lie outside it: the OTA's alone.
+    BY_DISTANCE = [2.0, 4.0, 1.5, 4.5, 1.0, 5.0, 0.5, 5.5]
+
+    def test_boundary_window_ota_keeps_the_overshoot_integrator_clips(self):
+        for name, cell, _budget, _tag, clip in CELLS:
+            with self.subTest(generator=name):
+                r = cell(2.2, 4.2, 0.0, 1.0)
+                r.reserve_column(3.0)
+                self.assertEqual(r.columns(2.5, 3.5, 3.0),
+                                 [2.5, 3.5] + self.BY_DISTANCE
+                                 + ([6.0] if clip else [0.0, 6.0, 6.5]))
+
+    def test_clip_bounds_are_inclusive_at_a_pitch_aligned_margin(self):
+        # x_lo 2.0 / x_hi 4.0 puts the margin exactly at 0.0..6.0, both on
+        # the pitch: the integrator keeps both ends, and only the sweep's
+        # 6.5 goes.
+        for name, cell, _budget, _tag, clip in CELLS:
+            with self.subTest(generator=name):
+                r = cell(2.0, 4.0, 0.0, 1.0)
+                self.assertEqual(r.columns(3.0, 3.0, 3.0),
+                                 [3.0, 2.5, 3.5] + self.BY_DISTANCE
+                                 + [0.0, 6.0] + ([] if clip else [6.5]))
+
+
+class IntegratorRiserPadTests(unittest.TestCase):
+    """`connect_cap` on the production integrator Router (#400 hoisted the
+    met3 pad write out of the via3 branch): one pad per successful riser on
+    either plane, the via3 only on the met4 plane, and every rectangle
+    booked under its net."""
+
+    def shapes_um(self, r):
+        return [(layer, rect.as_um()) for layer, rect in r.shapes]
+
+    def booked_um(self, r, layer):
+        return [rect.as_um() for rect in r.by_net[("cc", layer)]]
+
+    def test_cap3_riser_draws_one_met3_pad_and_no_via3(self):
+        # Port facing up: the run leaves through the block's top edge and
+        # takes the nearest free column, 0.2um left of the run.
+        r = INTEGRATOR.Router(0.0, 20.0, 0.0, 20.0)
+        a = Anchor("cc", "ccm", "cap3", 6.0, 5.0, 5.0, ["A"], port_dir=90,
+                   block_y0=2.0, block_y1=8.0)
+        self.assertEqual(r.connect_cap(a), (4.5, 9.2))
+        vert = Rect.vwire(4.7, 6.0, 9.2, MET34_W_UM)
+        horiz = Rect.hwire(4.7, 4.5, 9.2, MET34_W_UM)
+        pad = Rect.centred(4.5, 9.2, PAD34_UM, PAD34_UM)
+        self.assertEqual(self.shapes_um(r), [
+            (L_MET3, vert.as_um()), (L_MET3, horiz.as_um()),
+            (L_MET3, pad.as_um()),
+            (L_VIA2, Rect.centred(4.5, 9.2, VIA2_UM, VIA2_UM).as_um()),
+            (L_MET2, pad.as_um())])
+        self.assertEqual(self.booked_um(r, L_MET3),
+                         [vert.as_um(), horiz.as_um(), pad.as_um()])
+
+    def test_cap4_riser_draws_one_met3_pad_and_one_via3(self):
+        # Port facing down: the run leaves through the bottom edge on its
+        # own column, so the horizontal run is degenerate.
+        r = INTEGRATOR.Router(0.0, 20.0, 0.0, 20.0)
+        a = Anchor("cc", "ccm", "cap4", 4.0, 5.0, 5.0, ["A"], port_dir=270,
+                   block_y0=2.0, block_y1=8.0)
+        self.assertEqual(r.connect_cap(a), (5.0, 0.8))
+        vert = Rect.vwire(5.0, 4.0, 0.8, MET34_W_UM)
+        horiz = Rect.hwire(5.0, 5.0, 0.8, MET34_W_UM)
+        pad = Rect.centred(5.0, 0.8, PAD34_UM, PAD34_UM)
+        self.assertEqual(self.shapes_um(r), [
+            (L_MET4, vert.as_um()), (L_MET4, horiz.as_um()),
+            (L_MET3, pad.as_um()),
+            (L_VIA3, Rect.centred(5.0, 0.8, VIA3_UM, VIA3_UM).as_um()),
+            (L_VIA2, Rect.centred(5.0, 0.8, VIA2_UM, VIA2_UM).as_um()),
+            (L_MET2, pad.as_um())])
+        self.assertEqual(self.booked_um(r, L_MET4), [vert.as_um(), horiz.as_um()])
+        self.assertEqual(self.booked_um(r, L_MET3), [pad.as_um()])
+
+
 class FinishTrunksTests(unittest.TestCase):
     """One shared finish: a trunk whose column collected a single via y
     (zero height) emits nothing; a real span emits one net-tagged met2 vwire
@@ -176,20 +326,20 @@ class FinishTrunksTests(unittest.TestCase):
     def test_single_via_y_emits_nothing(self):
         # The measured degenerate case (#201): one via y on the column, no
         # spine -- a WIRE_UM x WIRE_UM met2 square would be pure DRC surface.
-        r = CellRouter(0.0, 10.0, 0.0, 10.0)
+        r = Router(0.0, 10.0, 0.0, 10.0)
         r.trunk_y[("n", 5.0)].append(2.0)
         r.finish_trunks()
         self.assertEqual(self.met2_shapes(r), [])
         self.assertNotIn("n", r.wire_um)
 
     def test_two_vias_at_one_y_still_zero_height(self):
-        r = CellRouter(0.0, 10.0, 0.0, 10.0)
+        r = Router(0.0, 10.0, 0.0, 10.0)
         r.trunk_y[("n", 5.0)].extend([2.0, 2.0])
         r.finish_trunks()
         self.assertEqual(self.met2_shapes(r), [])
 
     def test_real_span_emits_one_tagged_vwire(self):
-        r = CellRouter(0.0, 10.0, 0.0, 10.0)
+        r = Router(0.0, 10.0, 0.0, 10.0)
         r.trunk_y[("n", 5.0)].extend([4.0, 1.0])
         r.finish_trunks()
         got = self.met2_shapes(r)
@@ -201,7 +351,7 @@ class FinishTrunksTests(unittest.TestCase):
     def test_zero_height_trunk_dropped_normal_trunk_kept(self):
         # Both cases in one dict, sorted order: the skip is per trunk, not
         # per router.
-        r = CellRouter(0.0, 10.0, 0.0, 10.0)
+        r = Router(0.0, 10.0, 0.0, 10.0)
         r.trunk_y[("n", 5.0)].append(2.0)
         r.trunk_y[("m", 6.0)].extend([7.0, 3.0])
         r.finish_trunks()
