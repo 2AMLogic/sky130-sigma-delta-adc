@@ -1,31 +1,34 @@
-"""Tests for the Router methods #201 unified into layout/analog/layout_common.py:
-`connect_met1` (one shared body, per-class `COL_BUDGET`, docstring and richer
-exhaust message in the single copy), the net-aware `add_shape` (the base
-bookkeeping the integrator's `summing_node_report()` reads), and `finish_trunks`
-(one shared body that skips zero-height trunks -- measured in #201 to be
-unreachable in the OTA cell and to fire once, on an OTA escape's column, in the
-integrator). Run:
+"""Tests for the Router methods #201 and #404 unified into
+layout/analog/layout_common.py: `connect_met1` (one shared body, per-class
+`COL_BUDGET`, docstring and richer exhaust message in the single copy), the
+net-aware `add_shape` (the base bookkeeping the integrator's
+`summing_node_report()` reads), `finish_trunks` (one shared body that skips
+zero-height trunks -- measured in #201 to be unreachable in the OTA cell and
+to fire once, on an OTA escape's column, in the integrator), and the met1 /
+met3-met4 bookkeeping `add_met1`/`add_met` (#404 hoisted them out of the two
+generators, whose copies differed only in that the OTA named no net). Run:
 python3 -I -m unittest discover -s layout/analog -p 'test_*.py'
 
 No klt, no PDK, no EDA tool, no network, no fixtures: pure geometry over the
 shared `Router`, exactly like test_router_core.py. The generators themselves
 are not imported; the two subclasses here carry only what the shared body
-reads (`columns`, the met1 bucket index in `add_met1`) plus the per-class
-`COL_BUDGET` the cells set (24 / 48), so a future divergence between the two
-cells has to come back through the shared body or break these pins.
+reads (`columns`) plus the per-class `COL_BUDGET` the cells set (24 / 48), so
+a future divergence between the two cells has to come back through the shared
+body or break these pins.
 """
 import unittest
 
-from layout_common import (Anchor, BUCKET_NM, L_MET2, L_VIA, Rect, RouteError,
-                           Router, VIA_UM, WIRE_UM, nm, snap)
+from layout_common import (Anchor, BUCKET_NM, L_MET1, L_MET2, L_MET3, L_MET4,
+                           L_VIA, Rect, RouteError, Router, VIA_UM, WIRE_UM,
+                           nm, snap)
 
 
 class CellRouter(Router):
-    """Minimal stand-in for a cell generator's Router: the shared
-    `connect_met1` proposal (`columns`) and the met1 bucket index
-    (`met1_free`) are subclass responsibilities in the generators too --
-    `columns` genuinely differs (unrestricted vs boundary-clipped), so the
-    tests use one fixed proposal for both budgets."""
+    """Minimal stand-in for a cell generator's Router: `columns` genuinely
+    differs between the generators (unrestricted vs boundary-clipped), so the
+    tests use one fixed proposal for both budgets.  Everything else the
+    shared body reads -- `add_met1` included, since #404 -- is the base's
+    own."""
 
     def columns(self, x0, x1, pref):
         k0 = int((self.x_lo - 2.0) // 0.5)
@@ -34,11 +37,6 @@ class CellRouter(Router):
         cands.sort(key=lambda c: (0 if x0 - 1e-9 <= c <= x1 + 1e-9 else 1,
                                   abs(c - pref), c))
         return [c for c in cands if nm(c) not in self.used_cols]
-
-    def add_met1(self, net, rects):
-        for rect in rects:
-            for b in range(rect.y0 // BUCKET_NM, rect.y1 // BUCKET_NM + 1):
-                self.met1_index[b].append((net, rect))
 
 
 class Budget24(CellRouter):
@@ -56,11 +54,12 @@ def wide_anchor(y=3.0):
 
 
 class SharedBodyTests(unittest.TestCase):
-    """The three methods are defined once, on the shared base, and no
-    per-budget subclass carries its own copy."""
+    """The shared methods are defined once, on the base, and no per-budget
+    subclass carries its own copy."""
 
     def test_methods_live_on_the_base(self):
-        for name in ("connect_met1", "finish_trunks", "add_shape"):
+        for name in ("connect_met1", "finish_trunks", "add_shape",
+                     "add_met1", "add_met"):
             self.assertIn(name, Router.__dict__, name)
 
     def test_budget_subclasses_share_one_connect_met1(self):
@@ -72,9 +71,9 @@ class SharedBodyTests(unittest.TestCase):
 
 class AddShapeTaggingTests(unittest.TestCase):
     """The base add_shape books a net-tagged copy into `by_net` only when a
-    net is named; the shared finish_trunks always names one, so every cell's
-    met2 trunks are tagged.  Only the integrator's add_met1/add_met overrides
-    name nets on met1/met3/met4."""
+    net is named; the shared finish_trunks and the #404 add_met1/add_met
+    always name one (AddMetTests), so what stays untagged is a cut (mcon,
+    the via drops) or a pad an in-cell connect_* method draws without one."""
 
     def test_untagged_shape_enters_shapes_only(self):
         r = CellRouter(0.0, 10.0, 0.0, 10.0)
@@ -97,6 +96,73 @@ class AddShapeTaggingTests(unittest.TestCase):
         r.add_shape(L_MET2, a, "n")
         r.add_shape(L_MET2, b, "n")
         self.assertEqual(r.by_net[("n", L_MET2)], [a, b])
+
+
+class AddMetTests(unittest.TestCase):
+    """The met1 / met3-met4 bookkeeping #404 hoisted out of the two
+    generators: one body (the integrator's -- every rectangle is named to
+    `add_shape`, so both cells' met1 and met3/met4 runs land in `by_net`).
+    The two copies were identical apart from that net argument.  The wire
+    lengths here are what `finalize_routing` rounds into the route summary,
+    so each method's rule is pinned on its own."""
+
+    def setUp(self):
+        self.r = Router(0.0, 10.0, 0.0, 10.0)
+
+    def test_add_met1_books_shape_net_and_long_side_wire(self):
+        run = Rect(1000, 1830, 5000, 2170)        # 4.0um by 0.34um
+        self.r.add_met1("n", [run])
+        self.assertEqual(self.r.shapes, [(L_MET1, run)])
+        self.assertEqual(self.r.by_net[("n", L_MET1)], [run])
+        self.assertEqual(self.r.met1_index[0], [("n", run)])
+        self.assertAlmostEqual(self.r.wire_um["n"], 4.0, places=9)
+
+    def test_add_met1_wire_length_is_the_long_side_per_rect(self):
+        # A square and a tall run: max(dx, dy) per rect, summed per net --
+        # never dx + dy, which is add_met's rule.
+        square = Rect(5000, 5000, 5340, 5340)
+        tall = Rect(4830, 1000, 5170, 3000)
+        self.r.add_met1("n", [square, tall])
+        self.assertAlmostEqual(self.r.wire_um["n"], 0.34 + 2.0, places=9)
+        self.r.add_met1("n", [square])
+        self.assertAlmostEqual(self.r.wire_um["n"], 0.68 + 2.0, places=9)
+        self.assertNotIn("m", self.r.wire_um)
+
+    def test_add_met1_indexes_every_bucket_a_rect_spans(self):
+        # 1900..2100nm straddles the 2000nm bucket edge, so buckets 0 and 1
+        # both hold the rect; a run at -3900..-3700nm floors into bucket -2
+        # (a truncating division would misfile it under -1) and no other.
+        cross = Rect(0, 1900, 1000, 2100)
+        below = Rect(0, -3900, 1000, -3700)
+        self.r.add_met1("n", [cross, below])
+        self.assertEqual(self.r.met1_index[0], [("n", cross)])
+        self.assertEqual(self.r.met1_index[1], [("n", cross)])
+        self.assertEqual(self.r.met1_index[-2], [("n", below)])
+        self.assertEqual(sorted(self.r.met1_index), [-2, 0, 1])
+        # met1_free reads the negative bucket: another net's run touching
+        # the one below is rejected, one exactly a clearance away is free.
+        self.assertFalse(self.r.met1_free("m", [Rect(0, -3700, 1000, -3500)]))
+        self.assertTrue(self.r.met1_free("m", [Rect(0, -3560, 1000, -3500)]))
+
+    def test_add_met_appends_to_the_callers_store_and_names_the_net(self):
+        store: list = []
+        riser = [Rect(1000, 1000, 1300, 4000), Rect(1000, 3700, 6000, 4000)]
+        self.r.add_met(L_MET3, store, "n", riser)
+        self.assertEqual(store, [("n", riser[0]), ("n", riser[1])])
+        self.assertEqual(self.r.shapes,
+                         [(L_MET3, riser[0]), (L_MET3, riser[1])])
+        self.assertEqual(self.r.by_net[("n", L_MET3)], riser)
+        self.assertEqual(self.r.met3, [])
+        self.assertEqual(dict(self.r.met1_index), {})
+
+    def test_add_met_wire_length_is_dx_plus_dy_per_rect(self):
+        # The L-shaped riser's two runs, (0.3 + 3.0) and (5.0 + 0.3): the
+        # sum per rect, where add_met1 books the long side only.
+        riser = [Rect(1000, 1000, 1300, 4000), Rect(1000, 3700, 6000, 4000)]
+        self.r.add_met(L_MET4, self.r.met4, "n", riser)
+        self.assertEqual([net for net, _rect in self.r.met4], ["n", "n"])
+        self.assertAlmostEqual(self.r.wire_um["n"], 3.3 + 5.3, places=9)
+        self.assertEqual(sorted(self.r.by_net), [("n", L_MET4)])
 
 
 class FinishTrunksTests(unittest.TestCase):

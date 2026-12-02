@@ -452,9 +452,12 @@ def extract_nets(netlist_text: str) -> list[str]:
 # #201 unified: `connect_met1` (the budget is per-class `COL_BUDGET`), the
 # net-aware `add_shape`, and `finish_trunks` (both cells skip zero-height
 # trunks; measured in #201 -- the branch never fired in the OTA cell and
-# fired once in the integrator).  What genuinely differs now is only the net
-# accounting (`add_met1`/`add_met`, integrator only), the boundary-clipped
-# `columns` proposal (integrator only), and each cell's own `connect_*`
+# fired once in the integrator), and the two #404 hoisted: `add_met1` and
+# `add_met`, whose copies differed only in that the integrator named the net
+# to `add_shape` and the OTA did not (the OTA never reads `by_net`, so the
+# one net-tagging body leaves its GDS byte-identical -- operator ruling,
+# #404 option a).  What genuinely differs now is only the boundary-clipped
+# `columns` proposal (integrator only) and each cell's own `connect_*`
 # methods; those stay subclass overrides in each generator.
 L_MCON = (67, 44)
 L_MET1 = (68, 20)
@@ -554,8 +557,7 @@ class Router:
     The cell generators subclass this and keep the parts that genuinely
     differ as overrides (see the section comment above); a cell with its own
     anchor kinds adds its own ``connect_*`` methods (the integrator's OTA
-    instance escapes).  ``add_met1`` stays a subclass responsibility too --
-    the integrator tags every met1 shape with its net.
+    instance escapes).
     """
 
     #: how many candidate columns one ``connect_met1`` search may try before
@@ -577,12 +579,13 @@ class Router:
         self.via1_y: dict[tuple[str, float], list[float]] = defaultdict(list)
         self.wire_um: dict[str, float] = defaultdict(float)
         #: Every routed rectangle, keyed by (net, layer).  ``add_shape`` tags
-        #: only when a net is named; the shared ``finish_trunks`` always names
-        #: one, so every cell's met2 trunks land here.  Tagging on the other
-        #: layers is caller-dependent: only the integrator's ``add_met1``/
-        #: ``add_met`` overrides name nets there, so met1 and met3/met4
-        #: entries are integrator-only.  The integrator reads the dict back
-        #: after the fact, in ``summing_node_report()``.
+        #: only when a net is named; the shared ``finish_trunks`` and the
+        #: #404 ``add_met1``/``add_met`` always name one, so both cells' met1
+        #: runs, met2 trunks and met3/met4 risers land here (until #404 the
+        #: met1 and met3/met4 entries were integrator-only).  Cuts
+        #: (``add_mcon``, the via drops) are never tagged.  The integrator
+        #: reads the dict back after the fact, in ``summing_node_report()``;
+        #: the OTA never reads it.
         self.by_net: dict[tuple[str, tuple[int, int]], list[Rect]] = defaultdict(list)
 
     # -- geometry bookkeeping -------------------------------------------------
@@ -590,6 +593,19 @@ class Router:
         self.shapes.append((layer, rect))
         if net is not None:
             self.by_net[(net, layer)].append(rect)
+
+    def add_met1(self, net: str, rects: list[Rect]) -> None:
+        for rect in rects:
+            for b in range(rect.y0 // BUCKET_NM, rect.y1 // BUCKET_NM + 1):
+                self.met1_index[b].append((net, rect))
+            self.add_shape(L_MET1, rect, net)
+            self.wire_um[net] += max(rect.x1 - rect.x0, rect.y1 - rect.y0) / DBU
+
+    def add_met(self, layer, store, net: str, rects: list[Rect]) -> None:
+        for rect in rects:
+            store.append((net, rect))
+            self.add_shape(layer, rect, net)
+            self.wire_um[net] += (rect.x1 - rect.x0 + rect.y1 - rect.y0) / DBU
 
     def add_mcon(self, x: float, y: float) -> None:
         rect = Rect.centred(x, y, MCON_UM, MCON_UM)
