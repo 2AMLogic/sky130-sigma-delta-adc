@@ -16,7 +16,6 @@ as in run_settling.py and run_ci.py).
 import argparse
 import json
 import pathlib
-import subprocess
 import sys
 import tempfile
 
@@ -24,7 +23,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
 import settling_common as sc  # noqa: E402
-from settling_common import require_pinned_stamp, run_klt, sha256  # noqa: E402
+from settling_common import klt_version, require_pinned_stamp, run_klt, sha256  # noqa: E402
 
 sys.path.insert(0, str(HERE))
 import make_request as mk  # noqa: E402
@@ -413,8 +412,7 @@ def build_record(results, stamp, pin, rep_env, window_s, provenance=None):
         # not `klt --version` at record time. This is a shared host whose tool
         # is re-provisioned under running work, so the two can differ, and the
         # record has to name the one that produced the numbers.
-        "klt": (provenance or {}).get("klt_version") or subprocess.run(
-            ["klt", "--version"], capture_output=True, text=True).stdout.strip(),
+        "klt": klt_version(provenance),
         "klt_git_commit": (provenance or {}).get("klt_git_commit"),
         "batch_staged_request_sha256": results.get("staged_request_sha256"),
         "ngspice": rep_env.get("engine_version", "unknown"),

@@ -12,8 +12,9 @@ import argparse, json, math, pathlib, re, subprocess, sys, tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
-from settling_common import (grid_complete, join_continuations,  # noqa: E402
-                             measurements_present, require_pinned_stamp, run_klt, sha256)
+from settling_common import (grid_complete, join_continuations, klt_version,  # noqa: E402
+                             measurements_present, refuse_existing_output, require_pinned_stamp,
+                             run_klt, sha256)
 
 sys.path.insert(0, str(HERE))
 import make_request as mk  # noqa: E402
@@ -738,8 +739,7 @@ def main():
     pin = json.load(open(REPO / "sim/pdk.json"))
     root, stamp = require_pinned_stamp(pin, a.pdk_root)
     out = HERE / a.record_name
-    if a.record and out.exists():
-        print(f"REFUSE: {out.name} exists; records are append-only (use --record-name)", file=sys.stderr)
+    if refuse_existing_output(a.record, out):
         return 2
     caps = drawn_caps()
     if a.devices:
@@ -948,7 +948,7 @@ def main():
         "pdk_sources_stamp": stamp,
         "pdk_pin": {"file": "sim/pdk.json", "open_pdks_revision": pin["open_pdks_revision"]},
         "ngspice": env.get("engine_version", "unknown"),
-        "klt": subprocess.run(["klt", "--version"], capture_output=True, text=True).stdout.strip(),
+        "klt": klt_version(reps["ktc"].get("provenance")),
         "engine_host": env.get("engine_host"),
         "remote": {v: reps[v].get("environment", {}).get("remote") for v in mk.VARIANTS},
         "batch_receipt": {v: reps[v].get("batch_receipt") for v in mk.VARIANTS},

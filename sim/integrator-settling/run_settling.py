@@ -11,13 +11,13 @@ record.json from both.
 --probe: one tt/27C/1.8V corner of one variant, run locally (bench debugging,
 no record).
 """
-import argparse, json, pathlib, shutil, subprocess, sys, tempfile
+import argparse, json, pathlib, shutil, sys, tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
 import settling_common as sc
-from settling_common import (grid_complete, measurements_present,
+from settling_common import (grid_complete, klt_version, measurements_present,
                              require_pinned_stamp, run_klt, sha256, summarize)
 
 VARIANTS = ("int1", "int2")
@@ -43,8 +43,7 @@ def main():
     pin = json.load(open(REPO / "sim/pdk.json"))
     root, stamp = require_pinned_stamp(pin, a.pdk_root)
     out = HERE / a.record_name
-    if a.record and out.exists():
-        print(f"REFUSE: {out.name} exists; records are append-only (use --record-name)", file=sys.stderr)
+    if sc.refuse_existing_output(a.record, out):
         return 2
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="integrator-settling-"))
     try:
@@ -92,7 +91,7 @@ def main():
                               "settled differential step) at every corner, plus the two reference-validity gates",
             "pdk_sources_stamp": stamp,
             "pdk_pin": {"file": "sim/pdk.json", "open_pdks_revision": pin["open_pdks_revision"]},
-            "klt": subprocess.run(["klt", "--version"], capture_output=True, text=True).stdout.strip(),
+            "klt": klt_version(),
             "integrator_netlist_sha256": sha256(REPO / "design/integrator/integrator.spice"),
             "ota_netlist_sha256": sha256(REPO / "design/ota/ota_fd.spice"),
             "variants": results,

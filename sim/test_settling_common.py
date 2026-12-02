@@ -316,6 +316,50 @@ class NgspiceVersion(unittest.TestCase):
             self.assertEqual(run.call_args[0][0], ["ngspice", "-v"])
 
 
+class KltVersion(unittest.TestCase):
+    def test_captured_version_skips_local_lookup(self):
+        with mock.patch.object(sc.subprocess, "run") as run:
+            self.assertEqual(sc.klt_version({"klt_version": "klt 1.2.3"}), "klt 1.2.3")
+            run.assert_not_called()
+
+    def test_missing_or_empty_version_uses_local_klt(self):
+        for args in ((), ({},), ({"klt_version": ""},)):
+            with self.subTest(args=args), mock.patch.object(sc.subprocess, "run") as run:
+                run.return_value.stdout = "klt 2.0.0\n"
+                self.assertEqual(sc.klt_version(*args), "klt 2.0.0")
+                run.assert_called_once_with(["klt", "--version"], capture_output=True, text=True)
+
+
+class RefuseExistingOutput(unittest.TestCase):
+    def test_existing_output_names_the_override_flag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp) / "existing.json"
+            out.touch()
+            self.assertEqual(call(sc.refuse_existing_output, True, out),
+                             (True, "REFUSE: existing.json exists; records are append-only "
+                                    "(use --record-name)\n"))
+            self.assertEqual(call(sc.refuse_existing_output, True, out, kind="results", flag="--out"),
+                             (True, "REFUSE: existing.json exists; results are append-only "
+                                    "(use --out)\n"))
+
+    def test_new_output_or_read_only_run_is_allowed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp) / "record.json"
+            self.assertEqual(call(sc.refuse_existing_output, True, out), (False, ""))
+            out.touch()
+            self.assertEqual(call(sc.refuse_existing_output, False, out), (False, ""))
+
+
+class Decibels(unittest.TestCase):
+    def test_positive_gain_and_attenuation(self):
+        for gain, expected in ((10, 20), (1, 0), (0.1, -20)):
+            self.assertAlmostEqual(sc.db(gain), expected)
+
+    def test_missing_or_nonpositive_gain(self):
+        for gain in (None, 0, -1):
+            self.assertIsNone(sc.db(gain))
+
+
 class SettlingMeasurements(unittest.TestCase):
     """The shared settling measurement list (issue #95, operator option a).
 

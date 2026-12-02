@@ -31,7 +31,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
-from settling_common import (join_continuations, ngspice_version,  # noqa: E402
+from settling_common import (join_continuations, ngspice_version, refuse_existing_output,  # noqa: E402
                              require_pinned_stamp, sha256)
 import run_diag
 
@@ -134,8 +134,7 @@ def main():
     pin = json.load(open(REPO / "sim/pdk.json"))
     root, stamp = require_pinned_stamp(pin, a.pdk_root)
     out = HERE / a.out
-    if a.write and out.exists():
-        print(f"REFUSE: {out.name} exists; results are append-only (use --out)", file=sys.stderr)
+    if refuse_existing_output(a.write, out, kind="results", flag="--out"):
         return 2
     ng = root / pin["variant"] / "libs.tech/ngspice"
     pdk_lib = ng / "sky130.lib.spice"
