@@ -158,6 +158,7 @@ CHECKS=(
   # the probed device pair still matches design/integrator/integrator.spice.
   # Fixtures only: no fleet, no ngspice, no klt.
   ".|python3 -I -m unittest discover -s sim/switch-probe -p 'test_*.py'"
+  ".|python3 -I -m unittest discover -s verification -p 'test_cocotb_results.py'"
   # Decimator whole-chain response, spec rows 8-9.
   "verification/decimator|python3 response.py"
 )

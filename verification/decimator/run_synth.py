@@ -10,13 +10,14 @@ Exit 2 if the PDK tree differs from the pin in sim/pdk.json (as the smoke runner
 the synthesis step. --record overwrites record.json.
 """
 import argparse, hashlib, json, pathlib, re, shutil, subprocess, sys
-import xml.etree.ElementTree as ET
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(REPO / "sim"))
 import model as m  # noqa: E402
+from cocotb_results import require_all_passed  # noqa: E402
 from settling_common import require_pinned_pdk, tool_version as ver  # noqa: E402
 
 
@@ -52,12 +53,8 @@ def main():
               build_args=["-g2012"])
     res = run.test(hdl_toplevel="decimator", test_module="test_decimator", build_dir=build,
                    test_dir=HERE, results_xml=build / "results.xml")
-    cases = list(ET.parse(res).getroot().iter("testcase"))
-    failed = [c.get("name") for c in cases if c.find("failure") is not None or c.find("error") is not None]
-    if not cases or failed:
-        print(f"cocotb FAILED: {failed or 'no testcases ran'}", file=sys.stderr)
-        return 1
-    print(f"cocotb: {len(cases)} tests passed")
+    passed = require_all_passed(res)
+    print(f"cocotb: {passed} tests passed")
     if a.no_synth:
         shutil.rmtree(build, ignore_errors=True)
         return 0
@@ -85,7 +82,7 @@ def main():
         "cell_library": "sky130_fd_sc_hd", "corner": "tt_025C_1v80",
         "tools": {"cocotb": cocotb.__version__, "icarus": ver(["iverilog", "-V"], r"Icarus Verilog version [\d.]+"),
                   "yosys": s.get("engine_version"), "klt": ver(["klt", "--version"], r"klt \S+")},
-        "cocotb": {"testcases": len(cases), "failed": 0},
+        "cocotb": {"testcases": passed, "failed": 0},
         "response": response_lines,
         "synth": {"instance_count": s["instance_count"], "area_um2": s["area_um2"],
                   "instance_counts_by_type": s["instance_counts_by_type"],
