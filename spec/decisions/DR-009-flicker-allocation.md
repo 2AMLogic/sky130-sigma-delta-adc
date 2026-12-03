@@ -59,13 +59,13 @@ three later commits: `9b222a3` (adding PMOS halves to `Sci`/`Scr` and the
 transmission gates to low-Vth devices with PMOS L = 0.35 µm, per DR-010),
 and merge `6cb1075`. Those switch-network changes alter switch
 on-resistance and parasitic capacitances in the sampled-noise transfer.
-Consistent with DR-010's Consequences (`sim/integrator-noise/record*.json`
-classified as pre-change-cell evidence pending #266), **every simulated
-figure below applies to the tested `6ce52dc` integrator revision and its
-static-phase `.noise` bench model — not to the current integrator
-netlist**. Current-integrator kT/C and amplifier-noise margins remain
-**open** until `sim/integrator-noise` is re-run on the updated cell (#266;
-and after OTA redesign in #143).
+The noise figures below describe the tested `6ce52dc` integrator and its
+static-phase `.noise` bench. Current-cell kT/C and amplifier margins
+remain **open**. The kT/C rerun covers all 45 corners on `6857c4ca…`
+with the existing OTA. [Issue #456](https://github.com/2AMLogic/sky130-sigma-delta-adc/issues/456)
+
+Issue #143 grades the amplifier after redesign. DR-010 also cites #266,
+whose deliverables cover charge injection and the model-B `ci_*` parameters.
 
 **Referral naming** (`budget.reported_twice`): `record-i140.json` reports
 the composite grid comparison twice — the pre-#140 **static** treatment
@@ -103,12 +103,13 @@ simulated, 1 Hz lower edge):
 
 The baseband mechanism split exists at **one corner only**
 (`device_split.one_corner_only`; 70 devices, the four named OTA devices
-carrying 95.7 % against a 0.9 coverage target): `klt sim` has no
-measurement form for ngspice's per-device, per-mechanism vectors across a
-grid — filed under the friction protocol as
-`2AMLogic/klayout-tools#5553`. A **per-corner thermal-only verdict is
-therefore not available**, and nothing below extrapolates the anchor's
-0.21 % baseband thermal share across the grid.
+carrying 95.7 % against a 0.9 coverage target). Since that run,
+`klt sim` has gained thermal and flicker measurements summed across
+devices. [klayout-tools#5649](https://github.com/2AMLogic/klayout-tools/pull/5649)
+
+The archive still lacks a grid-wide split and a folded-band
+breakdown separating OTA devices from `phi2` switches. The anchor's
+0.21 % baseband thermal share applies only to that corner and band.
 
 Grid-wide on the pre-change `6ce52dc` integrator (45 corners,
 `record-i140.json`, `[1 Hz, 100 GHz]` sweep, 1 Hz lower edge):
@@ -117,8 +118,7 @@ Grid-wide on the pre-change `6ce52dc` integrator (45 corners,
   (`sf/1.980V/-40C`) to 1.568 × 10⁻¹⁰ V² (`fs/1.800V/125C`) against the
   4.5 × 10⁻¹⁰ V² line — **45/45 pass** on the tested `6ce52dc` revision,
   7.39 dB to 4.58 dB of margin (thermal by construction). Current-cell
-  kT/C margins after the #147 / DR-010 switch updates are **open** until
-  re-run (#266).
+  kT/C margins after the #147 / DR-010 switch updates are **open** (#456).
 - **Composite kT/C + full amplifier noise (thermal + flicker) graded
   against the 9.0 × 10⁻¹⁰ V² thermal allowance (pre-change `6ce52dc`
   cell)**: margins under the **accumulated** referral
@@ -211,10 +211,16 @@ rounding at 92.1 dB SNR (0.18 V² × 10^(−92.1/10) = **1.11 × 10⁻¹⁰ V²*
 10.5 µV rms, ~6.2 % of the 80 dB total, §5.5, which §5.3 explicitly lists
 in the non-thermal half). Output rounding takes **29.1 %** of the
 3.81 × 10⁻¹⁰ V² residual (covered **3.4×**), leaving **2.70 × 10⁻¹⁰ V²**
-(16.4 µV rms) for the remaining unquantified terms (charge injection,
-settling, clock jitter, comparator offset leakage, leakage). Neither
-quantified term is squeezed; the residual is an arithmetic planning budget
-and establishes no individual margin for the unquantified terms.
+(16.4 µV rms) for charge injection, settling, clock jitter, comparator
+offset leakage and leakage together. For scale, a 20 kHz sinusoid of
+0.18 V² signal power has mean-square sampling error approximately
+`0.18 × (2π × 20,000 × σ_t)²` for small, independent aperture jitter.
+Counting all that error in band, 308 ps rms would use the entire remaining
+budget by itself. The clock generator has no simulated jitter result
+(`design/clkgen/SIZING.md`). Likewise, the step-settling and
+charge-injection benches report transfer errors. Their contribution in V²
+requires propagation through the loop and decimator. Whether the combined
+terms fit in 2.70 × 10⁻¹⁰ V² remains open.
 (iii) **Insensitivity on the archived evidence:** on the pre-change
 `6ce52dc` anchor evidence, baseband flicker alone exceeds even the entire
 8.31 × 10⁻¹⁰ V² former remainder by 11.32 dB, so finer precision inside
@@ -227,8 +233,8 @@ per-mechanism evidence exists.
 
 All findings below come from `sim/integrator-noise/record-i140.json` on
 the **pre-change integrator (`6ce52dc`, SHA-256 `18fc5147…`)** with the
-unchanged OTA (`7f4724e9…`). Current-integrator margins are **open** until
-re-run on the updated cell (`6857c4ca…`, #266 / #143). None of these
+unchanged OTA (`7f4724e9…`). #456 tracks the kT/C margin on `6857c4ca…`,
+and #143 tracks the amplifier margins after redesign. None of these
 findings is accepted as passing; the 80 dB target stays in force.
 
 - **No carve-out made the `6ce52dc` integrator/OTA pass on flicker.** At
@@ -237,10 +243,16 @@ findings is accepted as passing; the 80 dB target stays in force.
   1.8 × 10⁻⁹ V² converter noise budget — a flicker-only ceiling of
   ~72.0 dB before any other noise or distortion) exceeds the entire former
   8.31 × 10⁻¹⁰ V² remainder by **11.32 dB** and the new 4.5 × 10⁻¹⁰ V²
-  line by **14.0 dB** (12.5× the whole non-thermal half). That is the
-  expected outcome of setting an unrelaxed planning bar: closing the
-  flicker gap is #143's job (step 3), and the allocation is deliberately
-  not sized to the OTA.
+  line by **14.0 dB** (12.5× the whole non-thermal half). That gap calls
+  for roughly 25× less flicker power. With fixed bias and noise transfer,
+  first-order inverse-area scaling would require about 25× the effective
+  gate area across the flicker contributors. The archive identifies
+  XM1/XM2 and XMN1/XMN2 as the first sizing candidates. Even assigning
+  all baseband thermal + shot to the remaining devices leaves at least
+  `(1 − 0.95714 − 0.00210) × 1.1280 × 10⁻⁸ ≈ 4.60 × 10⁻¹⁰ V²` of
+  flicker outside those four at the archived 1 Hz edge. #143 therefore
+  needs a new noise and settling run to establish what resizing achieves
+  and whether flicker cancellation is needed.
 - **Amplifier thermal-only verdict is unresolved (conditional upper bound
   +2.43 dB at the `6ce52dc` anchor).** §5.3 leaves
   9.0 × 10⁻¹⁰ − 4.5 × 10⁻¹⁰ = 4.5 × 10⁻¹⁰ V² implicitly for amplifier
@@ -254,19 +266,18 @@ findings is accepted as passing; the 80 dB target stays in force.
   0.58 dB inside the 9.0 × 10⁻¹⁰ V² thermal half). Establishing an OTA
   thermal-only miss against 4.5 × 10⁻¹⁰ V² requires showing that **more
   than 55.8 %** of the folded variance is OTA thermal + shot. Because
-  neither a folded-band split nor a per-corner mechanism split
-  (`2AMLogic/klayout-tools#5553`) is recorded, **the amplifier
-  thermal-only verdict is unresolved** even at the `6ce52dc` anchor. The
+  the archive lacks that folded-band split, **the amplifier thermal-only
+  verdict is unresolved** even at the `6ce52dc` anchor. The
   9.0 × 10⁻¹⁰ V² thermal line and implicit 4.5 × 10⁻¹⁰ V² share are kept
   unchanged (neither loosened nor declared passed), and isolating OTA
   thermal + shot in the folded band on the updated integrator is left to
-  #143 / #266.
+  #143's post-redesign noise run.
 - **Sampling-switch kT/C passed 45/45 on `6ce52dc`; current-cell margin is
   open.** On the pre-change `6ce52dc` integrator, kT/C passed 45/45 with
   4.58–7.39 dB of margin, giving no basis to alter the 4.5 × 10⁻¹⁰ V²
   line. Because #147 and DR-010 changed the `Sin` and `Sci`/`Scr` switches
   (`integrator.spice` `18fc5147…` → `6857c4ca…`), current-integrator kT/C
-  margins remain **open** until `sim/integrator-noise` is re-run (#266).
+  margins remain **open** pending the #456 rerun.
 
 ## Alternatives considered
 
@@ -305,15 +316,13 @@ their lines if needed.
 
 ## Consequences
 
-- Future amplifier-noise benches on the updated integrator (#266, #143)
-  grade against both amplifier lines (thermal 4.5 × 10⁻¹⁰ V²; flicker
-  4.5 × 10⁻¹⁰ V² over `[1.22 Hz, 20 kHz]`) instead of comparing a flicker
-  result with the thermal-only line "conservatively".
-- #143 designs against the 4.5 × 10⁻¹⁰ V² flicker line and resolves the
-  open amplifier thermal-only question by isolating OTA thermal + shot in
-  the folded band; #266 re-runs `sim/integrator-noise` on the updated
-  (`6857c4ca…`) integrator to close the open current-cell kT/C and noise
-  margins.
+- #456 re-runs `sim/integrator-noise` on the post-switch integrator
+  (`6857c4ca…`) with the existing OTA. It records each DR-002 corner's
+  `ktc.inband_V2` against 4.5 × 10⁻¹⁰ V², the worst margin and any misses.
+- After the OTA remedy, #143 grades amplifier flicker against
+  4.5 × 10⁻¹⁰ V² over `[1.22 Hz, 20 kHz]` and amplifier thermal noise
+  against 4.5 × 10⁻¹⁰ V² across the 45-corner grid. A thermal verdict
+  requires isolating OTA thermal + shot in the folded band.
 - The 3.81 × 10⁻¹⁰ V² residual bounds the other non-thermal terms
   (including §5.5's 1.11 × 10⁻¹⁰ V² output rounding, leaving
   2.70 × 10⁻¹⁰ V² for the remaining unquantified terms) and is replaced
