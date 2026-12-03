@@ -29,7 +29,7 @@ KEYS = ("nz_rms_tot", "nz_rms_bb", "nz_rms_audio", "nz_dens_20", "nz_dens_1k",
 # --- spec and model constants, each with the line it comes from -------------
 OSR = 128                   # spec row 4 target (fs 5.12 MHz, BW 20 kHz)
 BW_HZ = mk.BW_HZ            # spec row 3
-C1 = 0.5                    # model B's integrator-1 coefficient, Cs/Ci
+C1 = 0.3                    # DR-007 nominal Cs/Ci of the simulated integrator
 VFS_DIFF_V = 1.2            # 1 FS = VREFP - VREFN, the integrator-ci convention
 KTC_BUDGET_V2 = 4.5e-10     # spec 5.3, in-band sampling-switch kT/C share
 THERMAL_BUDGET_V2 = 9.0e-10 # spec 5.3, in-band total thermal share
@@ -819,8 +819,7 @@ def main():
                 "and the Cs top plates reset to vcm in phi1, charge conservation on the summing "
                 "node gives a per-cycle state increment of (Csi+Csr)/Ci * Vn, independent of "
                 "the summing-node parasitic Cp, while the static v(vod) noise gain is "
-                "1 + (Csi+Csr+Cp)/Ci. The ratio is therefore about 1/2 in amplitude on this "
-                "sizing, where Ci is drawn equal to Csi+Csr. BOTH the baseband and the aliased "
+                "1 + (Csi+Csr+Cp)/Ci. BOTH the baseband and the aliased "
                 "part are re-referred this way, so neither keeps the old 1/C1-at-v(vod) "
                 "treatment -- see corners[*].transfer.power_ratio_db_by_band, which reports "
                 "them separately because the transfer is not the same in the two bands."),

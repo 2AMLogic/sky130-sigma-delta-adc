@@ -55,16 +55,14 @@ T_END = 1.18e-6             # cycle 5's read window ends at 5*T + 88 ns
 STEADY_FROM, STEADY_TO = 2, 5   # cycles the reported mean step is taken over
 
 # -------------------------------------------------- model-B unit mapping ----
-# Model B advances integrator 1 by `k*(u - y) + ci_offset` with k = C1 = 0.5,
-# u and y in FS units (y = +/-1 is full scale). In the cell one clock moves the
-# differential output by (Cs/Ci)*(vin_diff + vdac_diff) = 0.5*(vin_diff +
-# vdac_diff), and y = +/-1 is the DAC's +/-(VREFP - VREFN) = +/-1.2 V. Equating
+# Model B advances integrator 1 by `C1*(u - y) + ci_offset`, with u and y in
+# FS units. The cell's output moves by (Cs/Ci)*(vin_diff + vdac_diff) and
+# y = +/-1 is the DAC's +/-(VREFP - VREFN) = +/-1.2 V. With C1 = Cs/Ci, equating
 # the two gives 1 x1-unit == 1.2 V of differential output, so an injection
 # residual of `dv` volts at the output is `dv / 1.2` in `ci_offset` FS units.
 # The nulled-DAC variants hold VREFP = VREFN = VCM, but this normalisation is
 # the *spec* DAC swing (spec/modulator-adc.md rows 11/14), not the bench's.
 VFS_DIFF_V = 1.2
-C1 = 0.5                    # Cs/Ci, the Boser-Wooley coefficient of model B
 
 # ------------------------------------------------------------- variants -----
 POST_CELL = "../../design/integrator/integrator.spice"
@@ -141,8 +139,8 @@ I106_EXTRA_VARIANTS = {
 }
 
 CELLS = {
-    "post": {"file": POST_CELL, "inc": f'.include "{POST_CELL}"', "xint": POST_XINT},
-    "pre": {"file": PRE_CELL, "inc": f'.include "{PRE_CELL}"', "xint": PRE_XINT},
+    "post": {"model_b_c1": 0.3, "file": POST_CELL, "inc": f'.include "{POST_CELL}"', "xint": POST_XINT},
+    "pre": {"model_b_c1": 0.5, "file": PRE_CELL, "inc": f'.include "{PRE_CELL}"', "xint": PRE_XINT},
 }
 DACS = {
     "nulled": {"vrefp": "0.9", "vrefn": "0.9", "dns": DN_STATIC,

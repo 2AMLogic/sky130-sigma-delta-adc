@@ -130,34 +130,37 @@ exercise the corner-parameter or spectral gates of DR-001.
 The separate OTA bench extracts effective open-loop gain from the settled
 closed-loop response using `A_eff = |vod|/[β·(|target| − |vod|)]`.
 Both capacitor loads use the same OTA. At ss/1.620/125 the 1 dB compression
-points are 1.020 Vpp for 2.000 pF and 1.018 Vpp for 3.334 pF.
-The rescale takes integrator 1 closer to the linear region at every anchor.
-Even its reduced excursions exceed the slow-corner compression points.
-All seven original integrator-1 spans exceed the fixture's 2.8 Vpp grid,
-so the record cannot quantify the original gain at those excursions.
+points occur at commanded swings of 1.020 Vpp for 2.000 pF and 1.018 Vpp
+for 3.334 pF. The rescale reduces integrator 1's swing demand at every
+anchor. At all seven anchors, both original extrema lie beyond the settled
+outputs reached by the 2.000 pF fixture at its largest command (2.8 Vpp).
 [OTA swing fixture and extraction](../../sim/ota-swing/README.md)
 
-The table interpolates the worse-polarity `c0p3.gain_vs_swing` curve
-(`corners[*].b`) in dB against `amp_vpp` at the **shipped** int-1 extrema.
-The OTA record's own `gain_at_o1_swing_db` summaries use the earlier
-`f59eb1e1` swings, 2.297 and 2.275 Vpp respectively.
-[OTA gain curves](../../sim/ota-swing/record.json)
+At the two slow corners, each shipped differential extremum (`o1_max` or
+`o1_min`) is bracketed by two settled fixture outputs of the same polarity.
+The table linearly interpolates `gain_db` against `abs(vod_settled_v)` in
+the 3.334 pF fixture's `corners[*].b.segments`, using `u` for the positive
+extremum and `d` for the negative. The 1 dB point uses the fixture's
+commanded `amp_vpp`. Its
+archived `gain_at_o1_swing_db` summaries use the earlier `f59eb1e1` spans
+as commands. [Shipped extrema](../../sim/modulator-tran/record-c0p3-netlist430e.json) ·
+[OTA segments](../../sim/ota-swing/record.json)
 
-| Corner | Shipped int 1 (Vpp) | 1 dB point (Vpp) | Small-signal gain (dB) | Effective gain at swing (dB) |
+| Corner | Shipped int 1 max / min (V) | 1 dB command (Vpp) | Small-signal gain (dB) | Fixture gain at max / min (dB) |
 |---|---:|---:|---:|---:|
-| ss/1.620/125 | 2.357 | 1.018 | 54.63 | 32.78 |
-| ss/1.620/−40 | 2.397 | 1.524 | 58.63 | 39.02 |
+| ss/1.620/125 | +1.187851 / −1.169010 | 1.018 | 54.63 | 28.86 / 30.33 |
+| ss/1.620/−40 | +1.200291 / −1.196430 | 1.524 | 58.63 | 36.77 / 37.15 |
 
-These 21.86 and 19.61 dB drops describe the OTA's effective gain at the
-extreme of its excursion. Under deep compression it is a secant gain that
-includes nonlinearity. For example, at ss/125 °C the 32.78 dB value
-corresponds to `A_eff ≈ 43.5 V/V`. With β = 0.621, the settled fraction
-`βA/(1 + βA)` is about 96.4%, versus 99.7% at small signal. Neither a subtraction from the ideal SNDR nor a
-constant gain applied to both stages at every clock gives the converter's
-row-2 SNDR. The previously cited 79.47 dB was a reviewer's finite-gain
-scenario. Demonstrating corner SNDR requires a model of the amplitude
-dependence over the actual trajectory, with the remaining nonidealities and
-the DR-001 cross-check. Increasing `C1` also increases the demanded swing.
+Relative to the fixture's small-signal reference, gain falls by 25.77 and
+24.30 dB at the positive and negative extrema at 125 °C, and by 21.86 and
+21.48 dB at −40 °C. At the positive 125 °C extremum, 28.86 dB corresponds
+to a secant gain of 27.73 V/V. With β = 0.621 the static settled fraction
+`βA/(1 + βA)` is 94.5%, versus 99.7% at small signal. This describes
+compression in the settled fixture at outputs observed in the transient.
+The previously cited 79.47 dB was a reviewer's finite-gain scenario.
+Demonstrating corner SNDR requires a model of the amplitude dependence
+over the actual trajectory, the remaining nonidealities and the DR-001
+cross-check. Increasing `C1` also increases the demanded swing.
 
 ## Operator disposition of §5.4
 

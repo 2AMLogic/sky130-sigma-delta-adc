@@ -116,7 +116,7 @@ class RunnerCase(rtc.RunnerCase):
 
     def shas(self, v, mc=False):
         with self.patch_here():
-            return RUNNER.mc_shas(v) if mc else RUNNER.shas(v)
+            return RUNNER.shas(v, mc=mc)
 
     def all_grid_submits(self, dvod=None):
         """A passing nominal submit for every variant; dvod maps variant -> value."""
@@ -146,6 +146,21 @@ class FromPartials(rtc.FromPartialsTests, RunnerCase):
 
     REQUESTED = "post_v0"
 
+    def test_partial_from_another_cell_cannot_be_used_for_the_rescaled_fit(self):
+        self.write_all_partials()
+        path = self.partials / "post_v0p1.json"
+        partial = json.loads(path.read_text())
+        for stamp in (None, "0" * 64):
+            with self.subTest(stamp=stamp):
+                partial.pop("cell_netlist_sha256", None)
+                if stamp is not None:
+                    partial["cell_netlist_sha256"] = stamp
+                path.write_text(json.dumps(partial))
+                rc, _, err = self.run_main(["--from-partials", "--record"], {})
+                self.assertEqual(rc, 1)
+                self.assertIn("post_v0p1", err)
+                self.assertNoRecord()
+
     def test_mc_record_can_be_reassembled_from_partials(self):
         n = MK.MC_N
         for v in MCV:
@@ -161,6 +176,18 @@ class FromPartials(rtc.FromPartialsTests, RunnerCase):
 
 
 class AdmissionGates(RunnerCase):
+    def test_record_normalizes_the_shipped_cell_slope_to_its_nominal_gain(self):
+        steps = {"post_v0": 0.0, "post_v0p1": 0.03, "post_v0p2": 0.06}
+        rc, _, err = self.run_main(["--record"], self.all_grid_submits(steps))
+        self.assertEqual(rc, 0, err)
+        record = self.record()
+        for variant, result in record["variants"].items():
+            netlist = "pre_i92_fixture_sha256" if variant == "pre_v0" else "integrator_netlist_sha256"
+            self.assertEqual(result["cell_netlist_sha256"], record[netlist])
+        self.assertEqual(record["derived"]["drawn_cap_ratio"]["model_b_c1"], 0.3)
+        self.assertAlmostEqual(record["derived"]["worst_ci_gain_error_bound"]["value"],
+                               0.0, places=12)
+
     def test_short_grid_is_refused(self):
         s = self.all_grid_submits()
         s["post_v0"] = (report(), grid(n=44))
@@ -341,22 +368,22 @@ class Derivations(unittest.TestCase):
 
     def test_ci_offset_and_gain_error_come_off_the_three_amplitudes(self):
         cid = CORNER_IDS[0]
-        # Construct a cell with a 6 uV offset and an exactly 0.5 V/V slope:
-        # dvod = 0.5*vin + 6e-6, so ci_gain_error_bound must be 0.
-        results = {v: {"corners": {cid: corner(0.5 * MK.VARIANTS[v]["vin_diff"] + 6e-6)}}
+        # Construct a cell with a 6 uV offset and an exactly 0.3 V/V slope:
+        # dvod = 0.3*vin + 6e-6, so ci_gain_error_bound must be 0.
+        results = {v: {"corners": {cid: corner(0.3 * MK.VARIANTS[v]["vin_diff"] + 6e-6)}}
                    for v in ("post_v0", "post_v0p1", "post_v0p2")}
         results["post_dac"] = {"corners": {}}
         d = RUNNER.nominal_derivation(results)
         row = d["per_corner"][cid]
         self.assertAlmostEqual(row["ci_offset_fs"], 6e-6 / 1.2)
-        self.assertAlmostEqual(row["step_slope_v_per_v"], 0.5)
+        self.assertAlmostEqual(row["step_slope_v_per_v"], 0.3)
         self.assertAlmostEqual(row["ci_gain_error_bound"], 0.0, places=12)
         self.assertAlmostEqual(row["fit_max_residual_V"], 0.0, places=15)
         self.assertEqual(d["worst_ci_offset_fs"]["corner"], cid)
 
     def test_a_2_percent_slope_excess_reads_as_a_2_percent_gain_error(self):
         cid = CORNER_IDS[1]
-        results = {v: {"corners": {cid: corner(0.51 * MK.VARIANTS[v]["vin_diff"])}}
+        results = {v: {"corners": {cid: corner(0.306 * MK.VARIANTS[v]["vin_diff"])}}
                    for v in ("post_v0", "post_v0p1", "post_v0p2")}
         results["post_dac"] = {"corners": {}}
         row = RUNNER.nominal_derivation(results)["per_corner"][cid]
@@ -501,37 +528,35 @@ class DrawnCapRatio(unittest.TestCase):
     contribution is visible instead of being booked as charge injection."""
 
     def setUp(self):
-        self.c = RUNNER.cap_ratio(RUNNER.REPO / "design/integrator/integrator.spice")
+        self.c = RUNNER.cap_ratio(RUNNER.POST_CELL, MK.CELLS["post"]["model_b_c1"])
 
-    def test_ratio_is_the_drawn_area_ratio_not_the_nominal_one_half(self):
+    def test_drawn_area_ratio_and_nominal_coefficient_of_the_shipped_cell(self):
         self.assertAlmostEqual(self.c["cs_drawn_area_um2"], 22.17 ** 2, places=3)
         self.assertAlmostEqual(self.c["ci_drawn_area_um2"], 40.64 ** 2, places=3)
         self.assertAlmostEqual(self.c["drawn_area_ratio_cs_over_ci"],
                                22.17 ** 2 / 40.64 ** 2, places=9)
-        self.assertNotAlmostEqual(self.c["drawn_area_ratio_cs_over_ci"], 0.5, places=4,
-                                  msg="if the drawn ratio were exactly 0.5 there "
-                                      "would be nothing to separate")
-        self.assertLess(self.c["drawn_vs_model_b_c1_rel"], 0.0)
+        self.assertEqual(self.c["model_b_c1"], 0.3)
+        self.assertAlmostEqual(self.c["drawn_vs_model_b_c1_rel"],
+                               (22.17 / 40.64) ** 2 / 0.3 - 1.0, places=12)
 
     def test_the_slope_is_reported_against_both_references(self):
         cid = CORNER_IDS[0]
         ratio = self.c["drawn_area_ratio_cs_over_ci"]
-        # A cell whose slope is exactly the drawn capacitor ratio has no gain
-        # error to attribute to injection, but a nonzero bound against C1 = 0.3.
+        # A slope equal to the drawn area ratio still differs from nominal C1.
         results = {v: {"corners": {cid: corner(ratio * MK.VARIANTS[v]["vin_diff"])}}
                    for v in ("post_v0", "post_v0p1", "post_v0p2")}
         results["post_dac"] = {"corners": {}}
         row = RUNNER.nominal_derivation(results, self.c)["per_corner"][cid]
         self.assertAlmostEqual(row["slope_vs_drawn_cap_ratio_rel"], 0.0, places=12)
         self.assertAlmostEqual(row["ci_gain_error_bound"],
-                               self.c["drawn_vs_model_b_c1_rel"], places=12)
+                               (22.17 / 40.64) ** 2 / 0.3 - 1.0, places=12)
 
-    def test_derivation_without_caps_still_reports_the_c1_bound(self):
+    def test_historical_fit_uses_the_coefficient_saved_with_the_record(self):
         cid = CORNER_IDS[0]
         results = {v: {"corners": {cid: corner(0.5 * MK.VARIANTS[v]["vin_diff"])}}
                    for v in ("post_v0", "post_v0p1", "post_v0p2")}
         results["post_dac"] = {"corners": {}}
-        row = RUNNER.nominal_derivation(results)["per_corner"][cid]
+        row = RUNNER.nominal_derivation(results, {"model_b_c1": 0.5})["per_corner"][cid]
         self.assertAlmostEqual(row["ci_gain_error_bound"], 0.0, places=12)
         self.assertNotIn("slope_vs_drawn_cap_ratio_rel", row)
 
@@ -594,13 +619,13 @@ class BmodelParams(unittest.TestCase):
         self.assertEqual(s["provenance"]["records"]["mc_unseparable_anchors"],
                          ["ss_mm/1.620V/-40C"])
 
-    def test_both_sets_validate_against_the_real_model_b_schema(self):
-        """model.validate_params is the schema: unknown or missing keys are errors."""
+    def test_extraction_matches_the_model_b_coefficient_and_parameter_schema(self):
         sys.path.insert(0, str(RUNNER.REPO / "sim/bmodel"))
         try:
             import model
         except ImportError as e:
             self.skipTest(f"model B needs numpy: {e}")
+        self.assertEqual(MK.CELLS["post"]["model_b_c1"], model.C1)
         s = RUNNER.bmodel_params(self.NOM, self.MC)
         for name in ("injection", "worst_bound"):
             model.validate_params(s[name])

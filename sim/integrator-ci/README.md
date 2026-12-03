@@ -68,21 +68,25 @@ step is extracted as a **slope over three clocks**
 (`dvod_mean = (vod_c5 - vod_c2)/3`) rather than one difference — a slope divides
 the solver noise and any one-off reset-release disturbance by three.
 
-**Model-B units.** Model B advances integrator 1 by `k*(u - y) + ci_offset` with
-`k = C1 = 0.5` and `y = ±1` at full scale; in the cell one clock moves the
-differential output by `(Cs/Ci)*(vin_diff + vdac_diff) = 0.5*(vin_diff + vdac_diff)`
-with `vdac_diff = ±(VREFP - VREFN) = ±1.2 V`. Equating the two makes one `x1`
-unit **1.2 V of differential output**, so
+**Model-B units.** One clock advances integrator 1 by `C1*(u - y) + ci_offset`.
+The corresponding differential output step in volts is
+`(Cs/Ci)*(vin_diff + vdac_diff)`. With `C1 = Cs/Ci` and `y = ±1` for a
+DAC swing of ±1.2 V, one `x1` unit is **1.2 V of differential output**.
 
     ci_offset [FS] = differential output step [V] / 1.2 V
+    ci_gain_error_bound = fitted slope d(step)/d(vin_diff) / C1 − 1
 
-`ci_gain_error` is dimensionless: the fitted slope `d(step)/d(vin_diff)` is
-`0.5*(1 + ci_gain_error)`.
+The nominal fit uses the post-cell variants. The DR-007 cell uses `C1 = 0.3`.
+The committed 2 pF results below and the pre-#92 fixture use `C1 = 0.5`.
+A historical nominal record carries its reference in
+`derived.drawn_cap_ratio.model_b_c1`. New partials bind the included cell
+netlist so an older cell's slopes cannot be assembled into a new record.
+Issue #264 tracks the 3.334 pF measurements.
 
 ## Nulling the DAC
 
 The primary variants hold `VREFP = VREFN = VCM = 0.9 V`. The 1-bit DAC has no
-"zero" state — with the spec references it transfers ±0.6 V differentially every
+"zero" state — with the spec references the 2 pF cell transfers ±0.6 V differentially every
 clock — so nulling the reference branch is what makes the ideal transfer zero and
 the measured step *be* the residual, instead of the difference of two large
 numbers.
@@ -628,9 +632,9 @@ change the request file and a partial from an unsharded run of the same request
 stays valid. (For reference, the 45-unit nominal grid came back in 106 s of
 fleet time on one `m7i.4xlarge`.)
 
-Each completed variant is cached under `.partials/` (gitignored), keyed on the
-request **and** deck sha256, so a capacity refusal on one variant does not
-discard another's corners — re-run the missing one with `--variant`. A variant
+Each completed charge-injection variant is cached under `.partials/` (gitignored)
+with SHA-256 hashes of the request, deck and included cell. After a capacity
+refusal, re-run the missing variant with `--variant`. A variant
 requested in *this* invocation is never served from `.partials/`: a failed submit
 must not become a result (the issue #94 rule, pinned by
 `test_run_ci.py`). Raw `klt` reports and batch receipts land in `.artifacts/`

@@ -162,17 +162,17 @@ the share above `BW` folds). For the switches the two agree to about 1 % — the
 spectrum is flat from 20 Hz to 1 MHz. For the amplifier they differ by an order
 of magnitude, and that difference **is** its flicker content.
 
-**V² -> FS².** One FS is `VREFP - VREFN` = 1.2 V of differential integrator
-output, and model B's integrator-1 coefficient is `C1` = Cs/Ci = 0.5, so a
-variance referred to the integrator input converts with
-`(C1/1.2)² = 0.173611`. Same convention as `sim/integrator-ci`'s `ci_offset`
-("one x1 unit is (VREFP−VREFN) of differential output at Cs/Ci").
+**V² -> FS².** One FS is `VREFP - VREFN` = 1.2 V of differential
+integrator output. Input-referred variance converts to model-B state
+variance by `(C1/1.2)²`. The committed 2 pF records below use C1 = 0.5
+and a factor of 0.173611. For the 3.334 pF DR-007 cell, C1 = 0.3 and the
+factor is 0.0625. Issue #264 tracks the noise measurement for this load.
 
 **Which number to load into model B.** `model_b_equiv_ktc_noise_var_fs2`, not
 `var_total_fs2`. It is the *white* per-event variance that reproduces
 `inband_V2` through model B's own 1/OSR link (`inband_V2 * OSR`, converted);
 model B draws i.i.d. per clock and would otherwise under-count the flicker
-share. `amp`'s per-corner `input_referral` is `1/C1` = 2, undoing the one
+share. The amplifier's per-corner `input_referral` is `1/C1`, undoing one
 charge transfer between the measured output and the integrator input.
 
 **Effective sampling capacitance.** A single-pole sampler holds `kT/C` whatever
