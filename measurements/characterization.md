@@ -137,9 +137,9 @@ corner in the cited record, or the only one it has.
 - **Rows 1, 2, 4, 11 (B, ideal parameters).**
   `sim/bmodel/records/20261113T142853Z-f8b2fa44.json`:
   source B, ideal parameters (no finite gain, settling, charge injection, kT/C
-  noise or comparator offset), uncross-checked against transistor level. Record
-  65 536 output samples, Blackman-Harris 4-term window, coherent tone (1639
-  cycles, 2000.73 Hz), bin bandwidth 1.2207 Hz, band 0-20 kHz with the DC bins
+  noise or comparator offset), uncross-checked against transistor level. Of 65,536 requested
+  outputs, the sinc³ FFT analysed 65,534 with a 4-term Blackman-Harris window
+  (1638.95 cycles at 2000.73 Hz, 1.220740 Hz/bin), band 0–20 kHz with DC bins
   0-4 and tone-lobe bins 1635-1643 excluded, OSR 128, fs 5.12 MHz, input
   -6 dBFS. Peak SNDR **86.17 dB** (simulated), at the top of the amplitude
   sweep. That is a quantization-limited ideal-model number, not a claim that
@@ -160,18 +160,17 @@ corner in the cited record, or the only one it has.
   was the formula's full-scale convention for a single-bit quantizer, 3.20 dB
   is the real single-bit loop against the corrected bound (to 85.02 dB
   brick-wall), and `run.py`'s uncompensated `sinc^3` reference decimator gives
-  1.15 dB back via its −2.74 dB passband droop at 20 kHz. The corrected
-  ceiling at this operating point is 88.2 dB, so 86.17 dB (`sinc^3` reference)
-  sits 2.1 dB below it (~6 dB margin to row 2's 80 dB target). Through the
-  row-8-compliant row-10 RTL decimator chain (CIC-4 + droop-compensating FIR),
-  which removes that droop, the same ideal bitstream reads **84.61 dB** (−1.56
-  dB below `sinc^3`, margin about **4.6 dB** to 80 dB; source B + bit-exact
-  RTL model, simulated, N = 2^16, 4-term Blackman-Harris, bin 1.2207 Hz,
-  0–20 kHz, `verification/decimator/xcheck_record-i107.json`). The
-  decomposition is recorded in
-  `sim/bmodel/records/20261130T201348Z-ceiling-gap-f8b2fa44.json`, written by
-  `sim/bmodel/ceiling_gap.py` (source B, simulated, issue #108); the record
-  carries `code_sha256` for the four source files behind it.
+  1.15 dB back on the historical −6 dBFS stream. Continuing that stream by
+  128 clocks gives 86.263 dB over 65,536 coherent outputs (+0.0925 dB).
+  [Decomposition and window comparison](../sim/bmodel/records/20261203T173643Z-ceiling-gap-f8b2fa44.json)
+
+  At the permitted 0.5 · `VREF` peak (−6.0206 dBFS), ideal model B gives
+  86.258 dB through `sinc^3` (65,534 outputs, 1.220740 Hz/bin). The specified
+  row-10 chain gives **84.672 dB**, **4.67 dB above target** at this tone
+  (source B + bit-exact RTL model, simulated, 65,536 coherent outputs,
+  1.220703 Hz/bin, same tone, window, band and exclusions). The comparison
+  record binds both model sources and the RTL and coefficient files.
+  [Half-scale decimator cross-check](../verification/decimator/xcheck-row11-20261203T173658Z.json)
 - **Rows 5, 12 (T, OTA settling bound).** `sim/ota-settling/record-i51-rcm2M-cff100f.json`: ngspice,
   `design/ota/ota_fd`, DR-002 full grid (45 corners), 45 of 45 pass
   `err_phase <= 1e-4`, worst 6.84e-05 at sf/1.620V/125C. The bench uses ideal

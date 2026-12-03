@@ -79,18 +79,14 @@ every corner in DR-002. It does not mean a T transient of the full record.
    fallback because it halves the in-band noise bandwidth and doubles `OSR`
    at an unchanged clock (§5.2), the cheapest way to buy back margin. 50 kHz
    is the stretch.
-2. **Peak SNDR.** From `CLAUDE.md`. The ideal second-order, single-bit
-   quantization-noise ceiling at `OSR` = 128 is 94.2 dB at full scale and
-   **88.2 dB at the −6 dBFS input of row 11** (§5.1, corrected by
-   [DR-007](decisions/DR-007-single-bit-ideal-ceiling.md)), so 80 dB leaves
-   about **8 dB** for all non-idealities at the ratified operating point —
-   about 6 dB against the 86.2 dB ideal behavioural model B reaches through
-   its uncompensated `sinc^3` reference decimator, and about **4.6 dB**
-   against the **84.6 dB** the same ideal bitstream reaches through the
-   row-8-compliant row-10 RTL decimator chain (simulated,
-   `verification/decimator/xcheck_record-i107.json`). Before DR-007 this row
-   read "about 20 dB" off a ceiling stated 6.02 dB too high for a single-bit
-   quantizer. The target does not move; the margin is what changed.
+2. **Peak SNDR.** The target is 80 dB over 0–20 kHz. At the row-11 limit
+   (0.5 · `VREF` peak, ±0.6 V differential at the planning `VREF` of 1.2 V),
+   §5.1 gives a linear SQNR estimate of 88.20 dB. At 2000.73 Hz the ideal
+   behavioural model B gives 86.258 dB through the reference `sinc^3` filter
+   and **84.672 dB through the row-10 RTL model**, or **4.67 dB of simulated
+   headroom** through the specified filter. §5.1 gives the FFT conditions.
+   Before DR-007 this rationale quoted "about 20 dB" from the superseded
+   full-scale estimate. [DR-007](decisions/DR-007-single-bit-ideal-ceiling.md)
 3. **Modulator.** Second-order single-bit is the architecture that must
    close first (`CLAUDE.md`). A higher order or multi-bit modulator does
    not drive any other row until it does.
@@ -124,7 +120,7 @@ every corner in DR-002. It does not mean a T transient of the full record.
    finer (stage split, coefficient widths) is RTL design, not spec.
 11. **Input.** Differential at the boundary, decided here as a fraction of
     the reference: the peak differential input is at most **0.5 · `VREF`**
-    (−6 dBFS), where `VREF` is the differential reference span at the
+    (−6.0206 dBFS), where `VREF` is the differential reference span at the
     boundary ([DR-005](decisions/DR-005-reference-bias-boundary.md)). A
     single-bit second-order loop is stable well above this; 0.5 leaves
     margin for the non-ideal loop and keeps the integrator swings inside the
@@ -176,39 +172,25 @@ Corner definitions and the anchor subset are in
 
 ## 4. Consistency of the columns
 
-Two rows are not jointly reachable with the architecture ratified here, and
-this document says so rather than leaving it to be discovered:
-
-- **Stretch SNDR at stretch bandwidth.** A second-order single-bit loop at
-  `OSR` = 64 has an ideal quantization-noise ceiling of 79.2 dB at full scale
-  and 73.2 dB at the row-11 input (§5.1, corrected by
-  [DR-007](decisions/DR-007-single-bit-ideal-ceiling.md)), far below the 90 dB
-  stretch SNDR. The stretch SNDR therefore needs a higher order or multi-bit
-  modulator (row 3, stretch column). It cannot be met by the second-order
-  design at `OSR` = 64, and per `CLAUDE.md` it does not drive the
-  architecture.
-- **Stretch SNDR at target bandwidth.** Before DR-007 this document said the
-  90 dB stretch could still be pursued at the *target* bandwidth, "where the
-  ceiling is 100.2 dB, only with the non-idealities held 10 dB tighter". That
-  is false: the corrected ceiling at `OSR` = 128 is 88.2 dB at the −6 dBFS
-  input of row 11, **below** 90 dB. That figure is a white-error,
-  fixed-NTF linear estimate, not a proven upper bound on the nonlinear loop's
-  peak SNDR, and the ideal model B run (86.17 dB) is one tone at one
-  amplitude; together they show a shortfall against 90 dB at that operating
-  point, not an impossibility over the permitted input range. Row 2's stretch
-  column keeps its ratified 90 dB and now rests on row 3's stretch
-  architecture, or on a ratified change to row 11; DR-007 does not adjust a
-  row to fit.
+- **Stretch SNDR at stretch bandwidth.** At 50 kHz bandwidth (`OSR` = 64),
+  the §5.1 linear model gives 79.2 dB at full scale and 73.2 dB at half
+  scale, both below the 90 dB stretch. Row 3 identifies a higher-order or
+  multi-bit modulator as the stretch design choice. DR-007 contains no
+  nonlinear simulation at this bandwidth.
+- **Stretch SNDR at target bandwidth.** At 20 kHz bandwidth (`OSR` = 128)
+  the linear estimate is 88.20 dB at half scale. The simulated RTL-model
+  chain gives 84.672 dB at that amplitude and a 2000.73 Hz tone. The stretch
+  shortfall is 5.33 dB at this point. The formula assumes white quantizer
+  error and a fixed noise-transfer function. Peak SNDR over the permitted
+  inputs at either bandwidth remains an open question.
 - **Stretch SNDR and the 16-bit word.** 16 bits at 0.5 · `VREF` input rounds
   to a 92.1 dB SNR (§5.5); a 90 dB claim would be limited by the word. A
   stretch attempt widens the word through a decision record, not here.
 
-Neither is a relaxation of a ratified row; they are the arithmetic stating
-where the stretch column is out of reach of this architecture.
-
 ## 5. Derivations
 
-All numbers are arithmetic from the stated assumptions, not simulation.
+The estimates below use the stated assumptions. §5.1 also gives the simulated
+results used for comparison.
 
 ### 5.1 Ideal quantization-noise ceiling
 
@@ -230,35 +212,40 @@ single-bit feedback of row 3 is ±1, so full scale is ±1, not ±2
 
 With `L` = 2, `N` = 1: `1.76 − 12.90 + 5·10·log10(OSR)`
 
-| OSR | `10·log10(OSR)` | SQNR at full scale | SQNR at −6 dBFS (row 11) |
+| OSR | `10·log10(OSR)` | SQNR at full scale | SQNR at 0.5 · `VREF` (row 11) |
 |---|---|---|---|
 | 64 | 18.06 dB | 79.2 dB | 73.2 dB |
 | 128 | 21.07 dB | 94.2 dB | 88.2 dB |
 | 256 | 24.08 dB | 109.3 dB | 103.3 dB |
 
-At the −6 dBFS input of row 11, subtract 6 dB: **88.2 dB** at `OSR` = 128.
-That is the figure rationale row 2 reads its headroom off.
+Row 11 permits half scale. Subtracting 6.0206 dB from the full-scale estimate
+gives **88.20 dB** at `OSR` = 128. The estimate assumes a white quantizer
+error of variance `Δ²/12` and a fixed noise-transfer function `(1−z⁻¹)²`.
 
 **Do not confuse the two 94.2 dB figures.** Here 94.2 dB is the *full-scale*
 ceiling at `OSR` = 128; before DR-007 the same number appeared as the −6 dBFS
 figure. A bare "94.2 dB" from a document or comment predating that record
 means the superseded one.
 
-This is a bound on a linear model with a quantizer error that is white with
-variance `Δ²/12`; a real single-bit loop does not reach it. Ideal behavioural
-model B reads **86.2 dB** at `OSR` = 128 and −6 dBFS through `run.py`'s
-uncompensated `sinc^3` reference decimator (source B, simulated, N = 2^16
-output samples, 4-term Blackman-Harris, bin 1.2207 Hz, band 0 – 20 kHz).
-DR-007 splits the 2.1 dB difference by measurement into the loop's own
-behaviour (−3.2 dB, to 85.0 dB brick-wall) and the `sinc^3` reference
-decimator's passband droop (+1.2 dB, a gain: its −2.74 dB droop at 20 kHz
-attenuates more shaped noise than its finite stopband aliases back in). That
-droop violates row 8 (ripple ≤ 0.1 dB) and is removed by the implemented
-row-10 RTL decimator chain (CIC-4 + droop-compensating FIR), through which
-the same ideal bitstream reads **84.6 dB** (source B + bit-exact RTL model,
-simulated, N = 2^16, 4-term Blackman-Harris, bin 1.2207 Hz, band 0 – 20 kHz,
-`verification/decimator/xcheck_record-i107.json`). Reproduce the gap split
-with `python3 -I sim/bmodel/ceiling_gap.py --params sim/bmodel/ideal.json`.
+At the row-11 limit, ideal model B gives **86.258 dB** through the
+uncompensated `sinc^3` reference. The same bitstream gives **84.672 dB**
+through the row-10 bit-exact RTL model (CIC-4 and droop-compensating FIR).
+Both are simulated, with ideal parameters and no transistor-level cross-check:
+2000.73 Hz tone, 4-term Blackman-Harris window, 0–20 kHz, DC bins 0–4 and
+tone bins 1635–1643 excluded from noise. The reference analysed 65,534
+outputs (1.220740 Hz/bin, 1638.95 cycles). The RTL model analysed 65,536
+outputs (1.220703 Hz/bin, 1639 cycles).
+[Half-scale and −6 dBFS cross-check](../verification/decimator/xcheck-row11-20261203T173658Z.json)
+
+The historical #108 run used −6 dBFS (0.501187 · `VREF`). Its linear estimate
+is 88.23 dB. The simulated brick-wall reading of 4,194,304 modulator clocks
+is 85.02 dB (1.220703 Hz/bin). The `sinc^3` reference gives **86.17 dB
+over 65,534 outputs**. Its −2.74 dB droop at 20 kHz attenuates shaped noise
+and exceeds row 8's 0.1 dB peak-to-peak ripple budget.
+Extending the same tone through the filter tail gives 86.263 dB over 65,536
+outputs. The row-10 RTL model gives 84.614 dB over 65,536 outputs. These
+figures explain the original gap at its original amplitude.
+[Gap decomposition](../sim/bmodel/records/20261203T173643Z-ceiling-gap-f8b2fa44.json)
 
 ### 5.2 Clock and rates
 
@@ -280,21 +267,19 @@ Assumptions, each stated so it can be challenged:
 - Half of that, 9.0 × 10⁻¹⁰ V² (30 µV rms), is the thermal share (sampling
   switches and amplifier); half of the thermal share, 4.5 × 10⁻¹⁰ V², is
   the sampling-switch kT/C share. The rest (quantization 2.7 × 10⁻¹⁰ V² at
-  −6 dBFS, switch charge injection, settling, clock jitter, comparator
+  half scale, switch charge injection, settling, clock jitter, comparator
   offset leakage, output rounding, leakage and everything else) takes the
   other half. This split is a planning allocation. It is fixed here so the
   row has a budget; measured shares replace it through a decision record,
   not in place.
-- The quantization figure above is the corrected §5.1 ceiling at −6 dBFS
-  (88.2 dB against the 0.18 V² signal); it was 6.9 × 10⁻¹¹ V² before
-  [DR-007](decisions/DR-007-single-bit-ideal-ceiling.md). It therefore spends
-  about 30 % of the 9.0 × 10⁻¹⁰ V² "everything else" half on its own, against
-  about 8 % before — about 48 % if ideal behavioural model B's simulated
-  86.2 dB (`sinc^3` reference) is used, and about 69 % (6.2 × 10⁻¹⁰ V²) if
-  the implemented row-10 RTL decimator chain's simulated 84.6 dB
-  (`verification/decimator/xcheck_record-i107.json`) is used in place of the
-  bound. The allocation still closes and is **not** re-cut here; that is the
-  separate decision record the previous bullet calls for.
+- At exactly 0.5 · `VREF`, the §5.1 estimate gives
+  `0.18 V² / 10^(88.2045/10)` = 2.72 × 10⁻¹⁰ V² of quantization noise,
+  or 30.2 % of the 9.0 × 10⁻¹⁰ V² non-thermal allocation. Applying the
+  same conversion to the simulated SNDR gives **aggregate noise plus
+  distortion** of 4.26 × 10⁻¹⁰ V² (47.3 %) through the `sinc^3` reference
+  and 6.14 × 10⁻¹⁰ V² (68.2 %) through the specified RTL model. The latter
+  includes 16-bit rounding. Use that aggregate once when estimating the
+  remaining budget. §5.1 gives the simulation conditions and record.
 - Worst-case temperature 125 °C = 398.15 K, so `kT` = 5.497 × 10⁻²¹ J.
 - Sampled noise on a differential input, counting the input and the
   reference sampling phases and both sides: `4·kT / Cs`, spread over

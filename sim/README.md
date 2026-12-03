@@ -12,16 +12,16 @@ each has its own README with the run command (`python3 -I sim/<bench>/run_*.py
 writes an append-only SNDR record to `bmodel/records/`; unit tests: `python3 -I -m unittest discover -s sim/bmodel -p 'test_*.py'` (needs `bmodel/requirements.txt`).
 
 `bmodel/ceiling_gap.py` is the bench behind
-[DR-007](../spec/decisions/DR-007-single-bit-ideal-ceiling.md): one bitstream at
-the row-11 operating point read three ways (committed sinc^3 path, brick-wall
-FFT at the modulator rate, corrected closed-form spec §5.1 bound), splitting the
-gap between the §5.1 ceiling and model B into named terms.
-`python3 -I sim/bmodel/ceiling_gap.py --params sim/bmodel/ideal.json` appends one
-record to `bmodel/records/`; add `--no-record` to print the decomposition
-without writing one. The record DR-007 cites is
-`bmodel/records/20261130T201348Z-ceiling-gap-f8b2fa44.json`; like `run.py`'s, it
-stamps `code_sha256` for the source files that determine the number, because
-`git_commit`/`git_dirty` cannot identify them (issue #110).
+[DR-007](../spec/decisions/DR-007-single-bit-ideal-ceiling.md). It decomposes
+the historical −6 dBFS gap using the committed sinc³ path, a brick-wall FFT of
+the same bitstream and the corrected linear estimate. A second sinc³ FFT
+continues the same tone through the filter tail to compare both window lengths.
+`python3 -I sim/bmodel/ceiling_gap.py --params sim/bmodel/ideal.json` appends an
+ideal-parameter record. Add `--no-record` to print it. Run
+`python3 -I verification/decimator/bmodel_xcheck.py --row-11` to compare the
+reference and RTL-model paths at −6 dBFS and exactly 0.5 · `VREF`.
+[Decomposition](bmodel/records/20261203T173643Z-ceiling-gap-f8b2fa44.json) ·
+[Row-11 cross-check](../verification/decimator/xcheck-row11-20261203T173658Z.json)
 
 `integrator-ci/` is the integrator charge-injection extraction (issue #102,
 DR-001 item 2): the cell is clocked for six complete phi1/phi2 cycles with the
