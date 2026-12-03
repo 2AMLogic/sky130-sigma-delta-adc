@@ -167,8 +167,8 @@ class IdealVsFormula(unittest.TestCase):
 
         spec 5.1 as written       94.25 dB  (closed form, superseded)
         level-count corrected     88.23 dB  (closed form)
-        brick-wall bitstream      85.02 dB  (measured)  -> single-bit loop
-        committed sinc^3 path     86.17 dB  (measured)  -> decimator, +ve
+        brick-wall bitstream      85.02 dB  (simulated) -> single-bit loop
+        committed sinc^3 path     86.17 dB  (simulated) -> decimator, +ve
 
     So the deficit is NOT the decimator and NOT the Boser-Wooley coefficients
     as such -- the sinc^3 path reads *higher* than a brick wall, because its
@@ -264,8 +264,8 @@ class IdealVsFormula(unittest.TestCase):
         stops being about the number `run.py` records.
         """
         cycles = sndr.odd_cycles(N)
-        y, _u, _skip, _n_clk = ceiling_gap.bitstream(ideal(), -6, N, cycles)
-        self.assertEqual(ceiling_gap.sinc3_path(y, N, cycles)[0],
+        y, _u, skip, n_clk = ceiling_gap.bitstream(ideal(), -6, N, cycles)
+        self.assertEqual(ceiling_gap.sinc3_path(y[:skip + n_clk], N, cycles)[0],
                          run.run_point(ideal(), -6, N, cycles)[0])
 
     def test_sinc3_figure_is_predicted_by_folding_the_full_rate_spectrum(self):
@@ -275,6 +275,23 @@ class IdealVsFormula(unittest.TestCase):
                                delta=self.TOL_DB,
                                msg="folding the full-rate spectrum through the sinc^3 "
                                    "response must reproduce the measured sinc^3 figure")
+
+    def test_coherent_window_and_predicted_alias_loss(self):
+        d = ceiling_gap.decompose(ideal(), N)
+        short, full = (d["paths"][key] for key in ("sinc3", "sinc3_coherent"))
+        self.assertEqual(short["analysed_samples"], N - 2)
+        self.assertEqual(full["analysed_samples"], N)
+        self.assertEqual(full["tone_cycles_in_analysed_window"], sndr.odd_cycles(N))
+        self.assertEqual(full["bin_bw_hz"], sndr.FOUT_HZ / N)
+        checks = d["cross_checks"]
+        self.assertAlmostEqual(checks["sinc3_coherent_minus_committed_db"],
+                               full["sndr_db"] - run.run_point(ideal(), -6, N, sndr.odd_cycles(N))[0])
+        self.assertAlmostEqual(checks["predicted_alias_loss_db"],
+                               checks["sinc3_droop_only_db"] - checks["sinc3_predicted_from_full_rate_db"])
+
+    def test_nonideal_inputs_cannot_produce_an_ideal_record(self):
+        with self.assertRaisesRegex(ValueError, "ideal parameters: settling_error"):
+            ceiling_gap.decompose({**ideal(), "settling_error": 0.1}, N)
 
     def test_effective_quantizer_gain_is_not_the_unscaled_ntf_value(self):
         """Why the single-bit term exists at all (indicative, per DR-007)."""

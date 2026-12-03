@@ -3,30 +3,30 @@
 
     python3 -I sim/bmodel/ceiling_gap.py --params sim/bmodel/ideal.json
 
-Issue #108 / DR-007. One bitstream is generated at the row-11 operating point
-(-6 dBFS) and read three ways, so the 8 dB gap between the spec section 5.1
-figure and the model's peak SNDR is split into named terms:
+Issue #108 / DR-007. One bitstream is generated at the historical #108 input
+(-6 dBFS, 0.501187 of full scale). The 8 dB gap between the old section 5.1
+figure and the simulated SNDR at that input splits into three terms:
 
 1. ``formula_full_scale_convention`` -- section 5.1 writes the quantizer term
    as ``6.02*N + 1.76`` = ``10*log10(1.5 * 2^(2N))``, which assumes a
    full-scale sine of amplitude ``2^(N-1)*delta``. For N = 1 that is
    ``delta`` = 2 in the model's units: twice the +/-1 feedback level that
    ``model.py`` and spec row 11 call full scale. The level-count form
-   ``10*log10(1.5 * (2^N - 1)^2)`` is 6.02 dB lower at N = 1 and 0.0003 dB
+   ``10*log10(1.5 * (2^N - 1)^2)`` is 6.02 dB lower at N = 1 and 0.00013 dB
    lower at N = 16. Closed form, no simulation.
 2. ``single_bit_loop`` -- the corrected closed-form bound against a brick-wall
    reading of the same bitstream. This is what the real single-bit loop costs
    against the linear model with a white error of variance ``delta^2/12``:
    the quantizer's effective gain is not the value that makes the 0.5/0.5
-   loop's NTF exactly ``(1-z^-1)^2``, and its error is neither white nor of
-   that variance. Measured.
+   loop's NTF exactly ``(1-z^-1)^2``, and the simulated error variance also
+   differs. The describing-function comparison assumes white error. Simulated.
 3. ``sinc3_decimator`` -- the brick-wall reading against the committed sinc^3
    path. Negative: the decimator's passband droop attenuates shaped noise
    toward 20 kHz by more than its finite stopband aliases back in, so the
-   committed path reads *higher* than a brick wall. Measured.
+   committed path reads *higher* than a brick wall. Simulated.
 
 The three terms sum to the observed deficit by construction (they are three
-differences along one chain of four figures); the content is the two measured
+differences along one chain of four figures); the content is the two simulated
 intermediate figures, not the closure. Two independent cross-checks are run
 against them: the sinc^3 figure is predicted from the full-rate spectrum by
 folding it through the decimator's own response, and the single-bit term is
@@ -51,7 +51,7 @@ import model  # noqa: E402
 import run  # noqa: E402
 import sndr  # noqa: E402
 
-AMP_DBFS = -6          # spec row 11: peak differential input <= 0.5*VREF
+AMP_DBFS = -6          # historical #108 run; exact row 11 is 20*log10(0.5)
 ORDER = 2              # spec row 3: second-order loop
 N_BITS = 1             # spec row 3: single-bit quantizer
 OSR = 128              # spec row 4
@@ -78,7 +78,7 @@ def bound_db(amp_dbfs=AMP_DBFS, order=ORDER, n_bits=N_BITS, osr=OSR, level_count
     ``SQNR = Q(N) - 10*log10(pi^(2L)/(2L+1)) + (2L+1)*10*log10(OSR) + amp``
     with ``Q(N)`` from `quantizer_term_db`. The second term is the small-angle
     integral of ``|(1-z^-1)^L|^2`` over the band; `exact_ntf_bound_db` shows
-    the approximation is worth 0.0001 dB at OSR = 128.
+    the approximation is worth 0.0003 dB at OSR = 128.
     """
     shaping = 10.0 * np.log10(np.pi ** (2 * order) / (2 * order + 1))
     return (quantizer_term_db(n_bits, level_count) - shaping
@@ -113,7 +113,7 @@ def exact_ntf_bound_db(amp_dbfs=AMP_DBFS, order=ORDER, osr=OSR, err_var=1.0 / 3.
     return 10.0 * np.log10((amp * amp / 2.0) / noise)
 
 
-# ------------------------------------------------------------------- measured
+# --------------------------------------------------------------- simulated SNDR
 
 def bitstream(params, amp_dbfs, n_out, cycles):
     """The +/-1 bitstream over the analysed clocks, plus the input tone.
@@ -121,29 +121,27 @@ def bitstream(params, amp_dbfs, n_out, cycles):
     ``run.run_point`` discards ``run.WARMUP_OUT`` output samples; output
     sample k of `sndr.sinc3_decimate` starts at input clock ``DECIM*k``, so
     the analysed clocks start at ``WARMUP_OUT*DECIM`` of the generated array,
-    which is clock 0 of the coherent tone. The slice therefore carries exactly
+    which is clock 0 of the coherent tone. Two extra output periods supply
+    the filter tail for a full-length sinc^3 FFT. The brick-wall slice carries
     ``cycles`` tone periods and is coherent at the modulator rate too.
     """
     amp = 10.0 ** (amp_dbfs / 20.0)
     rng = np.random.default_rng(params["seed"])
     u = model.tone_input(amp, cycles, n_out, sndr.DECIM, run.WARMUP_OUT, params, rng=rng)
+    n_clk = n_out * sndr.DECIM
+    tail = np.arange(n_clk, n_clk + 2 * sndr.DECIM)
+    u = np.concatenate((u, amp * np.sin(2.0 * np.pi * cycles * tail / n_clk)))
     y = model.modulate(u, params, rng=rng)
     skip = run.WARMUP_OUT * sndr.DECIM
-    n_clk = n_out * sndr.DECIM
     return y, u, skip, n_clk
 
 
 def sinc3_path(y, n_out, cycles):
     """The committed path: sinc^3 decimate by 64, then `sndr.sndr_db`.
 
-    This is `run.run_point` inlined, and it is bit-identical to it -- including
-    that `sndr.sinc3_decimate` returns two samples fewer than the requested
-    ``n_out`` after the warm-up slice, so the analysed window is 65534 samples
-    at ``n_out`` = 2^16 and the tone sits at 1638.95 rather than 1639 cycles.
-    The record reports the analysed length and that residual per path; it is
-    `run.py`'s own behaviour and is not corrected here (it would change every
-    committed B figure). The brick-wall path below is exactly coherent, so the
-    sinc^3 term carries this residual; `fold_through_decimator` bounds it.
+    With the original clock count this reproduces `run.run_point`, including
+    its two missing outputs. With two more output periods it measures all
+    ``n_out`` samples at the same tone frequency.
     """
     out = sndr.sinc3_decimate(y)
     rec = out[run.WARMUP_OUT : run.WARMUP_OUT + n_out]
@@ -210,7 +208,7 @@ def fold_through_decimator(y, skip, n_clk, n_out, cycles, decim=sndr.DECIM):
             (total - droop) / droop)
 
 
-def effective_quantizer(y, u, params, skip, n_clk):
+def effective_quantizer(y, u, skip, n_clk):
     """Describing-function gain and error variance of the 1-bit quantizer.
 
     Reconstructs the integrator states from ``u`` and ``y`` -- exact for ideal
@@ -225,8 +223,6 @@ def effective_quantizer(y, u, params, skip, n_clk):
     ``gain = E[y*x2]/E[x2^2] = E[|x2|]/E[x2^2]`` and
     ``err_var = E[(y - gain*x2)^2] = 1 - gain*E[|x2|]``.
     """
-    if params != model.PARAM_DEFAULTS:
-        return None
     x1 = np.concatenate(([0.0], np.cumsum(model.C1 * (u - y))))[:-1]
     x2 = np.concatenate(([0.0], np.cumsum(model.C2 * (x1 - y))))[:-1]
     if not np.array_equal(y, np.where(x2 > 0.0, 1.0, -1.0)):
@@ -242,9 +238,15 @@ def effective_quantizer(y, u, params, skip, n_clk):
 # --------------------------------------------------------------------- record
 
 def decompose(params, n_out, amp_dbfs=AMP_DBFS):
+    params = model.validate_params(params)
+    nonideal = [key for key, default in model.PARAM_DEFAULTS.items()
+                if key != "seed" and params[key] != default]
+    if nonideal:
+        raise ValueError("ceiling-gap decomposition requires ideal parameters: " + ", ".join(nonideal))
     cycles = sndr.odd_cycles(n_out)
     y, u, skip, n_clk = bitstream(params, amp_dbfs, n_out, cycles)
-    s3_db, s3_det, s3_n = sinc3_path(y, n_out, cycles)
+    s3_db, s3_det, s3_n = sinc3_path(y[:skip + n_clk], n_out, cycles)
+    coherent_db, coherent_det, coherent_n = sinc3_path(y, n_out, cycles)
     bw_db, bw_det, bw_n = brickwall_path(y, skip, n_clk, cycles)
     droop_db, pred_db, alias_ratio = fold_through_decimator(y, skip, n_clk, n_out, cycles)
 
@@ -255,8 +257,8 @@ def decompose(params, n_out, amp_dbfs=AMP_DBFS):
         "single_bit_loop": corr_db - bw_db,
         "sinc3_decimator": bw_db - s3_db,
     }
-    eq = effective_quantizer(y, u, params, skip, n_clk)
-    df_db = None if eq is None else exact_ntf_bound_db(
+    eq = effective_quantizer(y, u, skip, n_clk)
+    df_db = exact_ntf_bound_db(
         amp_dbfs, err_var=eq["err_var"], gain=eq["gain"])
 
     return {
@@ -288,6 +290,14 @@ def decompose(params, n_out, amp_dbfs=AMP_DBFS):
                 "excluded_bins": s3_det["excluded_bins"],
                 "enbw_bins": s3_det["enbw_bins"],
             },
+            "sinc3_coherent": {
+                "what": "same stream extended through the sinc^3 filter tail",
+                "sndr_db": coherent_db,
+                "rate_hz": sndr.FOUT_HZ,
+                "analysed_samples": coherent_n,
+                "tone_cycles_in_analysed_window": cycles * coherent_n / n_out,
+                **coherent_det,
+            },
             "brick_wall": {
                 "sndr_db": bw_db,
                 "what": "same bitstream, FFT at the modulator rate, summed to 20 kHz",
@@ -317,20 +327,19 @@ def decompose(params, n_out, amp_dbfs=AMP_DBFS):
         "closure_note": ("algebraic: the three terms are successive differences "
                          "along spec -> corrected -> brick wall -> sinc^3"),
         "coherence_note": (
-            "the brick-wall path analyses exactly n_out*64 clocks and is exactly "
-            "coherent; the sinc^3 path is run.run_point unchanged, whose analysed "
-            "window is two output samples short of record_len, so its tone sits "
-            "at tone_cycles_in_analysed_window rather than tone_cycles. The "
-            "residual is carried by the sinc3_decimator term and bounded by "
-            "cross_checks.sinc3_prediction_error_db."),
+            "The committed sinc^3 window ends two samples early. sinc3_coherent "
+            "continues the same stream through the filter tail to measure the "
+            "window effect directly. Both use the same tone and warm-up."),
         "cross_checks": {
+            "sinc3_coherent_minus_committed_db": coherent_db - s3_db,
+            "predicted_alias_loss_db": 10.0 * np.log10(1.0 + alias_ratio),
             "sinc3_droop_only_db": droop_db,
             "sinc3_predicted_from_full_rate_db": pred_db,
             "sinc3_prediction_error_db": pred_db - s3_db,
             "alias_power_over_drooped_in_band_power": alias_ratio,
             "effective_quantizer": eq,
             "describing_function_sndr_db": df_db,
-            "describing_function_error_db": None if df_db is None else df_db - bw_db,
+            "describing_function_error_db": df_db - bw_db,
         },
         "loop": run.LOOP,
         "decimation": {"filter": "sinc^3 float64", "factor": sndr.DECIM},
@@ -370,18 +379,19 @@ def report(d):
         f"  alias power / drooped in-band power    {c['alias_power_over_drooped_in_band_power']:8.3f}",
         f"  sinc^3 predicted from the full rate    {c['sinc3_predicted_from_full_rate_db']:8.2f} dB  "
         f"(error {c['sinc3_prediction_error_db']:+.2f} dB)",
+        f"  predicted alias loss                   {c['predicted_alias_loss_db']:8.3f} dB",
+        f"  coherent sinc^3 ({d['paths']['sinc3_coherent']['analysed_samples']} samples)       "
+        f"{d['paths']['sinc3_coherent']['sndr_db']:8.3f} dB "
+        f"(change {c['sinc3_coherent_minus_committed_db']:+.3f} dB)",
         f"  exact (1-z^-1)^2 integral vs closed    {b['exact_ntf_integral_db']:8.2f} dB  "
         f"(error {b['exact_ntf_integral_db'] - b['spec_5_1_level_count_corrected_db']:+.4f} dB)",
+        f"  effective quantizer gain               {eq['gain']:8.3f}  "
+        f"(unscaled NTF would need {eq['gain_for_unscaled_ntf']:.1f})",
+        f"  effective quantizer error variance     {eq['err_var']:8.4f}  "
+        f"(white delta^2/12 assumes {1/3:.4f})",
+        f"  describing-function SNDR               {c['describing_function_sndr_db']:8.2f} dB  "
+        f"(error {c['describing_function_error_db']:+.2f} dB vs brick wall)",
     ]
-    if eq is not None:
-        lines += [
-            f"  effective quantizer gain               {eq['gain']:8.3f}  "
-            f"(unscaled NTF would need {eq['gain_for_unscaled_ntf']:.1f})",
-            f"  effective quantizer error variance     {eq['err_var']:8.4f}  "
-            f"(white delta^2/12 assumes {1/3:.4f})",
-            f"  describing-function SNDR               {c['describing_function_sndr_db']:8.2f} dB  "
-            f"(error {c['describing_function_error_db']:+.2f} dB vs brick wall)",
-        ]
     return "\n".join(lines)
 
 
@@ -397,8 +407,11 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.record_len & (a.record_len - 1):
         ap.error("--record-len must be a power of two")
-    params = model.load_params(a.params)
-    d = decompose(params, a.record_len)
+    try:
+        params = model.load_params(a.params)
+        d = decompose(params, a.record_len)
+    except ValueError as exc:
+        ap.error(str(exc))
     print(report(d))
     if a.no_record:
         return 0

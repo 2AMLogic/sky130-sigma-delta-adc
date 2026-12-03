@@ -9,7 +9,7 @@ and noise of the two decimators, using sim/bmodel/sndr.py's window, tone
 placement and bin bandwidth.
 
     python3 -I verification/decimator/bmodel_xcheck.py [--record-len N] [--record]
-                                                       [--coef-perturb TAP]
+                                                       [--coef-perturb TAP] [--row-11]
 
 Evidence kind: simulated, behavioural model B + bit-exact RTL model; not measured.
 Default record: N = 2^16 output samples (4 194 304 modulator clocks), 4-term
@@ -51,7 +51,7 @@ dm = _load("decimator_model", HERE / "model.py")
 CODE_FILES = (REPO / "sim/bmodel/model.py", REPO / "sim/bmodel/sndr.py",
               HERE / "model.py", pathlib.Path(__file__).resolve())
 
-AMPLITUDES_DBFS = (-6, -12)   # spec row 11 ceiling, and a mid-scale point
+AMPLITUDES_DBFS = (-6, -12)   # original #107 comparison points
 WARMUP_OUT = 8
 TOL_BELOW_DB = 3.0            # RTL SNDR may be at most this far below the sinc^3 reference
 TOL_ABOVE_DB = 1.0            # ... and at most this far above it
@@ -70,15 +70,20 @@ def one_point(params, amp_dbfs, n_out, cycles, coefs):
     words = np.array(dm.Decimator(coefs).run((y > 0).astype(int).tolist()), dtype=float)
     rtl = words[WARMUP_OUT:WARMUP_OUT + n_out]
     s_ref, det = sn.sndr_db(ref, cycles)
-    s_rtl, _ = sn.sndr_db(rtl, cycles)
-    return {"amplitude_dbfs": amp_dbfs, "sndr_sinc3_db": s_ref, "sndr_rtl_model_db": s_rtl,
+    s_rtl, rtl_det = sn.sndr_db(rtl, cycles)
+    return {"amplitude_dbfs": amp_dbfs, "amplitude_vref_peak": 10.0 ** (amp_dbfs / 20.0),
+            "sinc3_analysed_samples": len(ref), "sinc3_bin_bw_hz": det["bin_bw_hz"],
+            "rtl_analysed_samples": len(rtl), "rtl_bin_bw_hz": rtl_det["bin_bw_hz"],
+            "sndr_sinc3_db": s_ref, "sndr_rtl_model_db": s_rtl,
             "rtl_minus_sinc3_db": s_rtl - s_ref, "in_band_noise_rtl_minus_sinc3_db": s_ref - s_rtl}, det
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--record-len", type=int, default=2**16)
-    ap.add_argument("--record", action="store_true", help=f"write {OUT_NAME} (overwrites)")
+    ap.add_argument("--record", action="store_true", help=f"write a timestamped record with --row-11, else overwrite {OUT_NAME}")
+    ap.add_argument("--row-11", action="store_true",
+                    help="compare the historical -6 dBFS run with the exact 0.5 VREF input limit")
     ap.add_argument("--coef-perturb", type=int, metavar="TAP",
                     help="negative control: add 2**14 to this coefficient before the RTL-model run")
     a = ap.parse_args(argv)
@@ -90,11 +95,12 @@ def main(argv=None):
         coefs[a.coef_perturb] += 1 << 14
     cycles = sn.odd_cycles(a.record_len)
     rows, det = [], None
-    for amp in AMPLITUDES_DBFS:
+    amplitudes = (-6, 20.0 * np.log10(0.5)) if a.row_11 else AMPLITUDES_DBFS
+    for amp in amplitudes:
         r, det = one_point(params, amp, a.record_len, cycles, coefs)
         r["pass"] = -TOL_BELOW_DB <= r["rtl_minus_sinc3_db"] <= TOL_ABOVE_DB
         rows.append(r)
-        print(f"{amp:4d} dBFS: sinc3 {r['sndr_sinc3_db']:.2f} dB, RTL model {r['sndr_rtl_model_db']:.2f} dB, "
+        print(f"{amp:g} dBFS: sinc3 {r['sndr_sinc3_db']:.2f} dB, RTL model {r['sndr_rtl_model_db']:.2f} dB, "
               f"delta {r['rtl_minus_sinc3_db']:+.2f} dB -> {'ok' if r['pass'] else 'FAIL'}")
     ok = all(r["pass"] for r in rows)
     print(f"N={a.record_len} ({a.record_len * sn.DECIM} clocks), bin {det['bin_bw_hz']:.4f} Hz, "
@@ -103,6 +109,7 @@ def main(argv=None):
         rec = {
             "source": "B + bit-exact RTL model",
             "result_kind": "simulated (behavioural model B bitstream through bit-exact decimator model); not measured",
+            "cross_check": "ideal parameters, no transistor-level cross-check",
             "check": "in-band SNDR/noise of rtl/decimator chain vs float64 sinc^3 reference on the same bitstream",
             "record_len": a.record_len, "modulator_clocks": a.record_len * sn.DECIM,
             "window": det["window"], "bin_bw_hz": det["bin_bw_hz"], "band_hz": [0, sn.BW_HZ],
@@ -119,7 +126,13 @@ def main(argv=None):
             "numpy": np.__version__,
             "utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ"),
         }
-        (HERE / OUT_NAME).write_text(json.dumps(rec, indent=2) + "\n")
+        if a.row_11:
+            path = HERE / f"xcheck-row11-{rec['utc']}.json"
+            with path.open("x") as f:
+                f.write(json.dumps(rec, indent=2) + "\n")
+            print(path)
+        else:
+            (HERE / OUT_NAME).write_text(json.dumps(rec, indent=2) + "\n")
     return 0 if ok else 1
 
 
