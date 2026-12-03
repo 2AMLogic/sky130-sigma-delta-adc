@@ -15,7 +15,7 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from settling_common import measurement as e, request  # noqa: E402
+from settling_common import measurement as e, request, time_window  # noqa: E402
 
 # ---------------------------------------------------------------- clock grid
 FS_HZ = 5.12e6
@@ -108,11 +108,6 @@ def tedge(k):
     return T0 + k * TCLK
 
 
-def win(a, b):
-    """ngspice mask vector, 1 inside [a, b] and 0 outside."""
-    return f"(time ge {a:.9g})*(time le {b:.9g})"
-
-
 def first_time(mask, sentinel):
     """First stored time where `mask` is 1, else `sentinel`.
 
@@ -128,7 +123,7 @@ def last_time(mask):
 
 def held(sig, a, b):
     """Mask-and-mean of `sig` over [a, b] -- the value it is holding there."""
-    w = win(a, b)
+    w = time_window(a, b)
     return f"mean(({sig})*({w}))/mean({w})"
 
 
@@ -157,14 +152,14 @@ def phi1_width(k, name="phi1_width"):
     stated as the bare delivered phi1 width and labelled as such.
     """
     te = tedge(k)
-    m = phi1_high(win(te - W_LEAD, te + 150e-9))
+    m = phi1_high(time_window(te - W_LEAD, te + 150e-9))
     return e(name, f"{last_time(m)} - {first_time(m, te + 150e-9)}", "s")
 
 
 def clock_measurements(k):
     """Per-decision measurements for the phi1 rise of clock k."""
     te = tedge(k)
-    wdec = win(te - W_LEAD, te + W_DEC)
+    wdec = time_window(te - W_LEAD, te + W_DEC)
     sent = te + W_DEC
     out = [
         # when phi1 actually rose (clkgen delay is corner-dependent)
@@ -218,7 +213,7 @@ KICK_NODES = (("o2p", "v(xmod.o2p)"), ("o2n", "v(xmod.o2n)"),
 
 def kickback_measurements(k):
     te = tedge(k)
-    wk = win(te, te + W_KICK)
+    wk = time_window(te, te + W_KICK)
     out = []
     for tag, sig in KICK_NODES:
         ref = f"kbref_{tag}_{k}"
@@ -252,7 +247,7 @@ def loop_measurements():
 def trip_measurements():
     up_a, up_b = tedge(TRIP_UP_FIRST) - W_LEAD, tedge(TRIP_UP_LAST + 1) - W_LEAD
     dn_a, dn_b = up_b, tedge(TRIP_DN_LAST + 1) - W_LEAD
-    uw, dw = win(up_a, up_b), win(dn_a, dn_b)
+    uw, dw = time_window(up_a, up_b), time_window(dn_a, dn_b)
     # Sentinels are real clock edges inside each window, so a corner whose
     # decision never flips still evaluates every later expression on a valid
     # clock instead of producing NaN; `flip_up`/`flip_dn` are what fail it.

@@ -13,6 +13,23 @@ summarizes it, and builds the common DR-002 request. The `.partials/` cache
 (`shas`/`load_partial`/`save_partial`) is a record-admission gate like the
 other two (`grid_complete`/`measurements_present`), so it lives here too: a
 partial produced by a different request or deck must never reach a record.
+The anchor-set coverage gate (`anchor_key`/`corner_key`/`anchors_complete`)
+is shared the same way (issue #393): the modulator-tran and ota-swing
+runners each hand-wrote it and the two disagreed -- the modulator's counted
+rows only, so a same-count substitution passed as coverage, and the OTA's
+keyed on the tuples a cached JSON partial returns as lists, so a reloaded
+run raised instead of recording.
+The time-window mask (`time_window`) is shared the same way (issue #422):
+modulator-tran, comparator-decision and integrator-ci hand-wrote five copies
+of `(time ge A)*(time le B)` under three spellings and two precisions, and
+only two of them said why it spells `ge`/`le`. Only the mask folds -- its
+shape is identical at every site, so one helper reproduces every committed
+request byte for byte. The masked min/max it is usually paired with
+(`vecmax(x*mask - S*(1-mask))` and its `vecmin` twin) stays per bench on
+purpose: those copies differ in parenthesisation and sentinel, and their
+text is pinned by `request_sha256` in the committed `record*.json`, so a
+regenerated request that moves one byte orphans the recorded result from
+the request that produced it.
 The settling benches share their measurement expressions, not just their
 names: `settling_measurements()` builds both benches' 14-entry list from
 per-bench timing and limit constants (the 2026-11-23 operator ruling on
@@ -40,7 +57,7 @@ are toolchain, not bench content, and the local single-corner probe runners
 (`integrator-settling/run_diag.py`, `integrator-settling/run_variants.py`,
 `switch-probe/run_probe.py`, `integrator-ci/run_ci.py`) each need them.
 """
-import hashlib, json, pathlib, re, shutil, subprocess, sys
+import hashlib, json, math, pathlib, re, shutil, subprocess, sys
 
 GRID_POINTS = 45  # DR-002 full grid: 5 process x 3 T x 3 Vdda
 
@@ -65,6 +82,11 @@ KEYS = ("vod_pre", "vod_end", "step_dv", "vod_phase", "err_phase", "t_1e4", "t_1
 # the step on `batch_no_capacity`: the spot quota is shared, so a burst is
 # refused routinely. Host rule; overrides the request's `batch.capacity_wait_s`.
 CAPACITY_WAIT_S = 600
+
+
+def db(a):
+    """Convert a positive voltage gain (V/V) to dB."""
+    return None if a is None or a <= 0 else 20.0 * math.log10(a)
 
 
 def sha256(p):
@@ -141,6 +163,12 @@ def ngspice_version(log=None):
         m = re.search(r"ngspice-\d+",
                       subprocess.run(["ngspice", "-v"], capture_output=True, text=True).stdout)
     return m.group(0) if m else "unknown"
+
+
+def klt_version(provenance=None):
+    """Prefer the version that ran the simulation over the local installation."""
+    return (provenance or {}).get("klt_version") or subprocess.run(
+        ["klt", "--version"], capture_output=True, text=True).stdout.strip()
 
 
 def tool_version(cmd, pat):
@@ -230,31 +258,49 @@ def require_pinned_pdk(pin, pdk_root):
     return root, stamp
 
 
-def anchor_units(process_map=None):
+def anchor_units(process_map=None, supplies=("vdda",)):
     """`corners.units` for the DR-002 anchor set (an explicit point list).
 
     `process_map` renames the process sections, e.g. {"tt": "tt_mm", ...} to
     select sky130's per-instance-mismatch `.lib` sections for a Monte Carlo
     run. `corners.units` is executed as given with no crossing, so the 7
     anchors stay 7 points instead of a 45-point grid minus 38 excludes.
+    `supplies` names the `supply_v` keys, each at the anchor's voltage: the
+    default is `vdda` alone; the modulator-tran bench, whose clock source is
+    rescaled per corner (`corners.supply_waveforms`), passes `("vdda", "vclk")`.
     """
     m = process_map or {}
-    return [{"process": m.get(p, p), "supply_v": {"vdda": v}, "temperature_c": t}
+    return [{"process": m.get(p, p), "supply_v": {s: v for s in supplies},
+             "temperature_c": t}
             for p, v, t in ANCHOR_POINTS]
 
 
-def measurement(name, expr, unit=None, limits=None):
+def measurement(name, expr, unit=None, limits=None, spec_row=None):
     """One entry of a request's `measurements` list.
 
     Hoisted from the six benches' identical local `e()` (issue #185); callers
     import it aliased as `e` so their measurement lists keep their spelling.
+    `spec_row` tags the spec table row a limit-bearing measurement is read
+    against; it is written only when given.
     """
     m = {"name": name, "expr": expr}
     if unit:
         m["unit"] = unit
     if limits:
         m["limits"] = limits
+    if spec_row:
+        m["spec_row"] = spec_row
     return m
+
+
+def time_window(a, b):
+    """ngspice control-language mask vector, 1 inside [a, b] and 0 outside.
+
+    Hoisted from the benches' hand-written `win`/`win_mask`/inline copies
+    (issue #422). `ge`/`le` rather than `>=`/`<=`: bare angle brackets are
+    shell redirections in ngspice's control language.
+    """
+    return f"(time ge {a:.9g})*(time le {b:.9g})"
 
 
 def settling_measurements(t_step, t_sample, t_end, t_slew0, ideal_dv,
@@ -459,6 +505,50 @@ def measurements_present(corners_list, key="err_phase"):
     return True
 
 
+def anchor_key(a):
+    """The hashable identity of an anchor point: (process, vdda, temp_c).
+
+    One normalization for every form that identity takes in the benches: an
+    `ANCHOR_POINTS` triple, a bench corner's `corner_key`, or the JSON list
+    a cached partial holds it in. Keep the reported coordinates intact.
+    Numeric equality already handles equivalent forms such as 27 and 27.0.
+    """
+    return tuple(a)
+
+
+def corner_key(c):
+    """`anchor_key` of one report corner: its process, vdda and temperature.
+
+    Read off the report's own corner fields, independent of the corner_id
+    text a bench parses for its filenames and summaries.
+    """
+    return (c["process"], c["supply_v"]["vdda"], c["temperature_c"])
+
+
+def anchors_complete(corner_keys, expected=len(ANCHOR_POINTS)):
+    """True if `corner_keys` is exactly the declared DR-002 anchor set.
+
+    The shared coverage rule for the anchor-subset benches (issue #393,
+    replacing the modulator transient's count-only check and the OTA swing
+    bench's own set comparison): the row count AND the identities must both
+    match, so a same-count substitution -- a 125 C corner standing where the
+    27 C anchor was requested -- or a duplicate filling the count refuses
+    instead of passing as coverage. `corner_keys` holds one identity per
+    returned corner in whatever form the bench's boundary produced; each is
+    normalized by `anchor_key`, so the JSON lists a cached partial decodes
+    the identities into are accepted, not raised on.
+    """
+    keys = [anchor_key(k) for k in corner_keys]
+    want = {anchor_key(a) for a in ANCHOR_POINTS}
+    got = set(keys)
+    if len(keys) != expected or got != want:
+        print(f"REFUSE: {len(keys)} of {expected} DR-002 anchor points returned "
+              f"(missing: {sorted(want - got)}, unexpected: {sorted(got - want)}); "
+              "no record written", file=sys.stderr)
+        return False
+    return True
+
+
 # ------------------------------------------------- the variant-set loop ----
 #
 # The multi-variant runners (integrator-settling, comparator-decision,
@@ -512,7 +602,7 @@ def submit_variant(run_klt_fn, request_path, tmp, tag, probe_path, *,
     return result
 
 
-def run_probe(variant, tmp, *, run_klt_fn, artifacts_dir, request_fn,
+def run_probe(variant, tmp, *, run_klt_fn, request_fn,
               probe_request_fn, tag_fn, summarize_fn, shas_fn,
               env_fields=None, status_line=False, **run_klt_kw):
     """One local tt/27C/1.8V corner of one variant; None means refuse (exit 1).
@@ -520,7 +610,9 @@ def run_probe(variant, tmp, *, run_klt_fn, artifacts_dir, request_fn,
     The single-variant `--probe` shape every runner shares: submit locally,
     refuse with the probe's own exit-1 line if nothing came back, else hand
     the result dict to the caller (which prints its corners). No partial is
-    written for a probe.
+    written for a probe, and no .artifacts/ entry either: there is no
+    `artifacts_dir` argument because `submit_variant` forces None for every
+    probe (issue #417).
     """
     res = submit_variant(run_klt_fn, request_fn(variant), tmp, tag_fn(variant),
                          probe_request_fn(variant), variant=variant, probe=True,
@@ -579,6 +671,15 @@ def run_variant_set(want, run, tmp, *, run_klt_fn, artifacts_dir, request_fn,
             print(f"{v}: not cached in .partials/ -- this result cannot stand "
                   "in a record on its own; re-run this variant", file=sys.stderr)
     return results
+
+
+def refuse_existing_output(write, out, *, kind="records", flag="--record-name"):
+    """Report an attempted overwrite of an append-only output."""
+    path = pathlib.Path(out)
+    if write and path.exists():
+        print(f"REFUSE: {path.name} exists; {kind} are append-only (use {flag})", file=sys.stderr)
+        return True
+    return False
 
 
 def refuse_missing_variants(want, results, from_partials=False):

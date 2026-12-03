@@ -1,5 +1,8 @@
 # verification
 
+The RTL runners require an unfiltered cocotb suite before synthesis or recording.
+Leave `COCOTB_TEST_FILTER` and `COCOTB_TESTCASE` unset when running either fixture.
+
 - `smoke/` — digital smoke fixture (cocotb + Icarus + `klt synthesize`). See the
   repo README "Reproduce" section.
 - `decimator/` — decimation filter (`rtl/decimator.v`): bit-exact cycle model

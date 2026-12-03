@@ -17,7 +17,9 @@ What is pinned here:
 
 - Both generators carry the shared table: each re-exports the five helpers
   and the eight constants as the one layout_common object (same identity,
-  no re-pasted copy), so divergence cannot come back through an import.
+  no re-pasted copy), so divergence cannot come back through an import --
+  and (#404, #400) each Router inherits the shared `add_met1`/`add_met`/
+  `columns` instead of overriding them.
 - `group_anchors_by_net` buckets by net and raises the `net table mismatch`
   `RouteError` both ways: a net not in the table, and a table net with no
   anchors.
@@ -54,7 +56,7 @@ from layout_common import (L_MET1_PIN, L_MET2, Anchor, Rect, RouteError,
                            Router, compose_request, draw_compose_and_drc,
                            finalize_routing, finish_net,
                            group_anchors_by_net)
-from layout_test_common import load_generator
+from layout_test_common import Recorder, load_generator
 
 
 INTEGRATOR = load_generator("integrator/gen_integrator.py")
@@ -66,33 +68,6 @@ HELPERS = ("group_anchors_by_net", "finish_net", "finalize_routing",
            "compose_request", "draw_compose_and_drc")
 CONSTANTS = ("L_MET1_PIN", "L_VIA2", "L_VIA3", "VIA2_UM", "VIA3_UM",
              "MET34_W_UM", "MET34_SPACE_UM", "PAD34_UM")
-
-
-class AddMet1Router(Router):
-    """The base Router leaves add_met1 to the cell generators; the tests
-    need exactly the bucket index met1_free reads, so this subclass mirrors
-    the generators' override with nothing else added (the
-    test_router_core.py pattern)."""
-
-    def add_met1(self, net, rects):
-        for rect in rects:
-            for b in range(rect.y0 // layout_common.BUCKET_NM,
-                           rect.y1 // layout_common.BUCKET_NM + 1):
-                self.met1_index[b].append((net, rect))
-
-
-class Recorder:
-    """A `run` stand-in that records each (argv, cwd) and replies in order."""
-
-    def __init__(self, replies):
-        self.replies = list(replies)
-        self.calls: list[tuple[list[str], pathlib.Path | None]] = []
-
-    def __call__(self, cmd, cwd=None, check=True):
-        self.calls.append((list(cmd), cwd))
-        reply = mock.Mock()
-        reply.stdout, reply.stderr = self.replies.pop(0)
-        return reply
 
 
 class BothGeneratorsCarryTheHelpersTests(unittest.TestCase):
@@ -112,6 +87,17 @@ class BothGeneratorsCarryTheHelpersTests(unittest.TestCase):
                 for const in CONSTANTS:
                     self.assertIs(getattr(mod, const),
                                   getattr(layout_common, const))
+
+    def test_generator_routers_inherit_the_shared_router_methods(self):
+        # #404 hoisted add_met1/add_met and #400 columns out of the
+        # generators: neither subclass carries its own copy, so the method
+        # object each Router resolves is the shared one.
+        for name, mod in (("gen_integrator", INTEGRATOR),
+                          ("gen_ota_fd", OTA_FD)):
+            with self.subTest(generator=name):
+                for method in ("add_met1", "add_met", "columns"):
+                    self.assertIs(getattr(mod.Router, method),
+                                  getattr(Router, method))
 
 
 class GroupAnchorsByNetTests(unittest.TestCase):
@@ -141,7 +127,7 @@ class GroupAnchorsByNetTests(unittest.TestCase):
 class FinishNetTests(unittest.TestCase):
 
     def setUp(self):
-        self.router = AddMet1Router(0.0, 20.0, 0.0, 20.0)
+        self.router = Router(0.0, 20.0, 0.0, 20.0)
 
     def test_sorts_placements_and_routes_one_spine_per_pair(self):
         hi = Anchor("n", "b2", "met1", 10.0, 0.0, 1.0, ["p2"])
@@ -194,7 +180,7 @@ class FinishNetTests(unittest.TestCase):
 class FinalizeRoutingTests(unittest.TestCase):
 
     def test_finishes_trunks_rounds_wire_lengths_and_serialises(self):
-        router = AddMet1Router(0.0, 20.0, 0.0, 20.0)
+        router = Router(0.0, 20.0, 0.0, 20.0)
         router.add_trunk_via("n", 2.0, 4.0)
         router.add_trunk_via("n", 2.0, 8.0)
         router.wire_um["m"] = 1.23456

@@ -74,10 +74,10 @@ from pathlib import Path
 # directory.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from layout_common import (BUCKET_NM, DBU, GRID_UM, L_MET1, L_MET1_PIN,
+from layout_common import (DBU, GRID_UM, L_MET1, L_MET1_PIN,
                            L_MET2, L_MET3, L_MET4, L_VIA, L_VIA2, L_VIA3,
                            MET34_SPACE_UM, MET34_W_UM, PAD34_UM, PDK_VARIANT,
-                           TRACK_PITCH_UM, TRUNK_PITCH_UM, VIA2_UM, VIA3_UM,
+                           TRUNK_PITCH_UM, VIA2_UM, VIA3_UM,
                            VIA_UM, WIRE_UM, Anchor, Rect, RouteError,
                            Router as RouterBase, assert_drc_clean,
                            collect_anchors as collect_cell_anchors,
@@ -711,11 +711,12 @@ class Router(RouterBase):
     outright, so no met2-met2 spacing search is needed; met1 is the only layer
     the greedy search has to keep clear; met3/met4 carry only the MiM risers
     and the eight OTA escapes.  The shared core lives in
-    layout_common.Router; the overrides below are the parts this generator
-    does differently -- the per-net shape tagging (`add_met1`/`add_met`, whose
-    rectangles `summing_node_report()` reads back out of `by_net`), the
-    boundary-clipped column proposal, and this cell's own MiM risers and OTA
-    escapes.  The met2 search budget is the shared ``connect_met1`` reading
+    layout_common.Router, and this cell states its routing rules through the
+    class-level policies: the boundary-clipped column proposal and the
+    net-tagging metal helpers, which land this cell's met1/met3/met4
+    rectangles in ``by_net`` for ``summing_node_report()`` to read back.
+    What stays an override is this cell's own MiM risers and OTA escapes.
+    The met2 search budget is the shared ``connect_met1`` reading
     ``COL_BUDGET`` (48 here, against the sibling's 24), and ``finish_trunks``
     is the shared one (this cell measured exactly one zero-height trunk, an
     OTA escape's column, which the shared skip drops).
@@ -723,29 +724,14 @@ class Router(RouterBase):
 
     COL_BUDGET = 48
 
-    # -- geometry bookkeeping -------------------------------------------------
-    def add_met1(self, net: str, rects: list[Rect]) -> None:
-        for rect in rects:
-            for b in range(rect.y0 // BUCKET_NM, rect.y1 // BUCKET_NM + 1):
-                self.met1_index[b].append((net, rect))
-            self.add_shape(L_MET1, rect, net)
-            self.wire_um[net] += max(rect.x1 - rect.x0, rect.y1 - rect.y0) / DBU
+    #: This cell's column rule (#400, operator ruling ``preserve``): the
+    #: proposal stops at ``x_lo - 2.0`` / ``x_hi + 2.0``, so no met2 column
+    #: crosses into the placed OTA instance (README, the OTA escapes).
+    CLIP_COLUMNS = True
 
-    def add_met(self, layer, store, net: str, rects: list[Rect]) -> None:
-        for rect in rects:
-            store.append((net, rect))
-            self.add_shape(layer, rect, net)
-            self.wire_um[net] += (rect.x1 - rect.x0 + rect.y1 - rect.y0) / DBU
-
-    # -- candidate orders ------------------------------------------------------
-    def columns(self, x0: float, x1: float, pref: float):
-        k0 = int((self.x_lo - 2.0) // TRUNK_PITCH_UM)
-        k1 = int((self.x_hi + 2.0) // TRUNK_PITCH_UM) + 1
-        cands = [snap(k * TRUNK_PITCH_UM) for k in range(k0, k1 + 1)
-                 if self.x_lo - 2.0 <= k * TRUNK_PITCH_UM <= self.x_hi + 2.0]
-        cands.sort(key=lambda c: (0 if x0 - 1e-9 <= c <= x1 + 1e-9 else 1,
-                                  abs(c - pref), c))
-        return [c for c in cands if nm(c) not in self.used_cols]
+    #: ``summing_node_report()`` reads this cell's met1/met3/met4 rectangles
+    #: back from ``by_net``, so the shared helpers name their net.
+    TAG_METAL_BY_NET = True
 
     # -- the ways a net reaches a block ---------------------------------------
     def connect_cap(self, a: Anchor) -> tuple[float, float]:
@@ -773,11 +759,9 @@ class Router(RouterBase):
                 continue
             self.reserve_column(col, neighbours=True)
             self.add_met(layer, store, a.net, [vert, horiz])
+            self.add_met(L_MET3, self.met3, a.net, [pad])
             if layer == L_MET4:
-                self.add_met(L_MET3, self.met3, a.net, [pad])
                 self.add_shape(L_VIA3, Rect.centred(col, y_drop, VIA3_UM, VIA3_UM))
-            else:
-                self.add_met(L_MET3, self.met3, a.net, [pad])
             self.add_shape(L_VIA2, Rect.centred(col, y_drop, VIA2_UM, VIA2_UM))
             self.add_shape(L_MET2, Rect.centred(col, y_drop, PAD34_UM, PAD34_UM), a.net)
             self.trunk_y[(a.net, col)].append(y_drop)

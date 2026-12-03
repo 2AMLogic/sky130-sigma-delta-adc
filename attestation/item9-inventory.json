@@ -6,6 +6,7 @@
   "testbenches": [
     "sim/smoke/run_smoke.py",
     "sim/smoke/sampler_smoke.cir",
+    "verification/cocotb_results.py",
     "verification/smoke/run_smoke.py",
     "verification/smoke/test_smoke_acc1.py",
     "sim/bmodel/run.py",

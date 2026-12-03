@@ -73,7 +73,7 @@
     },
     "9": {
       "file": "attestation/item9-envelope.json",
-      "content_hash": "sha256:e319615f8ce711413ebbb185ed0e86c61e2950c8aed5cfb1597bd8022523f7b7"
+      "content_hash": "sha256:2fa716b7751fb81f31b7715bfde5e3ab98c0d32d6796c076a6e3e5995eff2602"
     },
     "10": {
       "file": "attestation/item10-envelope.json",

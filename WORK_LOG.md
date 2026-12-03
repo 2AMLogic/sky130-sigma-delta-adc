@@ -2,6 +2,50 @@
 
 Chronological record of merged PRs and closed issues, maintained by the Guide role.
 
+## Entries
+
+### 2026-12-03
+
+- **PR #450**: chore(loom): resync installed Loom to v0.20.69
+
+### 2026-12-02
+
+- **PR #446**: fix: require both input lengths for span seed-spread records
+- **Issue #437** (closed): Remove the pre-#306 fallback from the span seed-spread runner
+- **PR #443**: fix: share simulation record helpers and isolate klt fixture lookups
+- **Issue #442** (closed): Share klt_version, append-only output refusal, and db in settling_common; stop spawning klt in fixture tests
+- **PR #439**: refactor(analog): share Router.columns and per-cell routing policies
+- **Issue #400** (closed): Consolidate Router add_met1, add_met, and columns into layout_common.Router
+- **PR #440**: fix: require a complete cocotb suite before recording RTL results
+- **Issue #436** (closed): Share the cocotb result check so skipped RTL tests cannot count as passes
+- **PR #430**: refactor(analog): hoist add_met1/add_met into layout_common.Router
+- **Issue #404** (closed): Hoist duplicated add_met1/add_met from the two analog Router subclasses into layout_common.Router
+
+### 2026-12-01
+
+- **PR #406**: chore(loom): resync installed Loom to v0.20.59
+- **PR #423**: refactor(sim): share one time_window mask helper across the three make_request benches
+- **Issue #422** (closed): Share one ngspice time-window mask helper across the make_request benches; record why masked min/max copies must stay
+- **PR #421**: fix(bmodel): keep make_item5_envelope stdlib-only and drop xcheck's unused datetime import
+- **Issue #419** (closed): sim/bmodel import hygiene: make_item5_envelope.py now needs numpy to hash files, and xcheck.py imports datetime unused
+- **PR #418**: refactor(sim): adopt the remaining shared helpers and drop dead bindings
+- **Issue #417** (closed): Finish shared helper adoption and drop dead parameters/constants across sim/ and sim/bmodel/
+- **PR #415**: test: share from-partials tests and patch hooks in runner_test_common
+- **Issue #414** (closed): Finish consolidating duplicated RunnerCase hooks, --from-partials tests, and helpers into runner_test_common
+
+### 2026-11-30
+
+- **PR #411**: feat: fail CI when two decision records share a DR number
+- **Issue #408** (closed): spec/decisions: three open PRs each claim DR-007 (and two claim DR-009) and the duplicate merges without a conflict
+- **PR #412**: feat(sim/bmodel): add report-only code_sha256 drift checker for B-model records
+- **Issue #410** (closed): B-model evidence records stamp a code_sha256 map that nothing verifies against the tree
+- **PR #402**: chore: resync installed Loom surfaces
+
+### 2026-11-26
+
+- **PR #395**: fix: share the DR-002 anchor coverage gate between the anchor benches
+- **Issue #393** (closed): Share DR-002 anchor validation between the modulator transient and OTA swing runners
+
 ### 2026-11-24
 
 - **PR #371**: docs: drop ROADMAP's drifting status stamp; graded record states as-of-ness

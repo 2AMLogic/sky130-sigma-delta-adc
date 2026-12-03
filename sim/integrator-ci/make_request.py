@@ -24,7 +24,8 @@ sys.path.insert(0, str(HERE.parent))
 # ANCHOR_POINTS is re-exported deliberately: run_ci.py and the tests read the
 # anchor count through this module (`mk.ANCHOR_POINTS`) so the expected Monte
 # Carlo unit count is derived from the same place the request is built from.
-from settling_common import ANCHOR_POINTS, anchor_units, measurement as e, request  # noqa: E402,F401
+from settling_common import (ANCHOR_POINTS, anchor_units, measurement as e,  # noqa: E402,F401
+                             request, time_window)
 
 # ---------------------------------------------------------------- timing ----
 FS_HZ = 5.12e6              # spec row 5
@@ -172,12 +173,10 @@ def _window(tag, a, b, cyc=0):
 
     `mean(mask)` is the fraction of stored timepoints inside the window; it is
     recorded as `w_<tag>` so a record cannot hide an empty window, and it is
-    the divisor that turns the masked sum into a mean. `ge`/`le` rather than
-    `>=`/`<=`: bare angle brackets are shell redirections in ngspice's control
-    language.
+    the divisor that turns the masked sum into a mean.
     """
     t0, t1 = cyc * T_CLK + a, cyc * T_CLK + b
-    mask = f"(time ge {t0:.9g})*(time le {t1:.9g})"
+    mask = time_window(t0, t1)
     out = [e(f"w_{tag}", f"mean({mask})")]
     for sig in ("vod", "voc"):
         out.append(e(f"{sig}_{tag}", f"mean(v({sig})*{mask})/w_{tag}", "V"))
@@ -213,7 +212,7 @@ def measurements():
     # The common-mode excursion the switching drives within a cycle: the
     # per-cycle `voc` numbers above are one phase of a swing this wide.
     lo, hi = STEADY_FROM * T_CLK, (STEADY_TO + 1) * T_CLK
-    inwin = f"(time ge {lo:.9g})*(time le {hi:.9g})"
+    inwin = time_window(lo, hi)
     m.append(e("voc_swing", f"vecmax(v(voc)*{inwin} - 10*(1-{inwin}))"
                             f" - vecmin(v(voc)*{inwin} + 10*(1-{inwin}))", "V"))
     return m
@@ -275,7 +274,7 @@ def _plates(tag, a, b, cyc):
     recorded so a record cannot hide an empty window.
     """
     t0, t1 = cyc * T_CLK + a, cyc * T_CLK + b
-    mask = f"(time ge {t0:.9g})*(time le {t1:.9g})"
+    mask = time_window(t0, t1)
     out = [e(f"w_{tag}", f"mean({mask})")]
     for name, node in (("bpip", "xint.bpi_p"), ("bpin", "xint.bpi_n"),
                        ("tpip", "xint.tpi_p"), ("tpin", "xint.tpi_n")):

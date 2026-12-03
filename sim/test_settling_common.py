@@ -5,7 +5,11 @@ No fleet, no ngspice, no klt: every corner set here is hand-built. The gates
 are what separate "simulated and failing" from "never simulated", so they are
 the last thing standing between a dead fleet job and a recorded result
 (issue #94). `grid_complete` counts grid points; `measurements_present`
-requires a non-null `err_phase` at every one of them.
+requires a non-null `err_phase` at every one of them. `anchors_complete` is
+the anchor-subset counterpart (issue #393): the row count AND the identities,
+so a same-count substitution of one anchor is not coverage, and the JSON
+lists a cached partial decodes corner identities into are normalized rather
+than raised on.
 
 `RunVariantSet` below pins the shared multi-variant loop the same way
 (issue #354): reuse, the failed-submit refusal, the `usable_fn` cache gate,
@@ -24,13 +28,7 @@ from unittest import mock
 
 import settling_common as sc
 import runner_test_common as rtc
-
-PROCESS = ("tt", "ss", "ff", "sf", "fs")
-VDDA = ("1p620", "1p800", "1p980")
-TEMP = ("m40", "27", "125")
-
-# DR-002 full grid: 5 process x 3 Vdda x 3 T, in the runner's corner_id shape.
-CORNER_IDS = tuple(f"{p}_{v}_{t}" for p in PROCESS for v in VDDA for t in TEMP)
+from runner_test_common import CORNER_IDS, PROCESS, TEMP, VDDA, call
 
 
 def measured(err_phase=1.2e-5, status="pass", diagnostics=()):
@@ -48,10 +46,6 @@ def unmeasured(status="fail", diagnostics=("batch_job_failed",)):
 
 def corner_set(n=sc.GRID_POINTS, factory=measured, **kwargs):
     return rtc.corner_set(CORNER_IDS, n, factory, **kwargs)
-
-
-def call(fn, *args, **kw):
-    return rtc.call(fn, *args, **kw)
 
 
 def record_request_pins(node, path="$"):
@@ -150,6 +144,69 @@ class GridComplete(unittest.TestCase):
 
     def test_grid_points_matches_the_dr_002_grid(self):
         self.assertEqual(sc.GRID_POINTS, len(PROCESS) * len(VDDA) * len(TEMP))
+
+
+class AnchorsComplete(unittest.TestCase):
+    """The shared anchor-coverage rule (issue #393). The modulator transient
+    and OTA swing benches each hand-wrote one and the two disagreed: the
+    modulator's counted rows only, so a same-count substitution passed as
+    coverage, and the OTA's keyed on the tuples a cached JSON partial returns
+    as lists, raising TypeError. One rule now: count and identity, every key
+    normalized at the bench boundary."""
+
+    def anchor_keys(self):
+        return [sc.anchor_key(a) for a in sc.ANCHOR_POINTS]
+
+    def test_the_declared_anchor_set_is_accepted(self):
+        verdict, err = call(sc.anchors_complete, self.anchor_keys())
+        self.assertTrue(verdict, err)
+        self.assertEqual(err, "")
+
+    def test_a_missing_point_is_refused(self):
+        verdict, err = call(sc.anchors_complete, self.anchor_keys()[1:])
+        self.assertFalse(verdict)
+        self.assertIn("6 of 7 DR-002 anchor points", err)
+        self.assertIn("missing", err)
+
+    def test_a_same_count_substitution_is_refused(self):
+        # the modulator transient's gap: 7 rows, one of them not an anchor
+        keys = self.anchor_keys()
+        keys[0] = ("tt", 1.8, 125)       # the 27 C tt anchor's slot
+        verdict, err = call(sc.anchors_complete, keys)
+        self.assertFalse(verdict)
+        self.assertIn("unexpected", err)
+        self.assertIn("('tt', 1.8, 125)", err)
+        self.assertIn("('tt', 1.8, 27)", err)
+
+    def test_a_duplicate_keeping_the_count_is_refused(self):
+        keys = self.anchor_keys()
+        keys[-1] = keys[0]
+        verdict, err = call(sc.anchors_complete, keys)
+        self.assertFalse(verdict)
+        self.assertIn("missing", err)
+
+    def test_json_decoded_list_keys_are_normalized(self):
+        # the OTA swing bench's gap: a cached partial's identities come back
+        # as lists, which the rule must not raise on
+        verdict, err = call(sc.anchors_complete,
+                            [list(k) for k in self.anchor_keys()])
+        self.assertTrue(verdict, err)
+
+    def test_corner_key_reads_a_report_corner(self):
+        c = {"process": "ss", "supply_v": {"vdda": 1.62}, "temperature_c": -40}
+        self.assertEqual(sc.corner_key(c), ("ss", 1.62, -40))
+
+    def test_corner_key_normalizes_voltage_and_temperature_forms(self):
+        # 1.800 V vs 1.8 V, 27.0 C vs 27 C: the report's floats and the
+        # declared anchors must land on the same identity
+        self.assertEqual(
+            sc.corner_key({"process": "tt", "supply_v": {"vdda": 1.800},
+                           "temperature_c": 27.0}),
+            sc.anchor_key(("tt", 1.8, 27)))
+
+    def test_anchor_key_normalizes_anchor_and_list_forms(self):
+        self.assertEqual(sc.anchor_key(("tt", 1.80, 27)), ("tt", 1.8, 27))
+        self.assertEqual(sc.anchor_key(["fs", 1.8, 27.0]), ("fs", 1.8, 27))
 
 
 class Request(unittest.TestCase):
@@ -259,6 +316,50 @@ class NgspiceVersion(unittest.TestCase):
             self.assertEqual(run.call_args[0][0], ["ngspice", "-v"])
 
 
+class KltVersion(unittest.TestCase):
+    def test_captured_version_skips_local_lookup(self):
+        with mock.patch.object(sc.subprocess, "run") as run:
+            self.assertEqual(sc.klt_version({"klt_version": "klt 1.2.3"}), "klt 1.2.3")
+            run.assert_not_called()
+
+    def test_missing_or_empty_version_uses_local_klt(self):
+        for args in ((), ({},), ({"klt_version": ""},)):
+            with self.subTest(args=args), mock.patch.object(sc.subprocess, "run") as run:
+                run.return_value.stdout = "klt 2.0.0\n"
+                self.assertEqual(sc.klt_version(*args), "klt 2.0.0")
+                run.assert_called_once_with(["klt", "--version"], capture_output=True, text=True)
+
+
+class RefuseExistingOutput(unittest.TestCase):
+    def test_existing_output_names_the_override_flag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp) / "existing.json"
+            out.touch()
+            self.assertEqual(call(sc.refuse_existing_output, True, out),
+                             (True, "REFUSE: existing.json exists; records are append-only "
+                                    "(use --record-name)\n"))
+            self.assertEqual(call(sc.refuse_existing_output, True, out, kind="results", flag="--out"),
+                             (True, "REFUSE: existing.json exists; results are append-only "
+                                    "(use --out)\n"))
+
+    def test_new_output_or_read_only_run_is_allowed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp) / "record.json"
+            self.assertEqual(call(sc.refuse_existing_output, True, out), (False, ""))
+            out.touch()
+            self.assertEqual(call(sc.refuse_existing_output, False, out), (False, ""))
+
+
+class Decibels(unittest.TestCase):
+    def test_positive_gain_and_attenuation(self):
+        for gain, expected in ((10, 20), (1, 0), (0.1, -20)):
+            self.assertAlmostEqual(sc.db(gain), expected)
+
+    def test_missing_or_nonpositive_gain(self):
+        for gain in (None, 0, -1):
+            self.assertIsNone(sc.db(gain))
+
+
 class SettlingMeasurements(unittest.TestCase):
     """The shared settling measurement list (issue #95, operator option a).
 
@@ -316,6 +417,52 @@ class SettlingMeasurements(unittest.TestCase):
             [{**m, "expr": m["expr"].replace("3.3e-09", "3.3e-9")}
              for m in mod.MEASUREMENTS],
             committed)
+
+
+class AnchorUnitsAndMeasurement(unittest.TestCase):
+    """The two helpers every bench's request builder shares (issues #185, #417).
+
+    `anchor_units` lists the DR-002 anchors with one supply per point by
+    default and one `supply_v` key per name in `supplies` otherwise (the
+    modulator-tran bench rescales `vclk` alongside `vdda`); `measurement` is
+    the per-bench `e()`, and carries `spec_row` only when given.
+    """
+
+    def test_default_supplies_is_vdda_at_the_anchor_voltage(self):
+        units = sc.anchor_units()
+        self.assertEqual([(u["process"], u["supply_v"], u["temperature_c"])
+                          for u in units],
+                         [(p, {"vdda": v}, t) for p, v, t in sc.ANCHOR_POINTS])
+
+    def test_process_map_still_renames_the_sections(self):
+        units = sc.anchor_units({"tt": "tt_mm"}, supplies=("vdda", "vclk"))
+        self.assertEqual(units[0]["process"], "tt_mm")
+        self.assertEqual(units[1]["process"], "ss")
+
+    def test_supplies_adds_one_supply_v_key_per_name_in_order(self):
+        units = sc.anchor_units(supplies=("vdda", "vclk"))
+        self.assertEqual([list(u["supply_v"]) for u in units],
+                         [["vdda", "vclk"]] * len(sc.ANCHOR_POINTS))
+        self.assertEqual([u["supply_v"] for u in units],
+                         [{"vdda": v, "vclk": v} for _, v, _ in sc.ANCHOR_POINTS])
+
+    def test_supplies_names_the_keys_without_crossing_them(self):
+        self.assertEqual(sc.anchor_units(supplies=("vdda", "vref"))[0]["supply_v"],
+                         {"vdda": 1.80, "vref": 1.80})
+        self.assertEqual(sc.anchor_units(supplies=())[0]["supply_v"], {})
+
+    def test_measurement_without_spec_row_has_no_such_key(self):
+        m = sc.measurement("o1_max", "vecmax(v(o1d))", "V")
+        self.assertEqual(list(m), ["name", "expr", "unit"])
+        self.assertNotIn("spec_row", sc.measurement("vdda_v", "v(vdda)[0]", "V",
+                                                    {"min": 1.6}))
+
+    def test_measurement_carries_spec_row_when_given(self):
+        m = sc.measurement("o1_swing_pp", "o1_max - o1_min", "V",
+                           {"max": 1.39}, "11")
+        self.assertEqual(m, {"name": "o1_swing_pp", "expr": "o1_max - o1_min",
+                             "unit": "V", "limits": {"max": 1.39}, "spec_row": "11"})
+        self.assertEqual(list(m), ["name", "expr", "unit", "limits", "spec_row"])
 
 
 class CommittedRequestsAreUnmoved(unittest.TestCase):
@@ -461,12 +608,7 @@ class RunVariantSet(unittest.TestCase):
             shas_fn=lambda v: {"request_sha256": v, "deck_sha256": v},
             summarize_fn=lambda v, c: {"corner_count": len(c)})
 
-    @staticmethod
-    def report(job="job-1"):
-        return {"status": "pass",
-                "environment": {"engine_version": "ngspice-47",
-                                "engine_host": "fleet-node-1",
-                                "remote": {"job_id": job}}}
+    report = staticmethod(rtc.report)
 
     @staticmethod
     def corners(n=2):
@@ -502,7 +644,7 @@ class RunVariantSet(unittest.TestCase):
         self.assertEqual(self.calls, ["b"], "a must not be re-submitted")
         self.assertIn("a: reusing a.json", out)
         self.assertEqual(results["a"]["remote"], {"job_id": "job-earlier-a"})
-        self.assertEqual(results["b"]["remote"], {"job_id": "job-1"})
+        self.assertEqual(results["b"]["remote"], {"job_id": "job-0001"})
         self.assertTrue((self.partials / "b.json").exists(),
                         "a fresh submit is cached")
 
@@ -561,7 +703,7 @@ class RunVariantSet(unittest.TestCase):
         with contextlib.redirect_stderr(err):
             res = sc.run_probe(
                 "a", self.tmp / "work", run_klt_fn=self.fake_run_klt({}),
-                artifacts_dir=None, **self.hooks())
+                **self.hooks())
 
         self.assertIsNone(res)
         self.assertIn("a: no usable report", err.getvalue())
@@ -576,11 +718,14 @@ class RunVariantSet(unittest.TestCase):
             res = sc.run_probe(
                 "a", self.tmp / "work",
                 run_klt_fn=self.fake_run_klt({"a": (self.report(), self.corners())}),
-                artifacts_dir=None, status_line=True, **self.hooks())
+                status_line=True, **self.hooks())
 
         self.assertEqual(res["corners"], self.corners())
         self.assertIn('"status": "pass"', out.getvalue())
         self.assertFalse((self.partials / "a.json").exists())
+        # A probe never writes .artifacts/, whatever the bench's ARTIFACTS is:
+        # run_probe takes no artifacts_dir and submits with it forced to None.
+        self.assertEqual([kw["artifacts_dir"] for kw in self.kwargs], [None])
 
     # ---- --from-partials -------------------------------------------------
 

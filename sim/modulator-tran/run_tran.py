@@ -16,7 +16,6 @@ as in run_settling.py and run_ci.py).
 import argparse
 import json
 import pathlib
-import subprocess
 import sys
 import tempfile
 
@@ -24,7 +23,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
 import settling_common as sc  # noqa: E402
-from settling_common import require_pinned_stamp, run_klt, sha256  # noqa: E402
+from settling_common import klt_version, require_pinned_stamp, run_klt, sha256  # noqa: E402
 
 sys.path.insert(0, str(HERE))
 import make_request as mk  # noqa: E402
@@ -46,7 +45,6 @@ ARTIFACTS = HERE / ".artifacts"   # raw klt report / batch receipt, gitignored
 # It is NOT a fresh mkdtemp on purpose: --resume re-launches only the shards a
 # previous run left unfinished, and the shard map it reads lives here.
 SCRATCH = PARTIALS / "klt-run"
-SAMPLES = HERE / "samples"        # committed per-anchor per-clock samples
 
 # The scalar measurements carried into the per-corner summary. The per-clock
 # sample cards (sb_/s1_/s2_) are read straight off the report instead: there
@@ -92,12 +90,16 @@ def measurement_map(corner):
 
 # ------------------------------------------------------------ record gates --
 def anchors_complete(corners, expected=len(mk.ANCHOR_POINTS)):
-    """True if the report holds one entry per DR-002 anchor; else print REFUSE."""
-    if len(corners) != expected:
-        print(f"REFUSE: {len(corners)} of {expected} anchor points returned; "
-              "no record written", file=sys.stderr)
-        return False
-    return True
+    """True if the report holds one entry per DR-002 anchor; else print REFUSE.
+
+    The row count AND the identities (issue #393): the rule itself is
+    `sc.anchors_complete`, and this bench's corner entries -- a report
+    corner's process, supply_v and temperature_c -- convert to the hashable
+    anchor identity at the boundary here. A same-count substitution of one
+    anchor is not coverage.
+    """
+    return sc.anchors_complete([sc.corner_key(c) for c in corners.values()],
+                               expected)
 
 
 def scalars_present(corners):
@@ -173,7 +175,7 @@ def power_routes_agree(corners, window_s, tol=POWER_ROUTE_TOL):
 
 
 # ------------------------------------------------------------- extraction --
-def extract(rep, rec_clocks=None, n_rec=None):
+def extract(rep, rec_clocks=None):
     """(summary corners, per-clock samples) from a klt sim report."""
     rec_clocks = mk.REC_CLOCKS if rec_clocks is None else rec_clocks
     corners, samples = {}, {}
@@ -410,8 +412,7 @@ def build_record(results, stamp, pin, rep_env, window_s, provenance=None):
         # not `klt --version` at record time. This is a shared host whose tool
         # is re-provisioned under running work, so the two can differ, and the
         # record has to name the one that produced the numbers.
-        "klt": (provenance or {}).get("klt_version") or subprocess.run(
-            ["klt", "--version"], capture_output=True, text=True).stdout.strip(),
+        "klt": klt_version(provenance),
         "klt_git_commit": (provenance or {}).get("klt_git_commit"),
         "batch_staged_request_sha256": results.get("staged_request_sha256"),
         "ngspice": rep_env.get("engine_version", "unknown"),
