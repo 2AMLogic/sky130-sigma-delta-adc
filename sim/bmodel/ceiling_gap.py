@@ -50,6 +50,7 @@ import numpy as np  # noqa: E402
 import model  # noqa: E402
 import run  # noqa: E402
 import sndr  # noqa: E402
+from sndr import check_fft_geometry  # noqa: E402
 
 AMP_DBFS = -6          # historical #108 run; exact row 11 is 20*log10(0.5)
 ORDER = 2              # spec row 3: second-order loop
@@ -243,21 +244,6 @@ def effective_quantizer(y, u, skip, n_clk):
 
 
 # --------------------------------------------------------------------- record
-
-def check_fft_geometry(n_out, cycles):
-    """Refuse record lengths whose tone lobe and noise band cannot be resolved.
-
-    The tone lobe ``cycles +/- LOBE`` must clear the excluded DC bins and sit
-    inside the 0-20 kHz band (``edge`` bins), else NumPy wraps negative
-    indices or the lobe is counted as DC/outside the band.
-    """
-    edge = int(round(sndr.BW_HZ * n_out / sndr.FOUT_HZ))
-    if cycles - sndr.LOBE <= sndr.DC_EXCL_BINS or cycles + sndr.LOBE >= edge:
-        raise ValueError(
-            f"record length {n_out} cannot resolve the tone and noise bands: tone bin "
-            f"{cycles}, lobe {cycles - sndr.LOBE}..{cycles + sndr.LOBE}, DC exclusion "
-            f"0..{sndr.DC_EXCL_BINS}, band edge bin {edge}; use a longer record")
-
 
 def decompose(params, n_out, amp_dbfs=AMP_DBFS):
     params = model.validate_params(params)

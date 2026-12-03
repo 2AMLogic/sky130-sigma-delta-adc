@@ -5,12 +5,15 @@ Tests use a short record (N = 2^13 output samples = 524 288 clocks) for speed;
 run.py's ideal run uses 2^16. SNDR is a power ratio over [0, BW], so the short
 record changes the bin width, not the expected value.
 """
+import contextlib
 import hashlib
+import io
 import json
 import pathlib
 import runpy
 import tempfile
 import unittest
+from unittest import mock
 
 import numpy as np
 
@@ -302,8 +305,6 @@ class IdealVsFormula(unittest.TestCase):
             self.assertEqual(list(pathlib.Path(d).iterdir()), [])
         with self.assertRaisesRegex(ValueError, "cannot resolve"):
             ceiling_gap.decompose(ideal(), 32)
-        ceiling_gap.check_fft_geometry(2**13, sndr.odd_cycles(2**13))
-        ceiling_gap.check_fft_geometry(2**16, sndr.odd_cycles(2**16))
 
     def test_effective_quantizer_gain_is_not_the_unscaled_ntf_value(self):
         """Why the single-bit term exists at all (indicative, per DR-007)."""
@@ -314,6 +315,25 @@ class IdealVsFormula(unittest.TestCase):
 
 
 class SettledDecimatorComparison(unittest.TestCase):
+    def test_resolvable_windows_include_the_full_noise_band(self):
+        for n in (2**13, 2**16):
+            with self.subTest(n=n):
+                edge = sndr.check_fft_geometry(n, sndr.odd_cycles(n))
+                self.assertEqual(edge, n // 4)  # 20 kHz at 80 kSps
+
+    def test_unresolvable_cli_windows_cannot_write_records(self):
+        main = runpy.run_path(str(REPO / "verification/decimator/bmodel_xcheck.py"))["main"]
+        with tempfile.TemporaryDirectory() as tmp:
+            output = pathlib.Path(tmp)
+            with mock.patch.dict(main.__globals__, HERE=output):
+                for n in (128, 256):
+                    with self.subTest(n=n), contextlib.redirect_stderr(io.StringIO()) as err:
+                        with self.assertRaises(SystemExit) as failure:
+                            main(["--row-11", "--record-len", str(n), "--record"])
+                        self.assertEqual(failure.exception.code, 2)
+                        self.assertIn(f"record length {n} cannot resolve", err.getvalue())
+                        self.assertEqual(list(output.iterdir()), [])
+
     def test_half_scale_uses_same_settled_coherent_window(self):
         bench = runpy.run_path(str(REPO / "verification/decimator/bmodel_xcheck.py"))
         n = 1024

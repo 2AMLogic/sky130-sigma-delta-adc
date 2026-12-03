@@ -97,11 +97,15 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.record_len <= 0 or a.record_len & (a.record_len - 1):
         ap.error("--record-len must be a power of two")
+    cycles = sn.odd_cycles(a.record_len)
+    try:
+        sn.check_fft_geometry(a.record_len, cycles)
+    except ValueError as exc:
+        ap.error(str(exc))
     params = bm.load_params(REPO / "sim/bmodel/ideal.json")
     coefs = dm.load_coefs()
     if a.coef_perturb is not None:
         coefs[a.coef_perturb] += 1 << 14
-    cycles = sn.odd_cycles(a.record_len)
     rows, det = [], None
     amplitudes = (-6, 20.0 * np.log10(0.5)) if a.row_11 else AMPLITUDES_DBFS
     for amp in amplitudes:

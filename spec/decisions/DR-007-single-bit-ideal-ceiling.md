@@ -140,16 +140,11 @@ passband droop reaches −2.74 dB at 20 kHz, where the shaped noise is largest,
 and increases predicted SNDR by 1.86 dB against brick-wall. Predicted alias
 power is 0.154275 times the drooped in-band noise, costing
 `10·log10(1 + 0.154275)` = **0.623 dB**. The fold thus predicts 86.253 dB.
-The fold sums powers per output bin, an **incoherent-fold assumption**: for a
-deterministic stream the filtered complex amplitudes add first and the cross
-terms are dropped. Replaying the historical −6 dBFS stream with phases kept
-gives 0.613 dB of alias loss relative to droop alone and 86.263 dB, within
-0.00001 dB of the equal-length direct coherent FFT; the power-sum prediction
-(86.253 dB) is 0.0098 dB below that coherent result. The 0.623 dB is therefore
-an estimate good to about 0.01 dB, not an identity. The +0.083 dB discrepancy
-below is a separate, short-window comparison.
-Its remaining +0.083 dB discrepancy is relative to the simulated 86.171 dB
-short-window reading.
+The fold sums powers in each output bin. For a deterministic stream the
+filtered complex amplitudes add before squaring, so the power sum omits
+their cross terms. At −6 dBFS its prediction is 0.0098 dB below the direct
+coherent FFT (86.263 dB over 65,536 outputs) and 0.083 dB above the
+historical short-window FFT (86.171 dB over 65,534 outputs).
 
 That +1.15 dB is, however, an artefact of `run.py`'s uncompensated `sinc^3`
 reference decimator — not margin delivered by the row-10 decimator chain.
