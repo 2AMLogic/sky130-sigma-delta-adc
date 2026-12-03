@@ -164,7 +164,7 @@ with the line. The archived first-stage bench supplies only a sizing estimate.
 | non-thermal share | 9.0 × 10⁻¹⁰ | 30.0 | unchanged |
 | — quantization at −6 dBFS, OSR 128 | 6.9 × 10⁻¹¹ | 8.3 | unchanged |
 | — **amplifier 1/f, both OTAs combined** | **4.5 × 10⁻¹⁰** | **21.2** | **added by this record (planning allocation)** |
-| — other named terms (charge injection, settling, clock jitter, comparator offset leakage, output rounding, leakage) | 3.81 × 10⁻¹⁰ | 19.5 | stated planning residual (includes §5.5 output rounding of 1.11 × 10⁻¹⁰ V²; leaves 2.70 × 10⁻¹⁰ V² for unquantified terms) |
+| — other named terms (charge injection, settling, clock jitter, comparator offset leakage, output rounding, leakage) | 3.81 × 10⁻¹⁰ | 19.5 | stated planning residual (includes §5.5 output rounding of 1.11 × 10⁻¹⁰ V²; leaves 2.70 × 10⁻¹⁰ V² for unquantified terms, of which 6.4 × 10⁻¹¹ V² is the reserve for flicker below 1.22 Hz at N = 2¹⁸) |
 
 Check: 4.5 + 4.5 + 0.69 + 4.5 + 3.81 = 18.0, i.e. the lines sum to
 1.8 × 10⁻⁹ V². The single donor is the former "everything else" line: it
@@ -180,10 +180,16 @@ component budget. Row 2 still grades SNDR from the actual decimated
 record over `[0, BW]` per §1.2. For example, N = 2¹⁸ resolves bins down
 to 0.3052 Hz. Report the additional power below 1.2207 Hz separately
 from the component integral and count it once in the full-band SNDR
-denominator. It uses headroom within the same 1.8 × 10⁻⁹ V² total.
-Meeting the component line alone cannot establish an 80 dB row-2 pass.
-For ideal 1/f, extending the integral from 1.2207 Hz down to 0.3052 Hz
-adds 0.58 dB (`10 log₁₀[ln(20000/0.3052) / ln(20000/1.2207)]`).
+denominator. The five lines sum to the total with no slack, so this
+sub-edge power has an explicit donor: the **2.70 × 10⁻¹⁰ V²** unquantified
+part of the 3.81 × 10⁻¹⁰ V² residual. For ideal 1/f, extending the integral
+from 1.2207 Hz down to 0.3052 Hz adds 0.58 dB
+(`10 log₁₀[ln(20000/0.3052) / ln(20000/1.2207)]`), which on the
+4.5 × 10⁻¹⁰ V² line is **6.4 × 10⁻¹¹ V²**. That reserve leaves
+**2.06 × 10⁻¹⁰ V²** (14.4 µV rms) for the unquantified terms at N = 2¹⁸;
+the N = 2¹⁶ minimum record needs no reserve. No other line, and not the
+1.8 × 10⁻⁹ V² total, changes. Meeting the component line alone cannot
+establish an 80 dB row-2 pass.
 
 The archive reports composite baseband integrals from 1 Hz and 20 Hz.
 Raising the lower edge from 1 Hz to 1.2207 Hz removes 0.088 dB (2.01 %)
