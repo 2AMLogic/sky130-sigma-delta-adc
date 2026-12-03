@@ -106,27 +106,21 @@ a capacity refusal is not a result.
 
     python3 -I sim/modulator-tran/run_tran.py --resume   # only the lost anchors
 
-`--resume` re-launches only the unfinished units, using the shard map a
-previous run left under `.partials/klt-run/` (gitignored).
+`--resume` re-launches unfinished units using the shard map under
+`.partials/klt-run/<input fingerprint>/`. The fingerprint covers the request,
+deck, and the modulator, OTA and comparator netlists included by the deck.
+A checkpoint from before this binding requires a fresh run.
 
-**Do not regenerate the deck or the request while a run is in flight.** klt
-stages the request once at submission and the shard map carries a fingerprint
-of what it staged — units, seed, netlist and settings. Re-running
-`make_request.py` mid-flight (even for a comment) changes that fingerprint,
-and `--resume` then refuses with `resume_fingerprint_mismatch` rather than
-resuming against different bytes. That refusal is the right behaviour and it
-is the only thing standing between a changed deck and a record that describes
-something other than what ran, because **`environment.netlist_sha256` in a klt
-report is computed client-side when the report is assembled**: a netlist
-edited after submission is hashed there as though it had been simulated.
+**Keep those five files stable while a run is in flight.** The runner hashes
+them before submission, checks them again before caching the results, and
+requires all five hashes to match when reusing a partial. If a partial has
+missing or stale hashes, `--record` submits a fresh run. Before writing any
+samples, it checks the inputs once more and puts the verified submission
+hashes in the record.
 
-So the record binds itself three ways rather than trusting that field:
-
-- `deck_sha256` / `request_sha256` over the committed files;
-- `batch_request_fingerprint`, the staged request's own fingerprint;
-- `klt` and `klt_git_commit` taken **from the report's provenance**, not from
-  `klt --version` at record time — this is a shared host that re-provisions
-  its tools under running work, so the two genuinely can differ.
+The record also carries `batch_staged_request_sha256` from the job receipts
+and `klt` and `klt_git_commit` from the report's provenance. The report's
+`environment.netlist_sha256` is computed client-side at collection time.
 
 The deck is hash-bound evidence of a past run, so prose *about* the deck
 (why `gmin` is what it is, for example) lives here rather than in deck
@@ -310,6 +304,7 @@ corners, and the batch fleet then needs no artifact retrieval at all.
 3. every anchor returned a full 1024-clock sample set;
 4. `phi1` rose exactly 1024 times in the window at every anchor;
 5. the two independent routes to the VDDA power agree.
+6. the request, deck and all three included netlists match their submission hashes.
 
 A corner that **fails a limit** is not one of these: it was simulated, so it is
 recorded, and recorded as failing. No limit is loosened to make a corner pass.

@@ -1,10 +1,8 @@
 """Tests for the short full-modulator transient bench. Run:
 python3 -I -m unittest discover -s sim/modulator-tran -p 'test_*.py'
 
-No fleet, no ngspice, no klt: every test works on synthetic klt sim reports, so
-no run is repeated and the committed samples are never touched. The one
-exception is `RecordBindings`, which reads the committed `record.json` only to
-re-derive its deck/request hashes against the committed tree.
+The tests use synthetic reports and committed evidence, including a replay of
+the historical short run. All simulation calls are mocked.
 
 What is pinned here:
 
@@ -33,8 +31,10 @@ What is pinned here:
 import json
 import math
 import pathlib
+import shutil
 import sys
 import unittest
+from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 # `sim/` is not on sys.path under `python3 -I`: isolated mode drops CWD and
@@ -182,7 +182,7 @@ class RecordGates(unittest.TestCase):
         rec = RUNNER.build_record(
             {"corners": corners, "samples_index": {}},
             "open_pdks test", {"open_pdks_revision": "deadbeef"},
-            {"engine_version": "46"}, WINDOW_S)
+            {"engine_version": "46"}, WINDOW_S, input_hashes=RUNNER.shas())
         self.assertEqual(len(rec["corners"]), 7)
         self.assertEqual(rec["summary"]["fail"], 1)
         self.assertFalse(rec["pass"])
@@ -227,7 +227,7 @@ class PerClockReduction(unittest.TestCase):
         rec = RUNNER.build_record(
             {"corners": corners, "samples_index": {}},
             "open_pdks test", {"open_pdks_revision": "deadbeef"},
-            {"engine_version": "46"}, WINDOW_S)
+            {"engine_version": "46"}, WINDOW_S, input_hashes=RUNNER.shas())
         self.assertEqual(rec["summary"]["slowest_corner_runtime_s"][0], 660.0)
 
     def test_samples_file_round_trips(self):
@@ -370,6 +370,8 @@ class RequestShape(unittest.TestCase):
         self.assertEqual(includes, ["../../design/ota/ota_fd.spice",
                                     "../../design/modulator/comparator/comparator.spice",
                                     "../../design/modulator/modulator.spice"])
+        self.assertEqual({(HERE / path).resolve() for path in includes},
+                         {RUNNER.REPO / path for path in RUNNER.NETLISTS.values()})
         # design/modulator/README.md: modulator.spice already defines both.
         self.assertNotIn("design/integrator/integrator.spice", deck)
         self.assertNotIn("design/clkgen/clkgen.spice", deck)
@@ -378,7 +380,7 @@ class RequestShape(unittest.TestCase):
         rec = RUNNER.build_record(
             {"corners": RUNNER.extract(report())[0], "samples_index": {}},
             "open_pdks test", {"open_pdks_revision": "deadbeef"},
-            {"engine_version": "46"}, WINDOW_S)
+            {"engine_version": "46"}, WINDOW_S, input_hashes=RUNNER.shas())
         rl = rec["record_length"]
         self.assertEqual(rl["modulator_clocks"], MK.N_REC)
         self.assertEqual(rl["output_samples_at_osr_128"], MK.N_REC / 128)
@@ -406,6 +408,107 @@ class RecordBindings(unittest.TestCase):
         self.assertEqual(
             record["request_sha256"],
             hashlib.sha256((HERE / "request.json").read_bytes()).hexdigest())
+
+
+class PartialBindings(rtc.RunnerCase):
+    RUNNER = RUNNER
+    BENCH = HERE
+
+    def input_names(self):
+        return (MK.REQUEST, MK.DECK)
+
+    def setUp(self):
+        super().setUp()
+        for path in (*RUNNER.NETLISTS.values(), "sim/pdk.json"):
+            dest = self.tmp / path
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(RUNNER.REPO / path, dest)
+        self.cell = self.tmp / RUNNER.NETLISTS["modulator_netlist_sha256"]
+        self.cache = self.partials / f"{MK.TAG}.json"
+
+    def patch_extra(self, stack):
+        stack.enter_context(mock.patch.object(RUNNER, "REPO", self.tmp))
+        stack.enter_context(mock.patch.object(RUNNER, "SCRATCH", self.work))
+
+    def assert_no_publication(self):
+        self.assertNoRecord()
+        self.assertFalse((self.here / MK.SAMPLES_DIR).exists())
+
+    def test_archived_partial_requires_every_design_netlist_hash(self):
+        old = json.loads((HERE / "record.json").read_text())
+        corners, samples = RUNNER.extract(json.loads((HERE / "report.json").read_text()))
+        legacy = {"corners": corners, "samples": samples, "environment": {},
+                  "deck_sha256": old["deck_sha256"], "request_sha256": old["request_sha256"]}
+        current = {key: RUNNER.sha256(self.tmp / path) for key, path in RUNNER.NETLISTS.items()}
+        self.assertNotEqual(current["modulator_netlist_sha256"], old["modulator_netlist_sha256"])
+        stale = {key: {**current, key: old[key] if old[key] != digest else "0" * 64}
+                 for key, digest in current.items()}
+        for case, hashes in [("legacy", {}), *stale.items()]:
+            with self.subTest(case=case):
+                RUNNER.sc.save_partial(self.cache, {**legacy, **hashes})
+                self.calls.clear()
+                rc, _, err = self.run_main(["--record"], {})
+                self.assertEqual(self.calls, [MK.TAG])
+                self.assertIn("ignoring stale", err)
+                self.assertEqual(rc, 1)
+                self.assert_no_publication()
+
+    def test_matching_partial_publishes_the_submission_hashes(self):
+        rc, _, _ = self.run_main([], {MK.TAG: (report(), {})})
+        self.assertEqual(rc, 0)
+        saved = json.loads(self.cache.read_text())
+        rc, _, _ = self.run_main(["--record"], {})
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.calls, [MK.TAG])
+        record = self.record()
+        self.assertEqual(len(record["samples"]), len(MK.ANCHOR_POINTS))
+        for key, path in RUNNER.NETLISTS.items():
+            self.assertEqual(saved[key], RUNNER.sha256(self.tmp / path))
+            self.assertEqual(record[key], saved[key])
+
+    def test_input_change_during_simulation_refuses_to_cache_or_publish(self):
+        extract = RUNNER.extract
+
+        def finish_after_edit(*args, **kwargs):
+            self.cell.write_text("* changed during run\n")
+            return extract(*args, **kwargs)
+
+        with mock.patch.object(RUNNER, "extract", finish_after_edit):
+            rc, _, err = self.run_main(["--record"], {MK.TAG: (report(), {})})
+        self.assertEqual(rc, 1)
+        self.assertIn("modulator_netlist_sha256", err)
+        self.assertFalse(self.cache.exists())
+        self.assert_no_publication()
+
+    def test_input_change_after_cache_lookup_refuses_before_samples(self):
+        self.run_main([], {MK.TAG: (report(), {})})
+        load = RUNNER.sc.load_partial
+
+        def edit_after_lookup(path, hashes):
+            saved = load(path, hashes)
+            self.cell.write_text("* changed after lookup\n")
+            return saved
+
+        with mock.patch.object(RUNNER.sc, "load_partial", edit_after_lookup):
+            rc, _, err = self.run_main(["--record"], {})
+        self.assertEqual(self.calls, [MK.TAG])
+        self.assertEqual(rc, 1)
+        self.assertIn("modulator_netlist_sha256", err)
+        self.assert_no_publication()
+
+    def test_resume_uses_only_the_submitted_circuit(self):
+        original = self.cell.read_bytes()
+        self.run_main([], {})
+        self.cell.write_text("* different circuit\n")
+        rc, _, err = self.run_main(["--resume"], {})
+        self.assertEqual(rc, 1)
+        self.assertIn("resume", err)
+        self.assertEqual(self.calls, [MK.TAG])
+        self.cell.write_bytes(original)
+        rc, _, _ = self.run_main(["--resume"], {MK.TAG: (report(), {})})
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.calls, [MK.TAG, MK.TAG])
+        self.assertTrue(self.kwargs[-1]["resume"])
 
 
 LONG_WINDOW_S = MK.N_REC_LONG * MK.TPER
@@ -525,7 +628,7 @@ class LongBenchRequest(unittest.TestCase):
         rec = RUNNER.build_record(
             {"corners": corners, "samples_index": {}},
             "open_pdks test", {"open_pdks_revision": "deadbeef"},
-            {"engine_version": "46"}, LONG_WINDOW_S)
+            {"engine_version": "46"}, LONG_WINDOW_S, input_hashes=RUNNER.shas())
         self.assertEqual(rec["record_length"]["modulator_clocks"], 4096)
         self.assertEqual(rec["record_length"]["output_samples_at_osr_128"], 32.0)
         self.assertIn("corrigendum 01", rec["fixture"])
