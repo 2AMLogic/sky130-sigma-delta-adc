@@ -19,9 +19,10 @@ continues the same tone through the filter tail to compare both window lengths.
 `python3 -I sim/bmodel/ceiling_gap.py --params sim/bmodel/ideal.json` appends an
 ideal-parameter record. Add `--no-record` to print it. Run
 `python3 -I verification/decimator/bmodel_xcheck.py --row-11` to compare the
-reference and RTL-model paths at −6 dBFS and exactly 0.5 · `VREF`.
+reference and RTL-model paths at −6 dBFS and exactly 0.5 · `VREF`. Both
+paths discard 12 output words before the coherent FFT.
 [Decomposition](bmodel/records/20261203T173643Z-ceiling-gap-f8b2fa44.json) ·
-[Row-11 cross-check](../verification/decimator/xcheck-row11-20261203T173658Z.json)
+[Row-11 cross-check](../verification/decimator/xcheck-row11-20261203T180224Z.json)
 
 `integrator-ci/` is the integrator charge-injection extraction (issue #102,
 DR-001 item 2): the cell is clocked for six complete phi1/phi2 cycles with the

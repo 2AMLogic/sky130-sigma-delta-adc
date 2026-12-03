@@ -8,6 +8,7 @@ record changes the bin width, not the expected value.
 import hashlib
 import json
 import pathlib
+import runpy
 import tempfile
 import unittest
 
@@ -299,6 +300,33 @@ class IdealVsFormula(unittest.TestCase):
         self.assertAlmostEqual(eq["gain"], 2.51, delta=0.05)
         self.assertAlmostEqual(eq["gain_for_unscaled_ntf"], 4.0, delta=1e-12)
         self.assertAlmostEqual(eq["err_var"], 0.306, delta=0.005)
+
+
+class SettledDecimatorComparison(unittest.TestCase):
+    def test_half_scale_uses_same_settled_coherent_window(self):
+        bench = runpy.run_path(str(REPO / "verification/decimator/bmodel_xcheck.py"))
+        n = 1024
+        cycles = sndr.odd_cycles(n)
+        decim = sndr.DECIM
+        coefs = bench["dm"].load_coefs()
+        point, _ = bench["one_point"](ideal(), 20 * np.log10(0.5), n, cycles, coefs)
+
+        # Independent replay: phase zero at word 8, discard 12 words per the
+        # reset policy, then supply two more frames for the sinc³ convolution.
+        clocks = np.arange(-8 * decim, (n + 6) * decim)
+        tone = 0.5 * np.sin(2 * np.pi * cycles * clocks / (n * decim))
+        bits = model.modulate(tone, ideal())
+        sinc3 = sndr.sinc3_decimate(bits)
+        rtl = bench["dm"].Decimator(coefs).run((bits > 0).astype(int).tolist())
+        for path, outputs, field in (("sinc3", sinc3, "sndr_sinc3_db"),
+                                     ("rtl", rtl, "sndr_rtl_model_db")):
+            with self.subTest(path=path):
+                expected, _ = sndr.sndr_db(np.asarray(outputs[12:12 + n]), cycles)
+                self.assertEqual(point[f"{path}_analysed_samples"], n)
+                self.assertEqual(point[f"{path}_bin_bw_hz"], sndr.FOUT_HZ / n)
+                self.assertAlmostEqual(point[field], expected, places=9)
+        self.assertAlmostEqual(point["input_referred_noise_plus_distortion_rtl_minus_sinc3_db"],
+                               point["sndr_sinc3_db"] - point["sndr_rtl_model_db"])
 
 
 class Monotone(unittest.TestCase):

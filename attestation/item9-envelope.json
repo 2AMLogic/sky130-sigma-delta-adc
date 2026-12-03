@@ -31,7 +31,7 @@
         "role": "testbench",
         "path": "sim/bmodel/test_bmodel.py",
         "passed": true,
-        "content_hash": "sha256:76c815db0b1ceb490e9f8e47f5d40889b18bfeaa718fee2c3ddebdc7512d2ca5"
+        "content_hash": "sha256:c8a04178c6e46f1dca55ab78bad0119cdd292ac55c8b5ebd53bd993076063026"
       },
       {
         "check": "present",
@@ -59,7 +59,7 @@
         "role": "testbench",
         "path": "verification/decimator/bmodel_xcheck.py",
         "passed": true,
-        "content_hash": "sha256:501e36cd15b55e4ca72fab052e27d878d4cfdc2f6ff242bee589b90978071d7b"
+        "content_hash": "sha256:0e716fa7718ee74c1228e4f27600a03874205e2de9ce8438949285270ffa9019"
       },
       {
         "check": "present",

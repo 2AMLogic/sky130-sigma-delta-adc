@@ -80,13 +80,17 @@ every corner in DR-002. It does not mean a T transient of the full record.
    at an unchanged clock (§5.2), the cheapest way to buy back margin. 50 kHz
    is the stretch.
 2. **Peak SNDR.** The target is 80 dB over 0–20 kHz. At the row-11 limit
-   (0.5 · `VREF` peak, ±0.6 V differential at the planning `VREF` of 1.2 V),
+   (0.5 · `VREF` peak, 0.6 V peak or 0.424 V RMS differential for a sine
+   at the planning `VREF` of 1.2 V),
    §5.1 gives a linear SQNR estimate of 88.20 dB. At 2000.73 Hz the ideal
-   behavioural model B gives 86.258 dB through the reference `sinc^3` filter
+   behavioural model B gives 86.352 dB through the reference `sinc^3` filter
    and **84.672 dB through the row-10 RTL model**, or **4.67 dB of simulated
    headroom** through the specified filter. §5.1 gives the FFT conditions.
-   Before DR-007 this rationale quoted "about 20 dB" from the superseded
-   full-scale estimate. [DR-007](decisions/DR-007-single-bit-ideal-ceiling.md)
+   For comparison, TI specifies −93 dB typical THD+N for the PCM1808 at
+   −0.5 dBFS and 48 kSps with a 400 Hz–20 kHz measurement filter. Our
+   80 dB figure is a design target for one 1.8 V channel with a ≤1 mW
+   analog budget (row 13). [TI PCM1808, §6.5](https://www.ti.com/lit/ds/symlink/pcm1808.pdf) ·
+   [DR-007](decisions/DR-007-single-bit-ideal-ceiling.md)
 3. **Modulator.** Second-order single-bit is the architecture that must
    close first (`CLAUDE.md`). A higher order or multi-bit modulator does
    not drive any other row until it does.
@@ -102,7 +106,8 @@ every corner in DR-002. It does not mean a T transient of the full record.
    transition band between the signal edge and the first alias, which would
    force a brick-wall filter. At `4·BW` the transition band is `BW` to
    `3·BW`, and aliases into the signal band come only from above
-   `fout − BW = 3·BW`.
+   `fout − BW = 3·BW`. The target interface delivers 80 kSps (64 modulator
+   clocks per signed 16-bit word). A 48 kSps host needs rate conversion.
 7. **Output word.** Answered in §5.5: 13 bits would just carry the 80 dB
    target (ENOB 13.0), so 16 bits is **headroom**, kept so the output
    rounding noise is not the dominant term; it is a convention, not a
@@ -181,8 +186,9 @@ Corner definitions and the anchor subset are in
   the linear estimate is 88.20 dB at half scale. The simulated RTL-model
   chain gives 84.672 dB at that amplitude and a 2000.73 Hz tone. The stretch
   shortfall is 5.33 dB at this point. The formula assumes white quantizer
-  error and a fixed noise-transfer function. Peak SNDR over the permitted
-  inputs at either bandwidth remains an open question.
+  error and a fixed noise-transfer function. Those assumptions give a
+  planning estimate. Establishing a nonlinear peak needs an in-range sweep
+  at each bandwidth.
 - **Stretch SNDR and the 16-bit word.** 16 bits at 0.5 · `VREF` input rounds
   to a 92.1 dB SNR (§5.5); a 90 dB claim would be limited by the word. A
   stretch attempt widens the word through a decision record, not here.
@@ -227,15 +233,15 @@ ceiling at `OSR` = 128; before DR-007 the same number appeared as the −6 dBFS
 figure. A bare "94.2 dB" from a document or comment predating that record
 means the superseded one.
 
-At the row-11 limit, ideal model B gives **86.258 dB** through the
+At the row-11 limit, ideal model B gives **86.352 dB** through the
 uncompensated `sinc^3` reference. The same bitstream gives **84.672 dB**
 through the row-10 bit-exact RTL model (CIC-4 and droop-compensating FIR).
-Both are simulated, with ideal parameters and no transistor-level cross-check:
-2000.73 Hz tone, 4-term Blackman-Harris window, 0–20 kHz, DC bins 0–4 and
-tone bins 1635–1643 excluded from noise. The reference analysed 65,534
-outputs (1.220740 Hz/bin, 1638.95 cycles). The RTL model analysed 65,536
-outputs (1.220703 Hz/bin, 1639 cycles).
-[Half-scale and −6 dBFS cross-check](../verification/decimator/xcheck-row11-20261203T173658Z.json)
+Both simulations use ideal parameters and lack a transistor-level cross-check.
+After discarding the first 12 output words on each path, both FFTs analyse
+65,536 outputs spanning 1639 cycles at 2000.73 Hz (1.220703 Hz/bin).
+The 4-term Blackman-Harris estimator integrates 0–20 kHz and excludes DC
+bins 0–4 and tone bins 1635–1643 from noise plus distortion.
+[Half-scale and −6 dBFS cross-check](../verification/decimator/xcheck-row11-20261203T180224Z.json)
 
 The historical #108 run used −6 dBFS (0.501187 · `VREF`). Its linear estimate
 is 88.23 dB. The simulated brick-wall reading of 4,194,304 modulator clocks
@@ -275,9 +281,9 @@ Assumptions, each stated so it can be challenged:
 - At exactly 0.5 · `VREF`, the §5.1 estimate gives
   `0.18 V² / 10^(88.2045/10)` = 2.72 × 10⁻¹⁰ V² of quantization noise,
   or 30.2 % of the 9.0 × 10⁻¹⁰ V² non-thermal allocation. Applying the
-  same conversion to the simulated SNDR gives **aggregate noise plus
-  distortion** of 4.26 × 10⁻¹⁰ V² (47.3 %) through the `sinc^3` reference
-  and 6.14 × 10⁻¹⁰ V² (68.2 %) through the specified RTL model. The latter
+  same conversion to the settled simulated SNDR gives **input-referred noise
+  plus distortion** of 4.17 × 10⁻¹⁰ V² (46.32 %) through the `sinc^3` reference
+  and 6.14 × 10⁻¹⁰ V² (68.21 %) through the specified RTL model. The latter
   includes 16-bit rounding. Use that aggregate once when estimating the
   remaining budget. §5.1 gives the simulation conditions and record.
 - Worst-case temperature 125 °C = 398.15 K, so `kT` = 5.497 × 10⁻²¹ J.
@@ -296,8 +302,9 @@ installed PDK capacitor models when the capacitors are drawn, and is not
 used in any ratified number. At the 70 dB fallback (`OSR` = 256, the same
 `Cs`) the in-band kT/C power halves, so the fallback is easier on this term.
 
-The same arithmetic would need a 4× larger `Cs` for each additional 6 dB;
-that is the cost of the 90 dB stretch at the target bandwidth.
+At fixed temperature and OSR, quadrupling `Cs` reduces the sampled kT/C
+power by 6 dB. The ideal-loop simulation already falls 5.33 dB short of the
+90 dB stretch at the tested point with kT/C noise set to zero (§4).
 
 ### 5.4 Integrator swing
 

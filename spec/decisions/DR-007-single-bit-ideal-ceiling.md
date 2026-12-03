@@ -30,7 +30,8 @@ That is 8.08 dB below the stated ceiling, and before this record the gap was une
 The distinction matters when budgeting the margin above 80 dB.
 
 The #108 decomposition uses −6 dBFS (0.501187 · `VREF`). The separate row-11
-run uses exactly 0.5 · `VREF` (−6.020600 dBFS). Both simulate the ideal loop
+run uses exactly 0.5 · `VREF` (−6.020600 dBFS), or 0.6 V peak differential
+(0.424 V RMS) at the planning 1.2 V reference. Both simulate the ideal loop
 at 2000.73 Hz, with a 4-term Blackman-Harris window over 0–20 kHz and no
 transistor-level cross-check. DC bins 0–4 and tone bins 1635–1643 are excluded
 from noise. The records bind the model and estimator sources by SHA-256.
@@ -38,18 +39,25 @@ from noise. The records bind the model and estimator sources by SHA-256.
 | Input | Simulated path | FFT samples | Hz/bin | SNDR |
 |---|---|---:|---:|---:|
 | −6 dBFS (#108) | Brick wall at modulator rate | 4,194,304 | 1.220703 | 85.020 dB |
-| −6 dBFS (#108) | Committed `sinc^3` | 65,534 | 1.220740 | 86.171 dB |
-| −6 dBFS (#108) | Coherent `sinc^3` | 65,536 | 1.220703 | 86.263 dB |
-| −6 dBFS (#108) | Row-10 bit-exact RTL model | 65,536 | 1.220703 | 84.614 dB |
-| 0.5 · `VREF` (row 11) | Committed `sinc^3` | 65,534 | 1.220740 | 86.258 dB |
-| 0.5 · `VREF` (row 11) | Row-10 bit-exact RTL model | 65,536 | 1.220703 | 84.672 dB |
+| −6 dBFS (#108) | Historical `sinc^3` (8 discarded) | 65,534 | 1.220740 | 86.171 dB |
+| −6 dBFS (#108) | Coherent `sinc^3` (8 discarded, #108 extension) | 65,536 | 1.220703 | 86.263 dB |
+| −6 dBFS (#108) | Settled `sinc^3` (12 discarded) | 65,536 | 1.220703 | 86.263 dB |
+| −6 dBFS (#108) | Row-10 bit-exact RTL model (12 discarded) | 65,536 | 1.220703 | 84.614 dB |
+| 0.5 · `VREF` (row 11) | Settled `sinc^3` (12 discarded) | 65,536 | 1.220703 | 86.352 dB |
+| 0.5 · `VREF` (row 11) | Row-10 bit-exact RTL model (12 discarded) | 65,536 | 1.220703 | 84.672 dB |
 
 Reproduce the decomposition with
 `python3 -I sim/bmodel/ceiling_gap.py --params sim/bmodel/ideal.json --no-record`.
 Run `python3 -I verification/decimator/bmodel_xcheck.py --row-11` for the
-two-amplitude comparison. Its record also binds the RTL and FIR coefficients.
+two-amplitude comparison. The tone starts eight word periods before phase
+zero, as in #108. Six extra word periods keep the same loop running through
+the end of the sinc³ filter. Both paths discard the first 12 outputs per
+the RTL reset policy and analyse the next 65,536 (1639 complete cycles).
+At half scale this gives 86.352248 dB through sinc³ and 84.671717 dB
+through RTL. The record also binds the RTL and FIR coefficients.
+[Reset policy](../../rtl/DESIGN_NOTE.md#reset-and-overflow-policy) ·
 [Decomposition](../../sim/bmodel/records/20261203T173643Z-ceiling-gap-f8b2fa44.json) ·
-[Decimator cross-check](../../verification/decimator/xcheck-row11-20261203T173658Z.json)
+[Decimator cross-check](../../verification/decimator/xcheck-row11-20261203T180224Z.json)
 
 The three terms below refer to the historical −6 dBFS run.
 
@@ -140,10 +148,10 @@ reference decimator — not margin delivered by the row-10 decimator chain.
 Row 8 forbids a −2.74 dB passband droop (ripple ≤ 0.1 dB), and the
 implemented row-10 RTL chain (`rtl/decimator.v`: CIC order 4, R = 16, then a
 droop-compensating 41-tap FIR ÷4) removes it. In the repo's committed
-cross-check (`verification/decimator/xcheck-row11-20261203T173658Z.json`, source B +
+cross-check (`verification/decimator/xcheck-row11-20261203T180224Z.json`, source B +
 bit-exact RTL model, simulated, N = 2^16, 4-term Blackman-Harris, bin
 1.2207 Hz, 0–20 kHz) on the same ideal bitstream at −6 dBFS, the implemented
-row-10 chain reads **84.61 dB** — 1.56 dB below `sinc^3` (86.17 dB) and
+row-10 chain reads **84.61 dB** — 1.65 dB below settled `sinc^3` (86.26 dB) and
 0.41 dB below brick-wall (85.02 dB). Row 10 is untouched here.
 
 ## Decision
@@ -169,27 +177,32 @@ row-10 chain reads **84.61 dB** — 1.56 dB below `sinc^3` (86.17 dB) and
 
 - **Headroom at row 11.** At the 0.5 · `VREF` input limit the linear model
   gives 8.20 dB above the 80 dB target. At the tested tone the simulated
-  headroom is 6.26 dB through the reference `sinc^3` filter and **4.67 dB**
+  headroom is 6.35 dB through the reference `sinc^3` filter and **4.67 dB**
   through the specified row-10 chain.
 - **The 90 dB stretch remains open.** At 20 kHz bandwidth the row-10
   simulation falls 5.33 dB short at this input and tone. At 50 kHz bandwidth
   the half-scale linear estimate is 73.2 dB (`OSR` = 64). The white-error,
   fixed-NTF model supplies a planning estimate at each bandwidth. Establishing
   the nonlinear peak over permitted inputs would require further evidence.
-  Row 3 names the higher-order or multi-bit loop as a stretch design choice.
+  Use 80 dB as the catalog design target until an in-range sweep and corner
+  cross-check establish peak performance. Row 3 names the higher-order or
+  multi-bit loop as a stretch design choice.
 - **§5.3 budget.** With 0.18 V² signal power at half scale, the linear
   quantization estimate is 2.72 × 10⁻¹⁰ V², or 30.2 % of the 9.0 × 10⁻¹⁰ V²
-  non-thermal allocation. From simulated SNDR, aggregate noise plus distortion
-  is 4.26 × 10⁻¹⁰ V² (47.3 %) through `sinc^3` and 6.14 × 10⁻¹⁰ V² (68.2 %)
-  through the RTL model. The RTL figure includes output rounding. Charging
-  that aggregate and a separate rounding term would count rounding twice.
+  non-thermal allocation. Dividing the common input signal power by each
+  simulated SNDR ratio gives input-referred noise plus distortion. It
+  is 4.17 × 10⁻¹⁰ V² (46.32 %) through `sinc^3` and 6.14 × 10⁻¹⁰ V² (68.21 %)
+  through the RTL model. The ratio of those powers is +1.680531 dB (RTL
+  relative to sinc³). Each path’s SNDR normalizes by its own output tone
+  power. The RTL figure includes output rounding, so adding a separate
+  rounding term would count it twice.
 - **Aliasing is not the cause of the #108 gap, but `sinc^3`'s +1.15 dB gain
   is not delivered by row 10.** Both droop and aliasing on `run.py`'s
   uncompensated `sinc^3` path are quantified and net favourable (+1.15 dB),
   refuting #108's aliasing hypothesis. Because that gain comes from a
   −2.74 dB passband droop forbidden by row 8, the flat-passband row-10 RTL
-  chain (`rtl/decimator.v`) removes it and reads 84.61 dB (−1.56 dB below
-  `sinc^3`, `verification/decimator/xcheck-row11-20261203T173658Z.json`). Row 10 stands.
+  chain (`rtl/decimator.v`) removes it and reads 84.61 dB (1.65 dB below
+  settled `sinc^3`, `verification/decimator/xcheck-row11-20261203T180224Z.json`). Row 10 stands.
 - `sim/bmodel/test_bmodel.py`'s `IdealVsFormula` no longer pins an
   unexplained deficit against the uncorrected bound. It asserts the corrected
   bound, the 6.02 dB convention error, that the two conventions agree at
@@ -220,9 +233,9 @@ row-10 chain reads **84.61 dB** — 1.56 dB below `sinc^3` (86.17 dB) and
   chain inside this record.** Rejected as scope: #108's aliasing hypothesis
   against `run.py` is refuted, row 10's implemented RTL chain
   (`rtl/decimator.v`) already carries droop-compensating FIR equalization to
-  meet row 8, and its −1.56 dB difference from `sinc^3` (84.61 dB vs
-  86.17 dB) is already quantified in
-  `verification/decimator/xcheck-row11-20261203T173658Z.json` and disclosed here.
+  meet row 8, and its −1.65 dB difference from settled `sinc^3` (84.61 dB vs
+  86.26 dB) is already quantified in
+  `verification/decimator/xcheck-row11-20261203T180224Z.json` and disclosed here.
 - **(e) Design a long-FIR brick-wall decimator for the comparison.**
   Rejected: an FFT of the bitstream at `fs`, summed over the same band with
   the same window and exclusions, is the same measurement with no filter
@@ -235,10 +248,11 @@ In `modulator-adc.md`, as of `a85df18`:
 
 | Line(s) | Was | Becomes |
 |---|---|---|
-| 82–84 (rationale row 2) | ceiling 100.2 dB at full scale, "80 dB leaves about 20 dB for all non-idealities" | ceiling 94.2 dB full scale / 88.2 dB at the row-11 input; 80 dB leaves about 8 dB (6.26 dB through `sinc^3`, 4.67 dB through the row-10 RTL model) |
+| 82–84 (rationale row 2) | ceiling 100.2 dB at full scale, "80 dB leaves about 20 dB for all non-idealities" | ceiling 94.2 dB full scale / 88.2 dB at the row-11 input; 80 dB leaves about 8 dB (6.35 dB through `sinc^3`, 4.67 dB through the row-10 RTL model) |
 | 173–181 (§4, first bullet) | `OSR` = 64 ceiling 85.2 dB; the 90 dB stretch "can still be pursued at the target bandwidth, where the ceiling is 100.2 dB" | `OSR` = 64 ceiling 79.2 dB full scale / 73.2 dB at the row-11 input; both bandwidths need evidence of the nonlinear peak |
 | 195–207 (§5.1) | `6.02·N + 1.76`; `7.78 − 12.90 + 5·10·log10(OSR)`; 85.2 / 100.2 / 115.3 dB; "subtract 6 dB: 94.2 dB" | `10·log10(1.5·(2^N − 1)²)`; `1.76 − 12.90 + 5·10·log10(OSR)`; 79.2 / 94.2 / 109.3 dB with a half-scale column, plus the simulated model B (`sinc^3` and row-10 RTL model) figures at both inputs and the 94.2 dB coincidence warning |
-| 228 (§5.3) | quantization 6.9 × 10⁻¹¹ V² at −6 dBFS | 2.72 × 10⁻¹⁰ V² estimated quantization noise at half scale; aggregate simulated noise plus distortion of 4.26 × 10⁻¹⁰ V² through `sinc^3` and 6.14 × 10⁻¹⁰ V² through the RTL model |
+| 228 (§5.3) | quantization 6.9 × 10⁻¹¹ V² at −6 dBFS | 2.72 × 10⁻¹⁰ V² estimated quantization noise at half scale; aggregate simulated noise plus distortion of 4.17 × 10⁻¹⁰ V² through `sinc^3` and 6.14 × 10⁻¹⁰ V² through the RTL model |
+| 250–251 (§5.3) | 4× larger `Cs` per 6 dB described as the cost of the stretch | this scaling applies to kT/C alone. The ideal loop with zero thermal noise falls short at the tested input. |
 
 No row of §1.1 changes. §5.2, §5.4 and §5.5 are unaffected; §5.5 is checked
 above and its `N` = 16 arithmetic is within 0.00013 dB either way.
