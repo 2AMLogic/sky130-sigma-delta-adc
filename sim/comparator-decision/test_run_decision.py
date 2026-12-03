@@ -353,6 +353,7 @@ class RunnerCase(unittest.TestCase):
         # main() mkdtemp()s a scratch directory per invocation; keep those
         # inside this test's own tree so a test run leaves nothing in /tmp.
         self.enterContext(mock.patch.dict(os.environ, {"TMPDIR": str(self.tmp)}))
+        self.enterContext(mock.patch.object(RUNNER, "klt_version", rtc.fake_klt_version))
         self.enterContext(mock.patch.object(
             RUNNER, "require_pinned_stamp",
             lambda pin, root: (pathlib.Path("/pdk"),

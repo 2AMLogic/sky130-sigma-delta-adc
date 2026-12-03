@@ -13,6 +13,8 @@ model B can honestly carry: 1 (bandwidth 20 kHz) and 4 (OSR 128).
 
 Read-only over the committed sweep records and the cross-check record; writes
 the envelope (refuses to overwrite; delete it first for a regeneration).
+Needs only the standard library, so the hashes are re-derivable without
+numpy.
 
     python3 -I sim/bmodel/make_item5_envelope.py
 """
@@ -24,7 +26,6 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 ENVELOPE = HERE / "item5-model-run.json"
-XCHECK = HERE / "xcheck-record.json"
 
 # corner_id -> committed long-record sweep (run.py --corner-file, N=2^16)
 RECORDS = {
@@ -39,6 +40,10 @@ RECORDS = {
 
 
 def sha256_file(rel):
+    # Deliberately numpy-free (#419), duplicating xcheck.sha256 rather than
+    # importing it: xcheck pulls in the model stack, and this generator
+    # exists so a reviewer can re-derive the envelope's hashes with the
+    # standard library alone.
     return "sha256:" + hashlib.sha256((REPO / rel).read_bytes()).hexdigest()
 
 

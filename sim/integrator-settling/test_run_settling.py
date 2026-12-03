@@ -49,9 +49,7 @@ def measured_corners(n=GRID_POINTS, status="pass", err_phase=1.2e-5):
 
 
 def report(status="pass", job="job-0001"):
-    return {"status": status,
-            "environment": {"engine_version": "ngspice-44", "engine_host": "fleet-node-1",
-                            "remote": {"job_id": job}}}
+    return rtc.report(status, job, engine_version="ngspice-44")
 
 
 class RunnerCase(rtc.RunnerCase):

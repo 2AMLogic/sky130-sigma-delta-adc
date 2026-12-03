@@ -19,14 +19,11 @@ What is pinned here (issue #106):
   binding corner is the worst of both amplitudes, and the reference line is
   carried as a labelled scale and never as a pass/fail limit.
 """
-import contextlib
 import json
 import pathlib
 import re
-import subprocess
 import sys
 import unittest
-from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 # `sim/` is not on sys.path under `python3 -I`: isolated mode drops CWD and
@@ -35,7 +32,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
 import runner_test_common as rtc                                    # noqa: E402
-from runner_test_common import CORNER_IDS                           # noqa: E402
+from runner_test_common import CORNER_IDS, report                   # noqa: E402
 
 RUNNER = rtc.load_runner("run_sampling_under_test", HERE / "run_sampling.py")
 MK = sys.modules["make_request"]
@@ -65,13 +62,6 @@ def grid(sampled=0.2, vin_diff=0.2, n=45, ids=CORNER_IDS):
     return {cid: corner(sampled, vin_diff) for cid in ids[:n]}
 
 
-def report(status="pass", job="job-0001"):
-    return {"status": status,
-            "environment": {"engine_version": "ngspice-47",
-                            "engine_host": "fleet-node-1",
-                            "remote": {"job_id": job}}}
-
-
 def ideal(v):
     return MK.i106_variant(v)["vin_diff"]
 
@@ -79,15 +69,17 @@ def ideal(v):
 class RunnerCase(rtc.RunnerCase):
     """The shared harness, bound to the sampling bench's runner and inputs.
 
-    Beyond the base: `make_request`'s HERE is redirected alongside the
-    runner's, and `klt --version` is faked. This campaign's request files
-    are named `request_i106_<amp>.json`, its partials cache under
-    `i106-<amp>.json`, and its default partial corners are per-amplitude.
+    Beyond the base, this campaign's request files are named
+    `request_i106_<amp>.json`, its partials cache under `i106-<amp>.json`, it
+    submits under the tag `i106-<amp>`, it records `record-i106.json`, and its
+    default partial corners are per-amplitude.
     """
 
     RUNNER = RUNNER
     BENCH = HERE
+    MK = MK
     VARIANTS = AMPS
+    RECORD_NAME = "record-i106.json"
     TMP_PREFIX = "test-run-sampling-"
     ARGV0 = "run_sampling.py"
 
@@ -102,18 +94,8 @@ class RunnerCase(rtc.RunnerCase):
     def partial_name(self, v, **kw):
         return f"i106-{v}.json"
 
-    @contextlib.contextmanager
-    def patch_here(self):
-        with mock.patch.object(RUNNER, "HERE", self.here), \
-             mock.patch.object(MK, "HERE", self.here):
-            yield
-
-    def patch_extra(self, st):
-        st.enter_context(mock.patch.object(MK, "HERE", self.here))
-        st.enter_context(mock.patch.object(
-            RUNNER.subprocess, "run",
-            lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout="klt 0.0.0-test\n",
-                                                        stderr="")))
+    def submit_tag(self, v):
+        return f"i106-{v}"
 
     def write_partial(self, v, corners=None, **kw):
         """The bench's default corners are per-amplitude: ideal(v) everywhere."""
@@ -123,14 +105,19 @@ class RunnerCase(rtc.RunnerCase):
     def all_submits(self, sampled=None):
         """A passing submit for every amplitude; `sampled` maps amplitude -> V."""
         sampled = sampled or {}
-        return {f"i106-{v}": (report(), grid(sampled.get(v, ideal(v)), ideal(v)))
+        return {self.submit_tag(v): (report(), grid(sampled.get(v, ideal(v)), ideal(v)))
                 for v in AMPS}
 
-    def assertNoRecord(self, name="record-i106.json"):
-        super().assertNoRecord(name)
 
-    def record(self, name="record-i106.json"):
-        return json.loads((self.here / name).read_text())
+class FailedSubmitIsNotServedFromPartials(rtc.FailedSubmitRefusalTests, RunnerCase):
+    REQUESTED = AMPS[0]
+    OTHER = AMPS[1]
+
+
+class FromPartials(rtc.FromPartialsTests, RunnerCase):
+    """--from-partials assembles a record from cached fleet results only."""
+
+    REQUESTED = AMPS[0]
 
 
 class Issue102IsNotDisturbed(unittest.TestCase):
@@ -272,16 +259,6 @@ class AdmissionGates(RunnerCase):
         self.assertEqual(rc, 1)
         self.assertNoRecord()
 
-    def test_a_failed_submit_is_not_served_from_a_matching_partial(self):
-        """Issue #94's rule: a failed submit must never become a result."""
-        self.write_partial(AMPS[0])
-        subs = self.all_submits()
-        subs.pop(f"i106-{AMPS[0]}")          # run_klt returns None
-        rc, out, err = self.run_main(["--record"], subs)
-        self.assertEqual(rc, 1)
-        self.assertIn("no result for", err)
-        self.assertNoRecord()
-
     def test_a_partial_is_reused_for_an_amplitude_not_requested_this_run(self):
         self.write_partial(AMPS[0])
         subs = {f"i106-{AMPS[1]}": (report(), grid(ideal(AMPS[1]), ideal(AMPS[1])))}
@@ -297,28 +274,6 @@ class AdmissionGates(RunnerCase):
         self.assertEqual(rc, 1)
         self.assertIn("stale", err)
         self.assertNoRecord()
-
-    def test_from_partials_submits_nothing(self):
-        for v in AMPS:
-            self.write_partial(v)
-        rc, out, err = self.run_main(["--from-partials", "--record"], {})
-        self.assertEqual(rc, 0, err)
-        self.assertEqual(self.calls, [])
-        self.assertIn("nothing was submitted", self.record()["assembled_from"])
-
-    def test_from_partials_with_a_missing_partial_refuses(self):
-        self.write_partial(AMPS[0])
-        rc, out, err = self.run_main(["--from-partials", "--record"], {})
-        self.assertEqual(rc, 1)
-        self.assertIn("no cached partial for", err)
-        self.assertNoRecord()
-
-    def test_an_existing_record_is_never_overwritten(self):
-        (self.here / "record-i106.json").write_text("{}\n")
-        rc, out, err = self.run_main(["--record"], self.all_submits())
-        self.assertEqual(rc, 2)
-        self.assertIn("append-only", err)
-        self.assertEqual((self.here / "record-i106.json").read_text(), "{}\n")
 
     def test_the_issue_flag_names_the_fixture_and_the_evidence_pointer(self):
         """--issue 129 --record-name record-i129.json is the re-run shape."""

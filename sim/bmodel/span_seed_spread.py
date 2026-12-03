@@ -8,7 +8,7 @@ integrators (sim/bmodel/xcheck.py, SPAN_REL_LIMIT). The B side's peak-to-peak
 is itself a draw from the model's seeded kT/C + jitter noise, so a
 near-threshold span verdict is not separable from the seed draw unless the
 draw's own spread is recorded beside it. This script characterises that
-spread: at every DR-002 anchor, on the committed 1024-clock input sequences,
+spread: at every DR-002 anchor, on the committed 1024- and 4096-clock inputs,
 it holds everything fixed -- the corner file's parameters, the estimator, the
 window -- and varies ONLY the model's seed, reporting min/max/spread of
 ptp(x1), ptp(x2) and duty, plus two alternative statistics (the
@@ -177,13 +177,11 @@ def summarize_anchor(corner_path, b_side_dir, seeds):
 
 
 def input_sets():
-    """The committed 1024-clock set always; the long-record set repeats the
-    same driver once #306 lands its inputs on main."""
-    sets = [{"name": "committed-1024-clock",
-             "b_side_dir": HERE / "xcheck-sides"}]
-    if LONG_INPUTS_DIR.is_dir():
-        sets.append({"name": "long-record", "b_side_dir": LONG_INPUTS_DIR})
-    return sets
+    """Both committed input sets in sweep order."""
+    return [
+        {"name": "committed-1024-clock", "b_side_dir": HERE / "xcheck-sides"},
+        {"name": "long-record", "b_side_dir": LONG_INPUTS_DIR},
+    ]
 
 
 def mechanism_summary(anchors):
@@ -274,21 +272,6 @@ def build_record(entries, seeds):
             "anchors": anchors,
         })
         mech[name] = mechanism_summary(anchors)
-    long_done = any(name == "long-record" for name, _ in entries)
-    long_leg = {
-        "status": "swept (long-record inputs present on main)" if long_done
-        else "pending #306",
-        "why": ("the long-record inputs (sim/bmodel/xcheck-sides-long/) and "
-                "the long cross-check record come from PR #306, which had "
-                "not merged onto main when this record was written; the "
-                "filer's tt o2 13.39 % figure was on that long input. The "
-                "same sweep repeats verbatim on the long set once #306 "
-                "lands -- the committed 1024-clock numbers below are the "
-                "form computable on main today.")
-        if not long_done else
-        ("swept from sim/bmodel/xcheck-sides-long/ with the identical "
-         "driver, seeds and statistics"),
-    }
     return {
         "source": "B (seed-realisation spread characterisation)",
         "result_kind": ("simulated (behavioural model B with T-extracted "
@@ -316,7 +299,11 @@ def build_record(entries, seeds):
                           "comparison" % DUTY_LIMIT),
         },
         "input_sets": sets_payload,
-        "long_record_leg": long_leg,
+        "long_record_leg": {
+            "status": "swept (long-record inputs present on main)",
+            "why": ("swept from sim/bmodel/xcheck-sides-long/ with the identical "
+                    "driver, seeds and statistics"),
+        },
         "mechanism_check": mech,
         "record_len_note": ("per DR-001 item 5: record length (per anchor, "
                             "under input_sets[].n_clocks), window, bin "

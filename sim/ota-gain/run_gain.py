@@ -5,13 +5,13 @@ Default: submit request.json (45-point DR-002 grid) through `klt sim`, which
 sends it to the batch fleet; never falls back to a local grid.
 --probe: one tt/27C/1.8V corner, run locally (bench debugging, no record).
 """
-import argparse, json, math, pathlib, subprocess, sys, tempfile
+import argparse, json, pathlib, sys, tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
-from settling_common import (grid_complete, measurements_present,  # noqa: E402
-                             require_pinned_stamp, run_klt, sha256, shas)
+from settling_common import (db, grid_complete, klt_version, measurements_present,  # noqa: E402
+                             refuse_existing_output, require_pinned_stamp, run_klt, sha256, shas)
 
 sys.path.insert(0, str(HERE))
 import make_request as mk  # noqa: E402
@@ -26,11 +26,6 @@ KEYS = ("vid_mag", "a0_lo", "a0_min", "a0_max", "a0_flat_rel", "acm_max", "acm_r
 # incomplete input sampling of #106 -- so it is carried for comparison only
 # and a disagreement there is reported, never reconciled.
 CI_RECORD = REPO / "sim/integrator-ci/record.json"
-
-
-def db(a):
-    """Linear V/V -> dB, or None."""
-    return None if a is None or a <= 0 else 20.0 * math.log10(a)
 
 
 def ci_comparison(path=CI_RECORD):
@@ -110,8 +105,7 @@ def main():
     pin = json.load(open(REPO / "sim/pdk.json"))
     root, stamp = require_pinned_stamp(pin, a.pdk_root)
     out = HERE / a.record_name
-    if a.record and out.exists():
-        print(f"REFUSE: {out.name} exists; records are append-only (use --record-name)", file=sys.stderr)
+    if refuse_existing_output(a.record, out):
         return 2
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="ota-gain-"))
     res = run_klt(HERE / "request.json", a.probe, tmp, "gain",
@@ -175,7 +169,7 @@ def main():
         "pdk_sources_stamp": stamp,
         "pdk_pin": {"file": "sim/pdk.json", "open_pdks_revision": pin["open_pdks_revision"]},
         "ngspice": env.get("engine_version", "unknown"),
-        "klt": subprocess.run(["klt", "--version"], capture_output=True, text=True).stdout.strip(),
+        "klt": klt_version(rep.get("provenance")),
         "engine_host": env.get("engine_host"),
         "remote": env.get("remote"),
         "batch_receipt": rep.get("batch_receipt"),

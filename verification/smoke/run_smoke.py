@@ -4,7 +4,9 @@ import argparse, json, pathlib, re, shutil, subprocess, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
+sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(REPO / "sim"))
+from cocotb_results import require_all_passed
 from settling_common import require_pinned_pdk, tool_version as ver
 
 
@@ -25,12 +27,7 @@ def main():
     r.build(sources=[HERE / "smoke_acc1.v"], hdl_toplevel="smoke_acc1", build_dir=build, always=True)
     res = r.test(hdl_toplevel="smoke_acc1", test_module="test_smoke_acc1", build_dir=build,
                  test_dir=HERE, results_xml=build / "results.xml")
-    import xml.etree.ElementTree as ET
-    cases = list(ET.parse(res).getroot().iter("testcase"))
-    failed = [c for c in cases if c.find("failure") is not None or c.find("error") is not None]
-    if not cases or failed:
-        print("cocotb test FAILED", file=sys.stderr)
-        return 1
+    passed = require_all_passed(res)
 
     # 2. klt synthesize against the pinned PDK (klt's --pdk-root wants the
     #    install root, the variant dir's parent)
@@ -47,7 +44,7 @@ def main():
         "cell_library": "sky130_fd_sc_hd", "corner": "tt_025C_1v80",
         "tools": {"cocotb": cocotb.__version__, "icarus": ver(["iverilog", "-V"], r"Icarus Verilog version [\d.]+"),
                   "yosys": s.get("engine_version"), "klt": ver(["klt", "--version"], r"klt \S+")},
-        "cocotb": {"testcases": len(cases), "failed": 0},
+        "cocotb": {"testcases": passed, "failed": 0},
         "synth": {"instance_count": s["instance_count"], "area_um2": s["area_um2"],
                   "instance_counts_by_type": s["instance_counts_by_type"],
                   "netlist_sha256": s["netlist_sha256"]},
