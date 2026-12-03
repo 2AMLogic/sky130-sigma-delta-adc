@@ -1,6 +1,6 @@
 {
-  "loom_version": "0.20.69",
-  "loom_commit": "c0b8082bb33c2b7b6b0ec485f4501c1d19cc4a19",
+  "loom_version": "0.20.78",
+  "loom_commit": "c3a2e87b79f4993fb669247f887add4288b1a875",
   "requires_daemon": "0.20.62",
   "install_date": "2026-10-17",
   "loom_source_remote": "https://github.com/2AMLogic/loom.git",
@@ -618,7 +618,6 @@
     ".loom/scripts/tests/test-reconcile-stack.sh",
     ".loom/scripts/tests/test-record-noop-release.sh",
     ".loom/scripts/tests/test-recover-orphaned-shepherds-diagnostics.sh",
-    ".loom/scripts/tests/test-repo-mismatch-fallback.sh",
     ".loom/scripts/tests/test-require-daemon-bin-provenance.sh",
     ".loom/scripts/tests/test-require-daemon-bin.sh",
     ".loom/scripts/tests/test-resync-installed-agent-skills-guard.sh",
@@ -857,7 +856,20 @@
     ".loom/scripts/tests/test-resync-conflict-union-gate.sh",
     ".loom/scripts/tests/test-resync-pr-upstream-defects.sh",
     ".loom/scripts/tests/test-spawn-agy-daemon-floor.sh",
-    ".loom/scripts/tests/test-spawn-worker-opencode-seat.sh"
+    ".loom/scripts/tests/test-spawn-worker-opencode-seat.sh",
+    ".agents/skills/loom-guide-documents/SKILL.md",
+    ".claude/commands/loom/guide-documents.md",
+    ".loom/roles/guide-documents.md",
+    ".loom/scripts/tests/test-guide-work-plan-never-list.sh",
+    ".loom/scripts/tests/test-resync-installed-linked-dirs.sh",
+    ".loom/scripts/tests/test-spawn-claude-pinned-seat.sh",
+    ".loom/scripts/tests/test-verify-install-scope-tmpfail.sh",
+    ".agents/skills/loom-curator-estimate/SKILL.md",
+    ".agents/skills/loom-judge-reference/SKILL.md",
+    ".agents/skills/loom-loom/SKILL.md",
+    ".loom/hooks/guard-readonly-dirs.sh.template",
+    ".loom/hooks/hook-wiring.sh",
+    ".loom/hooks/tests/test-hook-wiring.sh"
   ],
   "last_resync": "2026-12-03"
 }
