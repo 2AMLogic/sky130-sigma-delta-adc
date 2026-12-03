@@ -151,7 +151,8 @@ result as passing; the 80 dB target and all §1.1 rows stay in force.
 remainder. Both OTAs in the [modulator](../../design/modulator/modulator.spice),
 `xi1` and `xi2`, share this one converter-wide line. At each corner,
 propagate each OTA's flicker through its own sampled loop transfer and the
-decimator, including noise that aliases into the grading band. Refer both
+decimator, accounting for correlation between successive charge increments
+and noise that aliases into the grading band. Refer both
 contributions to the converter input and sum their noise powers for comparison
 with the line. The archived first-stage bench supplies only a sizing estimate.
 
@@ -164,7 +165,7 @@ with the line. The archived first-stage bench supplies only a sizing estimate.
 | non-thermal share | 9.0 × 10⁻¹⁰ | 30.0 | unchanged |
 | — quantization at −6 dBFS, OSR 128 | 6.9 × 10⁻¹¹ | 8.3 | unchanged |
 | — **amplifier 1/f, both OTAs combined** | **4.5 × 10⁻¹⁰** | **21.2** | **added by this record (planning allocation)** |
-| — other named terms (charge injection, settling, clock jitter, comparator offset leakage, output rounding, leakage) | 3.81 × 10⁻¹⁰ | 19.5 | stated planning residual (includes §5.5 output rounding of 1.11 × 10⁻¹⁰ V²; leaves 2.70 × 10⁻¹⁰ V² for unquantified terms, of which 6.4 × 10⁻¹¹ V² is the reserve for flicker below 1.22 Hz at N = 2¹⁸) |
+| — other named terms (charge injection, settling, clock jitter, comparator offset leakage, output rounding, leakage) | 3.81 × 10⁻¹⁰ | 19.5 | Includes §5.5 output rounding of 1.11 × 10⁻¹⁰ V². The remaining 2.70 × 10⁻¹⁰ V² also funds the low-frequency planning reserve (6.43 × 10⁻¹¹ V² at N = 2¹⁸). |
 
 Check: 4.5 + 4.5 + 0.69 + 4.5 + 3.81 = 18.0, i.e. the lines sum to
 1.8 × 10⁻⁹ V². The single donor is the former "everything else" line: it
@@ -172,24 +173,26 @@ gives up 4.5 × 10⁻¹⁰ V² of its 8.31 × 10⁻¹⁰ V² (9.0 × 10⁻¹⁰ 
 6.9 × 10⁻¹¹) and keeps 3.81 × 10⁻¹⁰ V². The thermal and kT/C lines give up
 nothing and are not loosened.
 
-**Lower band edge (part of the budget, since 1/f diverges downward).** The
-flicker line is graded over **[1.22 Hz, 20 kHz]**: the lower edge is the
-§1.2 bin bandwidth `fout / N` at the DR-001 minimum record length
-(`fout` = 80 kSps, N = 2¹⁶). Fixing this edge gives #143 a reproducible
-component budget. Row 2 still grades SNDR from the actual decimated
-record over `[0, BW]` per §1.2. For example, N = 2¹⁸ resolves bins down
-to 0.3052 Hz. Report the additional power below 1.2207 Hz separately
-from the component integral and count it once in the full-band SNDR
-denominator. The five lines sum to the total with no slack, so this
-sub-edge power has an explicit donor: the **2.70 × 10⁻¹⁰ V²** unquantified
-part of the 3.81 × 10⁻¹⁰ V² residual. For ideal 1/f, extending the integral
-from 1.2207 Hz down to 0.3052 Hz adds 0.58 dB
-(`10 log₁₀[ln(20000/0.3052) / ln(20000/1.2207)]`), which on the
-4.5 × 10⁻¹⁰ V² line is **6.4 × 10⁻¹¹ V²**. That reserve leaves
-**2.06 × 10⁻¹⁰ V²** (14.4 µV rms) for the unquantified terms at N = 2¹⁸;
-the N = 2¹⁶ minimum record needs no reserve. No other line, and not the
-1.8 × 10⁻⁹ V² total, changes. Meeting the component line alone cannot
-establish an 80 dB row-2 pass.
+**Component grading band and planning reserve.** Grade both OTAs together
+over **[1.2207 Hz, 20 kHz]** at every record length. The lower edge
+`f₀ = fout / 2¹⁶` is one bin spacing at the DR-001 minimum B record length
+and the 80 kSps target output rate. For a longer record, budget the ideal
+1/f power between `fout / N` and `f₀` from the **2.70 × 10⁻¹⁰ V²** residual
+after rounding. For a spectrum that uses the full component line, this reserve
+is `4.5 × 10⁻¹⁰ V² × ln(N / 2¹⁶) / ln(20 kHz / f₀)`. It is zero at N = 2¹⁶.
+At N = 2¹⁸ the extension to 0.3052 Hz adds 0.58 dB to the ideal integral.
+The reserve is **6.43 × 10⁻¹¹ V²**, leaving **2.06 × 10⁻¹⁰ V²** (14.4 µV rms)
+for the other unquantified terms.
+
+**Row-2 SNDR.** Report the unweighted result from the actual decimated
+record. The §1.2 reference estimator applies a four-term Blackman–Harris
+window and sums signal power in the coherent tone bin and its four neighbors
+on each side. Its noise denominator sums bins 5 through the 20 kHz band edge,
+excluding those signal bins. Bins 0–4 are excluded for DC leakage. At N = 2¹⁶
+and 2¹⁸ the first retained noise bin is centered at 6.1035 Hz and 1.5259 Hz,
+respectively. Low-frequency noise contributes to reported SNDR through the
+windowed power that reaches retained noise bins. Report the planning reserve
+separately and use the estimator's denominator directly. [Row-2 estimator](../../sim/bmodel/sndr.py)
 
 The archive reports composite baseband integrals from 1 Hz and 20 Hz.
 Raising the lower edge from 1 Hz to 1.2207 Hz removes 0.088 dB (2.01 %)
@@ -197,8 +200,8 @@ for an **ideal 1/f spectrum**. The corresponding simulated loss is unknown.
 At the archived anchor, the composite loss from 1.2207 Hz to 20 Hz equals
 the **0.84 dB** loss from 1 Hz to 20 Hz less the unknown loss in dB from
 1 Hz to 1.2207 Hz. A flicker-only ratio would also need band-specific
-mechanism integrals. A 20 Hz cutoff would omit bins resolved even by
-the minimum-length record.
+mechanism integrals at the grading edge. A 20 Hz component cutoff would
+omit flicker between 1.2207 Hz and 20 Hz.
 
 The anchor still shows a first-stage bench miss at the grading edge.
 At `tt/1.800V/27C`, the archived all-device audio-band flicker integral
@@ -237,8 +240,9 @@ Counting all that error in band, 308 ps rms would use the entire remaining
 budget by itself. The clock generator has no simulated jitter result
 (`design/clkgen/SIZING.md`). Likewise, the step-settling and
 charge-injection benches report transfer errors. Their contribution in V²
-requires propagation through the loop and decimator. Whether the combined
-terms fit in 2.70 × 10⁻¹⁰ V² remains open.
+requires propagation through the loop and decimator. The open budget risk is
+whether these terms fit in the residual after reserving for low-frequency
+flicker at the chosen record length.
 (iii) **Insensitivity on the archived evidence:** on the pre-change
 `6ce52dc` anchor evidence, baseband flicker alone exceeds even the entire
 8.31 × 10⁻¹⁰ V² former remainder by 11.32 dB, so finer precision inside
@@ -263,7 +267,7 @@ findings is accepted as passing; the 80 dB target stays in force.
   exceeds the new line by **14.0 dB** (about **25×**). At fixed bias and
   transfer, inverse-area scaling of all flicker contributors would suggest
   about **25× effective gate area**. These three estimates inherit the
-  bench's conservative assumptions. The second and fourth entries of
+  bench's transfer and correlation assumptions. The second and fourth entries of
   `record-i140.json`'s `leaves_out` note that the bench treats successive
   charge increments as independent, omitting any covariance between them, so
   the sign of that correction to converter-output flicker is **not
@@ -272,12 +276,13 @@ findings is accepted as passing; the 80 dB target stays in force.
   archive quantifies that overcount at **0.7103 dB** at TT (in-band).
   A clocked two-stage assessment is needed to establish how much the
   amplifier flicker contributes at the converter input. The archive identifies
-  XM1/XM2 and XMN1/XMN2 as the first sizing candidates. Even assigning
-  all baseband thermal + shot to the remaining devices leaves at least
-  `(1 − 0.95714 − 0.00210) × 1.1280 × 10⁻⁸ ≈ 4.60 × 10⁻¹⁰ V²` of
-  flicker outside those four at the archived 1 Hz edge. #143 therefore
-  needs a new noise and settling run to establish what resizing achieves
-  and whether flicker cancellation is needed.
+  XM1/XM2 and XMN1/XMN2 as the first sizing candidates. In the same
+  `device_split.blocks.inband_nqci` run, subtracting the four
+  `devices_to_coverage` variances and all-device `thermal_and_shot_V2` from
+  `total_V2`, then multiplying by 2² for input referral, gives a flicker
+  lower bound of **4.5874 × 10⁻¹⁰ V²** outside those four over [1 Hz, 20 kHz].
+  #143 needs a new noise and settling run to establish what resizing
+  achieves and whether flicker cancellation is needed.
 - **Amplifier thermal-only verdict is unresolved (conditional upper bound
   +2.43 dB at the `6ce52dc` anchor).** §5.3 leaves
   9.0 × 10⁻¹⁰ − 4.5 × 10⁻¹⁰ = 4.5 × 10⁻¹⁰ V² implicitly for amplifier
@@ -319,9 +324,9 @@ findings is accepted as passing; the 80 dB target stays in force.
 - **Raising the total or lowering the 80 dB target.** Rejected: a
   relaxation. If future evidence after redesign says the target is
   unreachable, that is an operator decision, not this record.
-- **Grading from 20 Hz.** This would omit resolved low-frequency bins
-  between the 1.2207 Hz planning edge and 20 Hz. Their flicker power is
-  unquantified in the archive.
+- **Grading from 20 Hz.** This would exclude part of the component grading
+  band. The archive leaves the flicker power between 1.2207 Hz and 20 Hz
+  unquantified.
 
 ## Spec lines affected
 
@@ -351,7 +356,6 @@ points. A future record sets their lines if needed.
   using the stage-specific transfers above, and amplifier thermal noise
   against 4.5 × 10⁻¹⁰ V² across the 45-corner grid. A thermal verdict
   requires isolating OTA thermal + shot in the folded band.
-- The 3.81 × 10⁻¹⁰ V² residual bounds the other non-thermal terms
-  (including §5.5's 1.11 × 10⁻¹⁰ V² output rounding, leaving
-  2.70 × 10⁻¹⁰ V² for the remaining unquantified terms) and is replaced
-  when those terms are extracted.
+- When the other non-thermal terms are extracted, compare their combined
+  power with the 3.81 × 10⁻¹⁰ V² residual, accounting for §5.5 output
+  rounding and the low-frequency reserve at the chosen record length.
