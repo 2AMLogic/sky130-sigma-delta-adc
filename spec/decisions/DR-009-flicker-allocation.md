@@ -27,7 +27,7 @@ line to be graded against and was compared with the thermal-only line
 a decision record, not in place."
 
 Issue #140 then simulated the baseband flicker/thermal split at the DR-002
-anchor corner with a sampled-data-correct referral
+anchor corner with an accumulating charge referral
 (`sim/integrator-noise/record-i140.json`, PR #171, merged 2026-11-14, on
 `main` @ `6ce52dc`). This record cites that archived evidence as context
 for adding a planning 1/f line to §5.3 without altering any ratified spec
@@ -59,8 +59,9 @@ three later commits: `9b222a3` (adding PMOS halves to `Sci`/`Scr` and the
 transmission gates to low-Vth devices with PMOS L = 0.35 µm, per DR-010),
 and merge `6cb1075`. Those switch-network changes alter switch
 on-resistance and parasitic capacitances in the sampled-noise transfer.
-The noise figures below describe the tested `6ce52dc` integrator and its
-static-phase `.noise` bench. Current-cell kT/C and amplifier margins
+The [static-phase `.noise` bench](../../sim/integrator-noise/integrator_noise_ampq.cir)
+instantiates one integrator (`Xint`) with the first stage's load. Its noise
+figures describe that stage on `6ce52dc`. Current-cell kT/C and amplifier margins
 remain **open**. The kT/C rerun covers all 45 corners on `6857c4ca…`
 with the existing OTA. [Issue #456](https://github.com/2AMLogic/sky130-sigma-delta-adc/issues/456)
 
@@ -119,23 +120,24 @@ Grid-wide on the pre-change `6ce52dc` integrator (45 corners,
   4.5 × 10⁻¹⁰ V² line — **45/45 pass** on the tested `6ce52dc` revision,
   7.39 dB to 4.58 dB of margin (thermal by construction). Current-cell
   kT/C margins after the #147 / DR-010 switch updates are **open** (#456).
-- **Composite kT/C + full amplifier noise (thermal + flicker) graded
-  against the 9.0 × 10⁻¹⁰ V² thermal allowance (pre-change `6ce52dc`
-  cell)**: margins under the **accumulated** referral
-  (`total_thermal_accumulated_*`) run **−9.81 dB** (`sf/1.620V/-40C`) to
-  **−12.72 dB** (`fs/1.980V/125C`), **0/45 pass**. Under the pre-#140
-  **static** referral (`total_thermal_*`) they run **−15.62 dB** to
-  **−18.41 dB**, also 0/45; the accumulated referral buys **5.68–5.86 dB**
-  (`accumulated_vs_static_db`). The "16–18 dB" quoted by #138 is the
-  static composite read. Because `ampq.inband_V2` sums amplifier flicker
-  and thermal noise together, **this 0/45 composite comparison does not
-  establish a per-corner thermal-only failure**.
-- **1 Hz vs. 20 Hz lower edge (`6ce52dc`, 45 corners)**: the simulated
-  `ampq` baseband integral falls 1.2092×–1.2175× between `[1 Hz, 20 kHz]`
-  and `[20 Hz, 20 kHz]` (mean 1.2132× over all 45 corners; 1.2130× =
-  0.84 dB at the anchor, compared with 1.56 dB for a pure `1/f` spectrum,
-  confirming the simulated spectrum is flatter than pure `1/f` toward the
-  top of the band).
+- **Composite kT/C + amplifier thermal + amplifier flicker.** These three
+  lines total **1.35 × 10⁻⁹ V²** under DR-009 (4.5 × 10⁻¹⁰ V² each).
+  For each archived corner the accumulated margin is
+  `10 log₁₀[1.35 × 10⁻⁹ / (ktc.inband_V2 + ampq.inband_V2)]`. Even the
+  first-stage bench alone exceeds that allowance at its 1 Hz edge. Margins
+  range from **−8.05 dB** (`sf/1.620V/-40C`) to **−10.95 dB**
+  (`fs/1.980V/125C`), **0/45 pass**. Using the static referral
+  (`amp.inband_V2`) gives −13.86 to −16.65 dB, also 0/45.
+  For comparison, the archive used the then-existing 9.0 × 10⁻¹⁰ V²
+  thermal allowance for this same composite. It reported −9.81 to −12.72 dB
+  accumulated and −15.62 to −18.41 dB static (#138's "16–18 dB").
+  At the same corner, the accumulating referral improves the margin by
+  5.68–5.86 dB (`accumulated_vs_static_db` in magnitude).
+  A thermal-only verdict requires a mechanism split.
+- **1 Hz vs. 20 Hz lower edge (`6ce52dc`, 45 corners).** The ratio of the
+  composite `ampq` baseband integrals (flicker + thermal and shot),
+  `var_baseband_V2 / var_audio_band_V2`, ranges from 1.2092 to 1.2175
+  (mean 1.2132). At the anchor the ratio is 1.2130, or 0.84 dB.
 
 ## Decision
 
@@ -146,7 +148,12 @@ result as passing; the 80 dB target and all §1.1 rows stay in force.
 
 §5.3's non-thermal half (9.0 × 10⁻¹⁰ V²) carries an explicit **amplifier
 1/f planning line of 4.5 × 10⁻¹⁰ V²**, carved from the "everything else"
-remainder. The planning budget for the 80 dB target column:
+remainder. Both OTAs in the [modulator](../../design/modulator/modulator.spice),
+`xi1` and `xi2`, share this one converter-wide line. At each corner,
+propagate each OTA's flicker through its own sampled loop transfer and the
+decimator, including noise that aliases into the grading band. Refer both
+contributions to the converter input and sum their noise powers for comparison
+with the line. The archived first-stage bench supplies only a sizing estimate.
 
 | line | V² | µV rms | status |
 |---|---|---|---|
@@ -156,7 +163,7 @@ remainder. The planning budget for the 80 dB target column:
 | — amplifier thermal (implicit in §5.3) | 4.5 × 10⁻¹⁰ | 21.2 | unchanged (thermal-only verdict unresolved; see below) |
 | non-thermal share | 9.0 × 10⁻¹⁰ | 30.0 | unchanged |
 | — quantization at −6 dBFS, OSR 128 | 6.9 × 10⁻¹¹ | 8.3 | unchanged |
-| — **amplifier 1/f (new)** | **4.5 × 10⁻¹⁰** | **21.2** | **added by this record (planning allocation)** |
+| — **amplifier 1/f, both OTAs combined** | **4.5 × 10⁻¹⁰** | **21.2** | **added by this record (planning allocation)** |
 | — other named terms (charge injection, settling, clock jitter, comparator offset leakage, output rounding, leakage) | 3.81 × 10⁻¹⁰ | 19.5 | stated planning residual (includes §5.5 output rounding of 1.11 × 10⁻¹⁰ V²; leaves 2.70 × 10⁻¹⁰ V² for unquantified terms) |
 
 Check: 4.5 + 4.5 + 0.69 + 4.5 + 3.81 = 18.0, i.e. the lines sum to
@@ -168,34 +175,31 @@ nothing and are not loosened.
 **Lower band edge (part of the budget, since 1/f diverges downward).** The
 flicker line is graded over **[1.22 Hz, 20 kHz]**: the lower edge is the
 §1.2 bin bandwidth `fout / N` at the DR-001 minimum record length
-(`fout` = 4·BW = 80 kSps for this column, N ≥ 2¹⁶ → 1.2207 Hz). The edge
-is fixed at 1.22 Hz for the line regardless of a run's record length, so
-the line stays one number a circuit can be designed against; a longer
-record's extra sub-1.22 Hz resolution is reported alongside, not graded
-into this line. Preserve the distinction between this **[1.22 Hz, 20 kHz]**
-grading band and `record-i140.json`'s historical **[1 Hz, 20 kHz]**
-simulated baseband: for an **ideal pure-`1/f` spectrum** (variance
-proportional to `ln(f_hi / f_lo)`), shifting the lower edge from 1 Hz to
-1.2207 Hz reduces the integral by 2.01 %, i.e. **0.088 dB** ("within
-0.09 dB"). That figure is an **ideal-`1/f` reference estimate only**; it
-is not a bound on the archived simulated spectrum. The archive reports
-integrals from 1 Hz and from 20 Hz; their ratio (0.84 dB at the anchor)
-fixes the total power between those two edges but cannot locate how much
-of it lies below 1.2207 Hz, so no empirical correction at 1.2207 Hz is
-claimed here. A direct integral of the archived-revision spectrum at
-1.2207 Hz would be needed to quantify it, and none is supplied. The
-archived 1 Hz integrals are cited as-is with their 1 Hz edge named. The
-**20 Hz** edge is rejected: on the `6ce52dc` grid it would credit the
-line 0.84 dB it has not earned (the grid-stable 1.209–1.218× ratio
-above).
+(`fout` = 80 kSps, N = 2¹⁶). Fixing this edge gives #143 a reproducible
+component budget. Row 2 still grades SNDR from the actual decimated
+record over `[0, BW]` per §1.2. For example, N = 2¹⁸ resolves bins down
+to 0.3052 Hz. Report the additional power below 1.2207 Hz separately
+from the component integral and count it once in the full-band SNDR
+denominator. It uses headroom within the same 1.8 × 10⁻⁹ V² total.
+Meeting the component line alone cannot establish an 80 dB row-2 pass.
+For ideal 1/f, extending the integral from 1.2207 Hz down to 0.3052 Hz
+adds 0.58 dB (`10 log₁₀[ln(20000/0.3052) / ln(20000/1.2207)]`).
 
-The historical miss does not depend on the edge correction. At the
-`6ce52dc` anchor (`tt/1.800V/27C`) the archived `ampq`
-`var_audio_band_V2` (20 Hz–20 kHz) is **9.30 × 10⁻⁹ V²**, about 20.7×
-(13.2 dB) the 4.5 × 10⁻¹⁰ V² line, and flicker dominates that band.
-Extending the integral down to 1.22 Hz only adds non-negative power, so the
-miss stands at any edge between 1 Hz and 20 Hz. This is a pre-change-cell
-disclosed miss, not a pass, and the line is not relaxed.
+The archive reports composite baseband integrals from 1 Hz and 20 Hz.
+Raising the lower edge from 1 Hz to 1.2207 Hz removes 0.088 dB (2.01 %)
+for an **ideal 1/f spectrum**. The corresponding simulated loss is unknown.
+At the archived anchor, the composite loss from 1.2207 Hz to 20 Hz equals
+the **0.84 dB** loss from 1 Hz to 20 Hz less the unknown loss in dB from
+1 Hz to 1.2207 Hz. A flicker-only ratio would also need band-specific
+mechanism integrals. A 20 Hz cutoff would omit bins resolved even by
+the minimum-length record.
+
+The anchor still shows a first-stage bench miss at the grading edge.
+At `tt/1.800V/27C`, `ampq.var_audio_band_V2` is 9.30 × 10⁻⁹ V² over
+[20 Hz, 20 kHz]. Subtracting the entire [1 Hz, 20 kHz] thermal + shot
+power (2.368 × 10⁻¹¹ V²) leaves **at least 9.27 × 10⁻⁹ V²** of simulated
+flicker in the narrower band, already above the line. Extending it down
+to 1.2207 Hz can only add power.
 
 **Why 4.5 × 10⁻¹⁰ V².** (i) **Planning convention, not a derived physical
 value:** §5.3 splits unevidenced allocations in halves (total → thermal /
@@ -237,16 +241,20 @@ unchanged OTA (`7f4724e9…`). #456 tracks the kT/C margin on `6857c4ca…`,
 and #143 tracks the amplifier margins after redesign. None of these
 findings is accepted as passing; the 80 dB target stays in force.
 
-- **No carve-out made the `6ce52dc` integrator/OTA pass on flicker.** At
-  the `6ce52dc` anchor (`tt/1.800V/27C`, `[1 Hz, 20 kHz]` simulated
-  baseband), baseband flicker alone (1.1257 × 10⁻⁸ V², 6.25× the entire
-  1.8 × 10⁻⁹ V² converter noise budget — a flicker-only ceiling of
-  ~72.0 dB before any other noise or distortion) exceeds the entire former
-  8.31 × 10⁻¹⁰ V² remainder by **11.32 dB** and the new 4.5 × 10⁻¹⁰ V²
-  line by **14.0 dB** (12.5× the whole non-thermal half). That gap calls
-  for roughly 25× less flicker power. With fixed bias and noise transfer,
-  first-order inverse-area scaling would require about 25× the effective
-  gate area across the flicker contributors. The archive identifies
+- **First-stage static-phase bench estimates.** At the `6ce52dc` anchor
+  (`tt/1.800V/27C`, `[1 Hz, 20 kHz]`), the bench gives
+  1.1257 × 10⁻⁸ V² of baseband flicker, 6.25× the total noise budget and
+  11.32 dB above the entire former remainder. With 0.18 V² signal power,
+  that estimate gives a flicker-only SNR of **~72.0 dB**. The bench power
+  exceeds the new line by **14.0 dB** (about **25×**). At fixed bias and
+  transfer, inverse-area scaling of all flicker contributors would suggest
+  about **25× effective gate area**. These three estimates inherit the
+  bench's conservative assumptions. The second and fourth entries of
+  `record-i140.json`'s `leaves_out` explain that treating successive charge
+  increments as independent overcounts 1/f, and the static read across Ci
+  retains a parasitic Cp charge that cancels from the per-cycle increment.
+  A clocked two-stage assessment is needed to establish how much the
+  amplifier flicker contributes at the converter input. The archive identifies
   XM1/XM2 and XMN1/XMN2 as the first sizing candidates. Even assigning
   all baseband thermal + shot to the remaining devices leaves at least
   `(1 − 0.95714 − 0.00210) × 1.1280 × 10⁻⁸ ≈ 4.60 × 10⁻¹⁰ V²` of
@@ -294,8 +302,9 @@ findings is accepted as passing; the 80 dB target stays in force.
 - **Raising the total or lowering the 80 dB target.** Rejected: a
   relaxation. If future evidence after redesign says the target is
   unreachable, that is an operator decision, not this record.
-- **Grading from 20 Hz.** Rejected above: 0.84 dB unearned on the
-  `6ce52dc` grid.
+- **Grading from 20 Hz.** This would omit resolved low-frequency bins
+  between the 1.2207 Hz planning edge and 20 Hz. Their flicker power is
+  unquantified in the archive.
 
 ## Spec lines affected
 
@@ -319,8 +328,9 @@ their lines if needed.
 - #456 re-runs `sim/integrator-noise` on the post-switch integrator
   (`6857c4ca…`) with the existing OTA. It records each DR-002 corner's
   `ktc.inband_V2` against 4.5 × 10⁻¹⁰ V², the worst margin and any misses.
-- After the OTA remedy, #143 grades amplifier flicker against
-  4.5 × 10⁻¹⁰ V² over `[1.22 Hz, 20 kHz]` and amplifier thermal noise
+- After the OTA remedy, #143 grades the sum of both OTAs' input-referred
+  flicker contributions against 4.5 × 10⁻¹⁰ V² over `[1.22 Hz, 20 kHz]`
+  using the stage-specific transfers above, and amplifier thermal noise
   against 4.5 × 10⁻¹⁰ V² across the 45-corner grid. A thermal verdict
   requires isolating OTA thermal + shot in the folded band.
 - The 3.81 × 10⁻¹⁰ V² residual bounds the other non-thermal terms
