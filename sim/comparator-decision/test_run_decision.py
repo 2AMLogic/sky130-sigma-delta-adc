@@ -213,6 +213,32 @@ class DerivationCase(unittest.TestCase):
 
 # ----------------------------------------------------------- bench geometry
 
+class TripProbeCase(unittest.TestCase):
+    def test_same_netlist_reproduces_historical_failed_bracket(self):
+        import run_trip_probe as probe
+
+        historical = json.loads((HERE / "trip-probe-i150.json").read_text())
+        grid = json.loads((HERE / "record.json").read_text())
+        flips = {k: historical["cross_check"][k]["probe"] for k in probe.FLIP_ROWS}
+        trip = probe.trip_measurements(historical["per_clock"], flips)
+        self.assertEqual(RUNNER.bracket_failures(trip), ["flip_up", "k_dn", "step_dn"])
+        checks = probe.cross_check({**historical, "trip_measurements": trip}, grid)
+        self.assertEqual(len(checks), 14)
+        self.assertTrue(all(row["match"] for row in checks.values()))
+
+    def test_revised_netlist_brackets_independently_of_historical_grid(self):
+        import run_trip_probe as probe
+
+        revised = json.loads((HERE / "trip-probe-i150-d07a9014.json").read_text())
+        grid = json.loads((HERE / "record.json").read_text())
+        self.assertNotEqual(revised["netlist_sha256"], grid["netlist_sha256"])
+        trip = probe.trip_measurements(revised["per_clock"], revised["trip_measurements"])
+        self.assertEqual(trip, revised["trip_measurements"])
+        self.assertEqual((trip["k_up"], trip["k_dn"]), (8, 19))
+        self.assertEqual(RUNNER.bracket_failures(trip), [])
+        self.assertIsNone(probe.cross_check(revised, grid))
+
+
 class StaircaseCase(unittest.TestCase):
     """The trip variant's designed input, checked as arithmetic."""
 

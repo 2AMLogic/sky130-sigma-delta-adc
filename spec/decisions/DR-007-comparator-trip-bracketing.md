@@ -1,162 +1,105 @@
-# DR-007: The comparator's offset is not separately bracketable at
-`sf`/1.620 V/−40 °C — the corner stays filed, with a simulated observation
+# DR-007: Comparator trip bracketing at `sf`/1.620 V/−40 °C
 
-- **Status**: proposed; ratified by the operator's approval of the PR that
-  lands it (issue #150)
-- **Date**: 2026-11-15
-- **Decided by**: Builder agent, issue #150
-- **Evidence**: `sim/comparator-decision/record.json` (2026-11-13 grid),
-  `sim/comparator-decision/trip-probe-i150.json` (single-corner probe,
-  2026-11-15), `sim/integrator-settling/record.json`
-- **Evidence class**: **simulated** (ngspice, transistor-level), never
-  measured — the standing disclaimer of every bench cited above
-  (`sim/comparator-decision/README.md`). "Measured" below means measured in
-  the bench, not in silicon.
-
-## Context
-
-The `trip` variant of the comparator-decision bench (issue #127) walks the
-comparator's input across its trip point in 500 µV design steps, up and then
-down, and reads the systematic offset and the hysteresis width off the two
-flips. At 44 of the 45 DR-002 corners the sweep brackets the trip. At
-**`sf`/1.620 V/−40 °C** it does not: `record.json` names it in
-`corners_without_a_bracketed_trip`, publishes no offset or hysteresis from
-it, and reports
-`pass_by_claim.trip_points_bracketed_so_offset_and_hysteresis_are_bounded.pass
-= false` because of it. The decision-time claim passes at all 45 corners and
-is unaffected.
-
-The record's grading (`bracket_failures`, now carried in the record and its
-generator) shows the corner fails on **three** grounds at once:
-
-1. `flip_up` = 0 — the decision never changed on the way up;
-2. `k_dn` = 12, a full clock below the falling search window 15 … 23;
-3. `step_dn` = +576.4 µV — positive, where a falling step must be negative.
-
-Before this record the repo's README stated the direction as fact ("the trip
-sits above the top of the ±2.25 mV sweep"), but no committed measurement
-established it: `flip_dn` = 1 was read both ways, and the corner also carries
-`singular_matrix` / `nonconvergence` diagnostics. Issue #150 asked for the
-direction to be settled **by measurement, not inference**, before any
-45-corner widening was paid for.
-
-## What was measured
-
-A single-corner probe (`sim/comparator-decision/run_trip_probe.py` →
-`trip-probe-i150.json`) ran the committed `trip` deck at exactly this corner,
-locally, and kept the per-clock held values of `v(o1d)`, `v(o2d)`, the
-decision `dd` and the comparator outputs `cmpd` — the evidence the grid run
-does not keep. Its cross-check block reproduces all fourteen record values
-at the corner (the six grading rows bit-exactly, including both sentinels:
-`tflip_up` = `tedge(12)`, `tflip_dn` = `tedge(13)` − 0.1 ns), so the probe
-is the same measurement the record grades, not a second bench.
-
-**The direction is measured: the threshold lies above every value the sweep
-delivered.** At every clock 0 … 23 the decision held `dd` = −1.6200 V and the
-comparator itself resolved `cmpd` ≈ −1.617 V — y = −1 at every decision of
-the run, and no resolution to y = +1 anywhere. On the graded up sweep every
-presented differential was negative: foot −6.909 mV (clock 4) → top
-−1.410 mV (clock 12); even the turn-around value at clock 13 (−0.842 mV)
-stayed negative. So `flip_up` = 0 is the sweep never reaching the threshold,
-and `flip_dn` = 1 is not a falling trip at all: the `m_dn` detector
-(`dd` ≤ −0.5·vdda) is satisfied by an already-low decision the moment its
-window opens — which is why `tflip_dn` sits 0.1 ns before `tedge(13)`, the
-window's opening, and why `k_dn` collapses to the sentinel clock 12.
-
-**The staircase itself is malformed at this corner, which is why widening is
-the wrong answer.** Integrator 1 does not deliver its commanded targets: it
-held ≈ +1.357 … 1.368 mV against the designed +1.000 mV through the up sweep
-(error +357 … 368 µV) and ≈ −0.4115 … −0.4195 mV against −1.000 mV through
-the down sweep (error +580 … 589 µV, i.e. barely 41 % of the commanded
-magnitude). The staircase step is `(Cs/Ci)·o1d`, so the falling steps came
-out −164.6 … −170.4 µV instead of the designed −500 µV — monotonic and in
-the right direction, but the falling half contracted to
-`span_dn` = −1.505 mV against ≈ −4.5 mV at healthy corners (`step_dn` ≈
-−501 µV there). The rising steps are likewise off design (576 µV at the
-trip, ~723 µV mid-sweep, against 500 µV designed) and the whole delivered
-sweep sits several millivolts below where it was designed to sit: a sweep
-designed to straddle zero presented nothing above −0.842 mV.
-
-This is the same condition `sim/integrator-settling` records
-independently: against `err_phase` ≤ 1e-4, variant `int1` fails 16 of 45
-corners — **all 15 of the VDDA = 1.620 V corners among them** — and `int2`
-fails 35 of 45, likewise including all 15 at 1.620 V. Both variants' `pass`
-is `false`. The comparator sits behind integrator 2; where the integrator
-ahead of it does not hold its commanded output, this bench grades the
-integrator's behaviour, not the comparator's.
+- **Status**: proposed. The operator's approval of the PR that lands this record ratifies it (issue #150).
+- **Date**: 2026-11-15, updated 2026-12-03 with a probe on the revised modulator.
+- **Evidence class**: simulated, transistor-level ngspice with the PDK pinned in `sim/pdk.json`.
 
 ## Decision
 
-1. **The comparator's systematic offset is not separately bracketable at
-   `sf`/1.620 V/−40 °C by this bench**, and no widening of the designed
-   sweep is undertaken for it. A wider or larger-step staircase would
-   measure the integrator's failure to track its commanded targets at a
-   corner where `sim/integrator-settling` already fails — a wider sweep
-   cannot make the stimulus well-formed.
-2. **What is recorded instead is an observation, not an offset bound**: at
-   this corner the comparator and decision stayed low (y = −1) at all 24
-   sampled clocks, through a graded rising sweep whose largest held
-   differential (clock 12, averaged 50–80 ns after the clock edge) was
-   −1.409573 mV. Model B switches up when `x2 + offset > h/2`, so staying
-   low at input x gives `offset ≤ h/2 − x`: with unknown hysteresis h it
-   constrains only the combination h/2 − offset, gives no lower bound on the
-   offset (even at h = 0 it gives `offset ≤ +1.41 mV`), and gives no bound on
-   the hysteresis. No offset or hysteresis bound exists at this corner. The
-   grid-level figures are unchanged and cover the **44 bracketed corners**
-   only: the largest offset *estimate* is 1.013e-04 FS (121.6 µV) with
-   staircase resolution ±2.09e-04 FS (±251 µV), so the midpoint alone is not
-   an upper bound on |offset|; the hysteresis upper bound is 5.81e-04 FS
-   (rounded outward from 5.80717e-04). These are deterministic systematic
-   PVT results; no mismatch or yield claim is made.
-3. **`record.json` stays `pass = false` and the corner stays named in
-   `corners_without_a_bracketed_trip`** (DR-003: a failing corner is filed,
-   not papered over). The record carries `bracket_failures` =
-   `["flip_up", "k_dn", "step_dn"]` for the corner, plus pointers to this
-   record and the probe — and its generator now emits the same grounds for
-   any future unbracketed corner, so a bare `False` never again stands in
-   for the explanation.
-4. **The README's direction sentence is corrected to cite this
-   measurement.** The claim "the trip sits above the top of the ±2.25 mV
-   sweep" is superseded by the measured statement: the threshold lies above
-   the sweep **as delivered** (top −1.410 mV at the last graded decision),
-   and the sweep as delivered was itself several millivolts below design.
+Keep the failed corner on the 2026-11-13 grid. Its comparator stayed low
+through the delivered staircase, so that run supplies neither a separate
+offset nor a hysteresis bound at the corner. On the revised modulator the
+same deck brackets both transitions at this corner. Keep the original step
+size and clock count for this corner. A new grid on that modulator is needed
+to establish its PVT coverage.
 
-**Scope of this disposition (historical netlist).** The record and the
-probe both cite modulator SHA-256 `3a7b0cec…`; the modulator at the PR head
-hashes to `d07a9014…` and differs on the integrator path that drives the
-comparator (low-threshold input transmission gates, added PMOS paths on
-`Sci`/`Scr`). The trip deck, comparator wrapper and core, OTA and PDK pin
-match. This record therefore describes the **historical netlist only**: the
-claim that the corner is unbracketable, and the integrator-settling
-diagnosis above, are not re-established on the PR-head netlist. Any current
-44- or 45-corner claim needs a fresh grid, and the single-corner probe
-(`run_trip_probe.py`) should be re-run on the head netlist before deciding
-whether the sweep needs widening.
+## The same staircase on two netlists
 
-**What would change this disposition**: a settling fix in
-`sim/integrator-settling` at VDDA = 1.620 V (its own open work), after which
-this bench's grid is re-run. If a future grid brackets all 45 corners, this
-record is superseded and the offset estimate becomes a 45-corner one.
+The trip deck opens the feedback loop by nulling the reference differential,
+commands a 500 µV step, and samples the held integrator-2 output (`o2d`)
+50–80 ns after each clock edge. The probes use the same deck (SHA-256
+`b6d0c533…`), comparator, OTA, PDK and ngspice-47. Both probe logs report a
+singular-matrix diagnostic. Each probe retains the per-clock comparator
+output (`cmpd`), latched decision (`dd`) and both integrator outputs.
 
-## Rejected alternatives
+| At `sf`/1.620 V/−40 °C | Historical modulator `3a7b0cec…` | Revised modulator `d07a9014…` |
+|---|---:|---:|
+| Held `o2d`, graded rising sweep (clocks 4 → 12) | −6.909 → −1.410 mV | −1.729 → +2.209 mV |
+| Held `o2d` at turnaround (clock 13) | −0.842 mV | +2.692 mV |
+| Delivered falling span (clocks 14 → 23) | −1.505 mV | −4.480 mV |
+| First rising / falling decision | none / already low | clock 8 / clock 19 |
+| Failed grid checks at this corner | `flip_up`, `k_dn`, `step_dn` | none |
 
-- **Widen by more clocks at 500 µV resolution** — the delivered sweep is not
-  merely short: its falling half collapsed to ~170 µV steps and its whole
-  span sits ~4–5 mV below design. More clocks extend a staircase whose
-  stimulus is malformed; it cannot bracket anything reliably.
-- **Widen by a larger step** — coarsens a resolution that already dominates
-  the offset error elsewhere, and does nothing about the stimulus.
-- **Two-stage coarse-then-fine sweep** — the right design for a sweep that
-  is merely short; it adds a deck and a fine-stage grid derivation to chase
-  one corner whose upstream integrator does not settle. Revisit only if the
-  integrator settles at 1.620 V and the corner still fails.
-- **Treat the corner's `vos_V` = +1.41 mV as an offset measurement** —
-  that value is the sentinel artefact `bracketed()` already suppresses: both
-  "trip points" are the same held value at clock 12.
+[Historical probe](../../sim/comparator-decision/trip-probe-i150.json) ·
+[Revised-netlist probe](../../sim/comparator-decision/trip-probe-i150-d07a9014.json) ·
+[Grid record](../../sim/comparator-decision/record.json)
 
-## Scope guards
+**Historical result.** At all 24 sampled clocks both outputs were low.
+The largest held differential **in the graded rising sweep** was
+−1.409573 mV at clock 12. The historical probe's `max_o2d_presented_V`
+uses that window, which excludes startup and turnaround. When the falling
+detector opened it immediately found an already-low decision. Its timestamp
+fell 0.1 ns before clock 13, giving `k_dn = 12` outside the 15…23 gate.
+That made `step_dn` equal the rising step (+576.4 µV). The two identical
+sentinel trip readings produce an apparent offset of +1.41 mV. The gate
+excludes it. The probe reproduces all 14 grid readings, including the six
+flip, time and clock readings exactly.
 
-No spec row is relaxed and none is graded on this corner's behaviour; the
-comparator cell is untouched and not re-vendored (DR-003); DR-002's
-45-corner grid definition is unchanged. The `loop` variant (decision time,
-kickback) passes at all 45 corners and is untouched.
+In Model B, staying low at input `x` implies `x + offset ≤ h/2`. The
+observation constrains the combination `h/2 − offset`. With unknown
+hysteresis it supplies no independent offset or hysteresis bound.
+
+**Revised result.** Both outputs went high at clock 8 and low at clock 19.
+The rising trip lies between the previous and tripping held inputs
+(−236 and +257 µV), and the falling trip between +171 and −327 µV
+(values rounded). The local steps at the flips were +492.8 and −497.8 µV.
+Using the grid's midpoint convention gives a single-corner offset estimate
+of +34.7 µV with ±249 µV staircase resolution. The trip separation gives a
+hysteresis upper bound of 584 µV, rounded outward. This probe covers one
+corner. Combining its result with 44 corners from a different circuit
+would not establish 45/45.
+
+## Which settling evidence applies
+
+The historical probe shows that the delivered stimulus missed its targets.
+Integrator 1 held about +1.367 mV during the rising ramp and −0.415 mV
+during the falling ramp, against +1 and −1 mV respectively. The falling
+steps were −165 to −170 µV. Those held voltages establish what reached the
+comparator. They do not isolate a settling mechanism.
+
+At commit `c7eab8d`, the modulator hashes to `3a7b0cec…` and its embedded
+`.subckt integrator` matches the standalone #92 cell (`18fc5147…`). The
+often-cited as-built settling record used the **earlier** cell
+`6db03e9b…`. Its failures cannot diagnose the later trip grid. The
+matching #92 settling run passed both load cases at this corner, as did
+the separate #129 and #147 variants. The criterion was `err_phase ≤ 1e-4`.
+
+| Standalone integrator run | Cell SHA-256 | `int1` error | `int2` error |
+|---|---|---:|---:|
+| [As-built](../../sim/integrator-settling/record.json) | `6db03e9b…` | 0.4854 | 0.4973 |
+| [#92, historical grid cell](../../sim/integrator-settling/record-i92.json) | `18fc5147…` | 1.103e-6 | 6.603e-5 |
+| [#129, input switch change](../../sim/integrator-settling/record-i129.json) | `00df9de0…` | 1.072e-6 | 6.657e-5 |
+| [#147, Sci/Scr switch change](../../sim/integrator-settling/record-i147.json) | `dee9bbd2…` | 5.143e-7 | 6.849e-5 |
+
+The revised modulator includes both switch changes. Its standalone cell
+hashes to `6857c4ca…`, distinct from each of those settling records. The
+revised trip result above comes directly from the embedded circuit. These
+two probes do not separate the effects of the individual switch changes.
+
+## Consequences
+
+- The historical grid brackets 44/45. It keeps `pass = false` and names
+  `sf/1.620V/-40C` in `corners_without_a_bracketed_trip`. Decision time
+  passed at 45/45 on that grid. The two claims are graded independently.
+- Across the 44 historical brackets, the largest systematic offset
+  estimate is 1.013e-04 FS (121.6 µV) with resolution ±2.09e-04 FS
+  (±251 µV). The hysteresis upper bound is 5.81e-04 FS, rounded outward.
+  Model B's inputs come from those historical brackets. The narrow sweep
+  at `ss`/1.620 V/−40 °C, for example, yields a +0.994 µV offset estimate
+  with ±3.30 µV resolution and solver diagnostics. These figures describe
+  deterministic PVT simulations.
+- Extra clocks, larger steps and a coarse/fine sweep were alternatives if
+  the revised circuit still missed a transition. Both transitions now fall
+  inside the existing windows. Any future claim about the full operating
+  range requires all corners on one netlist. DR-002's grid and the
+  DR-003 comparator cell continue to apply.

@@ -45,7 +45,7 @@ Evidence on `main` that does not yet move a row:
 
 | What | Done when | Issue | State |
 |---|---|---|---|
-| Comparator trip staircase that brackets at sf/1.620 V/-40 C | `sim/comparator-decision/record.json` brackets the trip point at that corner, or a decision record says why it is not bracketable and records the observation instead (the latter: DR-007, comparator stayed low through a sweep topping at −1.410 mV, no offset bound, historical netlist only; probe `trip-probe-i150.json`) | #150 | PR #199 approved, held on a maintainer merge decision |
+| Comparator trip staircase that brackets at sf/1.620 V/-40 C | DR-007 records the historical 44/45 grid and the lack of an offset bound at this corner. On the revised modulator the original sweep brackets it at clocks 8 and 19 (`trip-probe-i150-d07a9014.json`, one corner). | #150 | PR #199 in review |
 
 ## Next (unblocked by a named item above)
 

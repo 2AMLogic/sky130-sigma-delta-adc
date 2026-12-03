@@ -5,17 +5,15 @@ Runs the committed `trip` deck at ONE corner (default sf / -40 C / 1.620 V,
 the corner `record.json` names in `corners_without_a_bracketed_trip`),
 locally, and captures the per-clock evidence the 45-corner run does not
 keep: the held v(o1d), v(o2d), dd and cmpd at every clock of the staircase,
-the flip grading re-derived exactly as `make_request.trip_measurements()`
-defines it, and a cross-check against `record.json`'s own numbers at the
-corner. What the record leaves unestablished -- which side of the swept
-window the trip lies on, and whether the staircase itself is well-formed
-there -- is answered by the per-clock table, not by inference.
+the flip grading re-derived as `make_request.trip_measurements()` defines
+it, and the bracket grounds from the grid runner. For matching simulation
+inputs, also cross-check the probe against the grid at that corner.
 
 Simulated, one corner, local -- not a record and not a performance claim.
 The 45-corner evidence is record.json; see README.md and
 spec/decisions/DR-007-comparator-trip-bracketing.md.
 
-Run: python3 run_trip_probe.py --write
+Run: python3 -I run_trip_probe.py (use --write --out NAME to save a new run).
 """
 import argparse
 import hashlib
@@ -31,6 +29,7 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 import make_request as MR  # noqa: E402
+from run_decision import bracket_failures, parse_corner  # noqa: E402
 from settling_common import ngspice_version, pdk_stamp  # noqa: E402
 
 DECK = HERE / "comparator_decision_trip.cir"
@@ -50,6 +49,7 @@ DIAGNOSTIC_PATTERNS = ("singular matrix", "nonconvergence", "Timestep too small"
 # grid ran on the batch fleet, the probe runs here; same engine major version,
 # so agreement to a part in 1e6 of a millivolt-scale number is the honest bar.
 MATCH_RTOL = 1e-6
+FLIP_ROWS = ("flip_up", "flip_dn", "tflip_up", "tflip_dn", "k_up", "k_dn")
 
 
 def win(a, b):
@@ -99,9 +99,8 @@ def build_deck(corner, temp, vdda, t_end, pdk_lib):
     """The committed trip deck at one corner, plus the standalone plumbing.
 
     klt sim owns .lib/.control/.end for the grid run; this adds them back for
-    a bare ngspice, sets the corner, and substitutes Vdda. Anything else
-    staying byte-identical to the committed deck is the point: the probe then
-    runs exactly the deck record.json was taken on.
+    a bare ngspice, sets the corner, and substitutes Vdda. The .include
+    paths resolve to the working tree's netlists.
     """
     body = DECK.read_text()
     marker = "Vdda vdda 0 1.8"
@@ -159,14 +158,8 @@ def per_clock_table(vals, vdda):
     return rows
 
 
-def probe_answers(rows, vals):
-    """What the record could not say, read off the per-clock table.
-
-    Data, not interpretation: every field here is a restatement of rows or
-    flip values above. Which side of the window the trip lies on follows from
-    `threshold_above_every_presented_value`: no graded clock presented a
-    non-negative differential and no resolution to y = +1 happened anywhere.
-    """
+def probe_answers(rows):
+    """Report sampled node states and identify the clock window of each extremum."""
     up = [r for r in rows if MR.TRIP_UP_FIRST <= r["clock"] <= MR.TRIP_UP_LAST]
     dn = [r for r in rows if MR.TRIP_DN_FIRST <= r["clock"] <= MR.TRIP_DN_LAST]
     steps_dn = [dn[i + 1]["o2d_held_V"] - dn[i]["o2d_held_V"]
@@ -183,9 +176,9 @@ def probe_answers(rows, vals):
         "decision_at_foot_y": up[0]["decision_y"],
         "dd_high_clocks_up_sweep": dd_high_up,
         "cmpd_high_clocks_any": cmpd_high,   # y=+1 resolutions anywhere in the run
-        "threshold_above_every_presented_value":
-            not cmpd_high and all(r["o2d_held_V"] < 0.0 for r in up),
-        "max_o2d_presented_V": max(r["o2d_held_V"] for r in up),
+        "decision_and_comparator_low_at_all_sampled_clocks":
+            all(r["decision_y"] == r["comparator_resolved_y"] == -1 for r in rows),
+        "max_o2d_graded_up_V": max(r["o2d_held_V"] for r in up),
         "falling_half_steps_V": steps_dn,
         "falling_half_monotonic_down": all(s < 0.0 for s in steps_dn),
         "falling_half_span_V": dn[-1]["o2d_held_V"] - dn[0]["o2d_held_V"],
@@ -193,16 +186,8 @@ def probe_answers(rows, vals):
     }
 
 
-def cross_check(rows, vals, record):
-    """The probe against record.json's own numbers at this corner.
-
-    The record values marked (table) are re-derived from the probe's
-    per-clock table with the bench's own window arithmetic; the rest are the
-    probe's ngspice-computed grading rows. `match` is relative, except exact
-    for the 0/1 flags.
-    """
-    cid = "sf/1.620V/-40C"
-    tr = record["variants"]["trip"]["corners"][cid]
+def trip_measurements(rows, vals):
+    """Reconstruct the grid measurements from the held nodes and flip detectors."""
     held = {r["clock"]: r["o2d_held_V"] for r in rows}
     k_up, k_dn = int(vals["k_up"]), int(vals["k_dn"])
 
@@ -223,13 +208,24 @@ def cross_check(rows, vals, record):
         "span_dn": None if None in (t_held(MR.TRIP_DN_LAST), t_held(MR.TRIP_DN_FIRST))
                    else t_held(MR.TRIP_DN_LAST) - t_held(MR.TRIP_DN_FIRST),
     }
-    direct = {k: vals[k] for k in ("flip_up", "flip_dn", "tflip_up", "tflip_dn",
-                                   "k_up", "k_dn")}
+    return {**{k: vals[k] for k in FLIP_ROWS}, **table}
+
+
+def cross_check(probe, record):
+    """Compare only runs of the same circuit, deck and corner under the grid conditions."""
+    trip = record["variants"]["trip"]
+    corner = probe["corner"]
+    tr = trip["corners"].get(corner["corner_id"])
+    if (tr is None or probe["netlist_sha256"] != record["netlist_sha256"]
+            or any(corner[k] != v for k, v in parse_corner(corner["corner_id"]).items())
+            or probe["deck_sha256"] != trip["deck_sha256"]
+            or probe["pdk_sources_stamp"] != record["pdk_sources_stamp"]
+            or probe["conditions"]["t_end_s"] != MR.T_END["trip"]
+            or probe["ngspice"] != f'ngspice-{trip["ngspice"]}'):
+        return None
     out = {}
-    for k, rv in tr.items():
-        if k not in table and k not in direct:
-            continue
-        pv = direct.get(k, table.get(k))
+    for k, pv in probe["trip_measurements"].items():
+        rv = tr.get(k)
         if pv is None or rv is None:
             ok, delta = False, None
         else:
@@ -237,7 +233,7 @@ def cross_check(rows, vals, record):
             ok = (pv == rv) if k in ("flip_up", "flip_dn", "k_up", "k_dn") \
                 else abs(delta) <= MATCH_RTOL * max(abs(rv), 1e-15)
         out[k] = {"record": rv, "probe": pv, "delta": delta, "match": ok,
-                  "via": "grading" if k in direct else "per_clock_table"}
+                  "via": "grading" if k in FLIP_ROWS else "per_clock_table"}
     return out
 
 
@@ -277,6 +273,7 @@ def main():
 
     record = json.loads((HERE / "record.json").read_text())
     rows = per_clock_table(vals, a.vdda)
+    trip = trip_measurements(rows, vals)
     res = {
         "fixture": ("Comparator decision trip bench, ONE corner, with per-clock "
                     "waveform evidence (issue #150)"),
@@ -284,10 +281,7 @@ def main():
                         "netlists: design/modulator + design/ota/ota_fd + the "
                         "vendored comparator); one corner, run locally; not "
                         "measured, not a record"),
-        "purpose": ("settle, by measurement, which side of the swept window the "
-                    "trip lies on at the corner record.json names in "
-                    "corners_without_a_bracketed_trip, and whether the staircase "
-                    "there is well-formed (per-clock o1d/o2d/dd/cmpd)"),
+        "purpose": "Check the delivered staircase and trip bracket at one corner.",
         "corner": {"process": a.corner, "temperature_C": a.temp, "vdda_V": a.vdda,
                    "corner_id": cid},
         "conditions": {"vcm_V": 0.9, "vrefp_V": 0.9, "vrefn_V": 0.9,
@@ -296,9 +290,9 @@ def main():
                                                      MR.W_HOLD[1] * 1e9],
                        "graded_clocks": {"up": [MR.TRIP_UP_FIRST, MR.TRIP_UP_LAST],
                                          "dn": [MR.TRIP_DN_FIRST, MR.TRIP_DN_LAST]}},
-        "pass_criterion": ("none: a diagnostic probe. The only gate is the "
-                           "cross_check below -- the probe must reproduce "
-                           "record.json's own numbers at this corner."),
+        "pass_criterion": ("bracket_failures lists the grid's failed trip checks "
+                           "for this corner. cross_check compares record.json "
+                           "only for matching inputs and is null otherwise."),
         "pdk_sources_stamp": stamp,
         "pdk_pin": {"file": "sim/pdk.json",
                     "open_pdks_revision": pin["open_pdks_revision"]},
@@ -307,12 +301,15 @@ def main():
         "netlist_sha256": netlist_hashes(),
         "diagnostics_seen": [p for p in DIAGNOSTIC_PATTERNS if p.lower() in log.lower()],
         "per_clock": rows,
-        "probe_answers": probe_answers(rows, vals),
-        "cross_check": cross_check(rows, vals, record),
+        "probe_answers": probe_answers(rows),
+        "trip_measurements": trip,
+        "bracket_failures": bracket_failures(trip),
     }
+    res["cross_check"] = cross_check(res, record)
     txt = json.dumps(res, indent=2) + "\n"
     if a.write:
-        out.write_text(txt)
+        with out.open("x") as output:
+            output.write(txt)
         print(f"wrote {out.name}")
     else:
         print(txt)
