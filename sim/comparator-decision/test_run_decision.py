@@ -238,6 +238,27 @@ class TripProbeCase(unittest.TestCase):
         self.assertEqual(RUNNER.bracket_failures(trip), [])
         self.assertIsNone(probe.cross_check(revised, grid))
 
+    def test_held_window_is_compared_with_the_one_clock_lagged_schedule(self):
+        import run_trip_probe as probe
+
+        _card, sched = MR.trip_input_pwl()
+        vals = {}
+        for k in probe.CLOCKS:
+            # what the held window sees: the previous clock's update
+            vals[f"o1d_{k}"] = sched[k - 1][2] if k >= 1 else 0.0
+            vals[f"o2d_{k}"] = sched[k - 1][3] if k >= 1 else 0.0
+            vals[f"dd_{k}"] = vals[f"cmpd_{k}"] = -1.0
+        rows = probe.per_clock_table(vals, 1.8)
+        # clock 0: no charge has moved, so the designed reference is 0, not sched[0]
+        self.assertEqual(rows[0]["designed_o1d_V"], 0.0)
+        for k in range(1, len(rows)):
+            self.assertEqual(rows[k]["designed_o1d_V"], sched[k - 1][2])
+            self.assertEqual(rows[k]["designed_o2d_seen_V"], sched[k - 1][3])
+        answers = probe.probe_answers(rows)
+        self.assertTrue(all(e == 0.0 for e in answers["o1d_held_minus_designed_V"]))
+        # an unlagged schedule would publish a spurious error at a transition
+        self.assertTrue(any(sched[k][2] != sched[k - 1][2] for k in range(1, len(rows))))
+
 
 class StaircaseCase(unittest.TestCase):
     """The trip variant's designed input, checked as arithmetic."""

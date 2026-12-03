@@ -34,6 +34,12 @@ output (`cmpd`), latched decision (`dd`) and both integrator outputs.
 [Revised-netlist probe](../../sim/comparator-decision/trip-probe-i150-d07a9014.json) ·
 [Grid record](../../sim/comparator-decision/record.json)
 
+*Note:* in both committed probe files the `designed_o1d_V` column and the
+`o1d_held_minus_designed_V` list are aligned one clock early (a runner defect
+fixed afterwards; the files are append-only). Their per-clock `o1d` error at
+transition clocks is an alignment artefact, not a delivered-stimulus error;
+this record uses only the plateau readings, which do not depend on it.
+
 **Historical result.** At all 24 sampled clocks both outputs were low.
 The largest held differential **in the graded rising sweep** was
 −1.409573 mV at clock 12. The historical probe's `max_o2d_presented_V`

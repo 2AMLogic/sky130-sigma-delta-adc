@@ -433,7 +433,7 @@ of these, here or anywhere: this repo has no kickback row.
 | `test_run_decision.py` | fixture tests for the derivations and the gates |
 | `record.json` | the append-only grid record |
 | `run_trip_probe.py` | runs one corner locally, prints the held nodes and applies the grid bracket checks |
-| `trip-probe-i150.json`, `trip-probe-i150-d07a9014.json` | historical and revised probes at the failed grid corner, respectively |
+| `trip-probe-i150.json`, `trip-probe-i150-d07a9014.json` | historical and revised probes at the failed grid corner, respectively. Both committed files (append-only) predate the lag fix in `run_trip_probe.py`: their `designed_o1d_V` column and `o1d_held_minus_designed_V` list are aligned one clock early, so they show a spurious error at every `o1d` transition clock (e.g. clocks 0, 2, 12); only their plateau readings are used. The runner no longer reproduces their `probe_answers` schema either (the historical file uses `threshold_above_every_presented_value` / `max_o2d_presented_V`) |
 
 To save a probe, supply `--write --out <new-name>.json`. The historical
 probe reproduces all 14 comparable grid readings. The revised probe reports

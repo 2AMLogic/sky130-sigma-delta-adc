@@ -138,6 +138,10 @@ def netlist_hashes():
 def per_clock_table(vals, vdda):
     """One row per clock: measured held values beside the designed schedule."""
     _card, sched = MR.trip_input_pwl()
+    # W_HOLD samples 50-80 ns after clock k's edge, while the integrate phase
+    # (phi2) has not yet moved the node: both held values still carry clock
+    # k-1's update, so both designed references are lagged one clock.
+    designed_o1d = {n: (sched[n - 1][2] if n >= 1 else 0.0) for n in CLOCKS}
     designed_seen = {n: (sched[n - 1][3] if n >= 1 else 0.0) for n in CLOCKS}
     rows = []
     for k in CLOCKS:
@@ -145,7 +149,7 @@ def per_clock_table(vals, vdda):
         rows.append({
             "clock": k,
             "t_edge_s": MR.tedge(k),
-            "designed_o1d_V": sched[k][2],
+            "designed_o1d_V": designed_o1d[k],
             "designed_o2d_seen_V": designed_seen[k],
             "o1d_held_V": vals[f"o1d_{k}"],
             "o2d_held_V": vals[f"o2d_{k}"],
