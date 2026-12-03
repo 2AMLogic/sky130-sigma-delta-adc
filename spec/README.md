@@ -8,7 +8,10 @@ delta-sigma ADC.
   that backs it, and the arithmetic behind each derived figure.
 - [`decisions/`](decisions/) — decision records. A record is required
   whenever a spec value or approach is set, changed or scoped. Never edit a
-  ratified record; supersede it with a new one.
+  ratified record; supersede it with a new one. A number belongs to one
+  record: take the next free one on `main` and across open PRs, because
+  [`check_decision_numbers.py`](check_decision_numbers.py) fails CI on a
+  duplicate (#408).
   - [DR-001](decisions/DR-001-evidence-split.md) — evidence split:
     behavioural model, transistor-level runs, cross-check, SNDR convention
   - [DR-002](decisions/DR-002-pvt-corners.md) — PVT corners

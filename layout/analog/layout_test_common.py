@@ -1,8 +1,10 @@
-"""Shared loader for the `layout/analog` test modules (issue #355).
+"""Shared loader and subprocess recorder for the `layout/analog` test
+modules (issue #355, #400).
 
 Imported by the per-generator test modules (`test_drc_guard.py`,
 `test_gen_blocks.py`, `test_integrator_summing_pair.py`,
-`test_anchor_collection.py`), which discover places beside it on `sys.path`
+`test_anchor_collection.py`, `test_net_finishing.py`,
+`test_router_shared.py`), which discover places beside it on `sys.path`
 exactly as they do for `layout_common`. The module name is deliberately NOT
 `test_`-prefixed, so neither `python3 -I -m unittest discover -s layout/analog
 -p 'test_*.py'` nor any wider discovery may collect it: there is nothing to
@@ -23,8 +25,32 @@ the synthetic module name is unchanged, so anything naming it -- a
 """
 import importlib.util
 import pathlib
+from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
+
+
+class Recorder:
+    """A `layout_common.run` stand-in that records each (argv, cwd) and
+    replies in order.
+
+    `replies` holds one ``(stdout, stderr)`` pair per expected call, in call
+    order; `calls` comes back as ``([argv...], cwd)`` in the order the flow
+    made them, so a test pins the command lines, their working directory and
+    the call order without a toolchain.  Before #400 `test_gen_blocks.py`
+    and `test_net_finishing.py` each carried a copy, differing only in
+    whether a reply was a bare stdout or the pair.
+    """
+
+    def __init__(self, replies):
+        self.replies = list(replies)
+        self.calls: list[tuple[list[str], pathlib.Path | None]] = []
+
+    def __call__(self, cmd, cwd=None, check=True):
+        self.calls.append((list(cmd), cwd))
+        reply = mock.Mock()
+        reply.stdout, reply.stderr = self.replies.pop(0)
+        return reply
 
 
 def load_generator(rel: str):

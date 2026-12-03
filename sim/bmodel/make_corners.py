@@ -18,7 +18,6 @@ import argparse
 import hashlib
 import json
 import pathlib
-import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -26,6 +25,8 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 
 import model  # noqa: E402
+import run as brun  # noqa: E402
+import xcheck  # noqa: E402
 
 # The seven DR-002 anchor corners (spec/decisions/DR-002-pvt-corners.md), in
 # the process/supply/temperature key form every parameter record uses.
@@ -56,15 +57,11 @@ RECORDS = {
 }
 
 
-def sha256(path):
-    return hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
-
-
 def src(record_rel, field, value, why=None):
     """One parameter's provenance: which record, which field, what value."""
     entry = {
         "record": record_rel,
-        "record_sha256": "sha256:" + sha256(REPO / record_rel),
+        "record_sha256": xcheck.sha256(REPO / record_rel),
         "field": field,
         "value": value,
     }
@@ -204,18 +201,12 @@ def build_corner(corner_id):
     return params, sources, no_t_source, notes
 
 
-def git_commit():
-    r = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"],
-                       capture_output=True, text=True)
-    return r.stdout.strip() if r.returncode == 0 else None
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out-dir", default=str(HERE / "corners"))
     args = ap.parse_args(argv)
     out = pathlib.Path(args.out_dir)
-    commit = git_commit()
+    commit = brun.git_state()["git_commit"]
     written = []
     for corner_id in ANCHORS:
         params, sources, no_t_source, notes = build_corner(corner_id)

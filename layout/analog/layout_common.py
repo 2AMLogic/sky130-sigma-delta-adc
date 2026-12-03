@@ -452,10 +452,17 @@ def extract_nets(netlist_text: str) -> list[str]:
 # #201 unified: `connect_met1` (the budget is per-class `COL_BUDGET`), the
 # net-aware `add_shape`, and `finish_trunks` (both cells skip zero-height
 # trunks; measured in #201 -- the branch never fired in the OTA cell and
-# fired once in the integrator).  What genuinely differs now is only the net
-# accounting (`add_met1`/`add_met`, integrator only), the boundary-clipped
-# `columns` proposal (integrator only), and each cell's own `connect_*`
-# methods; those stay subclass overrides in each generator.
+# fired once in the integrator), the two #404 hoisted: `add_met1` and
+# `add_met`, and the one #400 hoisted: `columns`.  The copies of those three
+# differed in two rules, which the operator ruled to preserve per cell
+# (#400 option `preserve`) rather than unify, so each rule is a class-level
+# policy a cell sets instead of a pasted body: `TAG_METAL_BY_NET` (the
+# integrator names the helpers' net to `add_shape` for `summing_node_report`
+# to read back; the OTA never reads `by_net` and keeps its metal out of it)
+# and `CLIP_COLUMNS` (the integrator keeps its proposal inside the routing
+# boundary; the OTA takes the full pitch range).  What genuinely differs now
+# is only each cell's own `connect_*` methods; those stay subclass overrides
+# in each generator.
 L_MCON = (67, 44)
 L_MET1 = (68, 20)
 L_MET2 = (69, 20)
@@ -551,11 +558,11 @@ class Router:
     search is needed; met1 is the only layer the greedy search has to keep
     clear, and met3/met4 only carry the MiM risers.
 
-    The cell generators subclass this and keep the parts that genuinely
-    differ as overrides (see the section comment above); a cell with its own
-    anchor kinds adds its own ``connect_*`` methods (the integrator's OTA
-    instance escapes).  ``add_met1`` stays a subclass responsibility too --
-    the integrator tags every met1 shape with its net.
+    The cell generators subclass this and state their routing rules through
+    the class-level policies below (``COL_BUDGET``, ``TAG_METAL_BY_NET``,
+    ``CLIP_COLUMNS``; see the section comment above); what stays an override
+    is only a cell's own ``connect_*`` methods (a cell with its own anchor
+    kinds adds its own -- the integrator's OTA instance escapes).
     """
 
     #: how many candidate columns one ``connect_met1`` search may try before
@@ -564,6 +571,24 @@ class Router:
     #: instance and needs the wider sweep.  An explicit ``col_budget``
     #: argument overrides it for one call.
     COL_BUDGET = 24
+
+    #: whether ``add_met1``/``add_met`` name their net to ``add_shape``,
+    #: which books each of their rectangles into ``by_net``.  The base and
+    #: the integrator do: ``summing_node_report()`` reads the met1/met3/met4
+    #: entries back.  The OTA never reads ``by_net`` and turns this off, so
+    #: its helper metal stays out of the dict (#400, operator ruling
+    #: ``preserve``).  The rectangle is emitted and its wire length booked
+    #: either way, and a caller that names a net to ``add_shape`` itself --
+    #: ``finish_trunks`` on every met2 trunk -- is tagged in every cell.
+    TAG_METAL_BY_NET = True
+
+    #: whether ``columns`` keeps only the candidates inside the routing
+    #: boundary, ``x_lo - 2.0 .. x_hi + 2.0`` inclusive.  The base and the
+    #: integrator do, so no met2 column crosses into the placed OTA
+    #: instance; the OTA turns this off and proposes the full pitch range
+    #: the ``k0``/``k1`` sweep reaches, up to one pitch past either end of
+    #: the boundary.
+    CLIP_COLUMNS = True
 
     def __init__(self, x_lo: float, x_hi: float, y_lo: float, y_hi: float) -> None:
         self.x_lo, self.x_hi, self.y_lo, self.y_hi = x_lo, x_hi, y_lo, y_hi
@@ -577,12 +602,13 @@ class Router:
         self.via1_y: dict[tuple[str, float], list[float]] = defaultdict(list)
         self.wire_um: dict[str, float] = defaultdict(float)
         #: Every routed rectangle, keyed by (net, layer).  ``add_shape`` tags
-        #: only when a net is named; the shared ``finish_trunks`` always names
-        #: one, so every cell's met2 trunks land here.  Tagging on the other
-        #: layers is caller-dependent: only the integrator's ``add_met1``/
-        #: ``add_met`` overrides name nets there, so met1 and met3/met4
-        #: entries are integrator-only.  The integrator reads the dict back
-        #: after the fact, in ``summing_node_report()``.
+        #: only when a net is named: ``finish_trunks`` always names one, and
+        #: the #404 ``add_met1``/``add_met`` name one where
+        #: ``TAG_METAL_BY_NET`` is set -- so the integrator's met1 runs, met2
+        #: trunks and met3/met4 risers all land here, and the OTA's met2
+        #: trunks do.  Cuts (``add_mcon``, the via drops) are never tagged.
+        #: The integrator reads the dict back after the fact, in
+        #: ``summing_node_report()``; the OTA never reads it.
         self.by_net: dict[tuple[str, tuple[int, int]], list[Rect]] = defaultdict(list)
 
     # -- geometry bookkeeping -------------------------------------------------
@@ -590,6 +616,21 @@ class Router:
         self.shapes.append((layer, rect))
         if net is not None:
             self.by_net[(net, layer)].append(rect)
+
+    def add_met1(self, net: str, rects: list[Rect]) -> None:
+        for rect in rects:
+            for b in range(rect.y0 // BUCKET_NM, rect.y1 // BUCKET_NM + 1):
+                self.met1_index[b].append((net, rect))
+            self.add_shape(L_MET1, rect,
+                           net if self.TAG_METAL_BY_NET else None)
+            self.wire_um[net] += max(rect.x1 - rect.x0, rect.y1 - rect.y0) / DBU
+
+    def add_met(self, layer, store, net: str, rects: list[Rect]) -> None:
+        for rect in rects:
+            store.append((net, rect))
+            self.add_shape(layer, rect,
+                           net if self.TAG_METAL_BY_NET else None)
+            self.wire_um[net] += (rect.x1 - rect.x0 + rect.y1 - rect.y0) / DBU
 
     def add_mcon(self, x: float, y: float) -> None:
         rect = Rect.centred(x, y, MCON_UM, MCON_UM)
@@ -652,6 +693,25 @@ class Router:
         if neighbours:
             self.used_cols.add(nm(snap(col - TRUNK_PITCH_UM)))
             self.used_cols.add(nm(snap(col + TRUNK_PITCH_UM)))
+
+    def columns(self, x0: float, x1: float, pref: float):
+        """Free met2 columns: those inside ``x0..x1`` first, then the rest.
+
+        The sweep covers the routing window plus a 2.0um margin on each
+        side, one ``TRUNK_PITCH_UM`` pitch at a time from ``k0`` to ``k1``;
+        each band is ordered by distance from ``pref``, the lower column
+        first on a tie.  ``CLIP_COLUMNS`` decides whether the pitch the
+        floor/ceiling sweep reaches past either end of the margin is kept.
+        Reserved columns are never proposed.
+        """
+        lo, hi = self.x_lo - 2.0, self.x_hi + 2.0
+        k0 = int(lo // TRUNK_PITCH_UM)
+        k1 = int(hi // TRUNK_PITCH_UM) + 1
+        cands = [snap(k * TRUNK_PITCH_UM) for k in range(k0, k1 + 1)
+                 if not self.CLIP_COLUMNS or lo <= k * TRUNK_PITCH_UM <= hi]
+        cands.sort(key=lambda c: (0 if x0 - 1e-9 <= c <= x1 + 1e-9 else 1,
+                                  abs(c - pref), c))
+        return [c for c in cands if nm(c) not in self.used_cols]
 
     def tracks(self, pref: float):
         k0 = int((self.y_lo - 2.0) // TRACK_PITCH_UM)

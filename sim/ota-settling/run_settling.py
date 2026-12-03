@@ -5,13 +5,13 @@ Default: submit request.json (45-point DR-002 grid) through `klt sim`, which
 sends it to the batch fleet; never falls back to a local grid.
 --probe: one tt/27C/1.8V corner, run locally (bench debugging, no record).
 """
-import argparse, json, pathlib, subprocess, sys, tempfile
+import argparse, json, pathlib, sys, tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
-from settling_common import (grid_complete, require_pinned_stamp, run_klt,  # noqa: E402
-                             sha256, shas, summarize)
+from settling_common import (grid_complete, klt_version, refuse_existing_output,  # noqa: E402
+                             require_pinned_stamp, run_klt, sha256, shas, summarize)
 
 
 def main():
@@ -27,8 +27,7 @@ def main():
     root, stamp = require_pinned_stamp(pin, a.pdk_root)
     req = json.load(open(HERE / "request.json"))
     out = HERE / a.record_name
-    if a.record and out.exists():
-        print(f"REFUSE: {out.name} exists; records are append-only (use --record-name)", file=sys.stderr)
+    if refuse_existing_output(a.record, out):
         return 2
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="ota-settling-"))
     res = run_klt(HERE / "request.json", a.probe, tmp, "ota", HERE / "probe_request.json")
@@ -54,7 +53,7 @@ def main():
         "pdk_sources_stamp": stamp,
         "pdk_pin": {"file": "sim/pdk.json", "open_pdks_revision": pin["open_pdks_revision"]},
         "ngspice": env.get("engine_version", "unknown"),
-        "klt": subprocess.run(["klt", "--version"], capture_output=True, text=True).stdout.strip(),
+        "klt": klt_version(rep.get("provenance")),
         "engine_host": env.get("engine_host"),
         "remote": env.get("remote"),
         **shas(HERE / "request.json", HERE / "ota_fd_step.cir"),

@@ -5,10 +5,12 @@ The runner lives once, in layout/analog/layout_common.py (issue #335 moved it
 in from the OTA generator); the integrator's `gen_geometries`/`gen_rings`
 were paste-copies of the same run/parse/raise/write sequence, and #225 had
 already done the same for the DRC-verdict guard. No klt, no PDK, no
-subprocess: `run` is replaced by a recorder, so the command lines, the call
-order, the report files and the error contract are pinned without a
-toolchain -- the same comparison the issue's premise evidence ran against
-the real integrator inputs with a stand-in for klt.
+subprocess: `run` is replaced by the shared recorder
+(`layout_test_common.Recorder`, which `test_net_finishing.py` drives the
+compose/DRC flow with too), so the command lines, the call order, the report
+files and the error contract are pinned without a toolchain -- the same
+comparison the issue's premise evidence ran against the real integrator
+inputs with a stand-in for klt.
 
 What is pinned here:
 
@@ -39,7 +41,7 @@ import unittest
 from unittest import mock
 
 import layout_common
-from layout_test_common import load_generator
+from layout_test_common import Recorder, load_generator
 
 
 INTEGRATOR = load_generator("integrator/gen_integrator.py")
@@ -47,20 +49,6 @@ OTA_FD = load_generator("ota_fd/gen_ota_fd.py")
 RUNNER = layout_common.gen_blocks
 
 PDK_ARGS = ["--pdk", "sky130A", "--pdk-root", "/nonexistent-pdk"]
-
-
-class Recorder:
-    """A `run` stand-in that records each (argv, cwd) and replies in order."""
-
-    def __init__(self, replies):
-        self.replies = list(replies)
-        self.calls: list[tuple[list[str], pathlib.Path | None]] = []
-
-    def __call__(self, cmd, cwd=None, check=True):
-        self.calls.append((list(cmd), cwd))
-        reply = mock.Mock()
-        reply.stdout = self.replies.pop(0)
-        return reply
 
 
 class BothGeneratorsCarryTheRunnerTests(unittest.TestCase):
@@ -87,7 +75,7 @@ class GenBlocksTests(unittest.TestCase):
     def test_one_command_per_block_in_list_order(self):
         blocks = [("zz", "mos_array", "ZZ", {"w_um": 1.0, "l_um": 0.15}),
                   ("aa", "cap_array", "AA", {"units": 4})]
-        rec = Recorder([self.report_stdout(b[0]) for b in blocks])
+        rec = Recorder([(self.report_stdout(b[0]), "") for b in blocks])
         with mock.patch.object(layout_common, "run", rec):
             RUNNER(["klt"], PDK_ARGS, self.out_dir, blocks)
         self.assertEqual(
@@ -105,7 +93,7 @@ class GenBlocksTests(unittest.TestCase):
 
     def test_params_are_json_encoded_with_sorted_keys(self):
         params = {"cols": 2, "w_um": 4.0, "dummy": 0, "flavor": "nfet"}
-        rec = Recorder([self.report_stdout("x")])
+        rec = Recorder([(self.report_stdout("x"), "")])
         with mock.patch.object(layout_common, "run", rec):
             RUNNER(["klt"], PDK_ARGS, self.out_dir,
                    [("x", "mos_array", "X", params)])
@@ -116,7 +104,7 @@ class GenBlocksTests(unittest.TestCase):
     def test_reports_returned_keyed_by_id_and_stdout_filed_verbatim(self):
         blocks = [("bb", "mos_array", "BB", {"w_um": 1.0}),
                   ("aa", "guard_ring", "AA", {"width": 2.0})]
-        rec = Recorder([self.report_stdout(b[0]) for b in blocks])
+        rec = Recorder([(self.report_stdout(b[0]), "") for b in blocks])
         with mock.patch.object(layout_common, "run", rec):
             reports = RUNNER(["klt"], PDK_ARGS, self.out_dir, blocks)
         self.assertEqual(sorted(reports), ["aa", "bb"])
@@ -127,7 +115,7 @@ class GenBlocksTests(unittest.TestCase):
                              self.report_stdout(block_id))
 
     def test_error_reply_raises_naming_the_block_and_writes_no_file(self):
-        rec = Recorder(['{"error": "bad params"}'])
+        rec = Recorder([('{"error": "bad params"}', "")])
         with mock.patch.object(layout_common, "run", rec):
             with self.assertRaises(RuntimeError) as ctx:
                 RUNNER(["klt"], PDK_ARGS, self.out_dir,
