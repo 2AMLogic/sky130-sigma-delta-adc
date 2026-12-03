@@ -4,8 +4,14 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-03
+
+- **PR #450**: chore(loom): resync installed Loom to v0.20.69
+
 ### 2026-12-02
 
+- **PR #446**: fix: require both input lengths for span seed-spread records
+- **Issue #437** (closed): Remove the pre-#306 fallback from the span seed-spread runner
 - **PR #443**: fix: share simulation record helpers and isolate klt fixture lookups
 - **Issue #442** (closed): Share klt_version, append-only output refusal, and db in settling_common; stop spawning klt in fixture tests
 - **PR #439**: refactor(analog): share Router.columns and per-cell routing policies
