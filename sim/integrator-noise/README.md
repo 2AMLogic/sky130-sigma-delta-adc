@@ -433,7 +433,7 @@ Unit tests (no EDA tools):
     pair's 8.0 µm², and flicker power goes as `1/(W·L)`. **Resizing the input
     pair alone therefore caps the achievable in-band improvement at about
     3.6 dB**, which is a result #143 needs before it picks a sizing.
-- `record-i456.json` — issue #456: the same three-variant grid re-run on the
+- [record-i456.json](record-i456.json) — issue #456 re-ran the same three-variant grid on the
   **post-switch integrator**, `integrator.spice` SHA-256 `6857c4ca…` (the cell
   after the #147 and DR-010 switch changes), with the OTA unchanged
   (`7f4724e9…`). It is the pre-redesign switch-noise baseline #138 needs.
@@ -448,12 +448,17 @@ Unit tests (no EDA tools):
     post-switch cell. No corner misses.** `ktc.inband_V2` runs 7.71e-11 to
     1.54e-10 V² against the 4.5e-10 V² line; the signed margin
     `10·log10(4.5e-10 / ktc.inband_V2)` is **+4.66 to +7.66 dB**.
+    The split-band `ktc.inband_V2` used for this verdict is 0.50 % to
+    4.82 % higher than the white-noise estimate `ktc.inband_white_V2`
+    across the grid. The generated `unit_conversions.non_white_correction`
+    text understates this difference.
   - **Worst (binding) corner: `ss`/1.800 V/125 °C, 1.539e-10 V², +4.66 dB.**
     Best: `ss`/1.620 V/−40 °C, 7.712e-11 V², +7.66 dB. Temperature sets the
     margin: at a fixed temperature process and supply spread it by only
     0.12 to 0.48 dB (−40 °C 7.18–7.66 dB, 27 °C 5.98–6.19 dB, 125 °C
-    4.66–4.78 dB), against 1.28 and 1.36 dB between consecutive temperatures'
-    midpoints. The binding corner's process label is a near-tie, though: the
+    4.66–4.78 dB). The mean margin across the 15 corners at each temperature
+    falls by 1.28 dB from −40 to 27 °C and by 1.36 dB from 27 to 125 °C.
+    The binding corner's process label is a near-tie, though: the
     four loudest corners are all 125 °C and within 0.01 dB of each other, so
     the margin is the result and the label is not.
   - **Against `record-i140.json` the switches got quieter, not louder.** The
