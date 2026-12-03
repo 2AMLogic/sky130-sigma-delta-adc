@@ -163,7 +163,7 @@ corner in the cited record, or the only one it has.
   brick-wall), and `run.py`'s uncompensated `sinc^3` reference decimator gives
   1.15 dB back on the historical −6 dBFS stream. Continuing that stream by
   128 clocks gives 86.263 dB over 65,536 coherent outputs (+0.0925 dB).
-  [Decomposition and window comparison](../sim/bmodel/records/20261203T173643Z-ceiling-gap-f8b2fa44.json)
+  [Decomposition and window comparison](../sim/bmodel/records/20261203T200537Z-ceiling-gap-f8b2fa44.json)
 
   At the permitted 0.5 · `VREF` peak (−6.0206 dBFS), ideal model B gives
   86.352 dB through `sinc^3`. The specified
@@ -172,7 +172,7 @@ corner in the cited record, or the only one it has.
   12 outputs and analyse the next 65,536 (1639 cycles, 1.220703 Hz/bin)
   with the same tone, window, band and exclusions. The comparison
   record binds both model sources and the RTL and coefficient files.
-  [Half-scale decimator cross-check](../verification/decimator/xcheck-row11-20261203T180224Z.json)
+  [Half-scale decimator cross-check](../verification/decimator/xcheck-row11-20261203T200607Z.json)
 - **Rows 5, 12 (T, OTA settling bound).** `sim/ota-settling/record-i51-rcm2M-cff100f.json`: ngspice,
   `design/ota/ota_fd`, DR-002 full grid (45 corners), 45 of 45 pass
   `err_phase <= 1e-4`, worst 6.84e-05 at sf/1.620V/125C. The bench uses ideal

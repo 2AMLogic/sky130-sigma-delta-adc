@@ -26,6 +26,7 @@ analysed output samples, 4-term Blackman-Harris, bin 1.2207 Hz, 0–20 kHz,
 `sim/bmodel/records/20261113T142853Z-f8b2fa44.json`; reproduced after
 the November 30 merge as `sim/bmodel/records/20261130T201422Z-f8b2fa44.json`, same
 86.17050637350252 dB, with `code_sha256` matching the sources then on disk).
+The [current sweep](../../sim/bmodel/records/20261203T200546Z-f8b2fa44.json) reproduces the same SNDR.
 That is 8.08 dB below the stated ceiling, and before this record the gap was unexplained (#108).
 The distinction matters when budgeting the margin above 80 dB.
 
@@ -56,8 +57,8 @@ the RTL reset policy and analyse the next 65,536 (1639 complete cycles).
 At half scale this gives 86.352248 dB through sinc³ and 84.671717 dB
 through RTL. The record also binds the RTL and FIR coefficients.
 [Reset policy](../../rtl/DESIGN_NOTE.md#reset-and-overflow-policy) ·
-[Decomposition](../../sim/bmodel/records/20261203T173643Z-ceiling-gap-f8b2fa44.json) ·
-[Decimator cross-check](../../verification/decimator/xcheck-row11-20261203T180224Z.json)
+[Decomposition](../../sim/bmodel/records/20261203T200537Z-ceiling-gap-f8b2fa44.json) ·
+[Decimator cross-check](../../verification/decimator/xcheck-row11-20261203T200607Z.json)
 
 The three terms below refer to the historical −6 dBFS run.
 
@@ -151,7 +152,7 @@ reference decimator — not margin delivered by the row-10 decimator chain.
 Row 8 forbids a −2.74 dB passband droop (ripple ≤ 0.1 dB), and the
 implemented row-10 RTL chain (`rtl/decimator.v`: CIC order 4, R = 16, then a
 droop-compensating 41-tap FIR ÷4) removes it. In the repo's committed
-cross-check (`verification/decimator/xcheck-row11-20261203T180224Z.json`, source B +
+cross-check (`verification/decimator/xcheck-row11-20261203T200607Z.json`, source B +
 bit-exact RTL model, simulated, N = 2^16, 4-term Blackman-Harris, bin
 1.2207 Hz, 0–20 kHz) on the same ideal bitstream at −6 dBFS, the implemented
 row-10 chain reads **84.61 dB** — 1.65 dB below settled `sinc^3` (86.26 dB) and
@@ -205,7 +206,7 @@ row-10 chain reads **84.61 dB** — 1.65 dB below settled `sinc^3` (86.26 dB) an
   refuting #108's aliasing hypothesis. Because that gain comes from a
   −2.74 dB passband droop forbidden by row 8, the flat-passband row-10 RTL
   chain (`rtl/decimator.v`) removes it and reads 84.61 dB (1.65 dB below
-  settled `sinc^3`, `verification/decimator/xcheck-row11-20261203T180224Z.json`). Row 10 stands.
+  settled `sinc^3`, `verification/decimator/xcheck-row11-20261203T200607Z.json`). Row 10 stands.
 - `sim/bmodel/test_bmodel.py`'s `IdealVsFormula` no longer pins an
   unexplained deficit against the uncorrected bound. It asserts the corrected
   bound, the 6.02 dB convention error, that the two conventions agree at
@@ -238,7 +239,7 @@ row-10 chain reads **84.61 dB** — 1.65 dB below settled `sinc^3` (86.26 dB) an
   (`rtl/decimator.v`) already carries droop-compensating FIR equalization to
   meet row 8, and its −1.65 dB difference from settled `sinc^3` (84.61 dB vs
   86.26 dB) is already quantified in
-  `verification/decimator/xcheck-row11-20261203T180224Z.json` and disclosed here.
+  `verification/decimator/xcheck-row11-20261203T200607Z.json` and disclosed here.
 - **(e) Design a long-FIR brick-wall decimator for the comparison.**
   Rejected: an FFT of the bitstream at `fs`, summed over the same band with
   the same window and exclusions, is the same measurement with no filter
