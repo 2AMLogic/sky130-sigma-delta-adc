@@ -3,11 +3,13 @@
 **Simulated, transistor-level** (ngspice on `design/integrator/integrator.spice`
 with `design/ota/ota_fd.spice`; not the behavioural model). Question: does the
 97.66 ns integrate phase (spec row 5) close to 0.01 % (DR-005) for the full
-integrator cell, with both sampling caps on the summing node (beta = 0.496,
-hand-calc in `design/integrator/SIZING.md`)?
+integrator cell with both sampling capacitors on the summing node?
 
-**Answer: for `int1` (case B), yes, after the issue #92 switch fix; for `int2`
-(the case-A load bound), no.**
+The table covers the historical 2 pF cells. Issue #264 tracks the DR-007
+3.334 pF fleet run.
+
+After the #92 switch fix, `int1` passed all 45 corners. Under the case-A load
+bound, `int2` passed 13.
 
 | Record | Cell | `int1` | `int2` | Vdda = 1.620 V |
 |---|---|---|---|---|
@@ -38,8 +40,12 @@ stated in `design/integrator/SIZING.md` and nothing about it relaxes DR-005.
 The full cell, including switch Ron and the DAC cap on the summing node.
 Boundary (DR-005): VCM 0.9 V, VREFP/VREFN 1.5/0.3 V, ibias 5 uA, all ideal.
 Stimulus: vin diff +0.6 V and `dn` = 1 (y = -1), the worst-case first-integrator
-step: ideal charge transfer `0.5 * (0.6 + 1.2)` = 0.9 V differential
-(0.45 V per side, the same step as `sim/ota-settling`).
+step. The DR-007 cell transfers `0.3 * (0.6 + 1.2)` = 0.54 V differential
+(0.27 V per side). The generator and diagnostic probes select the nominal
+coefficient from the simulated cell's capacitor dimensions. The 2 pF records
+above used 0.9 V differential (0.45 V per side). Their requests and the
+superseded decks are preserved in `archive/2pf/`. To rerun a historical bench,
+use the checkout with the cell and port order identified by that record.
 Phi1/phi1b/phi1e/phi2/dn are behavioural rail-to-rail sources on Vdda with
 200 ps edges and no non-overlap generator (clock generation is out of scope).
 A bench-only ideal reset (1 ohm, across `Ci`, closed until 31 ns) starts `Ci`
@@ -354,7 +360,7 @@ alone would accept), and refuses to overwrite a record (append-only; use
 failing the run.
 
 `--variant` runs one variant; each completed variant is cached under
-`.partials/` (gitignored, keyed to the request and deck sha256) so a capacity
+`.partials/` (gitignored, keyed to the request, deck and included integrator netlist hashes) so a capacity
 refusal on one variant does not discard the other's 45 corners — re-run the
 missing variant and `--record` assembles both. A variant requested in *this*
 invocation is never taken from `.partials/`: if its submit fails, the run

@@ -118,6 +118,19 @@ class NonRequestedVariantReuseIsUnchanged(RunnerCase):
         self.assertIn("ignoring stale .partials/int1.json", err)
         self.assertIn("REFUSE: no result for int1", err)
 
+    def test_archived_int2_cannot_enter_a_record_with_a_fresh_int1(self):
+        record = json.loads((HERE / "record-i129.json").read_text())
+        saved = record["variants"]["int2"]
+        self.partials.mkdir()
+        for variant in (saved, {**saved, **self.shas("int2"),
+                                "cell_netlist_sha256": record["integrator_netlist_sha256"]}):
+            (self.partials / "int2.json").write_text(json.dumps(variant))
+            rc, _, err = self.run_main(["--variant", "int1", "--record"],
+                                       {"int1": (report(), measured_corners())})
+            self.assertEqual(rc, 1, err)
+            self.assertIn("ignoring stale .partials/int2.json", err)
+            self.assertNoRecord()
+
     def test_a_dead_grid_from_a_partial_still_fails_the_measurement_gate(self):
         dead = measured_corners()
         for c in dead.values():
@@ -130,6 +143,37 @@ class NonRequestedVariantReuseIsUnchanged(RunnerCase):
         self.assertEqual(rc, 1)
         self.assertIn("returned no err_phase", err)
         self.assertNoRecord()
+
+
+class SettlingReference(RunnerCase):
+    def test_active_and_archived_grades_follow_their_cells(self):
+        record = json.loads((HERE / "record-i147.json").read_text())
+        for v in self.VARIANTS:
+            for bench, step in ((HERE, 0.54), (HERE / "archive/2pf", 0.9)):
+                req_path = bench / f"request_{v}.json"
+                req = json.loads(req_path.read_text())
+                gate = next(m for m in req["measurements"] if m["name"] == "step_err_vs_ideal")
+                self.assertEqual(gate["expr"], f"abs(abs(step_dv) - {step})/{step}")
+                self.assertEqual(gate["limits"], {"max": 0.05})
+                if bench != HERE:
+                    self.assertEqual(SC.sha256(req_path), record["variants"][v]["request_sha256"])
+                    self.assertEqual(SC.sha256(bench / req["netlist"]), record["variants"][v]["deck_sha256"])
+        rc, _, err = self.run_main(["--record"],
+                                   {v: (report(), measured_corners()) for v in self.VARIANTS})
+        self.assertEqual(rc, 0, err)
+        rec = json.loads((self.here / "record.json").read_text())
+        self.assertEqual(rec["conditions"]["ideal_step_diff_V"], 0.54)
+        self.assertIn("0.27 V ideal per-side", rec["fixture"])
+        for result in rec["variants"].values():
+            self.assertEqual(result["cell_netlist_sha256"], rec["integrator_netlist_sha256"])
+
+    def test_archived_request_refused_on_rescaled_cell_before_probe(self):
+        req = "request_int1.json"
+        (self.here / req).write_bytes((HERE / "archive/2pf" / req).read_bytes())
+        rc, _, err = self.run_main(["--probe", "int1"], {})
+        self.assertEqual(rc, 2)
+        self.assertIn("0.54 V cell reference", err)
+        self.assertEqual(self.calls, [])
 
 
 class Probe(RunnerCase):

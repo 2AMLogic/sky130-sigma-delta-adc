@@ -290,6 +290,12 @@ lands within about 10 % — enough to separate 1.33× from 1.93×. The record st
 `N`, the base seed, the estimator, and that standard error. A re-run at larger
 `N` is a new append-only record, not an edit of the old one.
 
+The #92 comparison below used 2 pF integrating capacitors in both cells.
+The DR-007 post cell uses 3.334 pF. Equal injected charge now produces about
+0.60 times the output voltage of the 2 pF pre cell. New Monte Carlo records
+report the voltage ratios and both drawn Ci dimensions. They compare voltage
+ratios with switch-area factors only when the simulated capacitor geometries match.
+
 **What the ratio came back as, and the verdict on sqrt(W L).** Per anchor, from
 `record-mc.json`:
 

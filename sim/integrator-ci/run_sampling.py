@@ -57,7 +57,8 @@ VCM = 0.9
 
 # ------------------------------------------------------------- plumbing -----
 def shas(v):
-    return sc.shas(HERE / f"request_i106_{v}.json", HERE / mk.deck_name(v))
+    return sc.shas(HERE / f"request_i106_{v}.json", HERE / mk.deck_name(v),
+                   cell=REPO / "design/integrator/integrator.spice")
 
 
 def partial_path(v):
@@ -446,6 +447,9 @@ def main():
             print("all amplitudes complete; re-run with --record to write the record")
             return 0
 
+        cell_hash = sc.verified_cell_hash(results, REPO / "design/integrator/integrator.spice")
+        if cell_hash is None:
+            return 1
         rec = {
             "fixture": (f"Integrator input-sampling bench (issue #{a.issue}): the full "
                         "integrator cell + ota_fd clocked for "
@@ -477,7 +481,7 @@ def main():
             "pdk_pin": {"file": "sim/pdk.json",
                         "open_pdks_revision": pin["open_pdks_revision"]},
             "klt": klt_version(),
-            "integrator_netlist_sha256": sha256(REPO / "design/integrator/integrator.spice"),
+            "integrator_netlist_sha256": cell_hash,
             "ota_netlist_sha256": sha256(REPO / "design/ota/ota_fd.spice"),
             "related_evidence": {
                 "switch_ron_vs_input": f"sim/switch-probe/probe-i{a.issue}.json",

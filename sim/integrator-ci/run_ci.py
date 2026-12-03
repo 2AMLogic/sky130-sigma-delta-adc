@@ -32,6 +32,7 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
+from integrator_caps import cap_dimensions
 import settling_common as sc  # noqa: E402
 from settling_common import (ANCHOR_SUBSET_NOTE, CAPACITY_WAIT_S, grid_complete,  # noqa: E402
                              join_continuations, klt_version, measurements_present,
@@ -91,13 +92,8 @@ def cap_ratio(netlist, model_b_c1):
     Report both references so the charge-injection fit makes the contribution
     of the capacitor ratio visible.
     """
-    out = {}
-    for line in join_continuations(pathlib.Path(netlist).read_text()):
-        m = re.match(r"^X(Csi|Csr|Ci)_([pn])\s+.*\bW=([0-9.eE+-]+)\s+L=([0-9.eE+-]+)", line)
-        if m:
-            out.setdefault(m.group(1), []).append(float(m.group(3)) * float(m.group(4)))
-    cs = sum(out.get("Csi", [])) / max(len(out.get("Csi", [])), 1)
-    ci = sum(out.get("Ci", [])) / max(len(out.get("Ci", [])), 1)
+    caps = cap_dimensions(pathlib.Path(netlist).read_text())
+    cs, ci = math.prod(caps["Csi"]), math.prod(caps["Ci"])
     return {
         "cs_drawn_area_um2": round(cs, 4),
         "ci_drawn_area_um2": round(ci, 4),
@@ -141,10 +137,14 @@ def area_prediction(pre_netlist, post_netlist):
             "area_ratio": round(a_post / a_pre, 4) if a_pre else None,
             "sqrt_area_ratio": round(math.sqrt(a_post / a_pre), 4) if a_pre else None,
         }
+    pre_caps = cap_dimensions(pathlib.Path(pre_netlist).read_text())
+    post_caps = cap_dimensions(pathlib.Path(post_netlist).read_text())
+    out["matched_capacitors"] = pre_caps == post_caps
+    out["ci_dimensions_um"] = {"pre": pre_caps["Ci"], "post": post_caps["Ci"]}
     out["note"] = (
         "The sqrt(W L) argument in design/integrator/SIZING.md predicts the "
-        "differential residual grows as sqrt of the channel-area ratio. "
-        "`summing_node_switches` is the prediction that applies to the output: "
+        "differential injected charge grows as sqrt of the channel-area ratio. "
+        "At matched capacitances this also predicts the output-voltage ratio: "
         "only Sti/Str inject into the summing node, and Sbi/Sbr turn-off charge "
         "lands on the bottom plate, which the next phi1 re-drives from "
         "vinp/rsel before any transfer. `all_phi2_vcm_switches` is SIZING.md's "
@@ -161,8 +161,7 @@ def shas(v, mc=False):
     # Bind the included cell so an old slope cannot enter a rescaled record.
     request = f"request_mc_{v}.json" if mc else f"request_{v}.json"
     cell = POST_CELL if mk.VARIANTS[v]["cell"] == "post" else HERE / mk.PRE_CELL
-    return {**sc.shas(HERE / request, HERE / mk.deck_name(v)),
-            "cell_netlist_sha256": sha256(cell)}
+    return sc.shas(HERE / request, HERE / mk.deck_name(v), cell=cell)
 
 
 def partial_path(v, mc):
@@ -435,8 +434,7 @@ def mc_derivation(results, areas):
     for cid in sorted(set(post) & set(pre)):
         row = {}
         # Two ratios: the raw one, and -- where the OTA offset was separable at
-        # both cells -- the switch-attributable one. The sqrt(W L) prediction is
-        # about the switches, so the second is the one it should be read against.
+        # both cells -- the residual voltage ratio. Both include Q/Ci scaling.
         for tag, key, sekey in (
                 ("raw", "sigma_dvod_V", "sigma_rel_standard_error"),
                 ("ota_removed", "sigma_dvod_ota_removed_V",
@@ -470,7 +468,11 @@ def mc_derivation(results, areas):
             "per-clock differential step under mismatch is dominated by the "
             "OTA's own input offset, and sqrt(W L) is a claim about the "
             "switches. The #92 delta also swaps nfet_01v8 for nfet_01v8_lvt on "
-            "those switches, which neither sqrt(W L) factor accounts for."),
+            "those switches, which neither sqrt(W L) factor accounts for."
+            if areas.get("matched_capacitors") else
+            "The voltage ratios include Q/Ci scaling. A switch-sizing comparison "
+            "requires matched capacitor geometry in the two simulated cells. "
+            "The switch-area factors describe geometry only for this comparison."),
         "estimator": (
             "sigma is the sample standard deviation (statistics.stdev, n-1) of "
             "dvod_mean over the Monte Carlo samples at each anchor point. "

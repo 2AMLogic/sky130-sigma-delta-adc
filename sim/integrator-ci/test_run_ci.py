@@ -325,7 +325,11 @@ class MonteCarloMode(RunnerCase):
             self.assertEqual(st["n"], MK.MC_N)
             self.assertGreater(st["sigma_dvod_V"], 0.0)
         self.assertEqual(len(d["sigma_ratio"]), len(MK.ANCHOR_POINTS))
-        self.assertIn("sqrt_wl_prediction", d)
+        self.assertFalse(d["sqrt_wl_prediction"]["matched_capacitors"])
+        self.assertEqual(d["sqrt_wl_prediction"]["ci_dimensions_um"],
+                         {"pre": [31.43, 31.43], "post": [40.64, 40.64]})
+        self.assertIn("Q/Ci", d["verdict_inputs"])
+        self.assertNotIn("Read `sigma_ratio_ota_removed`", d["verdict_inputs"])
 
     def test_hosts_is_passed_through_to_every_submission(self):
         """Sharding is how a campaign fits under the fleet's whole-job ceiling."""
@@ -663,6 +667,28 @@ class AreaPrediction(unittest.TestCase):
                            "SIZING.md's framing must predict more growth than the "
                            "summing-node pair alone, or the two predictions are "
                            "not distinguishable and the record says nothing")
+
+    def test_identical_charge_fluctuations_change_voltage_when_ci_changes(self):
+        cid = ANCHOR_IDS[0]
+        def samples(ci_pf):
+            # Independent charge residuals (pC) and OTA offsets (V) on the same draws.
+            offsets = (-0.01, -0.01, 0.01, 0.01)
+            charges = (-0.001, 0.001, -0.001, 0.001)
+            return {"corners": {f"{cid}/mc{i}": corner(offset + q / ci_pf, vod_rst=offset)
+                                for i, (offset, q) in enumerate(zip(offsets, charges))}}
+        pre = samples(2.0)
+        d = RUNNER.mc_derivation({"pre_v0": pre, "post_v0": samples(3.334)}, self.pred)
+        self.assertAlmostEqual(d["sigma_ratio"][cid]["sigma_ratio_ota_removed"], 2.0 / 3.334)
+        self.assertIn("requires matched capacitor geometry", d["verdict_inputs"])
+
+        with tempfile.TemporaryDirectory() as td:
+            matched = pathlib.Path(td) / "post_2pf.spice"
+            matched.write_text(RUNNER.POST_CELL.read_text().replace("40.64", "31.43"))
+            areas = RUNNER.area_prediction(HERE / MK.PRE_CELL, matched)
+        self.assertTrue(areas["matched_capacitors"])
+        d = RUNNER.mc_derivation({"pre_v0": pre, "post_v0": samples(2.0)}, areas)
+        self.assertAlmostEqual(d["sigma_ratio"][cid]["sigma_ratio_ota_removed"], 1.0)
+        self.assertIn("Read `sigma_ratio_ota_removed`", d["verdict_inputs"])
 
     def test_the_pre_fixture_really_has_no_pmos_halves(self):
         pre = RUNNER.switch_areas(HERE / MK.PRE_CELL)

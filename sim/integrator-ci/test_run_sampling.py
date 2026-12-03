@@ -119,6 +119,21 @@ class FromPartials(rtc.FromPartialsTests, RunnerCase):
 
     REQUESTED = AMPS[0]
 
+    def test_archived_amplitudes_cannot_be_restamped_for_the_rescaled_cell(self):
+        record = json.loads((HERE / "record-i129.json").read_text())
+        self.partials.mkdir()
+        for add_old_hash in (False, True):
+            for v, saved in record["amplitudes"].items():
+                entry = dict(saved)
+                if add_old_hash:
+                    entry["cell_netlist_sha256"] = record["integrator_netlist_sha256"]
+                (self.partials / self.partial_name(v)).write_text(json.dumps(entry))
+            rc, _, err = self.run_main(["--issue", "129", "--from-partials", "--record"], {})
+            self.assertEqual(rc, 1, err)
+            self.assertIn("no cached partial", err)
+            self.assertEqual(self.calls, [])
+            self.assertNoRecord()
+
 
 class Issue102IsNotDisturbed(unittest.TestCase):
     """The #102 campaign's provenance must survive this issue untouched."""
