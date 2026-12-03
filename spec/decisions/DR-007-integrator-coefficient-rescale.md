@@ -1,237 +1,197 @@
 # DR-007: integrator coefficient rescale, C1 = C2 = 0.3 (issue #148)
 
-- **Status**: **proposed; NOT ratified, and part of it needs the operator.**
-  The coefficient rescale (below) is a design change inside the ratified spec
-  and is ratified by the usual Judge-approved merge. The **swing budget** is
-  not: no value in `spec/modulator-adc.md` §5.4 can be met (see "Findings"),
-  so any budget this record could name is either a reading of §5.4 or a new
-  limit, and agents do not relax the ratified spec. The spec is **unchanged**
-  by this record. Issue #148 stays open until the operator rules on "Open
-  decision for the operator".
-- **Date**: 2026-11-16
-- **Decided by**: Builder agent, issue #148
-- **Evidence**: all **simulated**. Nothing here is measured.
+- **Status**: proposed. The rescale reduces integrator swing. Both integrators
+  still fail the existing §5.4 differential grade at all seven DR-002 anchors.
+  The OTA compression result triggered step 3 of the operator's ruling on
+  #148. Release requires independent EE and market reviews and the operator's
+  decision.
+- **Date**: 2026-11-16, revised 2026-12-03.
+- **Evidence**: simulated. B denotes the behavioural model and T the
+  transistor-level transient. The calculations below identify their inputs.
 
 ## Context
 
-`sim/modulator-tran/record.json` (issue #125) showed integrator 1's
-differential output swinging 2.95–3.50 V<sub>pp</sub> at the seven DR-002
-anchors against §5.4's ≈ 1.39 V<sub>pp</sub>, with its single-ended output
-within 67 mV of VDDA and 43 mV of ground at `tt`. The cause is the loop's
-coefficients, not the amplifier: model B with `C1 = C2 = 0.5` and no swing
-limit predicts 3.06–3.28 V<sub>pp</sub> on the same input.
+At `C1 = C2 = 0.5`, the #125 T bench recorded integrator 1 swinging
+2.950–3.500 Vpp differential. At `tt` its positive output came within 67 mV
+of VDDA and 43 mV of ground. The ideal B model also demands over 3 Vpp at
+this input. Lowering the sampling-to-integrating capacitance ratio reduces
+the output step per clock.
 
-## Findings that force the decision
+## Coefficient comparison and margin over row 2
 
-Model B (ideal parameters, no swing limit), −6 dBFS = spec row 11's
-0.5·VREF, 1 048 576 modulator clocks, band [0, 20 000] Hz, `sinc³` by 64,
-`sndr.sndr_db`; 1 FS = VREF = 1.2 V differential:
+The table uses the exact row-11 input ceiling, 0.5·VREF peak differential
+(0.600 V, −6.0206 dBFS). Both state columns are peak-to-peak spans of the
+ideal, unlimited **sampled** B states. Each row uses 65 536 output samples,
+4 194 304 analysed modulator clocks, 1 639 coherent tone cycles, a sinc³
+decimator by 64, a four-term Blackman–Harris window, a 1.220703125 Hz bin
+and a 0–20 kHz band. Cross-check status is ideal B only.
+[Coefficient and amplitude sweeps](../../sim/bmodel/records/20261203-dr007-coherent.json)
 
-| `C1` | `C2` | int 1 (V<sub>pp</sub>) | int 2 (V<sub>pp</sub>) | SNDR (dB) |
-|---|---|---|---|---|
-| 0.5 | 0.5 | 3.279 | 2.509 | 85.78 |
-| 0.35 | 0.35 | 2.334 | 1.215 | 84.40 |
-| **0.3** | **0.3** | **2.113** | **1.030** | **83.26** |
-| 0.3 | 0.4 | 2.113 | 1.373 | 83.26 |
-| 0.28 | 0.3 | 2.033 | 1.027 | 82.22 |
-| 0.25 | 0.5 | 1.942 | 1.713 | 80.12 |
+| `C1` | `C2` | Integrator 1 (Vpp) | Integrator 2 (Vpp) | SNDR (dB) |
+|---|---|---:|---:|---:|
+| 0.50 | 0.50 | 3.295 | 2.542 | 86.35 |
+| 0.35 | 0.35 | 2.333 | 1.215 | 84.99 |
+| **0.30** | **0.30** | **2.114** | **1.030** | **83.40** |
+| 0.30 | 0.40 | 2.114 | 1.373 | 83.40 |
+| 0.28 | 0.30 | 2.036 | 1.027 | 82.40 |
+| 0.25 | 0.50 | 1.943 | 1.719 | 80.16 |
 
-(the 0.25 row is the issue's own sweep; the others re-run here. The 0.5/0.5
-row is 0.57 dB under the issue's 86.35 because this run's tone/warm-up
-convention differs; the recorded row-2 figure uses the longer record below.)
+1. With ideal parameters and a zero initial state, positive `C2` scales
+   integrator 2's state and preserves its sign. At fixed `C1` the bitstream
+   and SNDR are therefore invariant. Comparator offset and hysteresis in
+   full-scale units can break this property.
+2. `C1 ≈ 0.25` is a practical lower bound in this sweep. Its 0.16 dB ideal
+   margin is sensitive to tone and record length. Even there, integrator 1
+   swings 1.943 Vpp. None of the tested coefficient pairs meets both the
+   80 dB target and a 1.39 Vpp differential limit on both sampled states.
+   Input feedforward changes the loop topology and is tracked in #407.
+3. The 1.030 Vpp for integrator 2 at 0.30/0.30 is a sampled model result.
+   The T bench grades **both** integrators on their continuous-time
+   differential extrema. They span 2.357–2.526 and 1.520–1.594 Vpp
+   respectively on the committed netlist. Both fail at seven of seven anchors.
 
-1. **SNDR depends on `C1` only.** `x2` feeds a `sign()` decision, so scaling
-   `C2` leaves the ideal bitstream unchanged (0.3/0.3 and 0.3/0.4 agree to
-   the digit). `C2` is therefore a free swing knob (at the price of making
-   FS-unit comparator offset and hysteresis look larger against `x2`).
-2. **`C1` ≈ 0.25 is a floor set by row 2**: +0.12 dB over 80 dB with every
-   non-ideality still to be paid for.
-3. **At that floor integrator 1 still swings 1.94 V<sub>pp</sub>**, so no
-   coefficient scaling satisfies §5.4's 1.39 V<sub>pp</sub> read as
-   differential while meeting row 2. Integrator 2 can (0.3 → 1.03). This is
-   a finding about **coefficient scaling in the loop topology as modelled**,
-   not about the architecture: it was not tested against a topology lever
-   such as input feedforward (the EE review of this PR reports about
-   1.06 V<sub>pp</sub> at the same SNDR; **not reproduced in this record**).
-   Whether the differential reading of §5.4 is reachable at the 80 dB target
-   is therefore **open**, and an agent may not resolve that by choosing a
-   number.
+The 12-point amplitude sweep at 0.30/0.30 peaks at **83.40 dB** at the
+input ceiling, **3.40 dB above** row 2's 80 dB target in the ideal model.
+Corner-specific gain, settling, kT/C, charge injection, offset and jitter
+still need to fit within this margin. Row 2 requires T-extracted
+nonidealities and a DR-001 cross-check across corners. Separately, the legacy short-run
+test in `test_bmodel.py` pins the deficit to §5.1’s ceiling at 11.32 dB
+(requested N = 2^13). Issue #108 owns that ceiling comparison.
 
-## Decision (coefficients)
+To reproduce the coherent record, run
+`python3 -I sim/bmodel/dr007_sweep.py NEW_RECORD.json` with the pinned NumPy.
+The November record reported 83.34 dB at −6.00 dBFS. Its bin width of
+1.220740379 Hz corresponds to 65 534 analysed samples. The last two samples
+were lost to the decimator tail (#114). The December run supplies that tail
+and uses the exact input ceiling. The two records differ in both conventions.
+[November record](../../sim/bmodel/records/20261116T231841Z-f8b2fa44.json)
 
-**`C1 = C2 = 0.3`**, realised by raising `Ci` from 2.000 to **3.334 pF**
-(`cap_mim_m3_1`, 40.64 × 40.64 µm; ratio 1.000/3.334 = 0.29993) with `Cs`
-held at 1.000 pF, in the one integrator cell used twice. Moved together in
-one change: `design/integrator/integrator.sch`/`.spice`,
-`design/modulator/modulator.sch`/`.spice`, `sim/bmodel/model.py` `C1`/`C2`,
-`design/integrator/SIZING.md`, `design/modulator/README.md`.
+## Proposed coefficient change
 
-`C1 = 0.3` is chosen as a compromise between swing and the row-2 margin it
-leaves, not derived from a ratified budget (there is none). `C2 = C1` rather
-than the 0.3/0.4 candidate in the issue: one cell, no schematic split, and
-integrator 2 inside even §5.4's 1.39 V<sub>pp</sub> in the model.
+Raise `Ci` from 2.000 to **3.334 pF** and hold both input and DAC sampling
+capacitors at 1.000 pF. One integrator cell is instantiated twice, so both
+coefficients move together in the integrating and modulator schematics,
+netlists and model B. At the drawn MIM dimensions (22.17 and 40.64 µm
+square), the nominal capacitances are 999.867 and 3334.106 fF. Their ratio
+is 0.29989. The 0.30/0.30 pair reduces both state swings and permits reuse
+of one cell. Raising `C2` to 0.40 increases the second state at the same
+ideal SNDR.
 
-### Two paths priced
-
-| | Ci growth (chosen) | Cs reduction (rejected) |
+| Design cost | Grow `Ci` (proposed) | Reduce both `Cs` (alternative) |
 |---|---|---|
-| Change | `Ci` 2.000 → 3.334 pF | `Cs` 1.000 → 0.6 pF, `Ci` unchanged |
-| Cost | integrating-cap area 987.8 → 1650.8 µm² each, 3 951 → 6 603 µm² for the two cells, **+67 %** (nominal, to be confirmed at layout) | kT/C: §5.3's 4 dB margin at 1 pF falls by 10·log10(1/0.6) = 2.2 dB to about 1.8 dB |
-| Why | pays area, which is only a floorplan question (DR-004) | pays the one noise budget no bench has yet priced (#126, #127 open); rejected for that reason |
+| Capacitors | `Ci` 2.000 → 3.334 pF | `Cs` 1.000 → 0.600 pF with `Ci` at 2.000 pF |
+| Consequence | Each integrating plate grows from 987.8 to 1651.6 µm². Four plates add 2655 µm² (+67%) in the analog partition, before layout. | The §5.3 sampling-noise margin falls by 10·log10(1/0.6) = 2.22 dB, from about 4 to 1.8 dB. |
 
-Floorplan consequence against DR-004: +2 650 µm² of MIM capacitor in the
-analog partition; MIM sits over the integrator cell, so the growth is in the
-analog block's footprint, not a new partition. Not yet placed.
+In the integrate phase, both sampling capacitors load the summing node.
+With `Cp = 0.035 pF`, `β = Ci/(Ci + 2 Cs + Cp)` **rises from 0.496 to
+0.621**. The effective output load rises too. For the 1.1 pF external
+load, `CL,eff/(β·gm)` falls from 6.74 to 6.03 ns at the same 631.1 µS.
+These are linear hand estimates. The switched-cell settling transient at
+the new load is still owed. [Integrator sizing](../../design/integrator/SIZING.md)
 
-### Margin over row 2 after the rescale
+## Transistor-level swing and power
 
-Ideal model B, new record
-`sim/bmodel/records/20261116T231841Z-f8b2fa44.json`: **83.34 dB** peak
-(−6 dBFS, 2^16 output samples = 4 194 304 modulator clocks, bin 1.221 Hz,
-band [0, 20 kHz], model B, ideal parameters), **+3.34 dB over row 2** (was
-86.17 dB, +6.17 dB). The deficit to §5.1's 94.24 dB ceiling widens from 7.98
-to 11.32 dB (N = 2^13, pinned in `test_bmodel.py`); #108 still owns why the
-ideal loop is below the ceiling at all. **That 3.34 dB is the entire budget
-for OTA finite gain, settling, kT/C, charge injection, comparator offset and
-jitter** (#126, #127 and siblings). Whether it is enough is **not measured**
-and is the central open risk. If the non-idealities do not fit, the cheaper
-lever is a larger `C1` (more swing), not a smaller one.
+The #125 bench runs 1024 clocks after 64 startup clocks at each DR-002
+anchor. Its 15 kHz, −6.00 dBFS tone has 0.6014 V peak differential. The
+table reports continuous-time differential extrema, in Vpp, for both stages.
+The first 0.30 run used netlist `f59eb1e1`. The final run includes the #129
+switch cell and binds the shipped `modulator.spice` at SHA-256 `430e0a79…`.
+The older results are retained for comparison.
+[0.50 baseline](../../sim/modulator-tran/record.json) ·
+[First 0.30 run](../../sim/modulator-tran/record-c0p3.json) ·
+[Shipped netlist](../../sim/modulator-tran/record-c0p3-netlist430e.json)
 
-**Update: now measurable, and it weighs against `C1` = 0.3.** The simulated
-OTA swing / gain-compression bench `sim/ota-swing/record.json` (issue #331,
-on `main`, cell `c0p3` parameterised from this PR's sizing, 7 DR-002
-anchors, ngspice transistor-level; simulated, not measured) gives, at the
-integrator-1 swings recorded above, closed-loop gain below the small-signal
-value by up to **20 dB** at `ss`/1.620 V/125 °C (54.6 → 34.3 dB) and 15.6 dB
-at `ss`/1.620 V/−40 °C (58.6 → 43.1 dB); the 1 dB compression point at
-`ss`/1.620 V/125 °C is 1.02 V<sub>pp</sub>, against a 2.30 V<sub>pp</sub>
-swing. The gain-loss mechanism alone is therefore already a large claim on
-the 3.34 dB, and the EE review reports that finite gain alone brings row 2
-to 79.47 dB at that corner (**that figure is the reviewer's; it is not
-re-derived here**). So "whether it is enough" is no longer unmeasured: the
-margin is not demonstrated, and `C1` = 0.3 is **not** shown to be viable at
-the slow corners. This record does not change the coefficient on that basis
-(a different `C1`, or a topology change, is a design decision for the
-follow-up below), but the "compromise" wording above must not be read as
-validated.
+| Anchor (corner/V/°C) | Int 1, 0.50 | Int 1, first 0.30 | Int 1, shipped | Int 2, 0.50 | Int 2, first 0.30 | Int 2, shipped |
+|---|---:|---:|---:|---:|---:|---:|
+| tt/1.800/27 | 3.362 | 2.475 | 2.462 | 2.154 | 1.567 | 1.558 |
+| ss/1.620/125 | 2.950 | 2.297 | 2.357 | 1.756 | 1.545 | 1.562 |
+| ss/1.620/−40 | 3.056 | 2.275 | 2.397 | 2.001 | 1.384 | 1.553 |
+| ff/1.980/−40 | 3.500 | 2.530 | 2.526 | 2.256 | 1.605 | 1.593 |
+| ff/1.980/125 | 3.442 | 2.522 | 2.515 | 2.233 | 1.609 | 1.593 |
+| sf/1.800/27 | 3.382 | 2.476 | 2.458 | 2.218 | 1.559 | 1.520 |
+| fs/1.800/27 | 3.278 | 2.401 | 2.409 | 2.087 | 1.589 | 1.594 |
 
-## Transistor-level re-run of the #125 bench
+Worst integrator-1 swing falls 28%, from 3.500 to 2.526 Vpp. The smallest
+`o1p` clearance to VDDA is 126 mV at ss/1.620/−40, compared with 273 mV
+at tt. The smallest clearance to ground is 218 mV at ss/1.620/125.
+Peak analog power is 0.601 mW at ff/1.980/125, below row 13's 1 mW limit.
+The expected 1024 `phi1` edges appear at each anchor.
 
-`sim/modulator-tran/record-c0p3.json` (+ `samples-record-c0p3/`), same bench,
-same seven DR-002 anchors, 1024 clocks after 64 start-up clocks, batch fleet.
-`record.json` and `samples/` are untouched. Graded limits unchanged
-(§5.4's 1.39 V<sub>pp</sub>), so **every anchor still reports `fail`**:
-that is the recorded result, not a bench error.
+The end-of-integration samples give a different comparison. At tt, the T
+sample spans are 2.019 and 0.969 Vpp. Driving the ideal B model from zero
+with the same 1024 `u_diff_v/1.2` samples gives 1.999 and 0.961 Vpp
+(`ptp(x1)` and `ptp(x2)` times 1.2 V). The larger T excursions between
+samples still count toward the bench grade. This span comparison does not
+exercise the corner-parameter or spectral gates of DR-001.
+[Shipped tt samples](../../sim/modulator-tran/samples-record-c0p3-netlist430e/tt-1.800V-27C.json)
 
-| anchor | int 1 was | int 1 now | int 2 was | int 2 now |
-|---|---|---|---|---|
-| `tt`/1.800/27 | 3.362 | 2.475 | 2.154 | 1.567 |
-| `ss`/1.620/125 | 2.950 | 2.297 | 1.756 | 1.545 |
-| `ss`/1.620/−40 | 3.056 | 2.275 | 2.001 | 1.384 |
-| `ff`/1.980/−40 | 3.500 | 2.530 | 2.256 | 1.605 |
-| `ff`/1.980/125 | 3.442 | 2.522 | 2.233 | 1.609 |
-| `sf`/1.800/27 | 3.382 | 2.476 | 2.218 | 1.559 |
-| `fs`/1.800/27 | 3.278 | 2.401 | 2.087 | 1.589 |
+## What the OTA compression evidence establishes
 
-(V<sub>pp</sub> differential, continuous-time extreme.) Worst integrator 1 is
-2.53 V<sub>pp</sub>, down 28 % from 3.50, and the output no longer reaches the
-rails: at `tt` the single-ended output spans 0.280–1.533 V, 0.267 V from VDDA
-and 0.280 V from ground (was 67 mV and 43 mV). Row 13 passes at every anchor
-(worst 0.596 mW of 1 mW at `ff`/1.980 V/125 °C, was 0.580 mW), so the larger
-`Ci` load did not break power. Row 5 holds (`phi1` 1024 edges everywhere);
-the clock generator and supply span are untouched.
+The separate OTA bench extracts effective open-loop gain from the settled
+closed-loop response using `A_eff = |vod|/[β·(|target| − |vod|)]`.
+Both capacitor loads use the same OTA. At ss/1.620/125 the 1 dB compression
+points are 1.020 Vpp for 2.000 pF and 1.018 Vpp for 3.334 pF.
+The rescale takes integrator 1 closer to the linear region at every anchor.
+Even its reduced excursions exceed the slow-corner compression points.
+All seven original integrator-1 spans exceed the fixture's 2.8 Vpp grid,
+so the record cannot quantify the original gain at those excursions.
+[OTA swing fixture and extraction](../../sim/ota-swing/README.md)
 
-### Re-run on the committed netlist (`record-c0p3-netlist430e.json`)
+The table interpolates the worse-polarity `c0p3.gain_vs_swing` curve
+(`corners[*].b`) in dB against `amp_vpp` at the **shipped** int-1 extrema.
+The OTA record's own `gain_at_o1_swing_db` summaries use the earlier
+`f59eb1e1` swings, 2.297 and 2.275 Vpp respectively.
+[OTA gain curves](../../sim/ota-swing/record.json)
 
-`record-c0p3.json` above was produced against `design/modulator/modulator.spice`
-at sha256 `f59eb1e1…`, the netlist before the #129 switch cell (LVT switches,
-`L` 0.35, complementary PMOS bottom-plate switches) arrived from `main`. The
-netlist this PR ships is `430e0a79…`. The seven anchors were therefore re-run
-on it: `sim/modulator-tran/record-c0p3-netlist430e.json` (+
-`samples-record-c0p3-netlist430e/`), same deck and request (`deck_sha256`
-`f5abe6dd…`, `request_sha256` `2d6a2e27…`), `modulator_netlist_sha256`
-`430e0a79…`, klt 0.9.2, batch fleet. `record-c0p3.json` and its samples are
-untouched. Still `fail` at 0/7 anchors on the unchanged 1.39 V<sub>pp</sub> limit.
-**These are the figures to cite; the table above is kept as history.**
+| Corner | Shipped int 1 (Vpp) | 1 dB point (Vpp) | Small-signal gain (dB) | Effective gain at swing (dB) |
+|---|---:|---:|---:|---:|
+| ss/1.620/125 | 2.357 | 1.018 | 54.63 | 32.78 |
+| ss/1.620/−40 | 2.397 | 1.524 | 58.63 | 39.02 |
 
-| anchor | int 1 (f59eb1e1) | int 1 (430e0a79) | int 2 (f59eb1e1) | int 2 (430e0a79) |
-|---|---|---|---|---|
-| `tt`/1.800/27 | 2.475 | 2.462 | 1.567 | 1.558 |
-| `ss`/1.620/125 | 2.297 | 2.357 | 1.545 | 1.562 |
-| `ss`/1.620/−40 | 2.275 | 2.397 | 1.384 | 1.553 |
-| `ff`/1.980/−40 | 2.530 | 2.526 | 1.605 | 1.593 |
-| `ff`/1.980/125 | 2.522 | 2.515 | 1.609 | 1.593 |
-| `sf`/1.800/27 | 2.476 | 2.458 | 1.559 | 1.520 |
-| `fs`/1.800/27 | 2.401 | 2.409 | 1.589 | 1.594 |
+These 21.86 and 19.61 dB drops describe the OTA's effective gain at the
+extreme of its excursion. Under deep compression it is a secant gain that
+includes nonlinearity. For example, at ss/125 °C the 32.78 dB value
+corresponds to `A_eff ≈ 43.5 V/V`. With β = 0.621, the settled fraction
+`βA/(1 + βA)` is about 96.4%, versus 99.7% at small signal. Neither a subtraction from the ideal SNDR nor a
+constant gain applied to both stages at every clock gives the converter's
+row-2 SNDR. The previously cited 79.47 dB was a reviewer's finite-gain
+scenario. Demonstrating corner SNDR requires a model of the amplitude
+dependence over the actual trajectory, with the remaining nonidealities and
+the DR-001 cross-check. Increasing `C1` also increases the demanded swing.
 
-Worst integrator 1 is 2.526 V<sub>pp</sub> (was 2.530), worst integrator 2 is
-1.594 (was 1.609); the conclusions above hold. At `tt` the single-ended
-integrator 1 output spans 0.282–1.527 V, 0.273 V from VDDA. Worst analog power
-is 0.601 mW at `ff`/1.980 V/125 °C, so row 13 still passes. The `tt`
-transistor-level swing remains about 17 % above the model's (2.462 vs 2.113
-V<sub>pp</sub>), so the pre-#129 switch cell was not the cause of that gap.
+## Operator disposition of §5.4
 
-**The transistor-level swing is about 20 % above the model's** (2.475 vs
-2.113 V<sub>pp</sub> at `tt`), not the 10 % seen at 0.5/0.5 where the circuit
-was railing. Why is not fully diagnosed here: the transient figures are
-continuous-time extremes and the model's are sampled-state extremes, so they
-are not like-for-like (the EE review reports the sampled states in `samples-*`
-agree within about 5 %; not re-derived here). It is exactly what DR-001 item 3's
-integrator-waveform cross-check exists to examine, and `sim/bmodel/xcheck.py`
-has not been re-run on the new samples (see Consequences).
+[DR-003](DR-003-sibling-reuse.md) identifies the sibling amplifier's output
+as **single-ended** and cites its ≈1.39 Vpp as a sizing reference. This
+establishes the physical meaning of the borrowed figure. Applying it as a
+per-node grade to this fully differential OTA requires the operator's
+conditional clarification. For the shipped netlist the largest positive-node
+spans are 1.276 Vpp (`o1p`) and 0.808 Vpp (`o2p`). These ungraded spans
+cover one side of each stage and do not establish linearity.
 
-## Open decision for the operator
-
-**Status update (2026-11-30).** Step 1 of the operator's 2026-11-17 ruling on
-#148 (a simulated OTA swing / gain-compression result) has been delivered:
-`sim/ota-swing/record.json` (see "Margin over row 2"). Item 2's last sentence
-below is therefore satisfied as evidence, and it shows the integrator-1 swing
-is far past the OTA's compression point at the slow corners. The
-per-node-vs-differential question and the topology lever (finding 3) remain
-the operator's; the wording below is the original framing, kept as written.
-
-§5.4 gives one number, 1.39 V<sub>pp</sub>, and does not say whether it is
-per-node or differential. Measurement now bounds the choice:
-
-1. **Differential reading stands**: not achievable by coefficient scaling at
-   80 dB (finding 3); a topology lever (input feedforward) is **unpriced** and
-   might reach it. Absent that, row 11 cannot pass and the spec needs a
-   change. Not something an agent may do.
-2. **Per-node reading** (1.39 V<sub>pp</sub> per output node): integrator 1
-   passes at every anchor. The recorded single-ended spans (`o1p_max -
-   o1p_min`, which is a continuous-time extreme on the p side only) are at
-   most 1.279 V<sub>pp</sub> (integrator 2: 0.812). That is ungraded in the
-   bench and covers one node only. `design/ota/SIZING.md` independently gives
-   ~2.3 V<sub>pp</sub> differential static headroom, a one-bias-point hand
-   calculation, not a simulated gain-compression result; integrator 1's
-   differential swing is above it at 5 of 7 anchors (2.40-2.53) and at it at
-   the other two (2.28, 2.30). **A simulated OTA swing / gain-compression
-   result is needed before any budget is ratified on that basis.**
-3. **Reduce the swing further**: needs a smaller `C1`, which row 2 forbids
-   below about 0.25.
-
-The operator is asked to choose between a spec clarification (reading 2,
-with a simulated OTA swing figure to back it) and a spec change. Until then
-the bench keeps grading 1.39 V<sub>pp</sub> and says `fail`.
-
-Rejected: rescale to 1.39 V<sub>pp</sub> differential (infeasible, above);
-raise the OTA's swing (1.8 V supply); change only `model.py` (diverges model
-from netlist and breaks the DR-001 cross-check).
+The operator required simulated linearity at the recorded swings before
+changing the grade. The slow corners compress, so step 3 applies. The
+result has been reported on #148. The bench continues to grade both
+differential spans against 1.39 Vpp, and **0/7 anchors pass**. The operator
+retains the decision on the residual swing and SNDR risk. Issue #407 tracks
+the input-feedforward alternative and further coefficient evaluation.
+[Operator ruling](https://github.com/2AMLogic/sky130-sigma-delta-adc/issues/148#issuecomment-6942682368) ·
+[Step-3 report](https://github.com/2AMLogic/sky130-sigma-delta-adc/issues/148#issuecomment-7050368048)
 
 ## Consequences
 
-- **Stale evidence, not edited** (append-only): `sim/bmodel/xcheck-record.json`,
-  `xcheck-sides/`, `corners/` hashes, `item5-model-run.json`,
-  `attestation/item8-envelope.json` and the item-9/10 inventories bind
-  `model.py`, the netlists or `record.json` by sha256 and describe the
-  0.5/0.5 design. They need regenerating by follow-up issues; this record
-  does not do it. Earlier row-2 figures (86.17 dB and the corner records)
-  describe the old coefficients.
-- Settling, charge-injection and noise benches (`sim/integrator-*`,
-  `sim/ota-settling`) were run at `Ci` = 2 pF. The larger `Ci` lowers the
-  feedback factor; they must be re-run (SIZING.md says so).
-- A `klt netlist --check` byte comparison is not possible on this host (no
-  `PDK_ROOT`); `design/attest/check_analog_netlists.py` reports both edited
-  netlists fresh against their schematics.
-- Suspected origin of 0.5/0.5 ("fixed Boser-Wooley coefficients",
-  `model.py`) was not traced to a source.
+- The old `sim/modulator-tran/record.json`, `record-long.json` and their
+  samples, the B-model `corners/`, short and long `xcheck-record*.json` and
+  `xcheck-sides*/`, and `item5-model-run.json` describe the 0.50/0.50
+  loop or use its T inputs. That includes the long DC-excluded cross-check
+  and seed-spread analysis. The rescaled loop needs fresh, matched evidence
+  under #264. The attestation envelopes bind the shipped file bytes. Their
+  existing row-2 citations still point to the earlier circuit.
+- The 2 pF integrator settling, charge-injection and noise results and their
+  derived B parameters also require reevaluation under #264. The OTA step
+  bench uses its original load. The two-load OTA swing fixture above covers
+  settled gain only.
+- `design/attest/check_analog_netlists.py` checks schematic/netlist
+  freshness. The original #148 host lacked a PDK for the separate
+  `klt netlist --check` byte comparison. Physical capacitor area and
+  post-layout parasitics remain to be verified at layout.

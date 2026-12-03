@@ -64,14 +64,14 @@ Per side (p shown; n is the mirror image with the DAC rails swapped):
 | Cell | Value | Source |
 |---|---|---|
 | `Csi_*`, `Csr_*` (`cap_mim_m3_1`, 22.17 x 22.17 um) | 1.000 pF | spec §5.3 planning value; the minimum is 0.38 pF. §5.3 counts the input and the reference sampling phases on both sides (`4 kT / Cs`), which is why both are 1 pF |
-| `Ci_*` (40.64 x 40.64 um) | 3.334 pF | `Ci = Cs / 0.3`, model B `C1 = C2 = 0.3` (`sim/bmodel/model.py`, DR-007). Drawn ratio 1.000/3.334 = 0.29993. Was 31.43 x 31.43 um, 2.000 pF, until issue #148 |
+| `Ci_*` (40.64 x 40.64 um) | 3.334 pF | `Ci = Cs / 0.3`, model B `C1 = C2 = 0.3` (`sim/bmodel/model.py`, DR-007). The drawn dimensions give 999.867/3334.106 fF = 0.29989. Was 31.43 x 31.43 um, 2.000 pF, until issue #148 |
 
 **Cs/Ci = 0.3** (DR-007; 0.5 before issue #148, when integrator 1 railed), equal to the model coefficient for both the input and the
 feedback path. kT/C figure is the spec's own: 1 pF gives 1.72e-10 V^2
 (13.1 uV rms), kT/C-only SNR 90.2 dB, 4 dB over the 86.0 dB the allocation
 needs (§5.3); not recomputed or simulated here. Capacitance is the nominal
 `2 fF/um^2 * W*L + 0.38 fF/um * (W+L)` shown by the xschem symbol; the ngspice
-model value and the area (about 490 um^2 per 1 pF, 1650 um^2 per 3.334 pF Ci, 5.9e3
+model value and the area (about 490 um^2 per 1 pF, 1652 um^2 per 3.334 pF Ci, 5.27e3
 um^2 of capacitor per cell; was 990 um^2 and 3.9e3 at Ci = 2 pF) are to be confirmed at layout, as §5.3 already states. The
 amplifier-side plate of each capacitor is drawn on the MIM top plate (`c0`)
 to keep the substrate parasitic off the summing node (to be confirmed in
@@ -725,10 +725,16 @@ mechanism is in `diag-i92.json`.
 
 ## DR-007 rescale: what was and was not redone (issue #148)
 
-`Ci` was raised from 2.000 to 3.334 pF with `Cs` unchanged. **Every section
-above that quotes a settling, load, charge-injection or noise figure was
-computed or simulated at `Ci` = 2 pF and has NOT been redone**: the larger `Ci`
-changes the OTA's feedback factor (`Ci/(Ci+Cs+Cp)` rises, so loop bandwidth
-falls) and its load. Those figures are stale until their benches are re-run on
-the new netlist (tracked in DR-007 "Consequences"). Only the swing and power
-benches (`sim/modulator-tran/record-c0p3.json`) were re-run for #148.
+During integration both sampling capacitors load the summing node. With
+`Cs = 1.000 pF` and `Cp = 0.035 pF`, raising `Ci` from 2.000 to 3.334 pF
+raises `beta = Ci/(Ci + 2 Cs + Cp)` from 0.496 to 0.621. In case A above,
+`CL,eff = 1.1 pF + beta*(2 Cs + Cp)` rises from 2.109 to 2.364 pF.
+At the same 631.1 µS transconductance, the linear OTA time constant
+`CL,eff/(beta*gm)` falls from 6.74 to 6.03 ns. This hand calculation
+excludes switch resistance, slew and output compression.
+
+The earlier settling, charge-injection and noise simulations describe the
+2 pF cell. The swing and power results for the shipped 3.334 pF cell are in
+`sim/modulator-tran/record-c0p3-netlist430e.json`. The separate OTA fixture
+in `sim/ota-swing/record.json` characterizes settled gain for both loads.
+DR-007 lists the remaining bench runs under “Consequences.”

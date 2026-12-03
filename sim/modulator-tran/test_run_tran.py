@@ -256,7 +256,7 @@ class PerClockReduction(unittest.TestCase):
                 self.assertFalse(entry["file"].startswith("samples//"))
 
     def test_later_records_do_not_reuse_the_committed_samples_dir(self):
-        self.assertEqual(RUNNER.samples_dir_for(MK.RECORD_NAME), RUNNER.SAMPLES)
+        self.assertEqual(RUNNER.samples_dir_for(MK.RECORD_NAME), HERE / MK.SAMPLES_DIR)
         self.assertEqual(RUNNER.samples_dir_for("record-c0p3.json"),
                          HERE / "samples-record-c0p3")
 
