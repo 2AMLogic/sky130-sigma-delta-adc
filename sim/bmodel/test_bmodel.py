@@ -294,6 +294,17 @@ class IdealVsFormula(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ideal parameters: settling_error"):
             ceiling_gap.decompose({**ideal(), "settling_error": 0.1}, N)
 
+    def test_unresolvable_record_length_is_rejected_without_writing(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(SystemExit):
+                ceiling_gap.main(["--params", str(pathlib.Path(__file__).parent / "ideal.json"),
+                                  "--record-len", "32", "--out-dir", d])
+            self.assertEqual(list(pathlib.Path(d).iterdir()), [])
+        with self.assertRaisesRegex(ValueError, "cannot resolve"):
+            ceiling_gap.decompose(ideal(), 32)
+        ceiling_gap.check_fft_geometry(2**13, sndr.odd_cycles(2**13))
+        ceiling_gap.check_fft_geometry(2**16, sndr.odd_cycles(2**16))
+
     def test_effective_quantizer_gain_is_not_the_unscaled_ntf_value(self):
         """Why the single-bit term exists at all (indicative, per DR-007)."""
         eq = ceiling_gap.decompose(ideal(), N)["cross_checks"]["effective_quantizer"]

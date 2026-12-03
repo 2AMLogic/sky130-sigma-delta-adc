@@ -140,6 +140,14 @@ passband droop reaches −2.74 dB at 20 kHz, where the shaped noise is largest,
 and increases predicted SNDR by 1.86 dB against brick-wall. Predicted alias
 power is 0.154275 times the drooped in-band noise, costing
 `10·log10(1 + 0.154275)` = **0.623 dB**. The fold thus predicts 86.253 dB.
+The fold sums powers per output bin, an **incoherent-fold assumption**: for a
+deterministic stream the filtered complex amplitudes add first and the cross
+terms are dropped. Replaying the historical −6 dBFS stream with phases kept
+gives 0.613 dB of alias loss relative to droop alone and 86.263 dB, within
+0.00001 dB of the equal-length direct coherent FFT; the power-sum prediction
+(86.253 dB) is 0.0098 dB below that coherent result. The 0.623 dB is therefore
+an estimate good to about 0.01 dB, not an identity. The +0.083 dB discrepancy
+below is a separate, short-window comparison.
 Its remaining +0.083 dB discrepancy is relative to the simulated 86.171 dB
 short-window reading.
 

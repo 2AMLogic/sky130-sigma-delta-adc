@@ -184,6 +184,13 @@ def fold_through_decimator(y, skip, n_clk, n_out, cycles, decim=sndr.DECIM):
     ``m = 0`` term is passband droop; every ``m >= 1`` term is alias leakage
     through the CIC's finite stopband.
 
+    **Incoherent-fold assumption.** Each full-rate bin's power is squared
+    *before* bins that land on the same output bin are added, i.e. the folded
+    contributions are treated as uncorrelated. For a deterministic bitstream
+    their filtered complex amplitudes actually add first, so the cross terms
+    are dropped. Compare the prediction with the equal-length coherent
+    sinc^3 reading, not as an exact identity (DR-007 quotes the gap).
+
     Returns (sndr_droop_only_db, sndr_predicted_db, alias_over_droop).
     """
     win = sndr.blackman_harris(n_clk)
@@ -237,6 +244,21 @@ def effective_quantizer(y, u, skip, n_clk):
 
 # --------------------------------------------------------------------- record
 
+def check_fft_geometry(n_out, cycles):
+    """Refuse record lengths whose tone lobe and noise band cannot be resolved.
+
+    The tone lobe ``cycles +/- LOBE`` must clear the excluded DC bins and sit
+    inside the 0-20 kHz band (``edge`` bins), else NumPy wraps negative
+    indices or the lobe is counted as DC/outside the band.
+    """
+    edge = int(round(sndr.BW_HZ * n_out / sndr.FOUT_HZ))
+    if cycles - sndr.LOBE <= sndr.DC_EXCL_BINS or cycles + sndr.LOBE >= edge:
+        raise ValueError(
+            f"record length {n_out} cannot resolve the tone and noise bands: tone bin "
+            f"{cycles}, lobe {cycles - sndr.LOBE}..{cycles + sndr.LOBE}, DC exclusion "
+            f"0..{sndr.DC_EXCL_BINS}, band edge bin {edge}; use a longer record")
+
+
 def decompose(params, n_out, amp_dbfs=AMP_DBFS):
     params = model.validate_params(params)
     nonideal = [key for key, default in model.PARAM_DEFAULTS.items()
@@ -244,6 +266,7 @@ def decompose(params, n_out, amp_dbfs=AMP_DBFS):
     if nonideal:
         raise ValueError("ceiling-gap decomposition requires ideal parameters: " + ", ".join(nonideal))
     cycles = sndr.odd_cycles(n_out)
+    check_fft_geometry(n_out, cycles)
     y, u, skip, n_clk = bitstream(params, amp_dbfs, n_out, cycles)
     s3_db, s3_det, s3_n = sinc3_path(y[:skip + n_clk], n_out, cycles)
     coherent_db, coherent_det, coherent_n = sinc3_path(y, n_out, cycles)
