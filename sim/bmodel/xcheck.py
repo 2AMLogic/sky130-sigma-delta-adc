@@ -85,8 +85,6 @@ here):
 - |mean(y_B) - mean(y_T)| <= 0.05
 """
 import argparse
-import datetime
-import hashlib
 import json
 import pathlib
 import sys
@@ -107,7 +105,6 @@ TOLERANCE_SNDR_DB = 3.0     # DR-001 item 3, verbatim (both record lengths)
 SEED_ENSEMBLE_N = 20        # the long-record leg's noise-seed ensemble (module doc)
 SPAN_REL_LIMIT = 0.10
 DUTY_LIMIT = 0.05
-WINDOW_TRIM = 0             # both sides are compared over the full committed window
 
 # T-side records: the committed 1024-clock bench and the long bench (DR-001
 # corrigendum 01). tone_bin_of reads tone_cycles_in_record from the named
@@ -151,7 +148,7 @@ def tone_bin_of(record_path):
 
 
 def sha256(path):
-    return "sha256:" + hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
+    return "sha256:" + brun._sha256(path)
 
 
 def rel_path(p):
@@ -321,11 +318,11 @@ def compare_corner(corner_path, b_side_path, t_samples_path, long=False):
     fs = brun.model.FS_HZ
     tone_bin = tone_bin_of(T_RECORDS[long])
     pb, pt = spectrum(yb), spectrum(yt)
-    inb_b, oob_b, edge, noise_bins = inband_and_noise(pb, n, fs, BAND_HZ, tone_bin)
+    inb_b, oob_b, edge, _ = inband_and_noise(pb, n, fs, BAND_HZ, tone_bin)
     inb_t, oob_t, _, _ = inband_and_noise(pt, n, fs, BAND_HZ, tone_bin)
     inband_delta_db = 10.0 * np.log10(inb_b / inb_t)
     oob_delta_db = 10.0 * np.log10(oob_b / oob_t)
-    sig_b, noi_b, sndr_b, n_noise_bins = inband_sndr(pb, edge, tone_bin)
+    _, _, sndr_b, n_noise_bins = inband_sndr(pb, edge, tone_bin)
     _, _, sndr_t, _ = inband_sndr(pt, edge, tone_bin)
     computable = sndr_b is not None and sndr_t is not None
 

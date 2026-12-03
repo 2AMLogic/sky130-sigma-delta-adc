@@ -25,13 +25,13 @@ netlist pulled out of git, so they stay reproducible after the fix lands.
     python3 -I sim/integrator-settling/run_variants.py           # print
     python3 -I sim/integrator-settling/run_variants.py --write   # save
 """
-import argparse, json, pathlib, re, subprocess, sys, tempfile
+import argparse, json, pathlib, re, sys, tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
-from settling_common import (join_continuations, ngspice_version,  # noqa: E402
+from settling_common import (join_continuations, ngspice_version, refuse_existing_output,  # noqa: E402
                              require_pinned_stamp, sha256)
 import run_diag
 
@@ -115,20 +115,8 @@ def probes_min():
 
 
 def run(key, netlist_bytes, corner, temp, vdda, ng, pdk_lib, tmp):
-    net = tmp / f"integrator-{key}.spice"
-    net.write_bytes(netlist_bytes)
-    deck = run_diag.fill_deck(net, netlist_bytes, corner, temp, vdda, "0.1p",
-                              probes_min(), pdk_lib)
-    d = tmp / f"deck-{key}.cir"
-    d.write_text(deck)
-    r = subprocess.run(["ngspice", "-b", str(d)], capture_output=True, text=True, cwd=ng)
-    log = r.stdout + r.stderr
-    vals = {k: float(x) for k, x in
-            re.findall(r"^([a-z0-9_]+)\s*=\s*([-+0-9.eE]+)\s*$", log, re.M)}
-    wanted = ("err_phase", "step_dv", "step_err_vs_ideal", "end_ripple_rel")
-    if r.returncode or any(k not in vals for k in wanted):
-        print(log[-3000:], file=sys.stderr)
-        sys.exit(f"REFUSE: ngspice did not produce the scalars for '{key}'")
+    vals = run_diag.run_deck(key, netlist_bytes, corner, temp, vdda, "0.1p",
+                             probes_min(), pdk_lib, ng, tmp)
     return {k: vals[k] for k in ("vod_pre", "vod_end", "step_dv", "vod_phase",
                                  "err_phase", "step_err_vs_ideal", "end_ripple_rel")
             if k in vals}
@@ -146,8 +134,7 @@ def main():
     pin = json.load(open(REPO / "sim/pdk.json"))
     root, stamp = require_pinned_stamp(pin, a.pdk_root)
     out = HERE / a.out
-    if a.write and out.exists():
-        print(f"REFUSE: {out.name} exists; results are append-only (use --out)", file=sys.stderr)
+    if refuse_existing_output(a.write, out, kind="results", flag="--out"):
         return 2
     ng = root / pin["variant"] / "libs.tech/ngspice"
     pdk_lib = ng / "sky130.lib.spice"

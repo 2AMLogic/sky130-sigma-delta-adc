@@ -26,7 +26,6 @@ import pathlib
 import re
 import shutil
 import statistics
-import subprocess
 import sys
 import tempfile
 
@@ -35,7 +34,7 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
 import settling_common as sc  # noqa: E402
 from settling_common import (ANCHOR_SUBSET_NOTE, CAPACITY_WAIT_S, grid_complete,  # noqa: E402
-                             join_continuations, measurements_present,
+                             join_continuations, klt_version, measurements_present,
                              require_pinned_stamp, run_klt, sha256, summarize)
 
 sys.path.insert(0, str(HERE))
@@ -795,9 +794,7 @@ def main():
     pin = json.load(open(REPO / "sim/pdk.json"))
     root, stamp = require_pinned_stamp(pin, a.pdk_root)
     out = HERE / (a.record_name or ("record-mc.json" if a.mc else "record.json"))
-    if a.record and out.exists():
-        print(f"REFUSE: {out.name} exists; records are append-only (use --record-name)",
-              file=sys.stderr)
+    if sc.refuse_existing_output(a.record, out):
         return 2
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="integrator-ci-"))
     try:
@@ -813,7 +810,7 @@ def main():
             return 2
         if a.probe:
             res = sc.run_probe(
-                a.probe, tmp, run_klt_fn=run_klt, artifacts_dir=ARTIFACTS,
+                a.probe, tmp, run_klt_fn=run_klt,
                 request_fn=lambda v: HERE / f"request_{v}.json",
                 probe_request_fn=lambda v: HERE / f"probe_request_{v}.json",
                 tag_fn=lambda v: v,
@@ -892,8 +889,7 @@ def main():
                 "ci_gain_error."),
             "pdk_sources_stamp": stamp,
             "pdk_pin": {"file": "sim/pdk.json", "open_pdks_revision": pin["open_pdks_revision"]},
-            "klt": subprocess.run(["klt", "--version"], capture_output=True,
-                                  text=True).stdout.strip(),
+            "klt": klt_version(),
             "integrator_netlist_sha256": sha256(REPO / "design/integrator/integrator.spice"),
             "pre_i92_fixture_sha256": sha256(HERE / mk.PRE_CELL),
             "pre_i92_fixture_commit": "e310b5f (first parent of the #92 merge 31c2da9)",

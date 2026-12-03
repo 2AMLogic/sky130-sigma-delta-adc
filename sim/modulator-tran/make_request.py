@@ -15,7 +15,12 @@ from types import SimpleNamespace
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from settling_common import ANCHOR_POINTS, CAPACITY_WAIT_S, request  # noqa: E402
+# ANCHOR_POINTS is re-exported deliberately: run_tran.py and test_run_tran.py
+# read the anchor set through this module (`mk.ANCHOR_POINTS` / `MK.ANCHOR_POINTS`)
+# and LONG copies it out of globals() below, so the record and the request are
+# built from the same place.
+from settling_common import (ANCHOR_POINTS, CAPACITY_WAIT_S, anchor_units,  # noqa: E402,F401
+                             measurement as e, request, time_window)
 
 # ----------------------------------------------------------------- timing ---
 FS_HZ = 5.12e6                 # spec row 5, modulator clock
@@ -85,7 +90,7 @@ def window(n_rec):
     return t_rec_from, t_rec0, t_rec1, t_end
 
 
-T_REC_FROM, T_REC0, T_REC1, T_END = window(N_REC)
+_, T_REC0, T_REC1, T_END = window(N_REC)
 T_MAX_STEP = 1.0e-9
 
 # Amplitude. Model B's full scale is the 1.2 V differential reference
@@ -128,28 +133,6 @@ REC_CLOCKS = tuple(range(N_SETTLE, N_SETTLE + N_REC))
 # calculation and is not used as a limit.
 SWING_MAX_VPP = 1.39
 P_ANA_MAX_W = 1.0e-3           # spec row 13
-
-
-def e(name, expr, unit=None, limits=None, spec_row=None):
-    m = {"name": name, "expr": expr}
-    if unit:
-        m["unit"] = unit
-    if limits:
-        m["limits"] = limits
-    if spec_row:
-        m["spec_row"] = spec_row
-    return m
-
-
-def win_mask(lo, hi):
-    """ngspice control-language mask, 1 inside [lo, hi] and 0 outside.
-
-    `lt`/`gt`: bare < > are shell redirections in ngspice's control language.
-    """
-    return f"(time ge {lo:.12g})*(time le {hi:.12g})"
-
-
-MASK = win_mask(T_REC0, T_REC1)
 
 
 def wmax(vec, mask):
@@ -211,7 +194,7 @@ def measurements(n_rec=N_REC):
     """
     t_rec_from, t_rec0, t_rec1, _ = window(n_rec)
     rec_clocks = tuple(range(N_SETTLE, N_SETTLE + n_rec))
-    mask = win_mask(t_rec0, t_rec1)
+    mask = time_window(t_rec0, t_rec1)
     ms = [
         # --- what was actually simulated (reference validity, not a spec row)
         e("vdda_v", "v(vdda)[0]", "V"),
@@ -307,18 +290,6 @@ RECORD_NAME = "record.json"
 TAG = "anchors"
 
 
-def anchor_units():
-    """DR-002 anchor set, with `vclk` swept alongside `vdda`.
-
-    settling_common.anchor_units() gives the shared 7-point list, but this
-    bench needs the clock source's PULSE levels rescaled per corner too
-    (corners.supply_waveforms), and that requires `vclk` to be a supply_v key
-    of every unit. The anchor set itself still comes from the shared constant.
-    """
-    return [{"process": p, "supply_v": {"vdda": v, "vclk": v}, "temperature_c": t}
-            for p, v, t in ANCHOR_POINTS]
-
-
 def build_request(long=False):
     # settling_common.request() carries the shared engine/models/backend block;
     # its full 45-point grid and 0.1 ns step are replaced here (DR-002 keeps the
@@ -331,7 +302,10 @@ def build_request(long=False):
     _, _, _, t_end = window(n_rec)
     r = request(deck, measurements(n_rec), t_end, timeout_s=timeout,
                 poll_timeout_s=POLL_TIMEOUT_S)
-    r["corners"] = {"units": anchor_units(), "supply_waveforms": ["vclk"]}
+    # `vclk` rides along at the anchor voltage so corners.supply_waveforms can
+    # rescale the clock source's PULSE levels per corner.
+    r["corners"] = {"units": anchor_units(supplies=("vdda", "vclk")),
+                    "supply_waveforms": ["vclk"]}
     r["analysis"] = {"kind": "tran",
                      "args": f"{T_MAX_STEP:.6g} {t_end:.9g} 0 {T_MAX_STEP:.6g}"}
     # Keep only the vectors the measurements and the reduction need resident:

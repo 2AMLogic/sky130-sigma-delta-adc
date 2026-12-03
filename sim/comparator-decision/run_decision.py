@@ -28,7 +28,6 @@ import argparse
 import json
 import pathlib
 import shutil
-import subprocess
 import sys
 import tempfile
 
@@ -36,7 +35,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
 import settling_common as sc  # noqa: E402
-from settling_common import (CAPACITY_WAIT_S, grid_complete,  # noqa: E402
+from settling_common import (CAPACITY_WAIT_S, grid_complete, klt_version,  # noqa: E402
                              measurements_present, require_pinned_stamp, run_klt, sha256)
 sys.path.insert(0, str(HERE))
 import make_request as MR  # noqa: E402
@@ -499,9 +498,7 @@ def main():
     pin = json.load(open(REPO / "sim/pdk.json"))
     root, stamp = require_pinned_stamp(pin, a.pdk_root)
     out = HERE / a.record_name
-    if a.record and out.exists():
-        print(f"REFUSE: {out.name} exists; records are append-only (use --record-name)",
-              file=sys.stderr)
+    if sc.refuse_existing_output(a.record, out):
         return 2
     if a.resume and not a.work:
         print("REFUSE: --resume needs the --work directory the earlier run used",
@@ -519,7 +516,7 @@ def main():
 
         if a.probe:
             res = sc.run_probe(
-                a.probe, tmp, run_klt_fn=run_klt, artifacts_dir=ARTIFACTS,
+                a.probe, tmp, run_klt_fn=run_klt,
                 request_fn=lambda v: HERE / f"request_{v}.json",
                 probe_request_fn=lambda v: HERE / f"probe_request_{v}.json",
                 tag_fn=lambda v: v, summarize_fn=summarize, shas_fn=shas,
@@ -611,7 +608,7 @@ def build_record(results, pin, stamp):
             "and none is invented here."),
         "pdk_sources_stamp": stamp,
         "pdk_pin": {"file": "sim/pdk.json", "open_pdks_revision": pin["open_pdks_revision"]},
-        "klt": subprocess.run(["klt", "--version"], capture_output=True, text=True).stdout.strip(),
+        "klt": klt_version(),
         "netlist_sha256": netlist_hashes(),
         "comparator_pin": cmp_pin,
         "batch_job_ids": {v: job_ids(results[v]) for v in VARIANTS},

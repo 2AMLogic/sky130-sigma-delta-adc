@@ -24,9 +24,7 @@ clarification on.
 """
 import argparse
 import json
-import math
 import pathlib
-import subprocess
 import sys
 import tempfile
 
@@ -34,7 +32,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
 import settling_common as sc  # noqa: E402
-from settling_common import (anchor_key, corner_key,  # noqa: E402
+from settling_common import (anchor_key, corner_key, db, klt_version,  # noqa: E402
                              require_pinned_stamp, run_klt, sha256)
 
 sys.path.insert(0, str(HERE))
@@ -76,10 +74,6 @@ GAIN_RECORD = REPO / "sim/ota-gain/record.json"
 GAIN_XCHECK_TOL_DB = 0.5
 
 ERR_MIN_REL = 1e-5     # below this the (target - vod) difference is not resolvable
-
-
-def db(a):
-    return None if a is None or a <= 0 else 20.0 * math.log10(a)
 
 
 def normalize_corner_keys(corners):
@@ -519,8 +513,7 @@ def build_record(results, derived, xcheck, stamp, pin, rep_env,
         "pdk_sources_stamp": stamp,
         "pdk_pin": {"file": "sim/pdk.json",
                     "open_pdks_revision": pin["open_pdks_revision"]},
-        "klt": (provenance or {}).get("klt_version") or subprocess.run(
-            ["klt", "--version"], capture_output=True, text=True).stdout.strip(),
+        "klt": klt_version(provenance),
         "ngspice": rep_env.get("engine_version", "unknown"),
         "engine_host": rep_env.get("engine_host"),
         "remote": rep_env.get("remote"),
@@ -561,9 +554,7 @@ def main():
     pin = json.load(open(REPO / "sim/pdk.json"))
     root, stamp = require_pinned_stamp(pin, a.pdk_root)
     out = HERE / a.record_name
-    if a.record and out.exists():
-        print(f"REFUSE: {out.name} exists; records are append-only "
-              "(use --record-name)", file=sys.stderr)
+    if sc.refuse_existing_output(a.record, out):
         return 2
 
     saved = None

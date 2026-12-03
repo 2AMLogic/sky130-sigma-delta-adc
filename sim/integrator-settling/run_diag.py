@@ -63,10 +63,6 @@ def probes(nsw, psw):
     str_ = f"@m.xint.xstr_p.{nsw}"
     sbr = f"@m.xint.xsbr_p.{nsw}"
     ota = "@m.xint.xota"
-    save = [sti, sbi, str_, sbr,
-            f"{ota}.xmt.msky130_fd_pr__nfet_01v8[id]",
-            f"{ota}.xm1.msky130_fd_pr__nfet_01v8[id]",
-            f"{ota}.xm2.msky130_fd_pr__nfet_01v8[id]"]
     saves = " ".join(f"{d}[vth] {d}[id]" for d in (sti, sbi, str_, sbr))
     if psw:
         saves += f" @m.xint.xsti_p_p.{psw}[id] @m.xint.xsbi_p_p.{psw}[id]"
@@ -180,15 +176,23 @@ def baseline_netlist(rev):
     return r.stdout
 
 
-def run(tag, netlist_bytes, corner, temp, vdda, load, ng, pdk_lib, tmp):
-    nsw = ("msky130_fd_pr__nfet_01v8_lvt" if b"nfet_01v8_lvt" in netlist_bytes
-           else "msky130_fd_pr__nfet_01v8")
-    psw = "msky130_fd_pr__pfet_01v8_lvt" if b"pfet_01v8_lvt" in netlist_bytes else None
+def run_deck(tag, netlist_bytes, corner, temp, vdda, load, probe_block, pdk_lib, ng, tmp):
+    """One `ngspice -b` of a filled diag_1v62.cir.tmpl deck; -> {scalar: value}.
+
+    Both runners on this deck go through here -- `run()` below and
+    `run_variants.run()` -- so the netlist/deck file naming, the invocation,
+    the scalar parse and the refusal are one definition (issue #105 shared
+    `fom_lines`/`fill_deck` for the same reason). `load` and `probe_block`
+    are what the two differ in. The parse accepts the plain names
+    `fom_lines()` prints and the `m_`-prefixed `.meas` results alike; a run
+    that failed or printed no figure of merit exits with the REFUSE line
+    after the tail of its log.
+    """
     net = tmp / f"integrator-{tag}.spice"
     net.write_bytes(netlist_bytes)
-    deck = fill_deck(net, netlist_bytes, corner, temp, vdda, load, probes(nsw, psw), pdk_lib)
     d = tmp / f"deck-{tag}.cir"
-    d.write_text(deck)
+    d.write_text(fill_deck(net, netlist_bytes, corner, temp, vdda, load,
+                           probe_block, pdk_lib))
     r = subprocess.run(["ngspice", "-b", str(d)], capture_output=True, text=True, cwd=ng)
     log = r.stdout + r.stderr
     vals = {k: float(x) for k, x in
@@ -196,7 +200,16 @@ def run(tag, netlist_bytes, corner, temp, vdda, load, ng, pdk_lib, tmp):
     wanted = ("err_phase", "step_dv", "step_err_vs_ideal", "end_ripple_rel")
     if r.returncode or any(k not in vals for k in wanted):
         print(log[-3000:], file=sys.stderr)
-        sys.exit(f"REFUSE: ngspice did not produce the diagnosis scalars for '{tag}'")
+        sys.exit(f"REFUSE: ngspice did not produce the scalars for '{tag}'")
+    return vals
+
+
+def run(tag, netlist_bytes, corner, temp, vdda, load, ng, pdk_lib, tmp):
+    nsw = ("msky130_fd_pr__nfet_01v8_lvt" if b"nfet_01v8_lvt" in netlist_bytes
+           else "msky130_fd_pr__nfet_01v8")
+    psw = "msky130_fd_pr__pfet_01v8_lvt" if b"pfet_01v8_lvt" in netlist_bytes else None
+    vals = run_deck(tag, netlist_bytes, corner, temp, vdda, load, probes(nsw, psw),
+                    pdk_lib, ng, tmp)
     return {"netlist_sha256": sha256_bytes(netlist_bytes),
             "switch_nmos_model": nsw.removeprefix("m"),
             "switch_pmos_half": psw.removeprefix("m") if psw else None,

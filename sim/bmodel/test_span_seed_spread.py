@@ -1,17 +1,14 @@
 """Tests for the span seed-spread characterisation (issue #311). Run:
 python3 -I -m unittest discover -s sim/bmodel -p 'test_*.py'
 
-Seeds [1, 2, 3] on the tt anchor only: 3 x 1024 clocks of model B per call,
-sub-second, on the real committed inputs. Determinism, gate flagging, shape,
-the mechanism statistics and the exclusive-create record contract are all
-exercised there; the seed-1 row is additionally cross-checked against the
-committed B-side samples it must reproduce (same corner file, same input,
-same seed).
+The statistics tests use seeds [1, 2, 3] on the committed 1024-clock tt
+input. The record fixture sweeps tt at both 1024 and 4096 clocks.
 """
 import json
 import pathlib
 import tempfile
 import unittest
+from unittest import mock
 
 import numpy as np
 
@@ -29,7 +26,9 @@ def anchor(seeds=SEEDS):
 
 
 def record(seeds=SEEDS):
-    return sss.build_record([("committed-1024-clock", [anchor(seeds)])], seeds)
+    entries = [(st["name"], [sss.summarize_anchor(TT, st["b_side_dir"], seeds)])
+               for st in sss.input_sets()]
+    return sss.build_record(entries, seeds)
 
 
 class Determinism(unittest.TestCase):
@@ -161,6 +160,16 @@ class MechanismStatistics(unittest.TestCase):
 
 
 class RecordContract(unittest.TestCase):
+    def test_missing_long_inputs_prevent_record_write(self):
+        with tempfile.TemporaryDirectory() as td:
+            missing = pathlib.Path(td) / "missing-long-inputs"
+            output = pathlib.Path(td) / "record.json"
+            with mock.patch.object(sss, "LONG_INPUTS_DIR", missing), \
+                    self.assertRaises(FileNotFoundError) as error:
+                sss.main(["--seeds", "2", "--record", str(output)])
+            self.assertIn(str(missing), str(error.exception))
+            self.assertFalse(output.exists())
+
     def test_record_write_is_exclusive(self):
         rec = record()
         with tempfile.TemporaryDirectory() as td:
@@ -175,10 +184,13 @@ class RecordContract(unittest.TestCase):
             "B-side behavioural model"), rec["which_side"])
         self.assertIn("window", rec)
         self.assertEqual(rec["seeds"], SEEDS)
+        self.assertEqual([(st["name"], st["n_clocks"]) for st in rec["input_sets"]],
+                         [("committed-1024-clock", [1024]), ("long-record", [4096])])
+        self.assertEqual(rec["long_record_leg"]["status"],
+                         "swept (long-record inputs present on main)")
         for st in rec["input_sets"]:
-            self.assertTrue(st["n_clocks"])
             for a in st["anchors"]:
-                self.assertEqual(a["n_clocks"], 1024)
+                self.assertEqual(a["n_clocks"], st["n_clocks"][0])
                 self.assertTrue(a["bin_bw_hz"] > 0)
 
     def test_long_record_leg_inputs_landed_306(self):
