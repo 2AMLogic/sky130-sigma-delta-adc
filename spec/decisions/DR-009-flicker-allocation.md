@@ -98,8 +98,8 @@ simulated, 1 Hz lower edge):
 | `ampq.inband_V2` | 1.2044 × 10⁻⁸ V² | sum (`[1 Hz, 100 GHz]` sweep, 1 Hz edge) |
 | `flicker_share` (baseband only) | 0.9979 | anchor-only split over `[1 Hz, 20 kHz]` |
 | `thermal_and_shot_share` (baseband only) | 0.0021 | anchor-only split over `[1 Hz, 20 kHz]` |
-| **amplifier baseband flicker** | **1.1257 × 10⁻⁸ V²** (93.5 % of `inband_V2`) | `[1 Hz, 20 kHz]` |
-| **amplifier baseband thermal + shot** | **2.368 × 10⁻¹¹ V²** (5.3 % of implicit 4.5 × 10⁻¹⁰ line) | `[1 Hz, 20 kHz]` |
+| **baseband flicker, all devices** | **1.1257 × 10⁻⁸ V²** (93.5 % of `inband_V2`) | `[1 Hz, 20 kHz]`; all-device mechanism split, not an OTA-only bound |
+| **baseband thermal + shot, all devices** | **2.368 × 10⁻¹¹ V²** (5.3 % of implicit 4.5 × 10⁻¹⁰ line) | `[1 Hz, 20 kHz]` |
 | **amplifier thermal + shot upper bound** | **7.876 × 10⁻¹⁰ V²** | baseband thermal + shot + 100 % of unsplit folded term (conditional upper bound; thermal-only verdict unresolved) |
 
 The baseband mechanism split exists at **one corner only**
@@ -201,11 +201,19 @@ mechanism integrals. A 20 Hz cutoff would omit bins resolved even by
 the minimum-length record.
 
 The anchor still shows a first-stage bench miss at the grading edge.
-At `tt/1.800V/27C`, `ampq.var_audio_band_V2` is 9.30 × 10⁻⁹ V² over
-[20 Hz, 20 kHz]. Subtracting the entire [1 Hz, 20 kHz] thermal + shot
-power (2.368 × 10⁻¹¹ V²) leaves **at least 9.27 × 10⁻⁹ V²** of simulated
-flicker in the narrower band, already above the line. Extending it down
-to 1.2207 Hz can only add power.
+At `tt/1.800V/27C`, the archived all-device audio-band flicker integral
+(`device_split.blocks.audio_nqci.flicker_V2` = 2.3150 × 10⁻⁹ V², from the
+single device-split run) multiplied by the squared input referral (2² = 4)
+is **9.2601 × 10⁻⁹ V²** over [20 Hz, 20 kHz], an **all-device** figure.
+For an OTA-only bound, take the same run's OTA variance
+(`ota_input_referred_transfer.audio.ota_var_nqci_V2` = 2.32081 × 10⁻⁹ V²),
+subtract that run's all-device thermal + shot variance
+(5.915 × 10⁻¹² V²), and apply the same squared referral: **at least
+9.2596 × 10⁻⁹ V²** of OTA flicker in the narrower band, **20.58×** the
+4.5 × 10⁻¹⁰ V² planning line. Both are first-stage bench estimates and
+already exceed the line. The archive's two flicker integrals (1 Hz and 20 Hz
+lower edges) differ by **0.838 dB** at TT; the loss from 1 Hz to 1.2207 Hz
+remains unknown. Extending either figure down to 1.2207 Hz can only add power.
 
 **Why 4.5 × 10⁻¹⁰ V².** (i) **Planning convention, not a derived physical
 value:** §5.3 splits unevidenced allocations in halves (total → thermal /
@@ -256,9 +264,12 @@ findings is accepted as passing; the 80 dB target stays in force.
   transfer, inverse-area scaling of all flicker contributors would suggest
   about **25× effective gate area**. These three estimates inherit the
   bench's conservative assumptions. The second and fourth entries of
-  `record-i140.json`'s `leaves_out` explain that treating successive charge
-  increments as independent overcounts 1/f, and the static read across Ci
-  retains a parasitic Cp charge that cancels from the per-cycle increment.
+  `record-i140.json`'s `leaves_out` note that the bench treats successive
+  charge increments as independent, omitting any covariance between them, so
+  the sign of that correction to converter-output flicker is **not
+  established** by the bench. Separately, the static read across Ci retains
+  a parasitic Cp charge that cancels from the per-cycle increment; the
+  archive quantifies that overcount at **0.7103 dB** at TT (in-band).
   A clocked two-stage assessment is needed to establish how much the
   amplifier flicker contributes at the converter input. The archive identifies
   XM1/XM2 and XMN1/XMN2 as the first sizing candidates. Even assigning
@@ -323,11 +334,12 @@ findings is accepted as passing; the 80 dB target stays in force.
 
 ## Scope
 
-Target column only. The fallback (70 dB, OSR 256) and stretch (90 dB)
-columns keep §5.3's undivided non-thermal half: their `fout` differs
-(40 / 200 kSps), so the bin-bandwidth edge does not fall out for free, and
-no flicker evidence exists at their operating points. A future record sets
-their lines if needed.
+Target column only. §5.3 defines the non-thermal half (9.0 × 10⁻¹⁰ V²)
+for the 80 dB target column alone, so the allocations for the fallback
+(70 dB, OSR 256) and stretch (90 dB) operating points are **outside this
+decision**. Their `fout` differs (40 / 200 kSps), so the bin-bandwidth edge
+does not fall out for free, and no flicker evidence exists at those
+points. A future record sets their lines if needed.
 
 ## Consequences
 
