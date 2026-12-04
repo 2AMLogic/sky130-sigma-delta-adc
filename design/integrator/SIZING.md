@@ -640,7 +640,7 @@ on `Sbi`/`Sbr` and 4 x 0.35 = 1.4 um2 on `Sti`/`Str`, and #92 also swapped
 | Differential sigma under PDK mismatch, switch-attributable | **59 to 90 uV per clock** (4.9e-05 to 7.5e-05 FS) |
 | ... post/pre ratio | **1.84x to 3.61x**, mean 2.56, per-anchor standard errors 0.19 to 0.37 |
 | Signal-dependent part (`ci_gain_error`) | below the bench's resolution; the measured slope is the drawn `Cs/Ci` ratio (0.497557, not 0.5), the finite-gain leak, and at the slow/cold corners the incomplete *input* sampling of #102's spin-off #106 |
-| Cost in model B | **0.17 dB** of peak SNDR (86.00 dB against the 86.17 dB post-#107 ideal record), source B, uncross-checked, N = 2^16, 1.2207 Hz bins, 0-20 kHz, -6 dBFS |
+| Cost in model B | **0.17 dB** of peak SNDR (86.00 dB against the 86.17 dB post-#107 ideal record; both on the pre-#114 65,534-sample window), source B, uncross-checked, N = 2^16, 1.2207 Hz bins, 0-20 kHz, -6 dBFS |
 
 **Three things in the argument this section used to make are wrong, and the
 measurement is why:**

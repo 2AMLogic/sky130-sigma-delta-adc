@@ -253,6 +253,63 @@ class AnalysedWindow(unittest.TestCase):
             with self.subTest(tail_out=bad), self.assertRaises(ValueError):
                 model.tone_input(1.0, 3, 64, 1, 0, ideal(), tail_out=bad)
 
+    # Committed evidence at N = 2^16, written at 3457d3a on the code above.
+    IDEAL_RECORD = "sim/bmodel/records/20261204T075818Z-f8b2fa44.json"
+    GAP_RECORD = "sim/bmodel/records/20261204T075821Z-ceiling-gap-f8b2fa44.json"
+    SHORT_WINDOW_GAP_RECORD = "sim/bmodel/records/20261203T200537Z-ceiling-gap-f8b2fa44.json"
+
+    @staticmethod
+    def _load(rel):
+        return json.loads((REPO / rel).read_text())
+
+    def test_committed_evidence_is_one_number_with_the_runner(self):
+        """The appended ideal run, the appended decomposition's primary sinc^3
+        path and a fresh run agree at -6 dBFS, and each names the full window
+        with the bin bandwidth derived from it."""
+        run_rec, gap, short = (self._load(rel) for rel in
+                               (self.IDEAL_RECORD, self.GAP_RECORD, self.SHORT_WINDOW_GAP_RECORD))
+        for rec, analysed in ((run_rec, run_rec["analysed_samples"]),
+                              (gap, gap["paths"]["sinc3"]["analysed_samples"])):
+            self.assertEqual((rec["record_len"], analysed), (65536, 65536))
+        self.assertEqual(run_rec["tone_cycles_in_analysed_window"], 1639)
+        self.assertEqual(gap["paths"]["sinc3"]["tone_cycles_in_analysed_window"], 1639)
+        self.assertEqual(run_rec["bin_bw_hz"], 80000 / 65536)
+        self.assertEqual(gap["paths"]["sinc3"]["bin_bw_hz"], run_rec["bin_bw_hz"])
+        at_m6 = next(r for r in run_rec["sweep"] if r["amplitude_dbfs"] == -6)
+        self.assertEqual((run_rec["amplitude_dbfs"], run_rec["peak_sndr_db"]), (-6, at_m6["sndr_db"]))
+        self.assertEqual(gap["paths"]["sinc3"]["sndr_db"], at_m6["sndr_db"])
+        live, _det = run.run_point(ideal(), -6, 65536, sndr.odd_cycles(65536))
+        self.assertAlmostEqual(live, at_m6["sndr_db"], places=9)
+
+    def test_short_window_record_is_the_same_stream_two_samples_shorter(self):
+        """The superseded decomposition read 65,534 samples of the same
+        bitstream; the full window moves the sinc^3 figure by the delta the
+        records state and leaves the brick-wall reading alone."""
+        gap, short = self._load(self.GAP_RECORD), self._load(self.SHORT_WINDOW_GAP_RECORD)
+        self.assertEqual(short["paths"]["sinc3"]["analysed_samples"], 65534)
+        self.assertEqual(short["paths"]["brick_wall"]["sndr_db"], gap["paths"]["brick_wall"]["sndr_db"])
+        self.assertAlmostEqual(gap["paths"]["sinc3"]["sndr_db"] - short["paths"]["sinc3"]["sndr_db"],
+                               0.092488, places=5)
+        self.assertAlmostEqual(short["deficit_db"] - gap["deficit_db"], 0.092488, places=5)
+
+    def test_settling_threshold_evidence_is_on_the_full_window(self):
+        """The re-recorded settling threshold and its two bracket records
+        (sim/integrator-settling/bmodel_threshold.py --records)."""
+        thr = json.loads((REPO / "sim/integrator-settling/bmodel-threshold-i114.json").read_text())
+        self.assertEqual((thr["record_len"], thr["analysed_samples"]), (65536, 65536))
+        self.assertEqual(thr["bin_bw_hz"], 80000 / 65536)
+        by_se = {r["settling_error"]: r["peak_sndr_db"] for r in thr["scan"]}
+        self.assertGreaterEqual(thr["threshold_peak_sndr_db"], thr["target_sndr_db"])
+        self.assertLess(by_se[thr["first_failing_settling_error"]], thr["target_sndr_db"])
+        for rel, se in (("sim/bmodel/records/20261204T080400Z-bd79c8f1.json", thr["threshold_settling_error"]),
+                        ("sim/bmodel/records/20261204T080418Z-7a30291f.json", thr["first_failing_settling_error"])):
+            with self.subTest(record=rel):
+                rec = self._load(rel)
+                self.assertEqual(rec["params"]["settling_error"], se)
+                self.assertEqual(rec["analysed_samples"], rec["record_len"])
+                self.assertEqual(rec["bin_bw_hz"], 80000 / 65536)
+                self.assertEqual(rec["peak_sndr_db"], by_se[se])
+
 
 class IdealVsFormula(unittest.TestCase):
     """The ideal model's SNDR against the *corrected* section 5.1 ceiling.

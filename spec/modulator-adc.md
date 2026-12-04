@@ -245,13 +245,17 @@ bins 0–4 and tone bins 1635–1643 from noise plus distortion.
 
 The historical #108 run used −6 dBFS (0.501187 · `VREF`). Its linear estimate
 is 88.23 dB. The simulated brick-wall reading of 4,194,304 modulator clocks
-is 85.02 dB (1.220703 Hz/bin). The `sinc^3` reference gives **86.17 dB
-over 65,534 outputs**. Its −2.74 dB droop at 20 kHz attenuates shaped noise
-and exceeds row 8's 0.1 dB peak-to-peak ripple budget.
-Extending the same tone through the filter tail gives 86.263 dB over 65,536
-outputs. The row-10 RTL model gives 84.614 dB over 65,536 outputs. These
+is 85.02 dB (1.220703 Hz/bin). The `sinc^3` reference gives **86.263 dB
+over 65,536 outputs**. Since
+[DR-011](decisions/DR-011-model-b-analysis-window.md) the model-B runner
+carries the input through the filter tail, so the FFT analyses the whole
+requested record (1639 cycles at 2000.73 Hz, 1.220703 Hz/bin); on the
+two-samples-shorter window it measured before that correction the same
+stream gave 86.17 dB over 65,534 outputs. Its −2.74 dB droop at 20 kHz
+attenuates shaped noise and exceeds row 8's 0.1 dB peak-to-peak ripple
+budget. The row-10 RTL model gives 84.614 dB over 65,536 outputs. These
 figures explain the original gap at its original amplitude.
-[Gap decomposition](../sim/bmodel/records/20261203T200537Z-ceiling-gap-f8b2fa44.json)
+[Gap decomposition](../sim/bmodel/records/20261204T075821Z-ceiling-gap-f8b2fa44.json)
 
 ### 5.2 Clock and rates
 
