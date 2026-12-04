@@ -37,7 +37,6 @@ import sndr  # noqa: E402
 REPO = HERE.parents[1]
 RECORDS = HERE / "records"
 AMPLITUDES_DBFS = [-60, -50, -40, -30, -24, -18, -14, -12, -10, -8, -7, -6]
-CEILING_DBFS = -6  # spec row 11: peak differential input <= 0.5*VREF
 WARMUP_OUT = 8     # output samples discarded for loop and filter start-up
 FILTER_TAIL_OUT = 2  # output periods generated past the record for the sinc^3 filter tail
 LOOP = {"a1": model.C1, "a2": model.C2, "feedback_to_integrator_2": 1.0, "structure": "delaying integrators"}
@@ -125,14 +124,12 @@ def build_record(params, params_sha, n_out, table, best, det, cycles,
     rec = {
         "source": "B",
         "result_kind": ("simulated (behavioural model B, uncross-checked)"
-                        if ideal else
+                        if corner is None or not corner["sources"] else
                         "simulated (behavioural model B loaded with T-extracted corner parameters)"),
-        "corner": ("none (ideal parameters)" if ideal else
-                   "none (parameters not tied to a corner)" if corner is None else
-                   corner["corner_id"]),
-        "cross_check": ("none (ideal parameters)" if ideal else
-                        cross_check_status(xcheck_path, corner["corner_id"]) if corner else
-                        "none (not cross-checked against T)"),
+        "corner": (corner["corner_id"] if corner is not None else
+                   "none (ideal parameters)" if ideal else "none (parameters not tied to a corner)"),
+        "cross_check": (cross_check_status(xcheck_path, corner["corner_id"]) if corner is not None else
+                        "none (ideal parameters)" if ideal else "none (not cross-checked against T)"),
         "record_len": n_out,
         "analysed_samples": det["analysed_samples"],
         "window": det["window"],
@@ -146,7 +143,7 @@ def build_record(params, params_sha, n_out, table, best, det, cycles,
         "tone_cycles_in_analysed_window": cycles * det["analysed_samples"] / n_out,
         "amplitude_dbfs": best["amplitude_dbfs"],
         "peak_sndr_db": best["sndr_db"],
-        "peak_at_sweep_ceiling": best["amplitude_dbfs"] >= CEILING_DBFS,
+        "peak_at_sweep_ceiling": best["amplitude_dbfs"] == max(row["amplitude_dbfs"] for row in table),
         "sweep": table,
         "oversampling_ratio": 128,
         "fs_hz": model.FS_HZ,
@@ -171,6 +168,21 @@ def build_record(params, params_sha, n_out, table, best, det, cycles,
             "no_t_source": corner["no_t_source"],
         }
     return rec
+
+
+def save_sweep(params, n_out, table, best, det, cycles, out_dir, corner=None, xcheck_path=None):
+    """Append the sweep actually measured and return its record path."""
+    canon = json.dumps(params, sort_keys=True, separators=(",", ":"))
+    sha = hashlib.sha256(canon.encode()).hexdigest()
+    rec = build_record(params, sha, n_out, table, best, det, cycles,
+                       corner=corner, xcheck_path=xcheck_path)
+    ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    path = pathlib.Path(out_dir) / f"{ts}-{sha[:8]}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_record(path, rec)
+    print(f"B peak SNDR {best['sndr_db']:.2f} dB at {best['amplitude_dbfs']} dBFS "
+          f"(N={n_out}, bin {det['bin_bw_hz']:.3f} Hz) -> {path}")
+    return path
 
 
 def load_corner(path):
@@ -296,17 +308,8 @@ def main(argv=None):
     if corner is not None:
         corner["_path"] = str(pathlib.Path(a.corner_file).resolve())
     params = corner["params"] if corner else model.load_params(a.params)
-    canon = json.dumps(params, sort_keys=True, separators=(",", ":"))
-    sha = hashlib.sha256(canon.encode()).hexdigest()
-    table, best, det, cycles = sweep(params, a.record_len)
-    rec = build_record(params, sha, a.record_len, table, best, det, cycles,
-                       corner=corner, xcheck_path=a.xcheck_record)
-    ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    path = pathlib.Path(a.out_dir) / f"{ts}-{sha[:8]}.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    write_record(path, rec)
-    print(f"B peak SNDR {best['sndr_db']:.2f} dB at {best['amplitude_dbfs']} dBFS "
-          f"(N={a.record_len}, bin {det['bin_bw_hz']:.3f} Hz) -> {path}")
+    save_sweep(params, a.record_len, *sweep(params, a.record_len), a.out_dir,
+               corner=corner, xcheck_path=a.xcheck_record)
     return 0
 
 
