@@ -83,15 +83,17 @@ that its decomposition stayed the figure `run.py` recorded, noting that
   clocks also work, but the minimum is `2*decim - 2`: output sample k reads
   clocks `decim*k` to `decim*k + 3*decim - 3`, and the last analysed sample
   starts at `(N + 7)*decim`. Two whole output periods cover it, and keep the
-  tone builder's unit the output sample. Any tail of at least 126 clocks
-  gives the same analysed samples; what lies beyond them is never measured.
+  tone builder's unit the output sample. For a fixed input and noise realization through
+  the last required clock, all tails of at least 126 clocks yield identical
+  samples. The ideal simulation meets that condition. With both jitter and
+  kT/C noise enabled, changing the tail length shifts the noise draws.
 - **Change `sinc3_decimate` to return more samples.** The filter, its length
   and the decimator structure are out of scope (#114), and the RTL-model
   cross-check (`verification/decimator/bmodel_xcheck.py`) slices the same
   decimator by its own discard policy.
 - **Re-record the seven-corner sweeps and the charge-injection runs.** They
   are pre-#114 readings and are identified as such where cited, and their
-  comparisons are like for like (both sides on the 65,534-sample window). The
+  within each set, both sides use the same estimator and 65,534-sample window. The
   corner parameters are invalidated by the open #148 and #138, and the
   charge-injection parameters are re-extracted under #266 (DR-010); the
   re-runs belong to that work.
@@ -125,8 +127,11 @@ move, and neither did the fold prediction (86.253243 dB) or the
 describing-function cross-check (84.542742 dB). What moved is the residual
 between the fold prediction and the measured `sinc^3` reading: DR-007
 reported it as +0.08 dB and named the short window as a likely part; on the
-full window it is −0.010 dB. The fold's incoherent-add assumption, not the
-window, is what remains.
+full window it is −0.010 dB. Adding alias powers omits the cross terms between their
+complex amplitudes. This could contribute to the residual. The predictor
+also windows the input before frequency weighting, while the direct path
+filters through 126 extra clocks before windowing the decimated output.
+The comparison measures the combined difference.
 
 At N = 2^13, where the unit tests run, the three terms are now
 +6.02 / +3.20 / −1.33 dB (they were +6.02 / +3.20 / −1.24 on the short
@@ -182,25 +187,32 @@ tail and discards 12 outputs, so its readings do not move.
   threshold brackets, and beside them every earlier ceiling-gap record's
   `sinc3` path and `sim/integrator-settling/bmodel-threshold-i107.json`.
   They are correct for the window they state and are not re-run here.
-  Comparisons among them stay valid; a comparison against a record written
-  after this one is not like for like below about 0.1 dB.
-- **The settling threshold is re-recorded on the full window and does not
-  move.** `sim/integrator-settling/bmodel-threshold-i114.json` (with the
-  bracket records `sim/bmodel/records/20261204T080400Z-bd79c8f1.json` and
-  `20261204T080418Z-7a30291f.json`) gives the same largest `settling_error`
-  keeping peak SNDR ≥ 80 dB, 0.49: 80.506739 dB at 0.49 (was 80.481808 dB)
-  and 79.969709 dB at 0.50 (was 79.947801 dB), both at −6 dBFS over 65,536
-  samples at 1.220703 Hz/bin. The superseded scan stays as
-  `sim/integrator-settling/bmodel-threshold-i107.json`; the scan moves by
-  +0.0925 dB at `settling_error` 0 and +0.0249 dB at 0.49.
+  Like-for-like comparisons require the same estimator convention as well
+  as the same window. At −6 dBFS the October 23 ideal record reads 89.19 dB
+  and the November 13 record reads 86.17 dB on the same 65,534 samples.
+  Issue #107 removed a 3.02 dB equivalent-noise-bandwidth correction.
+- **Settling budget at the row-11 input limit.** With the full FFT window
+  and a sweep up to exact half-scale, `settling_error` 0.50 gives
+  80.155312 dB. At 0.51, the best permitted input gives 79.673327 dB.
+  This is the 80 dB crossing on the 0.01 grid for the constant linear
+  gain-error model with standalone parameters. It gives no bound on
+  signal-dependent transistor settling.
+  [Scan](../../sim/integrator-settling/bmodel-threshold-half-scale.json) · [Passing sweep](../../sim/bmodel/records/20261204T084132Z-7a30291f.json) · [Failing sweep](../../sim/bmodel/records/20261204T084132Z-8bbcf282.json)
+- **Window-only comparison at the historical diagnostic amplitude.** At
+  −6 dBFS (0.501187 · `VREF`) the full window gives 80.506739 dB at 0.49
+  and 79.969709 dB at 0.50, up 0.024931 and 0.021908 dB from the short
+  window. The original 08:04 UTC records misidentified these standalone
+  parameters as T-extracted. Re-running the same sweeps with corrected
+  provenance reproduces every amplitude point. At 0.50, exact half-scale
+  raises SNDR by 0.185603 dB over the −6 dBFS diagnostic.
+  [Diagnostic scan](../../sim/integrator-settling/bmodel-threshold-i114.json) · [0.49](../../sim/bmodel/records/20261204T083631Z-bd79c8f1.json) · [0.50](../../sim/bmodel/records/20261204T083659Z-7a30291f.json)
 - A run with both jitter and kT/C noise non-zero now draws 128 more jitter
   samples than before the change, so its kT/C sequence starts 128 draws
   later in the seeded stream. No committed record carries a non-zero
   `jitter_rms_s`, so none is affected.
-- `check_provenance.py` reports `DRIFT` on `sim/bmodel/model.py`,
-  `sndr.py` and `run.py` for every earlier record that carries a
-  `code_sha256` map, as it does after any estimator change; the four records
-  above and the two threshold brackets report `OK` on every entry.
+- The ideal and decomposition records bind the code at `3457d3a`. The four
+  corrected settling sweeps bind the runner at `0fd8af3`, and the in-range
+  summary also binds the scan driver. Each record retains its source hashes.
 
 ## Consequences if not ratified
 

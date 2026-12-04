@@ -11,6 +11,8 @@ import io
 import json
 import pathlib
 import runpy
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -295,20 +297,41 @@ class AnalysedWindow(unittest.TestCase):
     def test_settling_threshold_evidence_is_on_the_full_window(self):
         """The re-recorded settling threshold and its two bracket records
         (sim/integrator-settling/bmodel_threshold.py --records)."""
-        thr = json.loads((REPO / "sim/integrator-settling/bmodel-threshold-i114.json").read_text())
+        thr = json.loads((REPO / "sim/integrator-settling/bmodel-threshold-half-scale.json").read_text())
         self.assertEqual((thr["record_len"], thr["analysed_samples"]), (65536, 65536))
         self.assertEqual(thr["bin_bw_hz"], 80000 / 65536)
         by_se = {r["settling_error"]: r["peak_sndr_db"] for r in thr["scan"]}
         self.assertGreaterEqual(thr["threshold_peak_sndr_db"], thr["target_sndr_db"])
         self.assertLess(by_se[thr["first_failing_settling_error"]], thr["target_sndr_db"])
-        for rel, se in (("sim/bmodel/records/20261204T080400Z-bd79c8f1.json", thr["threshold_settling_error"]),
-                        ("sim/bmodel/records/20261204T080418Z-7a30291f.json", thr["first_failing_settling_error"])):
-            with self.subTest(record=rel):
-                rec = self._load(rel)
-                self.assertEqual(rec["params"]["settling_error"], se)
-                self.assertEqual(rec["analysed_samples"], rec["record_len"])
+        self.assertEqual(10 ** (max(thr["amplitudes_dbfs"]) / 20), 0.5)
+        self.assertAlmostEqual(thr["first_failing_settling_error"] - thr["threshold_settling_error"],
+                               thr["resolution"])
+        for side, se in (("passing", thr["threshold_settling_error"]),
+                         ("failing", thr["first_failing_settling_error"])):
+            with self.subTest(side=side):
+                rec = self._load(thr["bracket_records"][side])
+                self.assertEqual(rec["params"], dict(ideal(), settling_error=se))
+                self.assertNotIn("T-extracted", rec["result_kind"])
+                self.assertIsNone(rec.get("corner_params_file"))
+                self.assertEqual([r["amplitude_dbfs"] for r in rec["sweep"]], thr["amplitudes_dbfs"])
+                self.assertEqual(rec["peak_at_sweep_ceiling"],
+                                 rec["amplitude_dbfs"] == max(thr["amplitudes_dbfs"]))
+                self.assertEqual(rec["analysed_samples"], thr["record_len"])
                 self.assertEqual(rec["bin_bw_hz"], 80000 / 65536)
                 self.assertEqual(rec["peak_sndr_db"], by_se[se])
+
+    def test_threshold_reruns_protect_existing_evidence(self):
+        script = REPO / "sim/integrator-settling/bmodel_threshold.py"
+        with tempfile.TemporaryDirectory() as td:
+            target = pathlib.Path(td) / "summary.json"
+            target.write_bytes(b"original evidence")
+            for args in ([], ["--record-len", "2048", "--records"]):
+                with self.subTest(args=args):
+                    result = subprocess.run([sys.executable, "-I", str(script), "--out", str(target), *args],
+                                            capture_output=True, text=True)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("refusing to overwrite", result.stderr)
+                    self.assertEqual(target.read_bytes(), b"original evidence")
 
 
 class IdealVsFormula(unittest.TestCase):
@@ -575,6 +598,20 @@ class RecordFields(unittest.TestCase):
         self.assertEqual(rec["tone_cycles_in_analysed_window"], rec["tone_cycles"])
         self.assertEqual(rec["bin_bw_hz"], sndr.FOUT_HZ / rec["analysed_samples"])
         self.assertEqual(rec["filter_tail_clocks"], run.FILTER_TAIL_OUT * sndr.DECIM)
+
+    def test_parameter_source_controls_t_extraction_label(self):
+        p = dict(ideal(), settling_error=0.49)
+        sweep = run.sweep(p, 2048, amplitudes=[-7])
+        rec = run.build_record(p, "x", 2048, *sweep)
+        self.assertNotIn("T-extracted", rec["result_kind"])
+        self.assertEqual(rec["corner"], "none (parameters not tied to a corner)")
+        self.assertNotIn("corner_params_file", rec)
+        corner = run.load_corner(HERE / "corners/tt-1.800V-27C.json")
+        sweep = run.sweep(corner["params"], 2048, amplitudes=[-7])
+        rec = run.build_record(corner["params"], "x", 2048, *sweep, corner=corner)
+        self.assertIn("T-extracted", rec["result_kind"])
+        self.assertEqual(rec["corner"], corner["corner_id"])
+        self.assertEqual(rec["corner_params_file"]["sources"], corner["sources"])
 
 
 class CornerParams(unittest.TestCase):

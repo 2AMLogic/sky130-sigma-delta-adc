@@ -146,10 +146,18 @@ corner in the cited record, or the only one it has.
   sinc³ FFT analyses all 65,536 requested outputs with a 4-term
   Blackman-Harris window (1639 cycles at 2000.73 Hz, 1.220703 Hz/bin), band
   0–20 kHz with DC bins 0-4 and tone-lobe bins 1635-1643 excluded, OSR 128,
-  fs 5.12 MHz, input -6 dBFS. Peak SNDR **86.26 dB** (simulated), at the top
-  of the amplitude sweep. That is a quantization-limited ideal-model number,
-  not a claim that row 2 is met: DR-001 and spec §1.2 require the
-  T-extracted non-idealities and the cross-check at every DR-002 corner.
+  fs 5.12 MHz, output rate 80 kSps. At the diagnostic −6 dBFS input
+  (0.501187 · `VREF`), ideal peak SNDR through sinc³ is **86.26 dB**.
+  Row 2 remains open pending cross-checked corner evidence.
+
+  At the permitted 0.5 · `VREF` peak (−6.0206 dBFS), ideal model B gives
+  86.352 dB through `sinc^3`. The specified
+  row-10 chain gives **84.672 dB**, **4.67 dB above target** at this tone
+  (source B + bit-exact RTL model, simulated). Both FFTs discard the first
+  12 outputs and analyse the next 65,536 (1639 cycles, 1.220703 Hz/bin)
+  with the same tone, window, band and exclusions. The comparison
+  record binds both model sources and the RTL and coefficient files.
+  [Half-scale decimator cross-check](../verification/decimator/xcheck-row11-20261203T200607Z.json)
 
   **Supersedes 86.17 dB** from
   `sim/bmodel/records/20261113T142853Z-f8b2fa44.json` (reproduced as
@@ -181,14 +189,6 @@ corner in the cited record, or the only one it has.
   and 8.08 dB are the 65,534-sample-window readings).
   [Decomposition](../sim/bmodel/records/20261204T075821Z-ceiling-gap-f8b2fa44.json)
 
-  At the permitted 0.5 · `VREF` peak (−6.0206 dBFS), ideal model B gives
-  86.352 dB through `sinc^3`. The specified
-  row-10 chain gives **84.672 dB**, **4.67 dB above target** at this tone
-  (source B + bit-exact RTL model, simulated). Both FFTs discard the first
-  12 outputs and analyse the next 65,536 (1639 cycles, 1.220703 Hz/bin)
-  with the same tone, window, band and exclusions. The comparison
-  record binds both model sources and the RTL and coefficient files.
-  [Half-scale decimator cross-check](../verification/decimator/xcheck-row11-20261203T200607Z.json)
 - **Rows 5, 12 (T, OTA settling bound).** `sim/ota-settling/record-i51-rcm2M-cff100f.json`: ngspice,
   `design/ota/ota_fd`, DR-002 full grid (45 corners), 45 of 45 pass
   `err_phase <= 1e-4`, worst 6.84e-05 at sf/1.620V/125C. The bench uses ideal

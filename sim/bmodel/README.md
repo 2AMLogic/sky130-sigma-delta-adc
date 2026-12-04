@@ -19,8 +19,9 @@ the analysed window for the filter tail; they are never measured, and a
 stream too short to hold the record is an error (`run.settled_record`), never
 a shorter FFT. Until issue #114 the runner generated no tail and analysed
 `record_len - 2` samples (65,534 for 65,536; 1638.95 tone cycles at
-1.220740 Hz/bin), so records written before it read about 0.09 dB low on the
-ideal sinc^3 path at N = 2^16. They are kept as recorded.
+1.220740 Hz/bin). With the post-#107 estimator, extending that window
+raises ideal sinc^3 SNDR by 0.0925 dB at −6 dBFS and N = 2^16. Ideal
+records from before #107 also include its superseded 3.02 dB ENBW correction.
 
 ## Records and `code_sha256`
 

@@ -191,8 +191,9 @@ def fold_through_decimator(y, skip, n_clk, n_out, cycles, decim=sndr.DECIM):
     *before* bins that land on the same output bin are added, i.e. the folded
     contributions are treated as uncorrelated. For a deterministic bitstream
     their filtered complex amplitudes actually add first, so the cross terms
-    are dropped. Compare the prediction with the sinc^3 reading measured on
-    the same clocks, not as an exact identity.
+    are dropped. The prediction also windows before weighting. The direct
+    path filters through the tail before windowing its decimated samples.
+    Their difference includes both effects.
 
     Returns (sndr_droop_only_db, sndr_predicted_db, alias_over_droop).
     """
