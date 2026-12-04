@@ -1,0 +1,77 @@
+{
+  "source": "B + bit-exact RTL model",
+  "result_kind": "simulated (behavioural model B bitstream through bit-exact decimator model); not measured",
+  "cross_check": "ideal parameters, no transistor-level cross-check",
+  "check": "settled RTL and sinc^3 SNDR on the same bitstream; input-referred noise plus distortion uses the same input tone power divided by each path's SNDR ratio",
+  "record_len": 65536,
+  "analysed_modulator_clocks": 4194304,
+  "generated_modulator_clocks": 4195200,
+  "tone_preroll_output_periods": 8,
+  "discarded_output_words_per_path": 12,
+  "sinc3_tail_output_periods": 2,
+  "window": "Blackman-Harris 4-term",
+  "bin_bw_hz": 1.220703125,
+  "band_hz": [
+    0,
+    20000.0
+  ],
+  "excluded_bins": {
+    "dc": [
+      0,
+      4
+    ],
+    "tone_lobe": [
+      1635,
+      1643
+    ]
+  },
+  "tone_cycles": 1639,
+  "tone_hz": 2000.732421875,
+  "params": "sim/bmodel/ideal.json (ideal parameters, no corner)",
+  "params_sha256": "f8b2fa44f7ab91cbffac235018d883bd5baca7b7c03269f392980945a1249811",
+  "tolerance_db": {
+    "rtl_below_sinc3": 3.0,
+    "rtl_above_sinc3": 1.0
+  },
+  "points": [
+    {
+      "amplitude_dbfs": -6,
+      "amplitude_vref_peak": 0.5011872336272722,
+      "sinc3_analysed_samples": 65536,
+      "sinc3_bin_bw_hz": 1.220703125,
+      "rtl_analysed_samples": 65536,
+      "rtl_bin_bw_hz": 1.220703125,
+      "sndr_sinc3_db": 86.26297615812427,
+      "sndr_rtl_model_db": 84.61387895684996,
+      "rtl_minus_sinc3_db": -1.6490972012743157,
+      "input_referred_noise_plus_distortion_rtl_minus_sinc3_db": 1.6490972012743157,
+      "pass": true
+    },
+    {
+      "amplitude_dbfs": -6.020599913279624,
+      "amplitude_vref_peak": 0.5,
+      "sinc3_analysed_samples": 65536,
+      "sinc3_bin_bw_hz": 1.220703125,
+      "rtl_analysed_samples": 65536,
+      "rtl_bin_bw_hz": 1.220703125,
+      "sndr_sinc3_db": 86.35224785578444,
+      "sndr_rtl_model_db": 84.67171732246548,
+      "rtl_minus_sinc3_db": -1.680530533318958,
+      "input_referred_noise_plus_distortion_rtl_minus_sinc3_db": 1.680530533318958,
+      "pass": true
+    }
+  ],
+  "pass": true,
+  "rtl_sha256": {
+    "decimator.v": "2a77b51270910bdee6cfa421af221768bbd1dc0d9ca1afd69580b2f9c69b7376",
+    "decimator_coef.v": "a792c78fb3579d16505aed79b388db3460150af396794ed63a1707d07ddb85b6"
+  },
+  "code_sha256": {
+    "sim/bmodel/model.py": "470a03379c7676890f65122a29496faf4ba6701389012ba555b5e85d7f10a839",
+    "sim/bmodel/sndr.py": "afc75b3a312443aee5a1f819fcf8f2bcf31429f74cbba34f75cc97d47b7e33ef",
+    "verification/decimator/model.py": "2672e4e2da9af99d889ea76362509a9c8a873ed3b70e8e80912270f9cc014c03",
+    "verification/decimator/bmodel_xcheck.py": "0e716fa7718ee74c1228e4f27600a03874205e2de9ce8438949285270ffa9019"
+  },
+  "numpy": "1.26.4",
+  "utc": "20261203T180224Z"
+}

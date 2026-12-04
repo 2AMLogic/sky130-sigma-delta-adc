@@ -4,8 +4,14 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-04
+
+- **PR #459**: chore(loom): resync installed Loom to v0.20.84
+
 ### 2026-12-03
 
+- **PR #458**: feat(sim): record post-switch kT/C grid and pin its verdict
+- **Issue #456** (closed): Re-run sampling-switch kT/C across DR-002 on the post-DR-010 integrator
 - **PR #450**: chore(loom): resync installed Loom to v0.20.69
 
 ### 2026-12-02

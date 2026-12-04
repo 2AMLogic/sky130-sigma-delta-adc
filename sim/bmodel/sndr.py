@@ -47,12 +47,28 @@ def odd_cycles(n_out, f_target_hz=2e3, fout_hz=FOUT_HZ):
     return m if m % 2 else m + 1
 
 
+def check_fft_geometry(n, cycles, fout_hz=FOUT_HZ, bw_hz=BW_HZ):
+    """Refuse record lengths whose tone lobe and noise band cannot be resolved.
+
+    The tone lobe ``cycles +/- LOBE`` must clear the excluded DC bins and sit
+    inside the measurement band (``edge`` bins), else NumPy wraps negative
+    indices or the lobe is counted as DC/outside the band.
+    """
+    edge = int(round(bw_hz * n / fout_hz))
+    if cycles - LOBE <= DC_EXCL_BINS or cycles + LOBE >= edge:
+        raise ValueError(
+            f"record length {n} cannot resolve the tone and noise bands: tone bin "
+            f"{cycles}, lobe {cycles - LOBE}..{cycles + LOBE}, DC exclusion "
+            f"0..{DC_EXCL_BINS}, band edge bin {edge}; use a longer record")
+    return edge
+
+
 def sndr_db(rec, cycles, fout_hz=FOUT_HZ, bw_hz=BW_HZ):
     """SNDR in dB of a coherent single-tone record. Returns (sndr_db, details)."""
     n = len(rec)
+    edge = check_fft_geometry(n, cycles, fout_hz, bw_hz)
     win = blackman_harris(n)
     p = np.abs(np.fft.rfft(rec * win)) ** 2
-    edge = int(round(bw_hz * n / fout_hz))
     lobe = np.arange(cycles - LOBE, cycles + LOBE + 1)
     band = np.arange(DC_EXCL_BINS + 1, edge + 1)
     noise_bins = np.setdiff1d(band, lobe)

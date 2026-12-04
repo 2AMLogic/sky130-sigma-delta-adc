@@ -11,6 +11,19 @@ each has its own README with the run command (`python3 -I sim/<bench>/run_*.py
 `bmodel/` is the behavioural modulator model B (DR-001): `python3 -I sim/bmodel/run.py --params sim/bmodel/ideal.json`
 writes an append-only SNDR record to `bmodel/records/`; unit tests: `python3 -I -m unittest discover -s sim/bmodel -p 'test_*.py'` (needs `bmodel/requirements.txt`).
 
+`bmodel/ceiling_gap.py` is the bench behind
+[DR-007](../spec/decisions/DR-007-single-bit-ideal-ceiling.md). It decomposes
+the historical −6 dBFS gap using the committed sinc³ path, a brick-wall FFT of
+the same bitstream and the corrected linear estimate. A second sinc³ FFT
+continues the same tone through the filter tail to compare both window lengths.
+`python3 -I sim/bmodel/ceiling_gap.py --params sim/bmodel/ideal.json` appends an
+ideal-parameter record. Add `--no-record` to print it. Run
+`python3 -I verification/decimator/bmodel_xcheck.py --row-11` to compare the
+reference and RTL-model paths at −6 dBFS and exactly 0.5 · `VREF`. Both
+paths discard 12 output words before the coherent FFT.
+[Decomposition](bmodel/records/20261203T200537Z-ceiling-gap-f8b2fa44.json) ·
+[Row-11 cross-check](../verification/decimator/xcheck-row11-20261203T200607Z.json)
+
 `integrator-ci/` is the integrator charge-injection extraction (issue #102,
 DR-001 item 2): the cell is clocked for six complete phi1/phi2 cycles with the
 input and the reference branch held at `vcm`, so the per-clock change in the

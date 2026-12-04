@@ -3,15 +3,22 @@
   "kind": "generic",
   "status": "pass",
   "t1_item": 9,
-  "summary": "T1 item 9 (Testbenches shipped): 14/14 attestation checks passed (klt signoff --attest)",
+  "summary": "T1 item 9 (Testbenches shipped): 15/15 attestation checks passed (klt signoff --attest)",
   "source": "attestation/item9-inventory.json",
   "attestation": {
     "producer": "klt signoff --attest",
     "inventory_schema_version": 1,
     "hash_algorithm": "sha256-raw-bytes",
-    "check_count": 14,
-    "passed_count": 14,
+    "check_count": 15,
+    "passed_count": 15,
     "checks": [
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/bmodel/ceiling_gap.py",
+        "passed": true,
+        "content_hash": "sha256:bfb152dc7fb749835e5647f79f961013fa5db65ba1ab8a41e70ad936e4222174"
+      },
       {
         "check": "present",
         "role": "testbench",
@@ -24,7 +31,7 @@
         "role": "testbench",
         "path": "sim/bmodel/test_bmodel.py",
         "passed": true,
-        "content_hash": "sha256:c2a7d35a122f8d446df5238911d8021818e4644cabc3c18b97d7951b5c2aab69"
+        "content_hash": "sha256:4a06da2a2582ab2122eb8d4bde32d842fdf3459960d8085f43b64e3860200d28"
       },
       {
         "check": "present",
@@ -52,7 +59,7 @@
         "role": "testbench",
         "path": "verification/decimator/bmodel_xcheck.py",
         "passed": true,
-        "content_hash": "sha256:ecca1f825002e2f3f3bb9022fe67d002b4e3a615f5c5e54e4abaaf436668ddc9"
+        "content_hash": "sha256:a46b0eb11c1ea9672709c3671c0211db6c88d6d138758b4625ec7a23dbcc6d10"
       },
       {
         "check": "present",
@@ -136,7 +143,7 @@
         "path": "attestation/item9-inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:2fa716b7751fb81f31b7715bfde5e3ab98c0d32d6796c076a6e3e5995eff2602"
+      "content_hash": "sha256:4cb650b2269d15fcdef0d97a98557192b4a40134bf2a4aed1c273d928a37d637"
     }
   }
 }
