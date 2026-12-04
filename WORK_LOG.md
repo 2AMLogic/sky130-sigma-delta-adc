@@ -6,6 +6,8 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ### 2026-12-04
 
+- **PR #464**: fix(bmodel): analyse the full requested output record in model B
+- **Issue #114** (closed): run.py analyses two output samples fewer than the record length it reports, so the tone is not coherent
 - **PR #466**: chore(loom): resync installed Loom to v0.20.87
 - **PR #115**: fix(spec): correct the section 5.1 ideal ceiling for the single-bit full-scale convention
 - **Issue #345** (closed): DR-007 and spec §5.1 state the N = 16 quantizer-convention difference as 0.0003 dB; it is 0.00013 dB
