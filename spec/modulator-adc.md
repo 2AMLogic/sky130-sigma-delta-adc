@@ -65,7 +65,9 @@ decimated output record, with a single-tone input at the stated amplitude.
   coherent sampling of the input tone to an integer number of cycles in the
   record, stated per run.
 - **Bin bandwidth** — `fout / N` for `N` output samples, stated per run, with
-  the tone-bin and leakage-bin exclusion used.
+  the tone-bin and leakage-bin exclusion used. The unweighted reference
+  estimator excludes DC bins 0–4 and the tone bin ±4 from its noise sum.
+  Report the first retained noise-bin frequency with the result.
 - **Input amplitude** — stated per run in dBFS; "peak SNDR" is the maximum
   over an amplitude sweep, reported with the amplitude at which it occurs.
 
@@ -286,14 +288,12 @@ Assumptions, each stated so it can be challenged:
   and 6.14 × 10⁻¹⁰ V² (68.21 %) through the specified RTL model. The latter
   includes 16-bit rounding. Use that aggregate once when estimating the
   remaining budget. §5.1 gives the simulation conditions and record.
-- The non-thermal half is subdivided by
-  [DR-009](decisions/DR-009-flicker-allocation.md): an explicit amplifier
-  1/f line of 4.5 × 10⁻¹⁰ V² is carved from the "everything else"
-  remainder, which keeps a stated 3.81 × 10⁻¹⁰ V² for the other named
-  non-thermal terms. The 1.8 × 10⁻⁹ V² total and the thermal and kT/C
-  lines are unchanged; the record also states the band the flicker line is
-  graded over ([1.22 Hz, 20 kHz]) and the simulated evidence (with its
-  pre-change-integrator provenance) behind the split.
+- [DR-009](decisions/DR-009-flicker-allocation.md) splits the remaining
+  2.86 × 10⁻¹⁰ V² equally. Both integrator OTAs share a 1.43 × 10⁻¹⁰ V²
+  amplifier 1/f line over [1.2207 Hz, 20 kHz]. The other 1.43 × 10⁻¹⁰ V²
+  funds the remaining analog errors and the low-frequency reserve for
+  longer records. DR-009 gives the 45-corner first-stage baseline and
+  the converter-wide grading conditions for both OTAs.
 - Worst-case temperature 125 °C = 398.15 K, so `kT` = 5.497 × 10⁻²¹ J.
 - Sampled noise on a differential input, counting the input and the
   reference sampling phases and both sides: `4·kT / Cs`, spread over
