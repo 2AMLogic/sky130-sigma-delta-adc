@@ -181,7 +181,7 @@ charges the RTL aggregate once. The analytical quantization estimate and
 | Total for 80 dB | 18.0 | 42.4 |
 | Thermal subtotal | 9.0 | 30.0 |
 | — Sampling-switch kT/C | 4.5 | 21.2 |
-| — Amplifier thermal + shot, both OTAs combined | 4.5 | 21.2 |
+| — Amplifier thermal + shot, both OTAs and their φ2 switches combined | 4.5 | 21.2 |
 | Non-thermal subtotal | 9.0 | 30.0 |
 | — Ideal-loop noise plus distortion through the RTL model, including rounding | 6.14 | 24.8 |
 | — Amplifier 1/f, both OTAs combined | 1.43 | 12.0 |
@@ -319,12 +319,26 @@ that still apply to #456.
   In both #140 and #456, `leaves_out` entry 6 explains that the static-phase
   integral runs over the circuit bandwidth to 100 GHz without applying the
   97.66 ns integration aperture. Partitioning the folded variance by device
-  alone cannot establish a thermal miss. #143 must isolate OTA thermal + shot,
-  apply the sampled transfer with that finite aperture and fold into the
-  output band for each stage. Refer both stages to the converter input and
-  compare their summed power with the 4.5 × 10⁻¹⁰ V² amplifier thermal line.
-  The phase-1 kT/C probe covers the sampling switches. Phase-2 switch noise
-  requires separate accounting when closing the converter budget.
+  alone cannot establish a thermal miss. #143 must isolate OTA thermal + shot
+  and the φ2 switch thermal noise, apply the sampled transfer with the
+  finite aperture and fold into the output band for each stage. Refer both
+  stages to the converter input and compare their summed power with the
+  4.5 × 10⁻¹⁰ V² amplifier thermal line.
+  **Aperture.** 97.66 ns is the *nominal* φ2 interval, the half-period of
+  the 5.12 MHz input clock. It is not the grading aperture. The loaded φ2
+  pulse differs from it: with `sim/modulator-load-check/modulator_load.cir`
+  at TT, 1.8 V, 27 °C, the 0.9 V threshold crossings give a 96.335 ns high
+  interval, and the effective noise aperture also depends on switch
+  conduction. #143 uses the sampled transfer from the loaded φ2 waveform at
+  each corner, or states a bound on the error of using 97.66 ns.
+  **Where φ2 switch noise is paid.** The phase-1 kT/C probe holds φ2 off, so
+  it covers the sampling switches only. The two integrate-phase probes
+  (`ampq`) include the φ2 switches, and the archive assigns them to the
+  amplifier half. Their sampled thermal contribution, across both stages,
+  is therefore charged to the **amplifier thermal + shot** line
+  (4.5 × 10⁻¹⁰ V²), not to the sampling-switch kT/C line. Grade that line
+  with the φ2 switch contribution counted exactly once, and do not add it
+  again to the kT/C line. The existing totals are unchanged.
 
 ## Alternatives considered
 
@@ -372,9 +386,11 @@ claiming flicker-budget closure for either column.
   switches and existing OTA. The first-stage composite misses at all 45 corners.
 - After redesign, #143 grades the sum of both OTAs' input-referred flicker
   against 1.43 × 10⁻¹⁰ V² over [1.2207 Hz, 20 kHz] and their summed
-  thermal + shot against 4.5 × 10⁻¹⁰ V² across the 45-corner grid. Both
+  thermal + shot, with the φ2 switch contribution counted once, against
+  4.5 × 10⁻¹⁰ V² across the 45-corner grid. Both
   need stage-specific clocked transfers, folding and the decimator. The
-  thermal verdict also requires the device split and finite aperture above.
+  thermal verdict also requires the device split and the loaded φ2 aperture
+  (or a stated error bound on the nominal 97.66 ns) above.
   For #143, consider remedies beyond resizing the four named devices.
   The device-split run gives total flicker `F = 2² × blocks.inband_nqci.flicker_V2`
   (1.1231 × 10⁻⁸ V²) and the lower bound `L` outside the four derived above.
@@ -383,5 +399,16 @@ claiming flicker-budget closure for either column.
   in the historical bench over [1 Hz, 20 kHz].
 - Before citing §5.3 as evidence that the 80 dB budget closes, propagate
   jitter, settling, charge injection and the other residual errors to
-  input-referred in-band V². Compare their sum with the headroom after
-  the RTL aggregate, flicker allocation and reserve (1.23 × 10⁻¹⁰ V² at N = 2¹⁸).
+  input-referred in-band V². Compare with the headroom after the RTL
+  aggregate, flicker allocation and reserve (1.23 × 10⁻¹⁰ V² at N = 2¹⁸).
+  Only independent noise-like terms (for example jitter and leakage noise)
+  may be combined by adding their powers. Settling and charge injection
+  both change the same loop coefficients, so their distortion can share an
+  FFT bin with each other or with the ideal-loop/RTL baseline, and power
+  addition can understate the result: two identical in-phase third-harmonic
+  errors of 6.00 × 10⁻¹¹ V² each add to 1.20 × 10⁻¹⁰ V² by power but
+  measure 2.40 × 10⁻¹⁰ V² together (N = 65,536, 0.6 V peak tone in bin 1639,
+  errors in bin 4917, `sim/bmodel/sndr.py:sndr_db`). Grade the coherent
+  terms with a joint run of the same error set through the same decimator,
+  compared against the ideal-loop baseline at matched input, or with a
+  bound that includes the cross terms.
