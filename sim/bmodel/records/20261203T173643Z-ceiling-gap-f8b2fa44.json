@@ -1,0 +1,153 @@
+{
+  "source": "B",
+  "record_kind": "ceiling-gap decomposition (issue #108, DR-007)",
+  "result_kind": "simulated (behavioural model B, uncross-checked)",
+  "corner": "none (ideal parameters)",
+  "cross_check": "none (ideal parameters)",
+  "amplitude_dbfs": -6,
+  "record_len": 65536,
+  "modulator_clocks": 4194304,
+  "warmup_clocks_discarded": 512,
+  "window": "Blackman-Harris 4-term",
+  "tone_cycles": 1639,
+  "tone_hz": 2000.732421875,
+  "band_hz": [
+    0,
+    20000.0
+  ],
+  "oversampling_ratio": 128,
+  "fs_hz": 5120000.0,
+  "fout_hz": 80000.0,
+  "paths": {
+    "sinc3": {
+      "sndr_db": 86.17050637350252,
+      "what": "committed path: sinc^3 decimate by 64, FFT of the output record",
+      "rate_hz": 80000.0,
+      "analysed_samples": 65534,
+      "tone_cycles_in_analysed_window": 1638.9499816894531,
+      "bin_bw_hz": 1.2207403790398876,
+      "band_edge_bin": 16384,
+      "excluded_bins": {
+        "dc": [
+          0,
+          4
+        ],
+        "tone_lobe": [
+          1635,
+          1643
+        ]
+      },
+      "enbw_bins": 2.0043529382170466
+    },
+    "sinc3_coherent": {
+      "what": "same stream extended through the sinc^3 filter tail",
+      "sndr_db": 86.26299457359849,
+      "rate_hz": 80000.0,
+      "analysed_samples": 65536,
+      "tone_cycles_in_analysed_window": 1639.0,
+      "bin_bw_hz": 1.220703125,
+      "band_edge_bin": 16384,
+      "tone_bin": 1639,
+      "excluded_bins": {
+        "dc": [
+          0,
+          4
+        ],
+        "tone_lobe": [
+          1635,
+          1643
+        ]
+      },
+      "enbw_bins": 2.004352938217048,
+      "window": "Blackman-Harris 4-term"
+    },
+    "brick_wall": {
+      "sndr_db": 85.02036939692445,
+      "what": "same bitstream, FFT at the modulator rate, summed to 20 kHz",
+      "rate_hz": 5120000.0,
+      "analysed_samples": 4194304,
+      "tone_cycles_in_analysed_window": 1639.0,
+      "bin_bw_hz": 1.220703125,
+      "band_edge_bin": 16384,
+      "excluded_bins": {
+        "dc": [
+          0,
+          4
+        ],
+        "tone_lobe": [
+          1635,
+          1643
+        ]
+      },
+      "enbw_bins": 2.004352938217043
+    }
+  },
+  "bounds": {
+    "spec_5_1_as_written_db": 94.24571612182469,
+    "spec_5_1_level_count_corrected_db": 88.22511620854506,
+    "quantizer_term_as_written_db": 7.781512503836437,
+    "quantizer_term_level_count_db": 1.7609125905568124,
+    "closed_form_is_small_angle": true,
+    "exact_ntf_integral_db": 88.22542765607471,
+    "order": 2,
+    "n_bits": 1
+  },
+  "deficit_db": 8.075209748322166,
+  "terms_db": {
+    "formula_full_scale_convention": 6.020599913279625,
+    "single_bit_loop": 3.204746811620609,
+    "sinc3_decimator": -1.150136976578068
+  },
+  "terms_sum_db": 8.075209748322166,
+  "closure_db": 0.0,
+  "closure_note": "algebraic: the three terms are successive differences along spec -> corrected -> brick wall -> sinc^3",
+  "coherence_note": "The committed sinc^3 window ends two samples early. sinc3_coherent continues the same stream through the filter tail to measure the window effect directly. Both use the same tone and warm-up.",
+  "cross_checks": {
+    "sinc3_coherent_minus_committed_db": 0.09248820009597125,
+    "predicted_alias_loss_db": 0.6230936828259457,
+    "sinc3_droop_only_db": 86.87633686846327,
+    "sinc3_predicted_from_full_rate_db": 86.25324318563733,
+    "sinc3_prediction_error_db": 0.08273681213481154,
+    "alias_power_over_drooped_in_band_power": 0.15427520927583052,
+    "effective_quantizer": {
+      "gain": 2.509593446570846,
+      "err_var": 0.3062049000053938,
+      "mean_abs_x2": 0.2764571691652369,
+      "mean_sq_x2": 0.11016014149343312,
+      "gain_for_unscaled_ntf": 4.0
+    },
+    "describing_function_sndr_db": 84.54274205153256,
+    "describing_function_error_db": -0.47762734539189466
+  },
+  "loop": {
+    "a1": 0.5,
+    "a2": 0.5,
+    "feedback_to_integrator_2": 1.0,
+    "structure": "delaying integrators"
+  },
+  "decimation": {
+    "filter": "sinc^3 float64",
+    "factor": 64
+  },
+  "params": {
+    "dc_gain": null,
+    "settling_error": 0.0,
+    "ci_offset": 0.0,
+    "ci_gain_error": 0.0,
+    "ktc_noise_var": 0.0,
+    "comparator_offset": 0.0,
+    "comparator_hysteresis": 0.0,
+    "jitter_rms_s": 0.0,
+    "seed": 1
+  },
+  "numpy": "1.26.4",
+  "git_commit": "7ad68aa3e7beedb6ff3dca198d7268630e71a844",
+  "git_dirty": false,
+  "code_sha256": {
+    "sim/bmodel/model.py": "470a03379c7676890f65122a29496faf4ba6701389012ba555b5e85d7f10a839",
+    "sim/bmodel/sndr.py": "afc75b3a312443aee5a1f819fcf8f2bcf31429f74cbba34f75cc97d47b7e33ef",
+    "sim/bmodel/run.py": "fbffdbcffbaab3a05fba066810ae3675107affd0f9a78a2b6a85135423a26751",
+    "sim/bmodel/ceiling_gap.py": "cf01a471e90339aab52303772c4636c9ea6be18be7066c41e2a441a40260e811"
+  },
+  "params_sha256": "f8b2fa44f7ab91cbffac235018d883bd5baca7b7c03269f392980945a1249811"
+}
