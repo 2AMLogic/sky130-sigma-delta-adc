@@ -6,6 +6,9 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ### 2026-12-04
 
+- **PR #115**: fix(spec): correct the section 5.1 ideal ceiling for the single-bit full-scale convention
+- **Issue #345** (closed): DR-007 and spec §5.1 state the N = 16 quantizer-convention difference as 0.0003 dB; it is 0.00013 dB
+- **Issue #108** (closed): Ideal B-model peak SNDR sits ~8 dB below the spec section 5.1 quantization-noise ceiling
 - **PR #459**: chore(loom): resync installed Loom to v0.20.84
 
 ### 2026-12-03
