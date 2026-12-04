@@ -10,9 +10,12 @@ this gives the budget to compare it against. Behavioural model B
     python3 -I sim/integrator-settling/bmodel_threshold.py            # scan + summary
     python3 -I sim/integrator-settling/bmodel_threshold.py --records  # + canonical run.py records
 
-Writes bmodel-threshold-i107.json (committed evidence). The superseded
-bmodel-threshold.json, taken before the issue #107 estimator fix, is kept in the
-tree unmodified: every peak_sndr_db in it reads 3.02 dB high. --records additionally runs
+Writes bmodel-threshold-i114.json (committed evidence). Two superseded scans
+are kept in the tree unmodified: bmodel-threshold.json, taken before the issue
+#107 estimator fix (every peak_sndr_db in it reads 3.02 dB high), and
+bmodel-threshold-i107.json, taken before issue #114 gave the runner the sinc^3
+filter tail (its FFT analysed 65,534 samples for the 65,536 requested, so the
+tone was not coherent in the window). --records additionally runs
 `sim/bmodel/run.py` on the bracketing points so a canonical append-only record
 lands in sim/bmodel/records/.
 """
@@ -31,9 +34,10 @@ TARGET_DB = 80.0      # spec: 80 dB in 20 kHz (CLAUDE.md); 70 dB fallback, 90 dB
 N_OUT = 2 ** 16       # >= 2^16 for evidence (CLAUDE.md record-length rule)
 COARSE = [0.0, 0.1, 0.2, 0.3, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7]
 STEP = 0.01           # resolution the threshold is quoted to
-# Issue #107 fixed a 3.02 dB ENBW error in sndr_db. Results are append-only, so
-# this writes a new file and leaves the superseded bmodel-threshold.json alone.
-OUT_NAME = "bmodel-threshold-i107.json"
+# Results are append-only, so each estimator change writes a new file and
+# leaves the superseded scans alone: #107's ENBW fix wrote -i107, #114's
+# full-length analysis window writes -i114.
+OUT_NAME = "bmodel-threshold-i114.json"
 
 
 def peak_sndr(settling_error, n_out=N_OUT):
@@ -97,6 +101,7 @@ def main():
         "resolution": STEP,
         "target_sndr_db": TARGET_DB,
         "record_len": a.record_len,
+        "analysed_samples": det["analysed_samples"],
         "window": det["window"],
         "bin_bw_hz": det["bin_bw_hz"],
         "band_hz": [0, 20000.0],
