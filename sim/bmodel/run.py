@@ -10,6 +10,13 @@
         --out /tmp/b-tt.json
 
 Needs numpy (sim/bmodel/requirements.txt). Single process, sequential loop.
+
+The FFT analyses exactly ``--record-len`` settled output samples (issue
+#114). A sinc^3 output sample spans ``3*DECIM - 2`` input clocks, so the
+last analysed sample needs input past the analysed window: the runner
+generates ``FILTER_TAIL_OUT`` more output periods of the same tone for that
+filter tail, which are never measured. A stream too short to hold the record
+is an error (`settled_record`), never a silently shorter FFT.
 """
 import argparse
 import datetime
@@ -30,20 +37,40 @@ import sndr  # noqa: E402
 REPO = HERE.parents[1]
 RECORDS = HERE / "records"
 AMPLITUDES_DBFS = [-60, -50, -40, -30, -24, -18, -14, -12, -10, -8, -7, -6]
-CEILING_DBFS = -6  # spec row 11: peak differential input <= 0.5*VREF
 WARMUP_OUT = 8     # output samples discarded for loop and filter start-up
+FILTER_TAIL_OUT = 2  # output periods generated past the record for the sinc^3 filter tail
 LOOP = {"a1": model.C1, "a2": model.C2, "feedback_to_integrator_2": 1.0, "structure": "delaying integrators"}
 FS_VOLTS = 1.2     # 1 model-B unit = the 1.2 V differential reference
+
+
+def settled_record(y, n_out):
+    """The ``n_out`` analysed output samples of bitstream ``y``: sinc^3 decimated,
+    ``WARMUP_OUT`` samples discarded.
+
+    Raises ``ValueError`` when the decimated stream holds fewer than
+    ``WARMUP_OUT + n_out`` samples. ``FILTER_TAIL_OUT`` output periods of
+    input past the analysed window cover the sinc^3 tail (its kernel is
+    ``3*DECIM - 2`` clocks long, so two are the minimum whole periods).
+    """
+    out = sndr.sinc3_decimate(y)
+    rec = out[WARMUP_OUT : WARMUP_OUT + n_out]
+    if len(rec) != n_out:
+        need = (WARMUP_OUT + n_out + 2) * sndr.DECIM - 2
+        raise ValueError(
+            f"decimated stream holds {len(rec)} analysed output samples, {n_out} "
+            f"requested: {len(y)} modulator clocks were supplied and the sinc^3 "
+            f"filter needs at least {need} for the last one "
+            f"(model.tone_input(..., tail_out=FILTER_TAIL_OUT))")
+    return rec
 
 
 def run_point(params, amp_dbfs, n_out, cycles):
     amp = 10.0 ** (amp_dbfs / 20.0)
     rng = np.random.default_rng(params["seed"])
-    u = model.tone_input(amp, cycles, n_out, sndr.DECIM, WARMUP_OUT, params, rng=rng)
+    u = model.tone_input(amp, cycles, n_out, sndr.DECIM, WARMUP_OUT, params, rng=rng,
+                         tail_out=FILTER_TAIL_OUT)
     y = model.modulate(u, params, rng=rng)
-    out = sndr.sinc3_decimate(y)
-    rec = out[WARMUP_OUT : WARMUP_OUT + n_out]
-    return sndr.sndr_db(rec, cycles)
+    return sndr.sndr_db(settled_record(y, n_out), cycles)
 
 
 def sweep(params, n_out, amplitudes=AMPLITUDES_DBFS):
@@ -97,15 +124,14 @@ def build_record(params, params_sha, n_out, table, best, det, cycles,
     rec = {
         "source": "B",
         "result_kind": ("simulated (behavioural model B, uncross-checked)"
-                        if ideal else
+                        if corner is None or not corner["sources"] else
                         "simulated (behavioural model B loaded with T-extracted corner parameters)"),
-        "corner": ("none (ideal parameters)" if ideal else
-                   "none (parameters not tied to a corner)" if corner is None else
-                   corner["corner_id"]),
-        "cross_check": ("none (ideal parameters)" if ideal else
-                        cross_check_status(xcheck_path, corner["corner_id"]) if corner else
-                        "none (not cross-checked against T)"),
+        "corner": (corner["corner_id"] if corner is not None else
+                   "none (ideal parameters)" if ideal else "none (parameters not tied to a corner)"),
+        "cross_check": (cross_check_status(xcheck_path, corner["corner_id"]) if corner is not None else
+                        "none (ideal parameters)" if ideal else "none (not cross-checked against T)"),
         "record_len": n_out,
+        "analysed_samples": det["analysed_samples"],
         "window": det["window"],
         "bin_bw_hz": det["bin_bw_hz"],
         "band_hz": [0, sndr.BW_HZ],
@@ -114,9 +140,10 @@ def build_record(params, params_sha, n_out, table, best, det, cycles,
         "enbw_bins": det["enbw_bins"],
         "tone_cycles": cycles,
         "tone_hz": cycles * sndr.FOUT_HZ / n_out,
+        "tone_cycles_in_analysed_window": cycles * det["analysed_samples"] / n_out,
         "amplitude_dbfs": best["amplitude_dbfs"],
         "peak_sndr_db": best["sndr_db"],
-        "peak_at_sweep_ceiling": best["amplitude_dbfs"] >= CEILING_DBFS,
+        "peak_at_sweep_ceiling": best["amplitude_dbfs"] == max(row["amplitude_dbfs"] for row in table),
         "sweep": table,
         "oversampling_ratio": 128,
         "fs_hz": model.FS_HZ,
@@ -124,6 +151,7 @@ def build_record(params, params_sha, n_out, table, best, det, cycles,
         "decimation": {"filter": "sinc^3 float64", "factor": sndr.DECIM},
         "modulator_clocks": n_out * sndr.DECIM,
         "warmup_clocks_discarded": WARMUP_OUT * sndr.DECIM,
+        "filter_tail_clocks": FILTER_TAIL_OUT * sndr.DECIM,
         "loop": LOOP,
         "params": params,
         "params_sha256": params_sha,
@@ -140,6 +168,21 @@ def build_record(params, params_sha, n_out, table, best, det, cycles,
             "no_t_source": corner["no_t_source"],
         }
     return rec
+
+
+def save_sweep(params, n_out, table, best, det, cycles, out_dir, corner=None, xcheck_path=None):
+    """Append the sweep actually measured and return its record path."""
+    canon = json.dumps(params, sort_keys=True, separators=(",", ":"))
+    sha = hashlib.sha256(canon.encode()).hexdigest()
+    rec = build_record(params, sha, n_out, table, best, det, cycles,
+                       corner=corner, xcheck_path=xcheck_path)
+    ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    path = pathlib.Path(out_dir) / f"{ts}-{sha[:8]}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_record(path, rec)
+    print(f"B peak SNDR {best['sndr_db']:.2f} dB at {best['amplitude_dbfs']} dBFS "
+          f"(N={n_out}, bin {det['bin_bw_hz']:.3f} Hz) -> {path}")
+    return path
 
 
 def load_corner(path):
@@ -265,17 +308,8 @@ def main(argv=None):
     if corner is not None:
         corner["_path"] = str(pathlib.Path(a.corner_file).resolve())
     params = corner["params"] if corner else model.load_params(a.params)
-    canon = json.dumps(params, sort_keys=True, separators=(",", ":"))
-    sha = hashlib.sha256(canon.encode()).hexdigest()
-    table, best, det, cycles = sweep(params, a.record_len)
-    rec = build_record(params, sha, a.record_len, table, best, det, cycles,
-                       corner=corner, xcheck_path=a.xcheck_record)
-    ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    path = pathlib.Path(a.out_dir) / f"{ts}-{sha[:8]}.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    write_record(path, rec)
-    print(f"B peak SNDR {best['sndr_db']:.2f} dB at {best['amplitude_dbfs']} dBFS "
-          f"(N={a.record_len}, bin {det['bin_bw_hz']:.3f} Hz) -> {path}")
+    save_sweep(params, a.record_len, *sweep(params, a.record_len), a.out_dir,
+               corner=corner, xcheck_path=a.xcheck_record)
     return 0
 
 

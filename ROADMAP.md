@@ -30,7 +30,8 @@ and wins over this file. Tracking issue: #3 (its hand-kept checklist is stale).
 Evidence on `main` that does not yet move a row:
 
 - Spec ratified, decision records DR-001 to DR-006 (`spec/`). Behavioural model B:
-  ideal peak SNDR 86.17 dB (`sim/bmodel/records/`), after the estimator fix of #109.
+  ideal peak SNDR 86.26 dB (`sim/bmodel/records/`), after the estimator fix of #109
+  and the full-record analysis window of #114 (86.17 dB before it).
 - Transistor-level schematics and netlists of the OTA, integrator, clock generator
   and top-level modulator (`design/`); the comparator is imported from
   `sky130-comparator` by pinned commit (`reuse.lock.json`, DR-003).
@@ -72,9 +73,10 @@ Evidence on `main` that does not yet move a row:
 
 ## Later (each needs its question answered first)
 
-- **Does the transistor-level modulator reach 80 dB?** Model B reaches 86.17 dB
-  ideal, and PR #115 puts the corrected ceiling at 88.2 dB at -6 dBFS; the noise
-  miss (#138) and the swing finding (#148) both spend that margin.
+- **Does the transistor-level modulator reach 80 dB?** Model B reaches 86.26 dB
+  ideal (86.17 dB on the shorter pre-#114 window), and PR #115 puts the corrected
+  ceiling at 88.2 dB at -6 dBFS; the noise miss (#138) and the swing finding (#148)
+  both spend that margin.
 - **How do `bs` and the clock cross from `VDDA` to `VDDD`?** No schematic holds a
   level shifter or the `VDDD` clock buffer of DR-004; #122 asks for that decision
   record before any assembly.

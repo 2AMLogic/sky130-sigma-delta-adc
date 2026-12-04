@@ -10,6 +10,19 @@ long-record SNDR numbers (spec row 2). Its records are append-only evidence.
     python3 -I -m unittest discover -s sim/bmodel -p 'test_*.py'
     python3 -I sim/bmodel/check_provenance.py
 
+## The analysed window
+
+A record's `record_len` is the number of output samples the FFT analyses,
+exactly. `sndr.sinc3_decimate`'s kernel spans `3*DECIM - 2` clocks, so the
+input carries `FILTER_TAIL_OUT` (two) more output periods of the tone past
+the analysed window for the filter tail; they are never measured, and a
+stream too short to hold the record is an error (`run.settled_record`), never
+a shorter FFT. Until issue #114 the runner generated no tail and analysed
+`record_len - 2` samples (65,534 for 65,536; 1638.95 tone cycles at
+1.220740 Hz/bin). With the post-#107 estimator, extending that window
+raises ideal sinc^3 SNDR by 0.0925 dB at −6 dBFS and N = 2^16. Ideal
+records from before #107 also include its superseded 3.02 dB ENBW correction.
+
 ## Records and `code_sha256`
 
 `run.py` writes one JSON record per run under `records/` (exclusive create:

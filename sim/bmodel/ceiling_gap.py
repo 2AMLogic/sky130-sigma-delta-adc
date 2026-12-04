@@ -34,6 +34,13 @@ compared against a describing-function model using the loop's measured
 effective quantizer gain and error variance.
 
 Single process, numpy only, no SPICE. Source B, simulated -- not measured.
+
+Every sinc^3 reading analyses the ``n_out`` settled output samples the runner
+requests (`run.run_point`): the input carries ``run.FILTER_TAIL_OUT`` more
+output periods so the filter has its whole tail, and the tone spans exactly
+``cycles`` periods in the window (issue #114). Records written before that
+correction analysed ``n_out - 2`` samples for the same request and are kept
+as recorded.
 """
 import argparse
 import datetime
@@ -119,33 +126,28 @@ def exact_ntf_bound_db(amp_dbfs=AMP_DBFS, order=ORDER, osr=OSR, err_var=1.0 / 3.
 def bitstream(params, amp_dbfs, n_out, cycles):
     """The +/-1 bitstream over the analysed clocks, plus the input tone.
 
-    ``run.run_point`` discards ``run.WARMUP_OUT`` output samples; output
-    sample k of `sndr.sinc3_decimate` starts at input clock ``DECIM*k``, so
-    the analysed clocks start at ``WARMUP_OUT*DECIM`` of the generated array,
-    which is clock 0 of the coherent tone. Two extra output periods supply
-    the filter tail for a full-length sinc^3 FFT. The brick-wall slice carries
-    ``cycles`` tone periods and is coherent at the modulator rate too.
+    Built as `run.run_point` builds it: ``run.WARMUP_OUT`` extra output
+    samples are prepended for the loop and filter start-up, and
+    ``run.FILTER_TAIL_OUT`` more are appended so the sinc^3 filter has its
+    whole tail for the last analysed sample. Output sample k of
+    `sndr.sinc3_decimate` starts at input clock ``DECIM*k``, so the analysed
+    clocks start at ``WARMUP_OUT*DECIM`` of the generated array, which is
+    clock 0 of the coherent tone. The brick-wall slice carries ``cycles``
+    tone periods and is coherent at the modulator rate too.
     """
     amp = 10.0 ** (amp_dbfs / 20.0)
     rng = np.random.default_rng(params["seed"])
-    u = model.tone_input(amp, cycles, n_out, sndr.DECIM, run.WARMUP_OUT, params, rng=rng)
-    n_clk = n_out * sndr.DECIM
-    tail = np.arange(n_clk, n_clk + 2 * sndr.DECIM)
-    u = np.concatenate((u, amp * np.sin(2.0 * np.pi * cycles * tail / n_clk)))
+    u = model.tone_input(amp, cycles, n_out, sndr.DECIM, run.WARMUP_OUT, params, rng=rng,
+                         tail_out=run.FILTER_TAIL_OUT)
     y = model.modulate(u, params, rng=rng)
     skip = run.WARMUP_OUT * sndr.DECIM
-    return y, u, skip, n_clk
+    return y, u, skip, n_out * sndr.DECIM
 
 
 def sinc3_path(y, n_out, cycles):
-    """The committed path: sinc^3 decimate by 64, then `sndr.sndr_db`.
-
-    With the original clock count this reproduces `run.run_point`, including
-    its two missing outputs. With two more output periods it measures all
-    ``n_out`` samples at the same tone frequency.
-    """
-    out = sndr.sinc3_decimate(y)
-    rec = out[run.WARMUP_OUT : run.WARMUP_OUT + n_out]
+    """The committed path: sinc^3 decimate by 64, then `sndr.sndr_db` on the
+    ``n_out`` settled output samples, which is `run.run_point`'s record."""
+    rec = run.settled_record(y, n_out)
     val, det = sndr.sndr_db(rec, cycles)
     return val, det, len(rec)
 
@@ -189,8 +191,9 @@ def fold_through_decimator(y, skip, n_clk, n_out, cycles, decim=sndr.DECIM):
     *before* bins that land on the same output bin are added, i.e. the folded
     contributions are treated as uncorrelated. For a deterministic bitstream
     their filtered complex amplitudes actually add first, so the cross terms
-    are dropped. Compare the prediction with the equal-length coherent
-    sinc^3 reading, not as an exact identity (DR-007 quotes the gap).
+    are dropped. The prediction also windows before weighting. The direct
+    path filters through the tail before windowing its decimated samples.
+    Their difference includes both effects.
 
     Returns (sndr_droop_only_db, sndr_predicted_db, alias_over_droop).
     """
@@ -254,8 +257,7 @@ def decompose(params, n_out, amp_dbfs=AMP_DBFS):
     cycles = sndr.odd_cycles(n_out)
     check_fft_geometry(n_out, cycles)
     y, u, skip, n_clk = bitstream(params, amp_dbfs, n_out, cycles)
-    s3_db, s3_det, s3_n = sinc3_path(y[:skip + n_clk], n_out, cycles)
-    coherent_db, coherent_det, coherent_n = sinc3_path(y, n_out, cycles)
+    s3_db, s3_det, s3_n = sinc3_path(y, n_out, cycles)
     bw_db, bw_det, bw_n = brickwall_path(y, skip, n_clk, cycles)
     droop_db, pred_db, alias_ratio = fold_through_decimator(y, skip, n_clk, n_out, cycles)
 
@@ -280,6 +282,7 @@ def decompose(params, n_out, amp_dbfs=AMP_DBFS):
         "record_len": n_out,
         "modulator_clocks": n_clk,
         "warmup_clocks_discarded": skip,
+        "filter_tail_clocks": run.FILTER_TAIL_OUT * sndr.DECIM,
         "window": s3_det["window"],
         "tone_cycles": cycles,
         "tone_hz": cycles * sndr.FOUT_HZ / n_out,
@@ -290,7 +293,7 @@ def decompose(params, n_out, amp_dbfs=AMP_DBFS):
         "paths": {
             "sinc3": {
                 "sndr_db": s3_db,
-                "what": "committed path: sinc^3 decimate by 64, FFT of the output record",
+                "what": "committed path: sinc^3 decimate by 64, FFT of the settled output record (run.run_point)",
                 "rate_hz": sndr.FOUT_HZ,
                 "analysed_samples": s3_n,
                 "tone_cycles_in_analysed_window": cycles * s3_n / n_out,
@@ -298,14 +301,6 @@ def decompose(params, n_out, amp_dbfs=AMP_DBFS):
                 "band_edge_bin": s3_det["band_edge_bin"],
                 "excluded_bins": s3_det["excluded_bins"],
                 "enbw_bins": s3_det["enbw_bins"],
-            },
-            "sinc3_coherent": {
-                "what": "same stream extended through the sinc^3 filter tail",
-                "sndr_db": coherent_db,
-                "rate_hz": sndr.FOUT_HZ,
-                "analysed_samples": coherent_n,
-                "tone_cycles_in_analysed_window": cycles * coherent_n / n_out,
-                **coherent_det,
             },
             "brick_wall": {
                 "sndr_db": bw_db,
@@ -335,12 +330,14 @@ def decompose(params, n_out, amp_dbfs=AMP_DBFS):
         "closure_db": (spec_db - s3_db) - sum(terms.values()),
         "closure_note": ("algebraic: the three terms are successive differences "
                          "along spec -> corrected -> brick wall -> sinc^3"),
-        "coherence_note": (
-            "The committed sinc^3 window ends two samples early. sinc3_coherent "
-            "continues the same stream through the filter tail to measure the "
-            "window effect directly. Both use the same tone and warm-up."),
+        "window_note": (
+            "The sinc^3 path analyses the n_out settled output samples the runner "
+            "requests; the input carries run.FILTER_TAIL_OUT more output periods "
+            "for the filter tail, and the tone spans exactly cycles periods in "
+            "the window (issue #114). Records written before that correction "
+            "analysed n_out - 2 samples for the same request, at a non-integer "
+            "number of tone cycles, and are kept as recorded."),
         "cross_checks": {
-            "sinc3_coherent_minus_committed_db": coherent_db - s3_db,
             "predicted_alias_loss_db": 10.0 * np.log10(1.0 + alias_ratio),
             "sinc3_droop_only_db": droop_db,
             "sinc3_predicted_from_full_rate_db": pred_db,
@@ -389,9 +386,6 @@ def report(d):
         f"  sinc^3 predicted from the full rate    {c['sinc3_predicted_from_full_rate_db']:8.2f} dB  "
         f"(error {c['sinc3_prediction_error_db']:+.2f} dB)",
         f"  predicted alias loss                   {c['predicted_alias_loss_db']:8.3f} dB",
-        f"  coherent sinc^3 ({d['paths']['sinc3_coherent']['analysed_samples']} samples)       "
-        f"{d['paths']['sinc3_coherent']['sndr_db']:8.3f} dB "
-        f"(change {c['sinc3_coherent_minus_committed_db']:+.3f} dB)",
         f"  exact (1-z^-1)^2 integral vs closed    {b['exact_ntf_integral_db']:8.2f} dB  "
         f"(error {b['exact_ntf_integral_db'] - b['spec_5_1_level_count_corrected_db']:+.4f} dB)",
         f"  effective quantizer gain               {eq['gain']:8.3f}  "

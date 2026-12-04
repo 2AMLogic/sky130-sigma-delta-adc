@@ -77,6 +77,7 @@ def sndr_db(rec, cycles, fout_hz=FOUT_HZ, bw_hz=BW_HZ):
     noise = p[noise_bins].sum()
     val = 10.0 * np.log10(sig / noise)
     det = {
+        "analysed_samples": n,
         "bin_bw_hz": fout_hz / n,
         "band_edge_bin": edge,
         "tone_bin": int(cycles),
