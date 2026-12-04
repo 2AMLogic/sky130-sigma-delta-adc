@@ -52,7 +52,7 @@
       "not_applicable": {
         "spec": {
           "file": "spec/decimator-rows.json",
-          "content_hash": "sha256:0d05522a2b2ac70abc09260cb194a42f75b5ed9f7286f33cc6174407af096080"
+          "content_hash": "sha256:f2d76885de0952499934af3af39e526dac7a2af24b2cabb7962245df6db9ace2"
         },
         "statement": {
           "file": "spec/decimator-not-statistical.json",
@@ -101,7 +101,7 @@
       },
       {
         "id": "2",
-        "gap": "long-record B SNDR exists at every DR-002 anchor (71.35-73.24 dB peak, N = 2^16, Blackman-Harris 4-term, coherent tone; sim/bmodel/records/) but it is uncross-checked: DR-001 item 3's cross-check is incomplete at every corner because the committed transistor-level record is 1024 clocks, at which the in-band SNDR leg is not computable (sim/bmodel/xcheck-record.json, sndr_inband_db.reason). Spec section 1.2 meets row 2 only by the B model with the T-extracted non-idealities AND the DR-001 cross-check at every anchor, so no number here may carry the row. Lengthening the T record or revisiting the 3 dB tolerance is a DR-001 decision-record change, not done in this issue. The numbers also sit 6.8-8.7 dB under the 80 dB target while #148 (integrator swing) and #138 (integrator-1 thermal noise over the 5.3 budget) are open; either landing invalidates the parameters and requires a re-run."
+        "gap": "long-record B SNDR exists at every DR-002 anchor (71.35-73.24 dB peak, pre-#114 FFT: 65,536 outputs requested, 65,534 analysed, 1638.949982 tone cycles, 1.220740 Hz/bin, 4-term Blackman-Harris; sim/bmodel/records/) but it is uncross-checked: DR-001 item 3's cross-check is incomplete at every corner because the committed transistor-level record is 1024 clocks, at which the in-band SNDR leg is not computable (sim/bmodel/xcheck-record.json, sndr_inband_db.reason). Spec section 1.2 meets row 2 only by the B model with the T-extracted non-idealities AND the DR-001 cross-check at every anchor, so no number here may carry the row. Lengthening the T record or revisiting the 3 dB tolerance is a DR-001 decision-record change, not done in this issue. The numbers also sit 6.8-8.7 dB under the 80 dB target while #148 (integrator swing) and #138 (integrator-1 thermal noise over the 5.3 budget) are open; either landing invalidates the parameters and requires a re-run."
       },
       {
         "id": "4"

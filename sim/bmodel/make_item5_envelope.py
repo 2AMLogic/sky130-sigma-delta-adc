@@ -117,9 +117,8 @@ def main():
                     "tone-lobe bins excluded; set by fout/4 at OSR 128"}
     row4 = {"name": "oversampling_ratio", "spec_row": "4", "status": "pass",
             "limits": {"min": 128, "max": 128}, "value": 128,
-            "what": "modulator clock 5.12 MHz, decimation 128 -> fout 40 kSps "
-                    "(fallback row in the spec table); the loop and decimator "
-                    "configuration every committed record stamps"}
+            "what": "5.12 MHz modulator clock / (2 x 20 kHz bandwidth) = OSR 128. "
+                    "Decimation by 64 gives 80 kSps"}
 
     corners = []
     for cid, rel in RECORDS.items():
@@ -141,9 +140,10 @@ def main():
             "behavioural model B (sim/bmodel/model.py: second-order single-bit "
             "delaying-integrator loop) loaded with the per-corner T-extracted "
             "parameters (sim/bmodel/corners/, one file per DR-002 anchor, "
-            "every parameter's T record and hash named), swept over 12 "
-            "amplitudes at N = 2^16 output samples, Blackman-Harris 4-term, "
-            "coherent tone. klt does not execute this model "
+            "with T sources and unextracted parameters identified), swept over 12 "
+            "amplitudes. The pre-#114 FFT requested 65,536 outputs and analysed "
+            "65,534 (4-term Blackman-Harris, 1.220740 Hz/bin, 1638.949982 tone cycles). "
+            "klt does not execute this model "
             "(executed_by_klt: false on the citation). The rows covered here "
             "are configuration the records stamp directly; row 2 (peak SNDR) "
             "is deliberately NOT carried: every corner's DR-001 cross-check "

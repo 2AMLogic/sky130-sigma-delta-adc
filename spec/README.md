@@ -55,6 +55,11 @@ delta-sigma ADC.
     input-sampling completeness line (error ≤ 1e-4 at both amplitudes over
     the DR-002 grid, on the bottom-plate-only reading) and the low-Vth
     `Sin` remedy; the line is a starting level pending model B
+  - [DR-011](decisions/DR-011-model-b-analysis-window.md) — model B's
+    runner carries the input through the `sinc^3` filter tail, so a B record
+    analyses exactly the output samples it requests, with the tone coherent
+    in that window; DR-007's short-window `sinc^3` figures are superseded
+    (+0.0925 dB at −6 dBFS, N = 2^16) and no ratified row value changes
 
 Pinned sibling references live in [`../reuse.lock.json`](../reuse.lock.json).
 

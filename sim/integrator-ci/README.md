@@ -23,7 +23,7 @@ sqrt(W L) growth the design notes predicted is not what dominates it.**
 | … leaving the **switch-attributable** σ | **59–90 µV** per clock (4.9e-05 … 7.5e-05 FS) | `record-mc.json` |
 | … post/pre ratio of that σ | **1.84× – 3.61×** (mean 2.56, per-anchor SE 0.19–0.37) — *faster* than either sqrt(W L) prediction (1.333× / 1.929×) | `record-mc.json` |
 | Signal-dependent part (`ci_gain_error`) | **below this bench's resolution**; the measured slope is accounted for by the drawn capacitor ratio, the finite-gain leak and, at the slow/cold corners, incomplete *input* sampling (#106) | `record.json` |
-| **Cost in model B** | **0.17 dB** of peak SNDR: 86.00 dB against the 86.17 dB ideal record | `sim/bmodel/records/20261113T145641Z-a793a24d.json` |
+| **Cost in model B** | **0.17 dB** of peak SNDR: 86.00 dB against the 86.17 dB ideal record (both on the 65,534-sample window `run.py` used before #114) | `sim/bmodel/records/20261113T145641Z-a793a24d.json` |
 | *Input* sampling completeness (a **different** mechanism, issue #106) | worst **0.5432** of a 0.2 V differential input unsampled at `ss`/1.620 V/−40 °C, and strongly **input-level dependent** (0.0083 at 0.6 V); no SNDR consequence claimed | `record-i106.json` |
 | … same, **on the #129 cell** (low-Vth `Sin`), graded per DR-010 on `error_rel_bpi_only` | filed point **0.5044 → 8.9e-5**; **87/90 corner-amplitude points meet the 1e-4 line**; the 3 exceptions (`fs`/1.620 V/−40 °C both amplitudes, `ss`/1.620 V/−40 °C at 0.6 V) are the #147 `Sci` top-plate coupling, not `Sin` sizing — see `record-i129.json` and DR-010 | `record-i129.json` |
 
@@ -752,7 +752,11 @@ fixture tests.
   `20261113T142853Z-f8b2fa44.json` (**86.17 dB**). That is the post-issue-#107
   ideal: #107 removed a 3.02 dB ENBW over-statement from `sndr_db`, so any
   comparison against the older 89.19 dB ideal record is on the superseded
-  formula. These runs are on the corrected one.
+  formula. These runs are on the corrected one. Both sides of the comparison
+  are also on the analysis window `run.py` used before #114 (65,534 of the
+  65,536 requested outputs), so it is like for like; the ideal record on the
+  full window is `20261204T075818Z-f8b2fa44.json` (86.26 dB, DR-011), and
+  these two runs were not re-recorded on it.
 
   | parameters | `ci_offset` FS | `ci_gain_error` | peak SNDR | loss |
   |---|---|---|---|---|
