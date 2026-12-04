@@ -59,7 +59,7 @@
         "role": "testbench",
         "path": "verification/decimator/bmodel_xcheck.py",
         "passed": true,
-        "content_hash": "sha256:a46b0eb11c1ea9672709c3671c0211db6c88d6d138758b4625ec7a23dbcc6d10"
+        "content_hash": "sha256:28ad10222989c8ec08997f23a4e917817c44acd455ab8b9fbb2f9810e329a08f"
       },
       {
         "check": "present",
