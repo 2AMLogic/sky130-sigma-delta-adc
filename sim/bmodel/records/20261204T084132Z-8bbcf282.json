@@ -1,0 +1,118 @@
+{
+  "source": "B",
+  "result_kind": "simulated (behavioural model B, uncross-checked)",
+  "corner": "none (parameters not tied to a corner)",
+  "cross_check": "none (not cross-checked against T)",
+  "record_len": 65536,
+  "analysed_samples": 65536,
+  "window": "Blackman-Harris 4-term",
+  "bin_bw_hz": 1.220703125,
+  "band_hz": [
+    0,
+    20000.0
+  ],
+  "excluded_bins": {
+    "dc": [
+      0,
+      4
+    ],
+    "tone_lobe": [
+      1635,
+      1643
+    ]
+  },
+  "band_edge_bin": 16384,
+  "enbw_bins": 2.004352938217048,
+  "tone_cycles": 1639,
+  "tone_hz": 2000.732421875,
+  "tone_cycles_in_analysed_window": 1639.0,
+  "amplitude_dbfs": -6.020599913279624,
+  "peak_sndr_db": 79.6733271175868,
+  "peak_at_sweep_ceiling": true,
+  "sweep": [
+    {
+      "amplitude_dbfs": -60,
+      "sndr_db": 23.75891770296469
+    },
+    {
+      "amplitude_dbfs": -50,
+      "sndr_db": 28.45190445453925
+    },
+    {
+      "amplitude_dbfs": -40,
+      "sndr_db": 45.082313641533666
+    },
+    {
+      "amplitude_dbfs": -30,
+      "sndr_db": 56.16414566655246
+    },
+    {
+      "amplitude_dbfs": -24,
+      "sndr_db": 62.246359026832174
+    },
+    {
+      "amplitude_dbfs": -18,
+      "sndr_db": 68.16365720553365
+    },
+    {
+      "amplitude_dbfs": -14,
+      "sndr_db": 73.46772672164954
+    },
+    {
+      "amplitude_dbfs": -12,
+      "sndr_db": 74.90019180983106
+    },
+    {
+      "amplitude_dbfs": -10,
+      "sndr_db": 77.00508652047127
+    },
+    {
+      "amplitude_dbfs": -8,
+      "sndr_db": 78.60054920923676
+    },
+    {
+      "amplitude_dbfs": -7,
+      "sndr_db": 78.94105098343513
+    },
+    {
+      "amplitude_dbfs": -6.020599913279624,
+      "sndr_db": 79.6733271175868
+    }
+  ],
+  "oversampling_ratio": 128,
+  "fs_hz": 5120000.0,
+  "fout_hz": 80000.0,
+  "decimation": {
+    "filter": "sinc^3 float64",
+    "factor": 64
+  },
+  "modulator_clocks": 4194304,
+  "warmup_clocks_discarded": 512,
+  "filter_tail_clocks": 128,
+  "loop": {
+    "a1": 0.5,
+    "a2": 0.5,
+    "feedback_to_integrator_2": 1.0,
+    "structure": "delaying integrators"
+  },
+  "params": {
+    "dc_gain": null,
+    "settling_error": 0.51,
+    "ci_offset": 0.0,
+    "ci_gain_error": 0.0,
+    "ktc_noise_var": 0.0,
+    "comparator_offset": 0.0,
+    "comparator_hysteresis": 0.0,
+    "jitter_rms_s": 0.0,
+    "seed": 1
+  },
+  "params_sha256": "8bbcf282e3eaac6654acfb44f6c03f965d66809450af73931efe1d3faf60a264",
+  "numpy": "1.26.4",
+  "git_commit": "0fd8af37003eed41df148b31f79b2a59a940e9cf",
+  "git_dirty": true,
+  "code_sha256": {
+    "sim/bmodel/model.py": "fa93b8b16a8e04aa1256efefadf50480c786ef62f2fd7d4d6babbf52a3099299",
+    "sim/bmodel/sndr.py": "0e221613c37b0edaa7dbeb5165e4bd4ad302de7d39b4a374eb963a6f4b295573",
+    "sim/bmodel/run.py": "f4e954f9f704d21b40022fcb43e07c9355dc0881c8f2b3afa1faf97f6f3e2344"
+  }
+}

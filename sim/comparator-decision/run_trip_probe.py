@@ -11,7 +11,7 @@ inputs, also cross-check the probe against the grid at that corner.
 
 Simulated, one corner, local -- not a record and not a performance claim.
 The 45-corner evidence is record.json; see README.md and
-spec/decisions/DR-007-comparator-trip-bracketing.md.
+spec/decisions/DR-012-comparator-trip-bracketing.md.
 
 Run: python3 -I run_trip_probe.py (use --write --out NAME to save a new run).
 """

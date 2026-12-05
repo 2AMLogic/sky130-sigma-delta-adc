@@ -4,8 +4,20 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-04
+
+- **PR #464**: fix(bmodel): analyse the full requested output record in model B
+- **Issue #114** (closed): run.py analyses two output samples fewer than the record length it reports, so the tone is not coherent
+- **PR #466**: chore(loom): resync installed Loom to v0.20.87
+- **PR #115**: fix(spec): correct the section 5.1 ideal ceiling for the single-bit full-scale convention
+- **Issue #345** (closed): DR-007 and spec §5.1 state the N = 16 quantizer-convention difference as 0.0003 dB; it is 0.00013 dB
+- **Issue #108** (closed): Ideal B-model peak SNDR sits ~8 dB below the spec section 5.1 quantization-noise ceiling
+- **PR #459**: chore(loom): resync installed Loom to v0.20.84
+
 ### 2026-12-03
 
+- **PR #458**: feat(sim): record post-switch kT/C grid and pin its verdict
+- **Issue #456** (closed): Re-run sampling-switch kT/C across DR-002 on the post-DR-010 integrator
 - **PR #450**: chore(loom): resync installed Loom to v0.20.69
 
 ### 2026-12-02

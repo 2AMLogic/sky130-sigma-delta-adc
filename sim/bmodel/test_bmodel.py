@@ -5,14 +5,21 @@ Tests use a short record (N = 2^13 output samples = 524 288 clocks) for speed;
 run.py's ideal run uses 2^16. SNDR is a power ratio over [0, BW], so the short
 record changes the bin width, not the expected value.
 """
+import contextlib
 import hashlib
+import io
 import json
 import pathlib
+import runpy
+import subprocess
+import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import numpy as np
 
+import ceiling_gap
 import model
 import make_item5_envelope
 import run
@@ -154,42 +161,384 @@ class KnownSnrEstimator(unittest.TestCase):
                            "an ENBW-corrected lobe sum must NOT pass this test (issue #107)")
 
 
-class IdealVsFormula(unittest.TestCase):
-    """The ideal model reads ~8 dB BELOW the spec section 5.1 ceiling.
+class AnalysedWindow(unittest.TestCase):
+    """The FFT analyses exactly the requested record (issue #114).
 
-    Section 5.1 derives 94.2 dB at -6 dBFS for L = 2, N = 1, OSR = 128 assuming
-    an unscaled (1-z^-1)^2 NTF and brick-wall decimation. The model runs
-    Boser-Wooley 0.5/0.5 coefficients through a sinc^3 decimator with no droop
-    compensation or FIR, and measures 86.26 dB (N = 2^13) -- a deficit of
-    7.98 dB.
-
-    That deficit is real, unexplained, and NOT closed here: issue #108 owns it.
-    Until it is explained this test pins the measured relationship instead of
-    asserting agreement, so a move in either direction fails. Before issue #107
-    the same assertion read "within 6 dB" and passed only because the estimator
-    was 3.02 dB optimistic; widening the tolerance again would hide #108 rather
-    than resolve it.
+    `sndr.sinc3_decimate` returns two output samples fewer than its input
+    holds periods for: the kernel is ``3*DECIM - 2`` clocks long. Until #114
+    `run.run_point` sliced ``out[8 : 8 + n_out]`` out of that shorter stream
+    and handed the estimator ``n_out - 2`` samples while the record said
+    ``n_out``, so the tone was not coherent in the window it measured (1638.95
+    cycles for 1639 at N = 2^16, 1.220740 Hz/bin for 1.220703). The runner now
+    generates ``run.FILTER_TAIL_OUT`` more output periods of the same tone
+    and refuses a short window instead of measuring it.
     """
 
-    DEFICIT_DB = 7.98   # measured, N = 2^13, -6 dBFS, fixed estimator (issue #107)
-    TOL_DB = 0.5
+    EVIDENCE_N = 2**16
 
-    def test_section_5_1_bound_is_94_2_db(self):
-        bound = 7.78 - 12.90 + 50 * np.log10(OSR) - 6  # spec 5.1, computed at -6 dBFS
-        self.assertAlmostEqual(bound, 94.2, delta=0.1)
+    def test_estimator_receives_exactly_the_requested_samples(self):
+        n = 2**13
+        seen = []
+        real = sndr.sndr_db
 
-    def test_deficit_to_section_5_1_is_as_recorded(self):
-        amp = -6
-        bound = 7.78 - 12.90 + 50 * np.log10(OSR) + amp  # spec 5.1, computed
-        measured = sndr_at(ideal(), amp)
+        def spy(rec, cycles, *args, **kwargs):
+            seen.append(len(rec))
+            return real(rec, cycles, *args, **kwargs)
+
+        with mock.patch.object(run.sndr, "sndr_db", side_effect=spy):
+            _val, det = run.run_point(ideal(), -6, n, sndr.odd_cycles(n))
+        self.assertEqual(seen, [n])
+        self.assertEqual(det["analysed_samples"], n)
+        self.assertEqual(det["bin_bw_hz"], sndr.FOUT_HZ / n)
+
+    def test_removing_the_filter_tail_is_an_error(self):
+        """The defect itself: with no tail the stream is two outputs short, and
+        the runner must raise rather than measure ``n - 2`` samples."""
+        n = 2**13
+        with mock.patch.object(run, "FILTER_TAIL_OUT", 0):
+            with self.assertRaisesRegex(ValueError, "8190 analysed output samples, 8192 requested"):
+                run.run_point(ideal(), -6, n, sndr.odd_cycles(n))
+
+    def test_guard_reads_the_stream_length_not_the_tail_constant(self):
+        """A decimator that starts returning one output fewer -- a longer kernel,
+        another truncation -- is caught by the same check."""
+        n = 2**13
+        clocks = (n + run.WARMUP_OUT + run.FILTER_TAIL_OUT) * sndr.DECIM
+        self.assertEqual(len(run.settled_record(np.ones(clocks), n)), n)
+        real = sndr.sinc3_decimate
+        with mock.patch.object(run.sndr, "sinc3_decimate", side_effect=lambda y: real(y)[:-1]):
+            with self.assertRaisesRegex(ValueError, "8191 analysed output samples, 8192 requested"):
+                run.settled_record(np.ones(clocks), n)
+
+    def test_evidence_size_window_is_exactly_one_coherent_record(self):
+        """At the evidence length: 65,536 samples, 1,639 cycles, 1.220703125 Hz/bin."""
+        n = self.EVIDENCE_N
+        cycles = sndr.odd_cycles(n)
+        val, det = run.run_point(ideal(), -6, n, cycles)
+        self.assertEqual(cycles, 1639)
+        self.assertEqual(det["analysed_samples"], 65536)
+        self.assertEqual(det["bin_bw_hz"], 1.220703125)
+        self.assertEqual(cycles * det["analysed_samples"] / n, cycles)
+        self.assertAlmostEqual(val, 86.263, delta=0.001)
+
+    def test_tail_continues_the_tone_at_the_same_frequency_and_phase(self):
+        amp, n, decim, warm = 10 ** (-6 / 20), 2**13, sndr.DECIM, run.WARMUP_OUT
+        cycles = sndr.odd_cycles(n)
+        base = model.tone_input(amp, cycles, n, decim, warm, ideal())
+        ext = model.tone_input(amp, cycles, n, decim, warm, ideal(), tail_out=run.FILTER_TAIL_OUT)
+        self.assertEqual(len(base), (n + warm) * decim)
+        self.assertEqual(len(ext), (n + warm + run.FILTER_TAIL_OUT) * decim)
+        np.testing.assert_array_equal(ext[: len(base)], base)
+        tail = np.arange(n * decim, n * decim + run.FILTER_TAIL_OUT * decim, dtype=np.float64)
+        np.testing.assert_array_equal(ext[len(base):],
+                                      amp * np.sin(2 * np.pi * cycles * tail / (n * decim)))
+
+    def test_jitter_perturbs_the_whole_input_including_the_tail(self):
+        """The tail is drawn from the tone's own sample instants, not appended
+        jitter-free, so a nonideal run applies its jitter to every clock."""
+        n, decim, warm = 2**13, sndr.DECIM, run.WARMUP_OUT
+        cycles = sndr.odd_cycles(n)
+        p = dict(ideal(), jitter_rms_s=1e-6)
+        head = (n + warm) * decim
+        clean = model.tone_input(1.0, cycles, n, decim, warm, ideal(), tail_out=run.FILTER_TAIL_OUT)
+        jit = model.tone_input(1.0, cycles, n, decim, warm, p,
+                               rng=np.random.default_rng(p["seed"]), tail_out=run.FILTER_TAIL_OUT)
+        short = model.tone_input(1.0, cycles, n, decim, warm, p,
+                                 rng=np.random.default_rng(p["seed"]))
+        self.assertEqual(len(jit), head + run.FILTER_TAIL_OUT * decim)
+        np.testing.assert_array_equal(jit[: len(short)], short)
+        self.assertFalse(np.array_equal(jit[:head], clean[:head]))
+        self.assertFalse(np.array_equal(jit[head:], clean[head:]))
+
+    def test_tail_count_is_validated(self):
+        for bad in (-1, 1.5, True):
+            with self.subTest(tail_out=bad), self.assertRaises(ValueError):
+                model.tone_input(1.0, 3, 64, 1, 0, ideal(), tail_out=bad)
+
+    # Committed evidence at N = 2^16, written at 3457d3a on the code above.
+    IDEAL_RECORD = "sim/bmodel/records/20261204T075818Z-f8b2fa44.json"
+    GAP_RECORD = "sim/bmodel/records/20261204T075821Z-ceiling-gap-f8b2fa44.json"
+    SHORT_WINDOW_GAP_RECORD = "sim/bmodel/records/20261203T200537Z-ceiling-gap-f8b2fa44.json"
+
+    @staticmethod
+    def _load(rel):
+        return json.loads((REPO / rel).read_text())
+
+    def test_committed_evidence_is_one_number_with_the_runner(self):
+        """The appended ideal run, the appended decomposition's primary sinc^3
+        path and a fresh run agree at -6 dBFS, and each names the full window
+        with the bin bandwidth derived from it."""
+        run_rec, gap, short = (self._load(rel) for rel in
+                               (self.IDEAL_RECORD, self.GAP_RECORD, self.SHORT_WINDOW_GAP_RECORD))
+        for rec, analysed in ((run_rec, run_rec["analysed_samples"]),
+                              (gap, gap["paths"]["sinc3"]["analysed_samples"])):
+            self.assertEqual((rec["record_len"], analysed), (65536, 65536))
+        self.assertEqual(run_rec["tone_cycles_in_analysed_window"], 1639)
+        self.assertEqual(gap["paths"]["sinc3"]["tone_cycles_in_analysed_window"], 1639)
+        self.assertEqual(run_rec["bin_bw_hz"], 80000 / 65536)
+        self.assertEqual(gap["paths"]["sinc3"]["bin_bw_hz"], run_rec["bin_bw_hz"])
+        at_m6 = next(r for r in run_rec["sweep"] if r["amplitude_dbfs"] == -6)
+        self.assertEqual((run_rec["amplitude_dbfs"], run_rec["peak_sndr_db"]), (-6, at_m6["sndr_db"]))
+        self.assertEqual(gap["paths"]["sinc3"]["sndr_db"], at_m6["sndr_db"])
+        live, _det = run.run_point(ideal(), -6, 65536, sndr.odd_cycles(65536))
+        self.assertAlmostEqual(live, at_m6["sndr_db"], places=9)
+
+    def test_short_window_record_is_the_same_stream_two_samples_shorter(self):
+        """The superseded decomposition read 65,534 samples of the same
+        bitstream; the full window moves the sinc^3 figure by the delta the
+        records state and leaves the brick-wall reading alone."""
+        gap, short = self._load(self.GAP_RECORD), self._load(self.SHORT_WINDOW_GAP_RECORD)
+        self.assertEqual(short["paths"]["sinc3"]["analysed_samples"], 65534)
+        self.assertEqual(short["paths"]["brick_wall"]["sndr_db"], gap["paths"]["brick_wall"]["sndr_db"])
+        self.assertAlmostEqual(gap["paths"]["sinc3"]["sndr_db"] - short["paths"]["sinc3"]["sndr_db"],
+                               0.092488, places=5)
+        self.assertAlmostEqual(short["deficit_db"] - gap["deficit_db"], 0.092488, places=5)
+
+    def test_settling_threshold_evidence_is_on_the_full_window(self):
+        """The re-recorded settling threshold and its two bracket records
+        (sim/integrator-settling/bmodel_threshold.py --records)."""
+        thr = json.loads((REPO / "sim/integrator-settling/bmodel-threshold-half-scale.json").read_text())
+        self.assertEqual((thr["record_len"], thr["analysed_samples"]), (65536, 65536))
+        self.assertEqual(thr["bin_bw_hz"], 80000 / 65536)
+        by_se = {r["settling_error"]: r["peak_sndr_db"] for r in thr["scan"]}
+        self.assertGreaterEqual(thr["threshold_peak_sndr_db"], thr["target_sndr_db"])
+        self.assertLess(by_se[thr["first_failing_settling_error"]], thr["target_sndr_db"])
+        self.assertEqual(10 ** (max(thr["amplitudes_dbfs"]) / 20), 0.5)
+        self.assertAlmostEqual(thr["first_failing_settling_error"] - thr["threshold_settling_error"],
+                               thr["resolution"])
+        for side, se in (("passing", thr["threshold_settling_error"]),
+                         ("failing", thr["first_failing_settling_error"])):
+            with self.subTest(side=side):
+                rec = self._load(thr["bracket_records"][side])
+                self.assertEqual(rec["params"], dict(ideal(), settling_error=se))
+                self.assertNotIn("T-extracted", rec["result_kind"])
+                self.assertIsNone(rec.get("corner_params_file"))
+                self.assertEqual([r["amplitude_dbfs"] for r in rec["sweep"]], thr["amplitudes_dbfs"])
+                self.assertEqual(rec["peak_at_sweep_ceiling"],
+                                 rec["amplitude_dbfs"] == max(thr["amplitudes_dbfs"]))
+                self.assertEqual(rec["analysed_samples"], thr["record_len"])
+                self.assertEqual(rec["bin_bw_hz"], 80000 / 65536)
+                self.assertEqual(rec["peak_sndr_db"], by_se[se])
+
+    def test_threshold_reruns_protect_existing_evidence(self):
+        script = REPO / "sim/integrator-settling/bmodel_threshold.py"
+        with tempfile.TemporaryDirectory() as td:
+            target = pathlib.Path(td) / "summary.json"
+            target.write_bytes(b"original evidence")
+            for args in ([], ["--record-len", "2048", "--records"]):
+                with self.subTest(args=args):
+                    result = subprocess.run([sys.executable, "-I", str(script), "--out", str(target), *args],
+                                            capture_output=True, text=True)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("refusing to overwrite", result.stderr)
+                    self.assertEqual(target.read_bytes(), b"original evidence")
+
+
+class IdealVsFormula(unittest.TestCase):
+    """The ideal model's SNDR against the *corrected* section 5.1 ceiling.
+
+    Issue #108 / DR-007. Section 5.1 used to write the quantizer term as
+    `6.02*N + 1.76`, which assumes a full-scale sine half a step beyond the
+    outermost quantizer level. For a single-bit quantizer whose feedback is
+    +/-1 that is 6.02 dB too high, and the section reported 94.2 dB at
+    -6 dBFS where the level-count form gives 88.2 dB. The remaining gap to
+    ideal model B is measured and split by `ceiling_gap.py`:
+
+        spec 5.1 as written       94.25 dB  (closed form, superseded)
+        level-count corrected     88.23 dB  (closed form)
+        brick-wall bitstream      85.02 dB  (simulated) -> single-bit loop
+        committed sinc^3 path     86.26 dB  (simulated) -> decimator, +ve
+
+    So the deficit is NOT the decimator and NOT the Boser-Wooley coefficients
+    as such -- the sinc^3 path reads *higher* than a brick wall, because its
+    passband droop attenuates more shaped noise than its finite stopband
+    aliases back in. These tests assert that explained relationship. Widening
+    a tolerance here hides a regression; the figures are pinned to the
+    committed record, not chosen.
+    """
+
+    # Committed decomposition record, N = 2^16 (ceiling_gap.py), on the
+    # full-length window of issue #114. The tests below run at N = 2^13 for
+    # speed.
+    CORRECTED_BOUND_DB = 88.23
+    BRICK_WALL_DB = 85.02
+    SINC3_DB = 86.26
+    TERMS_DB = {"formula_full_scale_convention": 6.02,
+                "single_bit_loop": 3.20,
+                "sinc3_decimator": -1.24}
+
+    # Tolerance against those N = 2^16 figures. The spread of the measured
+    # terms between N = 2^13 and N = 2^16 is 0.09 dB (decimator) and 0.01 dB
+    # (single-bit loop); 0.2 dB covers it with margin and is the same figure
+    # the record's own record-length check uses. Not chosen to pass.
+    TOL_DB = 0.2
+
+    def test_quantizer_term_convention_costs_6_02_db_at_one_bit(self):
+        """The correction is exactly 20*log10(2^N/(2^N - 1)), and only bites at N = 1."""
+        as_written = ceiling_gap.quantizer_term_db(1, level_count=False)
+        corrected = ceiling_gap.quantizer_term_db(1, level_count=True)
+        self.assertAlmostEqual(as_written, 7.78, delta=0.01)   # 6.02*1 + 1.76
+        self.assertAlmostEqual(corrected, 1.76, delta=0.01)    # 10*log10(1.5)
+        self.assertAlmostEqual(as_written - corrected, 6.02, delta=0.01)
+        for n_bits in (13, 16):
+            self.assertAlmostEqual(
+                ceiling_gap.quantizer_term_db(n_bits, level_count=False),
+                ceiling_gap.quantizer_term_db(n_bits, level_count=True), delta=0.002,
+                msg=f"at N = {n_bits} the two conventions must agree: spec 5.5 is unaffected")
+
+    def test_corrected_section_5_1_table(self):
+        """Spec 5.1 as corrected: 79.2 / 94.2 / 109.3 dB full scale, 88.2 dB at -6 dBFS."""
+        for osr, full_scale in ((64, 79.2), (128, 94.2), (256, 109.3)):
+            self.assertAlmostEqual(ceiling_gap.bound_db(0, osr=osr), full_scale, delta=0.05)
+        self.assertAlmostEqual(ceiling_gap.bound_db(-6, osr=OSR),
+                               self.CORRECTED_BOUND_DB, delta=0.01)
+        # The superseded form, kept only to pin the size of the correction:
+        # 94.2 dB is now the FULL-SCALE ceiling, not the -6 dBFS one.
+        self.assertAlmostEqual(ceiling_gap.bound_db(-6, osr=OSR, level_count=False),
+                               94.25, delta=0.01)
+
+    def test_closed_form_is_not_the_small_angle_approximation(self):
+        """Rules out the formula's small-angle noise integral as a contributor."""
+        self.assertAlmostEqual(ceiling_gap.exact_ntf_bound_db(-6, osr=OSR),
+                               ceiling_gap.bound_db(-6, osr=OSR), delta=0.01)
+
+    def test_ideal_b_sits_below_the_corrected_bound_by_the_explained_terms(self):
+        """The model's own figure, against the corrected bound, is fully accounted for."""
+        measured = sndr_at(ideal(), -6)
+        bound = ceiling_gap.bound_db(-6, osr=OSR)
         self.assertLess(measured, bound,
-                        "the ideal model is not expected to beat the section 5.1 ceiling")
+                        "the ideal model is not expected to beat the corrected ceiling")
+        explained = self.TERMS_DB["single_bit_loop"] + self.TERMS_DB["sinc3_decimator"]
         self.assertAlmostEqual(
-            bound - measured, self.DEFICIT_DB, delta=self.TOL_DB,
-            msg=(f"ideal B reads {measured:.2f} dB against the section 5.1 bound of "
-                 f"{bound:.2f} dB: deficit {bound - measured:.2f} dB, recorded as "
-                 f"{self.DEFICIT_DB} dB. A change here is either progress on issue #108 "
-                 f"(update DEFICIT_DB and #108) or a regression -- do not widen TOL_DB."))
+            bound - measured, explained, delta=self.TOL_DB,
+            msg=(f"ideal B reads {measured:.2f} dB against the corrected section 5.1 "
+                 f"bound of {bound:.2f} dB: {bound - measured:.2f} dB, explained as "
+                 f"{explained:.2f} dB (single-bit loop {self.TERMS_DB['single_bit_loop']} dB "
+                 f"+ sinc^3 decimator {self.TERMS_DB['sinc3_decimator']} dB) by DR-007. "
+                 f"A change here is either new work on the decomposition -- rerun "
+                 f"ceiling_gap.py, commit the record, update these constants and "
+                 f"DR-007 -- or a regression. Do not widen TOL_DB."))
+
+    def test_decomposition_terms_reproduce(self):
+        """Each of DR-007's three terms, re-measured, against the committed record."""
+        d = ceiling_gap.decompose(ideal(), N)
+        self.assertAlmostEqual(d["paths"]["brick_wall"]["sndr_db"],
+                               self.BRICK_WALL_DB, delta=self.TOL_DB)
+        self.assertAlmostEqual(d["paths"]["sinc3"]["sndr_db"],
+                               self.SINC3_DB, delta=self.TOL_DB)
+        for name, expect in self.TERMS_DB.items():
+            self.assertAlmostEqual(d["terms_db"][name], expect, delta=self.TOL_DB, msg=name)
+        self.assertAlmostEqual(d["closure_db"], 0.0, delta=1e-9,
+                               msg="the three terms are successive differences; "
+                                   "closure is algebraic and must be exact")
+        self.assertGreater(d["terms_db"]["sinc3_decimator"] * -1, 0.0,
+                           "the sinc^3 path must read HIGHER than a brick wall: its "
+                           "droop beats its aliasing (DR-007). A sign change here "
+                           "revives the hypothesis #108 refuted.")
+
+    def test_sinc3_path_is_exactly_run_pys_committed_path(self):
+        """The decomposition must explain the *committed* figure, not a variant.
+
+        `ceiling_gap.bitstream` and `ceiling_gap.sinc3_path` mirror
+        `run.run_point` so they can reuse the one bitstream for both readings;
+        if the two ever diverge, the decomposition stops being about the
+        number `run.py` records.
+        """
+        cycles = sndr.odd_cycles(N)
+        y, _u, skip, n_clk = ceiling_gap.bitstream(ideal(), -6, N, cycles)
+        self.assertEqual(len(y), skip + n_clk + run.FILTER_TAIL_OUT * sndr.DECIM)
+        self.assertEqual(ceiling_gap.sinc3_path(y, N, cycles)[0],
+                         run.run_point(ideal(), -6, N, cycles)[0])
+
+    def test_sinc3_figure_is_predicted_by_folding_the_full_rate_spectrum(self):
+        """Independent cross-check: the decimator's own response explains its figure."""
+        d = ceiling_gap.decompose(ideal(), N)
+        self.assertAlmostEqual(d["cross_checks"]["sinc3_prediction_error_db"], 0.0,
+                               delta=self.TOL_DB,
+                               msg="folding the full-rate spectrum through the sinc^3 "
+                                   "response must reproduce the measured sinc^3 figure")
+
+    def test_full_window_and_predicted_alias_loss(self):
+        """The sinc^3 path measures exactly the requested record (issue #114):
+        `n_out` samples carrying an integer number of tone cycles at
+        `fout / n_out` per bin, the same window as `run.run_point`."""
+        d = ceiling_gap.decompose(ideal(), N)
+        s3 = d["paths"]["sinc3"]
+        self.assertEqual(s3["analysed_samples"], N)
+        self.assertEqual(s3["tone_cycles_in_analysed_window"], sndr.odd_cycles(N))
+        self.assertEqual(s3["bin_bw_hz"], sndr.FOUT_HZ / N)
+        self.assertEqual(d["filter_tail_clocks"], run.FILTER_TAIL_OUT * sndr.DECIM)
+        self.assertNotIn("sinc3_coherent", d["paths"])
+        checks = d["cross_checks"]
+        self.assertEqual(s3["sndr_db"], run.run_point(ideal(), -6, N, sndr.odd_cycles(N))[0])
+        self.assertAlmostEqual(checks["predicted_alias_loss_db"],
+                               checks["sinc3_droop_only_db"] - checks["sinc3_predicted_from_full_rate_db"])
+
+    def test_nonideal_inputs_cannot_produce_an_ideal_record(self):
+        with self.assertRaisesRegex(ValueError, "ideal parameters: settling_error"):
+            ceiling_gap.decompose({**ideal(), "settling_error": 0.1}, N)
+
+    def test_unresolvable_record_length_is_rejected_without_writing(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(SystemExit):
+                ceiling_gap.main(["--params", str(pathlib.Path(__file__).parent / "ideal.json"),
+                                  "--record-len", "32", "--out-dir", d])
+            self.assertEqual(list(pathlib.Path(d).iterdir()), [])
+        with self.assertRaisesRegex(ValueError, "cannot resolve"):
+            ceiling_gap.decompose(ideal(), 32)
+
+    def test_effective_quantizer_gain_is_not_the_unscaled_ntf_value(self):
+        """Why the single-bit term exists at all (indicative, per DR-007)."""
+        eq = ceiling_gap.decompose(ideal(), N)["cross_checks"]["effective_quantizer"]
+        self.assertAlmostEqual(eq["gain"], 2.51, delta=0.05)
+        self.assertAlmostEqual(eq["gain_for_unscaled_ntf"], 4.0, delta=1e-12)
+        self.assertAlmostEqual(eq["err_var"], 0.306, delta=0.005)
+
+
+class SettledDecimatorComparison(unittest.TestCase):
+    def test_resolvable_windows_include_the_full_noise_band(self):
+        for n in (2**13, 2**16):
+            with self.subTest(n=n):
+                edge = sndr.check_fft_geometry(n, sndr.odd_cycles(n))
+                self.assertEqual(edge, n // 4)  # 20 kHz at 80 kSps
+
+    def test_unresolvable_cli_windows_cannot_write_records(self):
+        main = runpy.run_path(str(REPO / "verification/decimator/bmodel_xcheck.py"))["main"]
+        with tempfile.TemporaryDirectory() as tmp:
+            output = pathlib.Path(tmp)
+            with mock.patch.dict(main.__globals__, HERE=output):
+                for n in (128, 256):
+                    with self.subTest(n=n), contextlib.redirect_stderr(io.StringIO()) as err:
+                        with self.assertRaises(SystemExit) as failure:
+                            main(["--row-11", "--record-len", str(n), "--record"])
+                        self.assertEqual(failure.exception.code, 2)
+                        self.assertIn(f"record length {n} cannot resolve", err.getvalue())
+                        self.assertEqual(list(output.iterdir()), [])
+
+    def test_half_scale_uses_same_settled_coherent_window(self):
+        bench = runpy.run_path(str(REPO / "verification/decimator/bmodel_xcheck.py"))
+        n = 1024
+        cycles = sndr.odd_cycles(n)
+        decim = sndr.DECIM
+        coefs = bench["dm"].load_coefs()
+        point, _ = bench["one_point"](ideal(), 20 * np.log10(0.5), n, cycles, coefs)
+
+        # Independent replay: phase zero at word 8, discard 12 words per the
+        # reset policy, then supply two more frames for the sinc³ convolution.
+        clocks = np.arange(-8 * decim, (n + 6) * decim)
+        tone = 0.5 * np.sin(2 * np.pi * cycles * clocks / (n * decim))
+        bits = model.modulate(tone, ideal())
+        sinc3 = sndr.sinc3_decimate(bits)
+        rtl = bench["dm"].Decimator(coefs).run((bits > 0).astype(int).tolist())
+        for path, outputs, field in (("sinc3", sinc3, "sndr_sinc3_db"),
+                                     ("rtl", rtl, "sndr_rtl_model_db")):
+            with self.subTest(path=path):
+                expected, _ = sndr.sndr_db(np.asarray(outputs[12:12 + n]), cycles)
+                self.assertEqual(point[f"{path}_analysed_samples"], n)
+                self.assertEqual(point[f"{path}_bin_bw_hz"], sndr.FOUT_HZ / n)
+                self.assertAlmostEqual(point[field], expected, places=9)
+        self.assertAlmostEqual(point["input_referred_noise_plus_distortion_rtl_minus_sinc3_db"],
+                               point["sndr_sinc3_db"] - point["sndr_rtl_model_db"])
 
 
 class Monotone(unittest.TestCase):
@@ -238,12 +587,31 @@ class RecordFields(unittest.TestCase):
         table, best, det, cycles = run.sweep(p, 2**12, amplitudes=[-6])
         rec = run.build_record(p, "x", 2**12, table, best, det, cycles)
         json.dumps(rec)
-        for k in ("source", "record_len", "window", "bin_bw_hz", "amplitude_dbfs",
-                  "peak_sndr_db", "cross_check"):
+        for k in ("source", "record_len", "analysed_samples", "window", "bin_bw_hz",
+                  "amplitude_dbfs", "peak_sndr_db", "cross_check",
+                  "tone_cycles_in_analysed_window", "filter_tail_clocks"):
             self.assertIn(k, rec)
         self.assertEqual(rec["source"], "B")
         self.assertEqual(rec["cross_check"], "none (ideal parameters)")
         self.assertTrue(rec["peak_at_sweep_ceiling"])
+        self.assertEqual(rec["analysed_samples"], rec["record_len"])
+        self.assertEqual(rec["tone_cycles_in_analysed_window"], rec["tone_cycles"])
+        self.assertEqual(rec["bin_bw_hz"], sndr.FOUT_HZ / rec["analysed_samples"])
+        self.assertEqual(rec["filter_tail_clocks"], run.FILTER_TAIL_OUT * sndr.DECIM)
+
+    def test_parameter_source_controls_t_extraction_label(self):
+        p = dict(ideal(), settling_error=0.49)
+        sweep = run.sweep(p, 2048, amplitudes=[-7])
+        rec = run.build_record(p, "x", 2048, *sweep)
+        self.assertNotIn("T-extracted", rec["result_kind"])
+        self.assertEqual(rec["corner"], "none (parameters not tied to a corner)")
+        self.assertNotIn("corner_params_file", rec)
+        corner = run.load_corner(HERE / "corners/tt-1.800V-27C.json")
+        sweep = run.sweep(corner["params"], 2048, amplitudes=[-7])
+        rec = run.build_record(corner["params"], "x", 2048, *sweep, corner=corner)
+        self.assertIn("T-extracted", rec["result_kind"])
+        self.assertEqual(rec["corner"], corner["corner_id"])
+        self.assertEqual(rec["corner_params_file"]["sources"], corner["sources"])
 
 
 class CornerParams(unittest.TestCase):
@@ -440,6 +808,23 @@ class CodeIdentity(unittest.TestCase):
             self.assertNotEqual(hashlib.sha256(fake.read_bytes()).hexdigest(),
                                 base["sim/bmodel/sndr.py"])
         self.assertEqual(run.code_state()["code_sha256"], base)
+
+    def test_decompose_record_stamps_ceiling_gap_code_hash(self):
+        """The ceiling-gap record names its own estimator, not just run.py's.
+
+        `ceiling_gap.decompose()` is a second B-record writer, so it has to
+        stamp `code_sha256` the same way `run.build_record` does (issue #108),
+        and the map has to include `ceiling_gap.py` itself -- without the
+        `extra=[__file__]` the record would name the three shared B-model files
+        and silently omit the code that actually produced the decomposition.
+        """
+        d = ceiling_gap.decompose(ideal(), 2**12)
+        self.assertEqual(set(d["code_sha256"]),
+                         {"sim/bmodel/model.py", "sim/bmodel/sndr.py",
+                          "sim/bmodel/run.py", "sim/bmodel/ceiling_gap.py"})
+        for rel, got in d["code_sha256"].items():
+            want = hashlib.sha256((run.REPO / rel).read_bytes()).hexdigest()
+            self.assertEqual(got, want, rel)
 
 
 class Item5EnvelopeRecords(unittest.TestCase):

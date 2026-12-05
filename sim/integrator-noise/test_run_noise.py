@@ -1,7 +1,8 @@
 """Fixture tests for the noise runner's derivations. Run:
 python3 -I -m unittest discover -s sim/integrator-noise -p 'test_*.py'
 
-No fleet, no ngspice, no klt: every corner set here is hand-built. What is
+No fleet, no ngspice, no klt: every corner set here is hand-built, except the
+committed record-i456.json the last class reads. What is
 covered is the arithmetic the record depends on -- the input referral, the
 V^2 -> FS^2 conversion, the two in-band links and the OSR factor between
 them, kT/C -> Cs_eff, the per-corner budget verdicts -- and that a partial or
@@ -776,3 +777,120 @@ class DeviceGeometry(unittest.TestCase):
         bias = self.geo["xmn1"]["W_um"] * self.geo["xmn1"]["L_um"]
         self.assertGreater(pair, bias)
         self.assertAlmostEqual(pair / bias, 8.0, places=9)
+
+
+class PostSwitchRecord(unittest.TestCase):
+    """The committed record-i456.json: this bench re-run on the post-switch cell.
+
+    Issue #456 asks one question and grades it three ways -- the sampling-switch
+    kT/C share on the post-switch (DR-010) integrator at every DR-002 corner,
+    the pass count against the 5.3 line, and the worst corner's signed margin.
+    Those are claims about a committed file, so they are pinned here the way
+    sim/integrator-ci/test_run_sampling.py pins record-i129.json's verdict: a
+    record that is replaced, truncated or taken on another cell fails here
+    instead of leaving the README's sentence standing on its own.
+    """
+
+    REC = HERE / "record-i456.json"
+    INTEGRATOR_SHA = "6857c4ca5422d9736e6e18a898ab873a7fab9cc1bc89e3e395abe55ab66e1c9d"
+    OTA_SHA = "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977"
+
+    @classmethod
+    def setUpClass(cls):
+        import json
+        cls.rec = json.loads(cls.REC.read_text())
+        cls.corners = cls.rec["corners"]
+
+    def ktc(self, cid):
+        return self.corners[cid]["ktc"]
+
+    def test_the_record_is_on_the_post_switch_cell_with_the_unchanged_ota(self):
+        self.assertEqual(self.rec["integrator_netlist_sha256"], self.INTEGRATOR_SHA)
+        self.assertEqual(self.rec["ota_netlist_sha256"], self.OTA_SHA)
+        self.assertEqual(self.rec["source"], "T")
+        self.assertIn("simulated", self.rec["result_kind"])
+
+    def test_the_pdk_stamp_is_the_one_the_record_pins(self):
+        self.assertEqual(self.rec["pdk_sources_stamp"],
+                         "open_pdks " + self.rec["pdk_pin"]["open_pdks_revision"])
+        self.assertEqual(self.rec["pdk_pin"]["file"], "sim/pdk.json")
+
+    def test_the_record_was_taken_by_the_committed_requests_and_decks(self):
+        for v in mkn.VARIANTS:
+            self.assertEqual(self.rec["request_sha256"][v],
+                             sc.sha256(HERE / f"request_{v}.json"), v)
+            self.assertEqual(self.rec["deck_sha256"][v],
+                             sc.sha256(HERE / f"integrator_noise_{v}.cir"), v)
+        self.assertEqual(self.rec["method"]["analysis"],
+                         {v: mkn.variant_request(v)["analysis"] for v in mkn.VARIANTS})
+
+    def test_the_switch_part_is_the_differential_capacitor_sum_at_unity_referral(self):
+        k = self.rec["method"]["variants"]["ktc"]
+        self.assertEqual(k["output"], "v(nqp,nqn)")
+        self.assertEqual(k["referred_to"], "integrator input")
+        self.assertEqual(k["clock_state"], mkn.VARIANTS["ktc"]["clocks"])
+        for cid in CORNER_IDS:
+            self.assertEqual(self.ktc(cid)["input_referral"], 1.0, cid)
+
+    def test_the_sweep_runs_to_100_ghz_and_the_baseband_to_20_khz(self):
+        import json
+        self.assertEqual(self.rec["method"]["integration_band_Hz"], [1.0, 1.0e11])
+        for v in mkn.VARIANTS:
+            self.assertEqual(self.rec["method"]["analysis"][v]["args"].split()[-2:],
+                             ["1", "1e+11"], v)
+        bb = next(m for m in json.loads((HERE / "request_ktc.json").read_text())["measurements"]
+                  if m["name"] == "nz_rms_bb")
+        self.assertEqual(bb["noise"]["band_hz"], [1.0, 2.0e4])
+
+    def test_every_corner_of_the_grid_has_a_measured_finite_positive_switch_variance(self):
+        self.assertEqual(set(self.corners), set(CORNER_IDS))
+        self.assertEqual(self.rec["summary"]["corner_count"], sc.GRID_POINTS)
+        for cid in CORNER_IDS:
+            k = self.ktc(cid)
+            self.assertEqual(k["status"], "pass", cid)
+            self.assertIsNotNone(k["inband_V2"], cid)
+            self.assertTrue(math.isfinite(k["inband_V2"]) and k["inband_V2"] > 0, cid)
+
+    def test_the_inband_variance_is_the_baseband_plus_the_aliased_share_over_osr(self):
+        for cid in CORNER_IDS:
+            k = self.ktc(cid)
+            self.assertAlmostEqual(k["var_aliased_V2"],
+                                   max(k["var_total_V2"] - k["var_baseband_V2"], 0.0),
+                                   delta=k["var_total_V2"] * 1e-12, msg=cid)
+            self.assertAlmostEqual(k["inband_V2"],
+                                   k["var_baseband_V2"] + k["var_aliased_V2"] / rn.OSR,
+                                   delta=k["inband_V2"] * 1e-12, msg=cid)
+
+    def test_the_summary_counts_and_the_margins_are_what_the_corners_say(self):
+        budget = rn.KTC_BUDGET_V2
+        s = self.rec["summary"]
+        self.assertEqual(budget, 4.5e-10)
+        self.assertEqual(s["ktc_budget_V2"], budget)
+        over = sorted(cid for cid in CORNER_IDS if self.ktc(cid)["inband_V2"] > budget)
+        self.assertEqual(s["ktc_fail_corners"], over)
+        self.assertEqual(s["ktc_pass_count"], sc.GRID_POINTS - len(over))
+        worst = max(CORNER_IDS, key=lambda cid: self.ktc(cid)["inband_V2"])
+        self.assertEqual(s["binding_ktc_corner"],
+                         {"corner_id": worst, "value": self.ktc(worst)["inband_V2"]})
+        for cid in CORNER_IDS:
+            v = self.ktc(cid)["inband_V2"]
+            verdict = self.corners[cid]["verdict"]
+            self.assertEqual(verdict["ktc_pass"], v <= budget, cid)
+            self.assertAlmostEqual(verdict["ktc_inband_V2"], v, delta=v * 1e-12, msg=cid)
+            self.assertAlmostEqual(verdict["ktc_margin_db"], 10.0 * math.log10(budget / v),
+                                   delta=1e-12, msg=cid)
+
+    def test_the_verdict_is_pinned(self):
+        """What the run of 2026-12-03 measured: 45 of 45 pass, worst ss/1.800V/125C.
+
+        The README's Records entry quotes these three numbers. The record is
+        append-only, so they can only move by replacing the file; that must
+        move this pin and the README sentence in the same PR.
+        """
+        s = self.rec["summary"]
+        self.assertEqual(s["ktc_pass_count"], 45)
+        self.assertEqual(s["ktc_fail_corners"], [])
+        worst = s["binding_ktc_corner"]["corner_id"]
+        self.assertEqual(worst, "ss/1.800V/125C")
+        self.assertAlmostEqual(self.ktc(worst)["inband_V2"], 1.5386e-10, delta=5e-15)
+        self.assertAlmostEqual(self.corners[worst]["verdict"]["ktc_margin_db"], 4.66, places=2)

@@ -26,9 +26,9 @@ delta-sigma ADC.
   - [DR-006 corrigendum 01](decisions/DR-006-corrigendum-01.md) — corrects
     DR-006's stale Consequences bullet about `record.json` predating the gap
     line; DR-006's Decision is unchanged
-  - [DR-007](decisions/DR-007-comparator-trip-bracketing.md) — comparator trip bracketing at
-    `sf`/1.620 V/−40 °C. The historical grid missed the trip. The revised
-    modulator brackets it in a single-corner simulation.
+  - [DR-007](decisions/DR-007-single-bit-ideal-ceiling.md) — §5.1 ideal
+    quantization-noise ceiling corrected for the single-bit full-scale
+    convention, with the simulated gap decomposition and half-scale headroom
   - [DR-008](decisions/DR-008-digital-timing-corners.md) — digital-partition
     timing corners are the ten shipped `sky130_fd_sc_hd` liberty corners; the
     other 35 DR-002 points are a declared gap and the block-boundary I/O
@@ -52,6 +52,14 @@ delta-sigma ADC.
     input-sampling completeness line (error ≤ 1e-4 at both amplitudes over
     the DR-002 grid, on the bottom-plate-only reading) and the low-Vth
     `Sin` remedy; the line is a starting level pending model B
+  - [DR-011](decisions/DR-011-model-b-analysis-window.md) — model B's
+    runner carries the input through the `sinc^3` filter tail, so a B record
+    analyses exactly the output samples it requests, with the tone coherent
+    in that window; DR-007's short-window `sinc^3` figures are superseded
+    (+0.0925 dB at −6 dBFS, N = 2^16) and no ratified row value changes
+  - [DR-012](decisions/DR-012-comparator-trip-bracketing.md) — comparator trip bracketing at
+    `sf`/1.620 V/−40 °C. The historical grid missed the trip. The revised
+    modulator brackets it in a single-corner simulation.
 
 Pinned sibling references live in [`../reuse.lock.json`](../reuse.lock.json).
 

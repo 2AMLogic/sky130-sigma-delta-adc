@@ -1,0 +1,126 @@
+{
+  "question": "largest B-model settling_error keeping peak SNDR >= 80.0 dB",
+  "source": "B",
+  "result_kind": "simulated (behavioural model B, uncross-checked)",
+  "threshold_settling_error": 0.5,
+  "threshold_peak_sndr_db": 80.15531210418807,
+  "threshold_amplitude_dbfs": -6.020599913279624,
+  "first_failing_settling_error": 0.51,
+  "resolution": 0.01,
+  "target_sndr_db": 80.0,
+  "amplitudes_dbfs": [
+    -60,
+    -50,
+    -40,
+    -30,
+    -24,
+    -18,
+    -14,
+    -12,
+    -10,
+    -8,
+    -7,
+    -6.020599913279624
+  ],
+  "record_len": 65536,
+  "analysed_samples": 65536,
+  "window": "Blackman-Harris 4-term",
+  "bin_bw_hz": 1.220703125,
+  "band_hz": [
+    0,
+    20000.0
+  ],
+  "tone_cycles": 1639,
+  "model_limitation": "settling_error is a linear gain factor (1 - settling_error) applied equally to both integrator inputs, constant over the record. It models the signal-independent part of incomplete settling only. Slew-limited settling is signal-dependent and generates distortion this parameter cannot represent, so this threshold is NOT a licence to accept a transistor-level err_phase of the same size.",
+  "scan": [
+    {
+      "settling_error": 0.0,
+      "peak_sndr_db": 86.35229312877541,
+      "amplitude_dbfs": -6.020599913279624
+    },
+    {
+      "settling_error": 0.1,
+      "peak_sndr_db": 86.51430313942424,
+      "amplitude_dbfs": -6.020599913279624
+    },
+    {
+      "settling_error": 0.2,
+      "peak_sndr_db": 86.19498128482398,
+      "amplitude_dbfs": -6.020599913279624
+    },
+    {
+      "settling_error": 0.3,
+      "peak_sndr_db": 84.99305774421083,
+      "amplitude_dbfs": -6.020599913279624
+    },
+    {
+      "settling_error": 0.4,
+      "peak_sndr_db": 83.40131976107976,
+      "amplitude_dbfs": -6.020599913279624
+    },
+    {
+      "settling_error": 0.45,
+      "peak_sndr_db": 81.96820721705903,
+      "amplitude_dbfs": -6.020599913279624
+    },
+    {
+      "settling_error": 0.5,
+      "peak_sndr_db": 80.15531210418807,
+      "amplitude_dbfs": -6.020599913279624
+    },
+    {
+      "settling_error": 0.51,
+      "peak_sndr_db": 79.6733271175868,
+      "amplitude_dbfs": -6.020599913279624
+    },
+    {
+      "settling_error": 0.52,
+      "peak_sndr_db": 79.18245845318894,
+      "amplitude_dbfs": -6.020599913279624
+    },
+    {
+      "settling_error": 0.53,
+      "peak_sndr_db": 79.00714666832349,
+      "amplitude_dbfs": -6.020599913279624
+    },
+    {
+      "settling_error": 0.54,
+      "peak_sndr_db": 78.52635212101644,
+      "amplitude_dbfs": -6.020599913279624
+    },
+    {
+      "settling_error": 0.55,
+      "peak_sndr_db": 78.03794396125613,
+      "amplitude_dbfs": -6.020599913279624
+    },
+    {
+      "settling_error": 0.6,
+      "peak_sndr_db": 75.9597629423498,
+      "amplitude_dbfs": -6.020599913279624
+    },
+    {
+      "settling_error": 0.65,
+      "peak_sndr_db": 74.07892888086013,
+      "amplitude_dbfs": -6.020599913279624
+    },
+    {
+      "settling_error": 0.7,
+      "peak_sndr_db": 72.3796249006217,
+      "amplitude_dbfs": -8
+    }
+  ],
+  "numpy": "1.26.4",
+  "generated_at_utc": "2026-12-04T08:41:32Z",
+  "git_commit": "0fd8af37003eed41df148b31f79b2a59a940e9cf",
+  "git_dirty": true,
+  "code_sha256": {
+    "sim/bmodel/model.py": "fa93b8b16a8e04aa1256efefadf50480c786ef62f2fd7d4d6babbf52a3099299",
+    "sim/bmodel/sndr.py": "0e221613c37b0edaa7dbeb5165e4bd4ad302de7d39b4a374eb963a6f4b295573",
+    "sim/bmodel/run.py": "f4e954f9f704d21b40022fcb43e07c9355dc0881c8f2b3afa1faf97f6f3e2344",
+    "sim/integrator-settling/bmodel_threshold.py": "98a8c9be4bbc140d011bd3d866fc3263459e04bac5ca9701b2cffed260b06d5a"
+  },
+  "bracket_records": {
+    "passing": "sim/bmodel/records/20261204T084132Z-7a30291f.json",
+    "failing": "sim/bmodel/records/20261204T084132Z-8bbcf282.json"
+  }
+}

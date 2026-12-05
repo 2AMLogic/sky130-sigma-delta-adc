@@ -1,4 +1,4 @@
-# DR-007: Comparator trip bracketing at `sf`/1.620 V/−40 °C
+# DR-012: Comparator trip bracketing at `sf`/1.620 V/−40 °C
 
 - **Status**: proposed. The operator's approval of the PR that lands this record ratifies it (issue #150).
 - **Date**: 2026-11-15, updated 2026-12-03 with a probe on the revised modulator.

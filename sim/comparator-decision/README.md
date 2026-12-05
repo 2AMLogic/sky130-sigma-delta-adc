@@ -364,7 +364,7 @@ standalone settling bench passed **both** integrator load cases at that
 corner. The widely cited 1.620 V settling failures belong to the earlier
 as-built cell. The held waveforms establish the stimulus the comparator
 received, while the physical cause of the displacement remains open.
-[Settling evidence and netlist comparison](../../spec/decisions/DR-007-comparator-trip-bracketing.md#which-settling-evidence-applies)
+[Settling evidence and netlist comparison](../../spec/decisions/DR-012-comparator-trip-bracketing.md#which-settling-evidence-applies)
 
 **The revised modulator brackets this corner with the original sweep.**
 On modulator `d07a9014…`, the graded rising sweep went from −1.729 to

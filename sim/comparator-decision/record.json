@@ -1494,7 +1494,7 @@
     "unbracketed_corner_dispositions": {
       "sf/1.620V/-40C": {
         "bracket_failures": ["flip_up", "k_dn", "step_dn"],
-        "disposition": "spec/decisions/DR-007-comparator-trip-bracketing.md",
+        "disposition": "spec/decisions/DR-012-comparator-trip-bracketing.md",
         "probe": "sim/comparator-decision/trip-probe-i150.json"
       }
     },
