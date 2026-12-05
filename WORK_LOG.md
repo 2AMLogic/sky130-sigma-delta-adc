@@ -6,6 +6,8 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ### 2026-12-04
 
+- **PR #471**: refactor(decimator): generate the cross-check tone tail with Model B
+- **Issue #469** (closed): Use tone_input to generate the decimator cross-check’s six-period sine tail
 - **PR #464**: fix(bmodel): analyse the full requested output record in model B
 - **Issue #114** (closed): run.py analyses two output samples fewer than the record length it reports, so the tone is not coherent
 - **PR #466**: chore(loom): resync installed Loom to v0.20.87
