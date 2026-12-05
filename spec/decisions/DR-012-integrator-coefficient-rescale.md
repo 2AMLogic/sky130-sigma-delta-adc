@@ -208,6 +208,13 @@ one.
 
 ## Consequences
 
+- Ideal model B at `C1 = C2 = 0.3`, re-measured after merging main (N = 2^16,
+  −6 dBFS, 1,639 cycles, 1.2207 Hz/bin, 20 kHz band, source B, simulated):
+  [ideal run](../../sim/bmodel/records/20261205T044651Z-f8b2fa44.json) 83.39 dB
+  and [decomposition](../../sim/bmodel/records/20261205T044657Z-ceiling-gap-f8b2fa44.json)
+  (brick wall 82.02 dB; single-bit loop 6.21 dB, `sinc^3` −1.37 dB). The
+  0.50/0.50 figures in DR-007 and DR-011 (85.02/86.26 dB, 3.20/−1.24 dB) and
+  their records stay as the superseded loop's evidence and are not edited.
 - The old `sim/modulator-tran/record.json`, `record-long.json` and their
   samples, the B-model `corners/`, short and long `xcheck-record*.json` and
   `xcheck-sides*/`, and `item5-model-run.json` describe the 0.50/0.50
