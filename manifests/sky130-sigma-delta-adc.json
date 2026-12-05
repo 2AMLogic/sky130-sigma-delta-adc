@@ -4,7 +4,7 @@
   "evidence": {
     "1.analog": {
       "file": "design/attest/item1-analog-envelope.json",
-      "content_hash": "sha256:2be6fa7e37475b367f3cc8f3beec50ef9dd63a7c5da7946ec978b1616c15e33b"
+      "content_hash": "sha256:afc3413cf5fbaad1c54f927a7159afed53e1bd63e22014ab47ab476d0a496483"
     },
     "1.digital": {
       "file": "design/attest/item1-digital-envelope.json",
