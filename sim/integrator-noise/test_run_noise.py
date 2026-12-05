@@ -63,7 +63,7 @@ class InputReferral(unittest.TestCase):
         self.assertAlmostEqual(p["var_total_V2"], 1e-8)
 
     def test_amp_is_divided_by_the_charge_transfer_gain(self):
-        """A 30 µV output disturbance refers to 100 µV at the DR-007 input."""
+        """A 30 µV output disturbance refers to 100 µV at the DR-012 input."""
         self.assertAlmostEqual(rn.INPUT_REFERRAL["amp"], 1.0 / rn.C1)
         p = rn.part("tt/1.800V/27C", measured(rms=30e-6), "amp")
         self.assertAlmostEqual(p["var_total_V2"], 1e-8, places=18)

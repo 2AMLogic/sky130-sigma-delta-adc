@@ -5,7 +5,7 @@ with `design/ota/ota_fd.spice`; not the behavioural model). Question: does the
 97.66 ns integrate phase (spec row 5) close to 0.01 % (DR-005) for the full
 integrator cell with both sampling capacitors on the summing node?
 
-The table covers the historical 2 pF cells. Issue #264 tracks the DR-007
+The table covers the historical 2 pF cells. Issue #264 tracks the DR-012
 3.334 pF fleet run.
 
 After the #92 switch fix, `int1` passed all 45 corners. Under the case-A load
@@ -40,7 +40,7 @@ stated in `design/integrator/SIZING.md` and nothing about it relaxes DR-005.
 The full cell, including switch Ron and the DAC cap on the summing node.
 Boundary (DR-005): VCM 0.9 V, VREFP/VREFN 1.5/0.3 V, ibias 5 uA, all ideal.
 Stimulus: vin diff +0.6 V and `dn` = 1 (y = -1), the worst-case first-integrator
-step. The DR-007 cell transfers `0.3 * (0.6 + 1.2)` = 0.54 V differential
+step. The DR-012 cell transfers `0.3 * (0.6 + 1.2)` = 0.54 V differential
 (0.27 V per side). The generator and diagnostic probes select the nominal
 coefficient from the simulated cell's capacitor dimensions. The 2 pF records
 above used 0.9 V differential (0.45 V per side). Their requests and the

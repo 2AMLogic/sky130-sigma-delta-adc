@@ -29,7 +29,7 @@ KEYS = ("nz_rms_tot", "nz_rms_bb", "nz_rms_audio", "nz_dens_20", "nz_dens_1k",
 # --- spec and model constants, each with the line it comes from -------------
 OSR = 128                   # spec row 4 target (fs 5.12 MHz, BW 20 kHz)
 BW_HZ = mk.BW_HZ            # spec row 3
-C1 = 0.3                    # DR-007 nominal Cs/Ci of the simulated integrator
+C1 = 0.3                    # DR-012 nominal Cs/Ci of the simulated integrator
 VFS_DIFF_V = 1.2            # 1 FS = VREFP - VREFN, the integrator-ci convention
 KTC_BUDGET_V2 = 4.5e-10     # spec 5.3, in-band sampling-switch kT/C share
 THERMAL_BUDGET_V2 = 9.0e-10 # spec 5.3, in-band total thermal share

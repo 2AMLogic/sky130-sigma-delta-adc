@@ -3,8 +3,8 @@
 Units: the 1-bit feedback is +/-1, so +/-1 is full scale and
 ``amplitude_dbfs = 20*log10(A)``. Spec row 11 (0.5*VREF peak) is -6 dBFS.
 
-Loop (delaying integrators, fixed coefficients C1 = C2 = 0.3 per DR-007,
-written into every record, not parameters; they were 0.5 / 0.5 before DR-007,
+Loop (delaying integrators, fixed coefficients C1 = C2 = 0.3 per DR-012,
+written into every record, not parameters; they were 0.5 / 0.5 before DR-012,
 which railed integrator 1 -- issue #148)::
 
     y[n]    = sign(x2[n] + comparator_offset)        (with hysteresis)
@@ -16,7 +16,7 @@ With ideal parameters p = 1, k = k2 = 0.3 and NTF = (1-z^-1)^2 / (1 - 1.7 z^-1 +
 
 The bitstream depends on C1 only: x2 feeds a sign() decision, so C2 scales
 integrator 2's swing and the meaning of FS-unit comparator terms but not the
-ideal bits. C1 is the SNDR lever; C2 is chosen for swing (DR-007).
+ideal bits. C1 is the SNDR lever; C2 is chosen for swing (DR-012).
 
 Parameter conventions (the T-extraction issues map onto these names):
 
@@ -44,7 +44,7 @@ import json
 
 import numpy as np
 
-# DR-007: C1 = Cs/Ci of integrator 1, C2 of integrator 2. The one integrator
+# DR-012: C1 = Cs/Ci of integrator 1, C2 of integrator 2. The one integrator
 # cell (design/integrator, Cs 1.000 pF, Ci 3.334 pF) realises both.
 C1 = 0.3
 C2 = 0.3

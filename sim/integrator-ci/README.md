@@ -76,7 +76,7 @@ DAC swing of ±1.2 V, one `x1` unit is **1.2 V of differential output**.
     ci_offset [FS] = differential output step [V] / 1.2 V
     ci_gain_error_bound = fitted slope d(step)/d(vin_diff) / C1 − 1
 
-The nominal fit uses the post-cell variants. The DR-007 cell uses `C1 = 0.3`.
+The nominal fit uses the post-cell variants. The DR-012 cell uses `C1 = 0.3`.
 The committed 2 pF results below and the pre-#92 fixture use `C1 = 0.5`.
 A historical nominal record carries its reference in
 `derived.drawn_cap_ratio.model_b_c1`. New partials bind the included cell
@@ -291,7 +291,7 @@ lands within about 10 % — enough to separate 1.33× from 1.93×. The record st
 `N` is a new append-only record, not an edit of the old one.
 
 The #92 comparison below used 2 pF integrating capacitors in both cells.
-The DR-007 post cell uses 3.334 pF. Equal injected charge now produces about
+The DR-012 post cell uses 3.334 pF. Equal injected charge now produces about
 0.60 times the output voltage of the 2 pF pre cell. New Monte Carlo records
 report the voltage ratios and both drawn Ci dimensions. They compare voltage
 ratios with switch-area factors only when the simulated capacitor geometries match.

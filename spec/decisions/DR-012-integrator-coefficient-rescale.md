@@ -1,4 +1,4 @@
-# DR-007: integrator coefficient rescale, C1 = C2 = 0.3 (issue #148)
+# DR-012: integrator coefficient rescale, C1 = C2 = 0.3 (issue #148)
 
 - **Status**: proposed. The rescale reduces integrator swing. Both integrators
   still fail the existing §5.4 differential grade at all seven DR-002 anchors.
@@ -180,6 +180,31 @@ retains the decision on the residual swing and SNDR risk. Issue #407 tracks
 the input-feedforward alternative and further coefficient evaluation.
 [Operator ruling](https://github.com/2AMLogic/sky130-sigma-delta-adc/issues/148#issuecomment-6942682368) ·
 [Step-3 report](https://github.com/2AMLogic/sky130-sigma-delta-adc/issues/148#issuecomment-7050368048)
+
+## Design gap: swing budget not closed
+
+The rescale does **not** close the §5.4 swing budget. With `C1 = C2 = 0.3`
+both integrators still exceed the 1.39 Vpp differential grade at all seven
+DR-002 anchors (0/7 pass), and the slow corners compress the OTA. This is a
+design gap in the proposed circuit, not only a residual risk for the operator
+to accept; corner SNDR for the rescaled loop is open (the 83.40 dB figure is
+the ideal behavioural model). Levers that could close it, none yet evaluated
+at transistor level:
+
+1. A lower `C1`/`C2` pair or an asymmetric pair. Lowering `C1` cuts the
+   demanded swing but reduces the signal coefficient; the sweeps above show
+   no tested pair meets both the swing grade and the SNDR line.
+2. The input-feedforward structure tracked by #407, which removes the input
+   term from the integrator states.
+3. A wider-swing OTA output stage (more headroom per node) from the sibling
+   amplifier or a local redesign, per DR-003.
+4. A supply or common-mode change at the block boundary (DR-005), which
+   needs the operator.
+5. Re-grading §5.4 per node (single-ended span) instead of differentially,
+   which needs the operator's clarification and a decision record.
+
+The choice among these stays with the operator; this record does not select
+one.
 
 ## Consequences
 
