@@ -4,13 +4,15 @@ import json, pathlib, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
+from integrator_caps import settling_step
 from settling_common import request, settling_measurements
 
 T_STEP = 35.0e-9      # phi2 mid-edge (200 ps edge from 34.9 ns)
 T_PHASE = 97.66e-9    # 1 / (2 * 5.12 MHz), spec row 5
 T_SAMPLE = T_STEP + T_PHASE
 T_END = 335e-9
-IDEAL_DV = 0.9        # 0.5 * (0.6 V input + 1.2 V DAC): ideal charge transfer
+CELL = HERE.parents[1] / "design/integrator/integrator.spice"
+IDEAL_DV = settling_step(CELL.read_text())
 ERR_MAX = 1e-4        # 0.01 %, the DR-005 settling level
 RIPPLE_MAX = 1e-3     # reference-validity gate (not a spec row), see README.md
 IDEAL_TOL = 0.05      # reference-validity gate (not a spec row), see README.md
@@ -37,5 +39,5 @@ if __name__ == "__main__":
     for v, d in VARIANTS.items():
         deck = f"integrator_settling_{v}.cir"
         (HERE / deck).write_text(tmpl.replace("@VARIANT@", v).replace("@LOAD@", d["load"])
-                                 .replace("@LOADNOTE@", d["note"]))
+                                 .replace("@LOADNOTE@", d["note"]).replace("@IDEAL_DV@", f"{IDEAL_DV:g}"))
         (HERE / f"request_{v}.json").write_text(json.dumps(request(deck, MEASUREMENTS, T_END, timeout_s=60, poll_timeout_s=7200), indent=2) + "\n")

@@ -32,6 +32,7 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
+from integrator_caps import cap_dimensions
 import settling_common as sc  # noqa: E402
 from settling_common import (ANCHOR_SUBSET_NOTE, CAPACITY_WAIT_S, grid_complete,  # noqa: E402
                              join_continuations, klt_version, measurements_present,
@@ -42,6 +43,7 @@ import make_request as mk  # noqa: E402
 
 PARTIALS = HERE / ".partials"      # per-variant results, gitignored
 ARTIFACTS = HERE / ".artifacts"    # raw klt report / batch receipt, gitignored
+POST_CELL = (HERE / mk.POST_CELL).resolve()
 SENTINEL = mk.SENTINEL
 GRID_VARIANTS = tuple(mk.VARIANTS)
 MC_VARIANTS = mk.MC_VARIANTS
@@ -83,28 +85,21 @@ def switch_areas(netlist):
     return areas
 
 
-def cap_ratio(netlist):
+def cap_ratio(netlist, model_b_c1):
     """Drawn Cs/Ci from the cell's MIM capacitor geometry.
 
-    Model B's C1 = 0.5 is the nominal coefficient; the drawn caps are not in
-    exactly that ratio, and the difference lands in the same slope the
-    `ci_gain_error` fit reads. Reporting the drawn ratio next to the measured
-    slope is what keeps a capacitor-ratio effect from being booked as charge
-    injection.
+    The drawn area ratio can differ from the nominal model-B coefficient.
+    Report both references so the charge-injection fit makes the contribution
+    of the capacitor ratio visible.
     """
-    out = {}
-    for line in join_continuations(pathlib.Path(netlist).read_text()):
-        m = re.match(r"^X(Csi|Csr|Ci)_([pn])\s+.*\bW=([0-9.eE+-]+)\s+L=([0-9.eE+-]+)", line)
-        if m:
-            out.setdefault(m.group(1), []).append(float(m.group(3)) * float(m.group(4)))
-    cs = sum(out.get("Csi", [])) / max(len(out.get("Csi", [])), 1)
-    ci = sum(out.get("Ci", [])) / max(len(out.get("Ci", [])), 1)
+    caps = cap_dimensions(pathlib.Path(netlist).read_text())
+    cs, ci = math.prod(caps["Csi"]), math.prod(caps["Ci"])
     return {
         "cs_drawn_area_um2": round(cs, 4),
         "ci_drawn_area_um2": round(ci, 4),
         "drawn_area_ratio_cs_over_ci": (cs / ci) if ci else None,
-        "model_b_c1": mk.C1,
-        "drawn_vs_model_b_c1_rel": ((cs / ci) / mk.C1 - 1.0) if ci else None,
+        "model_b_c1": model_b_c1,
+        "drawn_vs_model_b_c1_rel": ((cs / ci) / model_b_c1 - 1.0) if ci else None,
         "note": ("Area ratio of the drawn sky130_fd_pr__cap_mim_m3_1 devices, not "
                  "an extracted capacitance: fringe and perimeter terms differ "
                  "between the two sizes, so the real Cs/Ci is near this but not "
@@ -142,10 +137,14 @@ def area_prediction(pre_netlist, post_netlist):
             "area_ratio": round(a_post / a_pre, 4) if a_pre else None,
             "sqrt_area_ratio": round(math.sqrt(a_post / a_pre), 4) if a_pre else None,
         }
+    pre_caps = cap_dimensions(pathlib.Path(pre_netlist).read_text())
+    post_caps = cap_dimensions(pathlib.Path(post_netlist).read_text())
+    out["matched_capacitors"] = pre_caps == post_caps
+    out["ci_dimensions_um"] = {"pre": pre_caps["Ci"], "post": post_caps["Ci"]}
     out["note"] = (
         "The sqrt(W L) argument in design/integrator/SIZING.md predicts the "
-        "differential residual grows as sqrt of the channel-area ratio. "
-        "`summing_node_switches` is the prediction that applies to the output: "
+        "differential injected charge grows as sqrt of the channel-area ratio. "
+        "At matched capacitances this also predicts the output-voltage ratio: "
         "only Sti/Str inject into the summing node, and Sbi/Sbr turn-off charge "
         "lands on the bottom plate, which the next phi1 re-drives from "
         "vinp/rsel before any transfer. `all_phi2_vcm_switches` is SIZING.md's "
@@ -157,12 +156,12 @@ def area_prediction(pre_netlist, post_netlist):
 
 
 # ------------------------------------------------------------- plumbing -----
-def shas(v):
-    return sc.shas(HERE / f"request_{v}.json", HERE / mk.deck_name(v))
-
-
-def mc_shas(v):
-    return sc.shas(HERE / f"request_mc_{v}.json", HERE / mk.deck_name(v))
+def shas(v, mc=False):
+    # Both generations of post_v0 use the same deck and relative include path.
+    # Bind the included cell so an old slope cannot enter a rescaled record.
+    request = f"request_mc_{v}.json" if mc else f"request_{v}.json"
+    cell = POST_CELL if mk.VARIANTS[v]["cell"] == "post" else HERE / mk.PRE_CELL
+    return sc.shas(HERE / request, HERE / mk.deck_name(v), cell=cell)
 
 
 def partial_path(v, mc):
@@ -176,7 +175,8 @@ def fs(volts):
 
 
 def nominal_derivation(results, caps=None):
-    """ci_offset / ci_gain_error over the nominal grid, per corner and worst-case."""
+    """Fit post-cell steps. For archived results pass their recorded drawn_cap_ratio."""
+    model_b_c1 = mk.CELLS["post"]["model_b_c1"] if caps is None else caps["model_b_c1"]
     base = results["post_v0"]["corners"]
     per_corner = {}
     for cid, c in base.items():
@@ -185,7 +185,7 @@ def nominal_derivation(results, caps=None):
                "dvod_leak_V": c.get("dvod_leak"), "voc_swing_V": c.get("voc_swing"),
                "vod_rst_V": c.get("vod_rst")}
         # Signal dependence: fit dvod_mean against vin_diff over the three
-        # nulled-DAC amplitudes. slope = (Cs/Ci)*(1+gain error) = 0.5*(1+g).
+        # nulled-DAC amplitudes. slope = (Cs/Ci)*(1+gain error).
         pts = []
         for v in ("post_v0", "post_v0p1", "post_v0p2"):
             cc = results.get(v, {}).get("corners", {}).get(cid)
@@ -198,7 +198,7 @@ def nominal_derivation(results, caps=None):
             den = sum((x - mx) ** 2 for x, _ in pts)
             slope = sum((x - mx) * (y - my) for x, y in pts) / den
             row["step_slope_v_per_v"] = slope
-            row["ci_gain_error_bound"] = slope / mk.C1 - 1.0
+            row["ci_gain_error_bound"] = slope / model_b_c1 - 1.0
             if caps and caps.get("drawn_area_ratio_cs_over_ci"):
                 row["slope_vs_drawn_cap_ratio_rel"] = (
                     slope / caps["drawn_area_ratio_cs_over_ci"] - 1.0)
@@ -232,7 +232,7 @@ def nominal_derivation(results, caps=None):
             "sim/integrator-settling and the DC-gain extraction own separately. "
             "It is an UPPER BOUND on the charge-injection part, never an "
             "attribution of all of it to charge injection. Measured at "
-            "tt/1.800V/27C while building the bench, three of those mechanisms "
+            "tt/1.800V/27C on the historical 2 pF cell, three of those mechanisms "
             "account for the whole deficit with nothing left for injection: the "
             "drawn capacitor ratio (see drawn_cap_ratio), a finite-DC-gain leak "
             "whose per-clock droop fits A = 672 against the 667 the independent "
@@ -284,7 +284,7 @@ def dac_crosscheck(results):
         "implied_dc_gain_db_range": [min(gains), max(gains)] if gains else None,
         "interpretation": (
             "dvod_2clk on the `alternating` variant is NOT an injection residual: "
-            "it is the finite-gain leak of the +/-0.6 V intermediate state, and it "
+            "it is the finite-gain leak of the alternating intermediate state, and it "
             "is orders of magnitude above the nulled-DAC bench's noise floor. That "
             "is the measured justification for nulling the reference branch -- with "
             "the spec references live, injection is unobservable here. Read as a "
@@ -434,8 +434,7 @@ def mc_derivation(results, areas):
     for cid in sorted(set(post) & set(pre)):
         row = {}
         # Two ratios: the raw one, and -- where the OTA offset was separable at
-        # both cells -- the switch-attributable one. The sqrt(W L) prediction is
-        # about the switches, so the second is the one it should be read against.
+        # both cells -- the residual voltage ratio. Both include Q/Ci scaling.
         for tag, key, sekey in (
                 ("raw", "sigma_dvod_V", "sigma_rel_standard_error"),
                 ("ota_removed", "sigma_dvod_ota_removed_V",
@@ -469,7 +468,11 @@ def mc_derivation(results, areas):
             "per-clock differential step under mismatch is dominated by the "
             "OTA's own input offset, and sqrt(W L) is a claim about the "
             "switches. The #92 delta also swaps nfet_01v8 for nfet_01v8_lvt on "
-            "those switches, which neither sqrt(W L) factor accounts for."),
+            "those switches, which neither sqrt(W L) factor accounts for."
+            if areas.get("matched_capacitors") else
+            "The voltage ratios include Q/Ci scaling. A switch-sizing comparison "
+            "requires matched capacitor geometry in the two simulated cells. "
+            "The switch-area factors describe geometry only for this comparison."),
         "estimator": (
             "sigma is the sample standard deviation (statistics.stdev, n-1) of "
             "dvod_mean over the Monte Carlo samples at each anchor point. "
@@ -734,13 +737,14 @@ def conditions():
         "load_per_side": mk.LOADNOTE,
         "spice_options": "reltol=1e-5 vntol=1e-7 abstol=1e-13 chgtol=1e-16 (in the deck)",
         "dac": {k: v["note"] for k, v in mk.DACS.items()},
-        "variants": {k: {"cell": v["cell"], "vin_diff_V": v["vin_diff"],
+        "variants": {k: {"cell": v["cell"], "model_b_c1": mk.CELLS[v["cell"]]["model_b_c1"],
+                         "vin_diff_V": v["vin_diff"],
                          "dac": v["dac"], "note": v["note"]}
                      for k, v in mk.VARIANTS.items()},
         "fs_unit_mapping": (
             f"model-B ci_offset [FS] = differential output step [V] / "
             f"{mk.VFS_DIFF_V} V, because one x1 unit is (VREFP-VREFN) = "
-            f"{mk.VFS_DIFF_V} V of differential output at Cs/Ci = {mk.C1}"),
+            f"{mk.VFS_DIFF_V} V of differential output"),
     }
 
 
@@ -841,7 +845,7 @@ def main():
             probe_request_fn=lambda v: HERE / f"probe_request_{tag(v)}.json",
             tag_fn=tag,
             partial_fn=lambda v: partial_path(v, a.mc),
-            shas_fn=lambda v: mc_shas(v) if a.mc else shas(v),
+            shas_fn=lambda v: shas(v, mc=a.mc),
             summarize_fn=lambda v, c: summarize(c, SENTINEL),
             submit_kwargs_fn=lambda v: {"keys": mk.KEYS, "hosts": a.hosts,
                                         "capacity_wait_s": a.capacity_wait},
@@ -859,9 +863,8 @@ def main():
             print("all variants complete; re-run with --record to write the record")
             return 0
 
-        post_cell = REPO / "design/integrator/integrator.spice"
-        areas = area_prediction(HERE / mk.PRE_CELL, post_cell)
-        caps = cap_ratio(post_cell)
+        areas = area_prediction(HERE / mk.PRE_CELL, POST_CELL)
+        caps = cap_ratio(POST_CELL, mk.CELLS["post"]["model_b_c1"])
         rec = {
             "fixture": ("Integrator charge-injection bench (issue #102): the full "
                         "integrator cell + ota_fd clocked for "
@@ -890,7 +893,7 @@ def main():
             "pdk_sources_stamp": stamp,
             "pdk_pin": {"file": "sim/pdk.json", "open_pdks_revision": pin["open_pdks_revision"]},
             "klt": klt_version(),
-            "integrator_netlist_sha256": sha256(REPO / "design/integrator/integrator.spice"),
+            "integrator_netlist_sha256": sha256(POST_CELL),
             "pre_i92_fixture_sha256": sha256(HERE / mk.PRE_CELL),
             "pre_i92_fixture_commit": "e310b5f (first parent of the #92 merge 31c2da9)",
             "ota_netlist_sha256": sha256(REPO / "design/ota/ota_fd.spice"),

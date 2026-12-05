@@ -79,7 +79,8 @@ def record_request_pins(node, path="$"):
 
 def unresolved_request_pins(bench, record):
     """The record's pins that no committed `request*.json` in `bench` hashes to."""
-    committed = {sc.sha256(p) for p in sorted(bench.glob("request*.json"))}
+    requests = [*bench.glob("request*.json"), *bench.glob("archive/*/request*.json")]
+    committed = {sc.sha256(p) for p in requests}
     return [(path, digest) for path, digest in record_request_pins(record)
             if digest not in committed]
 
@@ -513,11 +514,8 @@ class RecordRequestPinsResolve(unittest.TestCase):
     identically: it predates 6df6862's `capacity_wait_s` emission and both of
     its records pin it as committed (issue #192).
 
-    Deliberately not pre-solved: the legitimate future path (regenerate the
-    request, commit it, add a new record) fails this guard too, because the
-    older records then pin a digest no committed file carries any more. That
-    failure is correct — it forces the retention decision for the superseded
-    request text; no archive convention exists yet.
+    Superseded requests in archive/<cell>/ retain the exact input bytes
+    for historical records when the active bench changes reference.
     """
 
     def test_every_committed_record_pin_resolves(self):
@@ -536,7 +534,7 @@ class RecordRequestPinsResolve(unittest.TestCase):
         self.assertEqual(
             orphaned, [],
             "committed records pin request_sha256 digests that no committed"
-            " request*.json in the same bench directory hashes to — each is"
+            " current or archived request*.json in the same bench hashes to — each is"
             " orphaned from the request that produced it (issue #192):\n  "
             + "\n  ".join(orphaned))
         self.assertIn("ota-settling", covered,
@@ -569,6 +567,19 @@ class RecordRequestPinsResolve(unittest.TestCase):
         record = {"request_sha256": {"amp": "ab" * 32, "ampq": "cd" * 32}}
         self.assertEqual(list(record_request_pins(record)),
                          [("$[amp]", "ab" * 32), ("$[ampq]", "cd" * 32)])
+
+
+class VerifiedCellHash(unittest.TestCase):
+    def test_cell_changed_between_variants_refuses_the_record(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cell = pathlib.Path(tmp) / "cell.spice"
+            cell.write_text("first revision")
+            older = {"cell_netlist_sha256": sc.sha256(cell)}
+            cell.write_text("second revision")
+            current = {"cell_netlist_sha256": sc.sha256(cell)}
+            digest, err = call(sc.verified_cell_hash, {"a": older, "b": current}, cell)
+            self.assertIsNone(digest)
+            self.assertIn("netlist changed", err)
 
 
 class RunVariantSet(unittest.TestCase):

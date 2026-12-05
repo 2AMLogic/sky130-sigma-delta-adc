@@ -14,6 +14,7 @@ re-simulating. A run requested in this invocation is NEVER served from
 as in run_settling.py and run_ci.py).
 """
 import argparse
+import hashlib
 import json
 import pathlib
 import sys
@@ -70,7 +71,16 @@ NETLISTS = {
 
 
 def shas():
-    return sc.shas(HERE / B.REQUEST, HERE / B.DECK)
+    return {**{key: sha256(REPO / path) for key, path in NETLISTS.items()},
+            **sc.shas(HERE / B.REQUEST, HERE / B.DECK)}
+
+
+def inputs_unchanged(submitted):
+    changed = [key for key, digest in shas().items() if submitted[key] != digest]
+    if changed:
+        print(f"REFUSE: inputs changed since submission ({', '.join(changed)}); "
+              "rerun the anchors before recording", file=sys.stderr)
+    return not changed
 
 
 def corner_slug(c):
@@ -283,7 +293,7 @@ def input_sequence_block():
     }
 
 
-def staged_request_hashes(tag):
+def staged_request_hashes(scratch, tag):
     """klt's own sha256 of the request document it staged, per batch job.
 
     The record names these because they are what binds it to the bytes the
@@ -302,7 +312,7 @@ def staged_request_hashes(tag):
     a single value is the expected result and more than one is a signal.
     """
     out = []
-    for f in sorted((SCRATCH / f"out-{tag}").glob("batch-receipt-*.json")):
+    for f in sorted((scratch / f"out-{tag}").glob("batch-receipt-*.json")):
         try:
             h = json.loads(f.read_text()).get("request_sha256")
         except (OSError, ValueError):
@@ -328,7 +338,7 @@ def batch_job_ids(rep_env):
     return [remote["job_id"]] if remote.get("job_id") else []
 
 
-def build_record(results, stamp, pin, rep_env, window_s, provenance=None):
+def build_record(results, stamp, pin, rep_env, window_s, *, input_hashes, provenance=None):
     corners = results["corners"]
     worst_p = max((c["p_ana"], cid) for cid, c in corners.items())
     worst_o1 = max((c["o1_swing_pp"], cid) for cid, c in corners.items())
@@ -419,8 +429,7 @@ def build_record(results, stamp, pin, rep_env, window_s, provenance=None):
         "engine_host": rep_env.get("engine_host"),
         "remote": rep_env.get("remote"),
         "batch_job_ids": batch_job_ids(rep_env),
-        **{k: sha256(REPO / v) for k, v in NETLISTS.items()},
-        **shas(),
+        **input_hashes,
         "samples": results["samples_index"],
         "corners": corners,
         "summary": {
@@ -452,6 +461,14 @@ def dump_samples(s):
     return text + "\n"
 
 
+def samples_dir_for(record_name):
+    """Use the bench's samples directory for its default record and a
+    separate directory for each named record (issue #148)."""
+    if record_name == B.RECORD_NAME:
+        return HERE / B.SAMPLES_DIR
+    return HERE / f"samples-{pathlib.Path(record_name).stem}"
+
+
 def write_samples(samples, outdir):
     outdir.mkdir(parents=True, exist_ok=True)
     index = {}
@@ -459,9 +476,7 @@ def write_samples(samples, outdir):
         name = f"{corner_slug(s_corner(s))}.json"
         path = outdir / name
         path.write_text(dump_samples(s))
-        # the index is repo-relative and names the bench's own samples
-        # directory (samples/ for the short bench, samples-long/ for the
-        # long bench -- record-long.json must never point into samples/)
+        # Index entries are relative to the record, in its own samples directory.
         index[cid] = {"file": f"{outdir.name}/{name}", "sha256": sha256(path),
                       "n_clocks": s["n_clocks"]}
     return index
@@ -497,23 +512,32 @@ def main():
     B = mk.LONG if a.long else mk
     record_name = a.record_name or B.RECORD_NAME
 
-    pin = json.load(open(REPO / "sim/pdk.json"))
+    pin = json.loads((REPO / "sim/pdk.json").read_text())
     root, stamp = require_pinned_stamp(pin, a.pdk_root)
     out = HERE / record_name
-    if a.record and out.exists():
-        print(f"REFUSE: {out.name} exists; records are append-only "
+    outdir = samples_dir_for(record_name)
+    if a.record and (out.exists() or outdir.exists()):
+        existing = out if out.exists() else outdir
+        print(f"REFUSE: {existing.name} exists; records are append-only "
               "(use --record-name)", file=sys.stderr)
         return 2
 
+    input_hashes = shas()
     saved = None
     if a.record:
-        saved = sc.load_partial(PARTIALS / f"{B.TAG}.json", shas())
+        saved = sc.load_partial(PARTIALS / f"{B.TAG}.json", input_hashes)
 
     if saved is None:
         if a.probe:
             tmp = pathlib.Path(tempfile.mkdtemp(prefix="modulator-tran-probe-"))
         else:
-            tmp = SCRATCH
+            # A resumed fleet run can reuse completed shards before it produces
+            # a partial. Bind those checkpoints to the same includes as the cache.
+            fingerprint = hashlib.sha256(json.dumps(input_hashes, sort_keys=True).encode())
+            tmp = SCRATCH / fingerprint.hexdigest()
+            if a.resume and not tmp.is_dir():
+                print("REFUSE: no matching run to resume for these inputs", file=sys.stderr)
+                return 1
             tmp.mkdir(parents=True, exist_ok=True)
         res = run_klt(HERE / B.REQUEST, a.probe, tmp, B.TAG,
                       HERE / f"probe_{B.REQUEST}", keys=KEYS,
@@ -536,13 +560,15 @@ def main():
                                   "o2d_v": samples[cid]["o2d_v"][:8]}},
                              indent=2))
             return 0
+        if not inputs_unchanged(input_hashes):
+            return 1
         saved = {"corners": corners, "samples": samples,
                  "environment": rep.get("environment", {}),
                  "provenance": rep.get("provenance", {}),
-                 "staged_request_sha256": staged_request_hashes(B.TAG),
+                 "staged_request_sha256": staged_request_hashes(tmp, B.TAG),
                  "measurement_rollup": [m for m in rep.get("measurements", [])
                                         if m["name"] in KEYS],
-                 **shas()}
+                 **input_hashes}
         sc.save_partial(PARTIALS / f"{B.TAG}.json", saved)
 
     corners, samples = saved["corners"], saved["samples"]
@@ -565,13 +591,13 @@ def main():
               "re-run with --record to write the record")
         return 0
 
-    index = write_samples(samples, HERE / B.SAMPLES_DIR)
+    if not inputs_unchanged(input_hashes):
+        return 1
+    index = write_samples(samples, outdir)
     rec = build_record({"corners": corners, "samples_index": index,
-                        "staged_request_sha256":
-                            saved.get("staged_request_sha256")
-                            or staged_request_hashes(B.TAG)},
+                        "staged_request_sha256": saved.get("staged_request_sha256")},
                        stamp, pin, saved["environment"], window_s,
-                       saved.get("provenance"))
+                       input_hashes=input_hashes, provenance=saved.get("provenance"))
     rec["measurement_rollup"] = saved.get("measurement_rollup", [])
     out.write_text(json.dumps(rec, indent=2) + "\n")
     print(f"wrote {out.name}: pass={rec['pass']} "

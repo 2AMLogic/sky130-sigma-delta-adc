@@ -101,7 +101,7 @@
     },
     {
       "name": "step_err_vs_ideal",
-      "expr": "abs(abs(step_dv) - 0.9)/0.9",
+      "expr": "abs(abs(step_dv) - 0.54)/0.54",
       "limits": {
         "max": 0.05
       }

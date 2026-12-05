@@ -17,7 +17,8 @@ import argparse, hashlib, json, pathlib, re, subprocess, sys, tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
-from settling_common import (join_continuations, ngspice_version,  # noqa: E402
+from integrator_caps import settling_step
+from settling_common import (join_continuations, ngspice_version, step_error_expr,  # noqa: E402
                              require_pinned_stamp, sha256)
 
 BASELINE_REV = "ffbbb3b"   # merge of PR #93: the netlists record.json was taken on
@@ -30,7 +31,7 @@ T_MID = 100e-9      # inside the integrate phase
 T_EDGE = 40e-9      # just after the phi2 edge, where a slewing OTA would show
 
 
-def fom_lines():
+def fom_lines(ideal_dv):
     """The record's own figures of merit, as .control lines, defined once.
 
     Both probe blocks in this directory build on this list: `probes()` below,
@@ -45,14 +46,14 @@ def fom_lines():
         "let step_dv = vod_end - vod_pre",
         f"meas tran vod_phase find v(vod) at={T_SAMPLE:.6g}",
         "let err_phase = abs(vod_phase - vod_end)/abs(step_dv)",
-        "let step_err_vs_ideal = abs(abs(step_dv) - 0.9)/0.9",
+        f"let step_err_vs_ideal = {step_error_expr(ideal_dv)}",
         f"let end_ripple_rel = (vecmax(v(vod)*(time gt {T_END-20e-9:.6g}) - 10*(time le {T_END-20e-9:.6g}))"
         f" - vecmin(v(vod)*(time gt {T_END-20e-9:.6g}) + 10*(time le {T_END-20e-9:.6g})))/abs(step_dv)",
         "print vod_pre vod_end step_dv vod_phase err_phase step_err_vs_ideal end_ripple_rel",
     ]
 
 
-def probes(nsw, psw):
+def probes(nsw, psw, ideal_dv):
     """The .control block: the record's own figures of merit, plus node evidence.
 
     nsw/psw are the internal device names of one NMOS switch and its PMOS half
@@ -74,7 +75,7 @@ def probes(nsw, psw):
          f"+ {ota}.xm2.msky130_fd_pr__nfet_01v8[id]",
          f"tran 10p {T_END:.6g} 0 0.1n"]
     # --- the same figures of merit record.json reports ---
-    L += fom_lines()
+    L += fom_lines(ideal_dv)
     # --- switch evidence, mid-integrate ---
     L += ["let vgs_sti = v(phi2) - v(xint.sump)",
           "let vgs_sbi = v(phi2) - v(vcm)",
@@ -208,9 +209,10 @@ def run(tag, netlist_bytes, corner, temp, vdda, load, ng, pdk_lib, tmp):
     nsw = ("msky130_fd_pr__nfet_01v8_lvt" if b"nfet_01v8_lvt" in netlist_bytes
            else "msky130_fd_pr__nfet_01v8")
     psw = "msky130_fd_pr__pfet_01v8_lvt" if b"pfet_01v8_lvt" in netlist_bytes else None
-    vals = run_deck(tag, netlist_bytes, corner, temp, vdda, load, probes(nsw, psw),
+    ideal_dv = settling_step(netlist_bytes.decode())
+    vals = run_deck(tag, netlist_bytes, corner, temp, vdda, load, probes(nsw, psw, ideal_dv),
                     pdk_lib, ng, tmp)
-    return {"netlist_sha256": sha256_bytes(netlist_bytes),
+    return {"netlist_sha256": sha256_bytes(netlist_bytes), "ideal_step_diff_V": ideal_dv,
             "switch_nmos_model": nsw.removeprefix("m"),
             "switch_pmos_half": psw.removeprefix("m") if psw else None,
             "values": vals}

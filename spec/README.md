@@ -57,6 +57,11 @@ delta-sigma ADC.
     analyses exactly the output samples it requests, with the tone coherent
     in that window; DR-007's short-window `sinc^3` figures are superseded
     (+0.0925 dB at −6 dBFS, N = 2^16) and no ratified row value changes
+  - [DR-013](decisions/DR-013-integrator-coefficient-rescale.md) — proposed:
+    integrator coefficients rescaled to `C1 = C2 = 0.3` (`Ci = 3.334 pF`);
+    the §5.4 differential swing grade still fails at all seven DR-002 anchors,
+    recorded as an open design gap pending EE and market review and the
+    operator's decision
 
 Pinned sibling references live in [`../reuse.lock.json`](../reuse.lock.json).
 

@@ -35,7 +35,10 @@ import run_variants                                                     # noqa: 
 NETLIST = (b".subckt integrator voutp voutn vinp vinn vrefp vrefn vcm ibias "
            b"phi1 phi1b phi1e phi2 dp dn vdda vssa\n"
            b"X1 voutp vinn sky130_fd_pr__nfet_01v8_lvt\n"
-           b"X2 voutn vinp sky130_fd_pr__pfet_01v8_lvt\n.ends\n")
+           b"X2 voutn vinp sky130_fd_pr__pfet_01v8_lvt\n"
+           + b"".join(f"X{cap}_{side} a b sky130_fd_pr__cap_mim_m3_1 W={dim} L={dim}\n".encode()
+                      for cap, dim in (("Csi", 22.17), ("Csr", 22.17), ("Ci", 31.43))
+                      for side in ("p", "n")) + b".ends\n")
 
 FOM = {"vod_pre": "5.000000e-01", "vod_end": "1.400000e+00", "step_dv": "9.000000e-01",
        "vod_phase": "1.399987e+00", "err_phase": "1.428571e-05",
@@ -144,6 +147,7 @@ class RunnersOverRunDeck(unittest.TestCase):
         self.assertNotIn("vth_sti_edge", vals)
         deck = (self.tmp / "deck-k.cir").read_text()
         self.assertIn("save v(vod) v(voutp) v(voutn)", deck)
+        self.assertIn("abs(abs(step_dv) - 0.9)/0.9", deck)
         self.assertIn("meas tran vod_phase", deck)
         self.assertNotIn("[id]", deck, "the device probes stay with run_diag")
 
@@ -157,6 +161,15 @@ class RunnersOverRunDeck(unittest.TestCase):
         self.assertEqual(res["values"]["vth_sti_edge"], 0.45)
         self.assertEqual(res["values"]["err_phase"], float(FOM["err_phase"]))
         self.assertIn("[id]", (self.tmp / "deck-k.cir").read_text())
+
+    def test_rescaled_cell_has_its_own_step_in_both_probe_decks(self):
+        cell = NETLIST.replace(b"31.43", b"40.64")
+        with self.patch_run(log()):
+            res = run_diag.run("diag", cell, "tt", 27, 1.8, "0.1p", self.ng, self.pdk_lib, self.tmp)
+            run_variants.run("var", cell, "tt", 27, 1.8, self.ng, self.pdk_lib, self.tmp)
+        self.assertEqual(res["ideal_step_diff_V"], 0.54)
+        for tag in ("diag", "var"):
+            self.assertIn("abs(abs(step_dv) - 0.54)/0.54", (self.tmp / f"deck-{tag}.cir").read_text())
 
     def test_run_diag_reads_a_netlist_with_plain_nfet_and_no_pmos_half(self):
         plain = NETLIST.replace(b"nfet_01v8_lvt", b"nfet_01v8").replace(b"pfet_01v8_lvt", b"pfet_01v8")
