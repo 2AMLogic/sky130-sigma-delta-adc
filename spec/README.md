@@ -57,6 +57,9 @@ delta-sigma ADC.
     analyses exactly the output samples it requests, with the tone coherent
     in that window; DR-007's short-window `sinc^3` figures are superseded
     (+0.0925 dB at −6 dBFS, N = 2^16) and no ratified row value changes
+  - [DR-012](decisions/DR-012-comparator-trip-bracketing.md) — comparator trip bracketing at
+    `sf`/1.620 V/−40 °C. The historical grid missed the trip. The revised
+    modulator brackets it in a single-corner simulation.
 
 Pinned sibling references live in [`../reuse.lock.json`](../reuse.lock.json).
 
