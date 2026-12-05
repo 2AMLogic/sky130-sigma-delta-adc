@@ -616,7 +616,7 @@
       "not_applicable": {
         "spec": {
           "file": "spec/decimator-rows.json",
-          "content_hash": "sha256:4d6a3fffcb6b3328c030c851943c083f5c76512347910138f4f8d3451f91a4f4",
+          "content_hash": "sha256:f2d76885de0952499934af3af39e526dac7a2af24b2cabb7962245df6db9ace2",
           "status": "ratified",
           "row_count": 5
         },
