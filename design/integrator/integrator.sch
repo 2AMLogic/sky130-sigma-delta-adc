@@ -1,8 +1,8 @@
 v {xschem version=3.4.7 file_version=1.2
 * integrator -- fully-differential switched-capacitor integrator with 1-bit
-* feedback DAC (issue #40). One cell, used twice (coefficients C1 = C2 = 0.3, DR-012).
+* feedback DAC (issue #40). One cell, used twice (coefficients C1 = C2 = 0.3, DR-013).
 * Cs_in = Cs_ref = 1 pF (spec 5.3 planning value), Ci = 3.334 pF (Cs/Ci = 0.30,
-* model B, sim/bmodel/model.py C1/C2, DR-012). Sizing trace: design/integrator/SIZING.md.
+* model B, sim/bmodel/model.py C1/C2, DR-013). Sizing trace: design/integrator/SIZING.md.
 *
 * Charge transfer polarity: the OTA drives outp inverting from inn and outn
 * inverting from inp, so the p-side sampling caps sum at the OTA inn node

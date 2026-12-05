@@ -9,7 +9,7 @@ differential input, `bs` the bitstream, `clk` the 5.12 MHz modulator clock.
 `bs` swings `vssa`..`vdda`; level shifting to `VDDD` for the decimator is not
 in this block.
 
-## Structure against model B (`sim/bmodel/model.py`, `C1 = C2 = 0.3`, DR-012)
+## Structure against model B (`sim/bmodel/model.py`, `C1 = C2 = 0.3`, DR-013)
 
 Model B: `x1[n+1] = x1[n] + 0.3*(u[n] - y[n])`, `x2[n+1] = x2[n] + 0.3*(x1[n] - y[n])`,
 `y[n] = sign(x2[n])`.

@@ -165,7 +165,7 @@ of magnitude, and that difference **is** its flicker content.
 **V² -> FS².** One FS is `VREFP - VREFN` = 1.2 V of differential
 integrator output. Input-referred variance converts to model-B state
 variance by `(C1/1.2)²`. The committed 2 pF records below use C1 = 0.5
-and a factor of 0.173611. For the 3.334 pF DR-012 cell, C1 = 0.3 and the
+and a factor of 0.173611. For the 3.334 pF DR-013 cell, C1 = 0.3 and the
 factor is 0.0625. Issue #264 tracks the noise measurement for this load.
 
 **Which number to load into model B.** `model_b_equiv_ktc_noise_var_fs2`, not

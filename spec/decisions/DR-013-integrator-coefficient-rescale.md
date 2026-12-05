@@ -1,11 +1,11 @@
-# DR-012: integrator coefficient rescale, C1 = C2 = 0.3 (issue #148)
+# DR-013: integrator coefficient rescale, C1 = C2 = 0.3 (issue #148)
 
 - **Status**: proposed. The rescale reduces integrator swing. Both integrators
   still fail the existing §5.4 differential grade at all seven DR-002 anchors.
   The OTA compression result triggered step 3 of the operator's ruling on
   #148. Release requires independent EE and market reviews and the operator's
   decision.
-- **Date**: 2026-11-16, revised 2026-12-03.
+- **Date**: 2026-11-16, revised 2026-12-05.
 - **Evidence**: simulated. B denotes the behavioural model and T the
   transistor-level transient. The calculations below identify their inputs.
 
@@ -54,9 +54,18 @@ The 12-point amplitude sweep at 0.30/0.30 peaks at **83.40 dB** at the
 input ceiling, **3.40 dB above** row 2's 80 dB target in the ideal model.
 Corner-specific gain, settling, kT/C, charge injection, offset and jitter
 still need to fit within this margin. Row 2 requires T-extracted
-nonidealities and a DR-001 cross-check across corners. Separately, the legacy short-run
-test in `test_bmodel.py` pins the deficit to §5.1’s ceiling at 11.32 dB
-(requested N = 2^13). Issue #108 owns that ceiling comparison.
+nonidealities and a DR-001 cross-check across corners. Separately, the
+ceiling comparison is no longer open: issue #108 closed with
+[DR-007](DR-007-single-bit-ideal-ceiling.md), and `IdealVsFormula` in
+`test_bmodel.py` pins the N = 2^16, −6 dBFS ceiling-gap decomposition in
+the [Consequences](#consequences) record. The 83.40 dB above is the coherent
+sweep's exact row-11 input, 0.5·VREF = −6.0206 dBFS
+(`20261203-dr007-coherent.json`). The 83.39 dB under Consequences comes from
+`run.py` / `ceiling_gap.py` at −6.0000 dBFS
+(`20261205T044651Z-f8b2fa44.json`). The 0.01 dB difference is the input level,
+not a discrepancy. The sweep script and record keep their pre-renumber
+names (`dr007_sweep.py`, `20261203-dr007-coherent.json`) so the committed
+`code_sha256` provenance entries stay checkable; both belong to this record.
 
 To reproduce the coherent record, run
 `python3 -I sim/bmodel/dr007_sweep.py NEW_RECORD.json` with the pinned NumPy.

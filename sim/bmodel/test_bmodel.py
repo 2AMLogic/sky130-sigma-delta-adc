@@ -219,7 +219,7 @@ class AnalysedWindow(unittest.TestCase):
         self.assertEqual(det["analysed_samples"], 65536)
         self.assertEqual(det["bin_bw_hz"], 1.220703125)
         self.assertEqual(cycles * det["analysed_samples"] / n, cycles)
-        self.assertAlmostEqual(val, 83.387, delta=0.001)  # C1 = C2 = 0.3 (DR-012); 86.263 at 0.5/0.5
+        self.assertAlmostEqual(val, 83.387, delta=0.001)  # C1 = C2 = 0.3 (DR-013); 86.263 at 0.5/0.5
 
     def test_tail_continues_the_tone_at_the_same_frequency_and_phase(self):
         amp, n, decim, warm = 10 ** (-6 / 20), 2**13, sndr.DECIM, run.WARMUP_OUT
@@ -256,7 +256,7 @@ class AnalysedWindow(unittest.TestCase):
                 model.tone_input(1.0, 3, 64, 1, 0, ideal(), tail_out=bad)
 
     # Committed evidence at N = 2^16, written at 3457d3a on the code above.
-    # Re-measured at C1 = C2 = 0.3 (DR-012); the 0.50/0.50 records of DR-011
+    # Re-measured at C1 = C2 = 0.3 (DR-013); the 0.50/0.50 records of DR-011
     # stay on disk unchanged as the superseded loop's evidence.
     IDEAL_RECORD = "sim/bmodel/records/20261205T044651Z-f8b2fa44.json"
     GAP_RECORD = "sim/bmodel/records/20261205T044657Z-ceiling-gap-f8b2fa44.json"
@@ -353,7 +353,7 @@ class IdealVsFormula(unittest.TestCase):
         brick-wall bitstream      85.02 dB  (simulated) -> single-bit loop
         committed sinc^3 path     86.26 dB  (simulated) -> decimator, +ve
 
-    Those are the 0.50/0.50 loop. At C1 = C2 = 0.3 (DR-012) the same chain
+    Those are the 0.50/0.50 loop. At C1 = C2 = 0.3 (DR-013) the same chain
     reads 88.23 / 82.02 / 83.39 dB: single-bit loop 6.21 dB, decimator -1.37 dB.
 
     So the deficit is NOT the decimator and NOT the Boser-Wooley coefficients
@@ -367,7 +367,7 @@ class IdealVsFormula(unittest.TestCase):
     # Committed decomposition record, N = 2^16 (ceiling_gap.py), on the
     # full-length window of issue #114. The tests below run at N = 2^13 for
     # speed.
-    # Re-measured at C1 = C2 = 0.3 (DR-012); 85.02 / 86.26 dB and terms
+    # Re-measured at C1 = C2 = 0.3 (DR-013); 85.02 / 86.26 dB and terms
     # 3.20 / -1.24 dB at the superseded 0.50/0.50 loop (DR-007, DR-011).
     CORRECTED_BOUND_DB = 88.23
     BRICK_WALL_DB = 82.02
@@ -416,7 +416,7 @@ class IdealVsFormula(unittest.TestCase):
         """The model's own figure, against the corrected bound, is fully accounted for."""
         # At the committed record length: at C1 = C2 = 0.3 the N = 2^13 reading
         # is 0.42 dB below the N = 2^16 one, outside TOL_DB, so these two tests
-        # run at 2^16 rather than widening the tolerance (DR-012).
+        # run at 2^16 rather than widening the tolerance (DR-013).
         measured = run.run_point(ideal(), -6, self.EVIDENCE_N, sndr.odd_cycles(self.EVIDENCE_N))[0]
         bound = ceiling_gap.bound_db(-6, osr=OSR)
         self.assertLess(measured, bound,
@@ -503,7 +503,7 @@ class IdealVsFormula(unittest.TestCase):
     def test_effective_quantizer_gain_is_not_the_unscaled_ntf_value(self):
         """Why the single-bit term exists at all (indicative, per DR-007)."""
         eq = ceiling_gap.decompose(ideal(), N)["cross_checks"]["effective_quantizer"]
-        # C1 = C2 = 0.3 (DR-012): the unscaled NTF would need 1/0.09 = 11.1;
+        # C1 = C2 = 0.3 (DR-013): the unscaled NTF would need 1/0.09 = 11.1;
         # 2.51 / 4.0 / 0.306 at the superseded 0.50/0.50 loop.
         self.assertAlmostEqual(eq["gain"], 4.60, delta=0.05)
         self.assertAlmostEqual(eq["gain_for_unscaled_ntf"], 1 / 0.3**2, delta=1e-12)

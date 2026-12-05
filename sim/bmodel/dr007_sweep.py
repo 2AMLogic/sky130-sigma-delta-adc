@@ -1,4 +1,4 @@
-"""Reproduce DR-012's ideal coefficient comparison and row-2 amplitude sweep.
+"""Reproduce DR-013's ideal coefficient comparison and row-2 amplitude sweep.
 
     python3 -I sim/bmodel/dr007_sweep.py NEW_RECORD.json
 """

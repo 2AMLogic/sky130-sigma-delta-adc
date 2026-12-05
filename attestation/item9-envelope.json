@@ -31,7 +31,7 @@
         "role": "testbench",
         "path": "sim/bmodel/test_bmodel.py",
         "passed": true,
-        "content_hash": "sha256:57bbce5c19bc4729743a846ad27746f66e2fdfedca6e804459b292c5dedd7181"
+        "content_hash": "sha256:32479b4d4d98c2ae711f96b0120893d97410a1cb52bc3792b03f6680648d4799"
       },
       {
         "check": "present",

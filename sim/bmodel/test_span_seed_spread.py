@@ -70,7 +70,7 @@ class SeedOneReproducesCommittedEvidence(unittest.TestCase):
         row = anch["seed_values"][0]
         with open(B_SIDE_DIR / "bx-tt-1.800V-27C.json") as f:
             b = json.load(f)
-        # DR-012 rescaled model.py's coefficients (0.5/0.5 -> 0.3/0.3) and
+        # DR-013 rescaled model.py's coefficients (0.5/0.5 -> 0.3/0.3) and
         # left xcheck-sides/ as append-only stale evidence pending a
         # follow-up regeneration. The side records the model.py hash that
         # produced it: when that differs from the current file the
@@ -80,8 +80,8 @@ class SeedOneReproducesCommittedEvidence(unittest.TestCase):
         cur = brun.code_state()["code_sha256"]["sim/bmodel/model.py"]
         if b["code_sha256"]["sim/bmodel/model.py"] != cur:
             self.skipTest("xcheck-sides/ were produced by a different "
-                          "model.py (pre-DR-012 0.5/0.5 coefficients); "
-                          "regenerate them (DR-012 follow-up)")
+                          "model.py (pre-DR-013 0.5/0.5 coefficients); "
+                          "regenerate them (DR-013 follow-up)")
         # the committed arrays are the JSON form of the same computation,
         # rounded to 9 decimals, so the full-precision sweep agrees to the
         # committed data's own precision (~3e-11 on tt's p2p), not to 1e-12
