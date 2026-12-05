@@ -4,7 +4,7 @@
   "dr002_set": "anchor",
   "sample_slug": "sf-1.800V-27C",
   "t_sample_file": "sim/modulator-tran/samples/sf-1.800V-27C.json",
-  "tree_commit": "94900f448aecab57ffe227fc544bec8cd62895db",
+  "tree_commit": "1f1aaeb2dfa6e4610c03474ac18ce87dbfe6c169",
   "params": {
     "dc_gain": 638.1490327804,
     "settling_error": 1.215781e-05,
@@ -48,14 +48,14 @@
     },
     "comparator_offset": {
       "record": "sim/comparator-decision/record.json",
-      "record_sha256": "sha256:930da9554cc79bcad219863370ad7963897ce6262c1502ea3a765bf3591727b7",
+      "record_sha256": "sha256:1faa81c40bbedddf20edf5d2c0b2105d6ee1fe1988fb4ddc100a95d833f461d2",
       "field": "derived.per_corner.sf/1.800V/27C.comparator_offset_FS",
       "value": 3.441946704754167e-05,
       "why": "Systematic offset estimate -(v_trip_up + v_trip_dn)/2 on modulator 3a7b0cec. Staircase resolution at this corner is +/- 249 uV."
     },
     "comparator_hysteresis": {
       "record": "sim/comparator-decision/record.json",
-      "record_sha256": "sha256:930da9554cc79bcad219863370ad7963897ce6262c1502ea3a765bf3591727b7",
+      "record_sha256": "sha256:1faa81c40bbedddf20edf5d2c0b2105d6ee1fe1988fb4ddc100a95d833f461d2",
       "field": "derived.per_corner.sf/1.800V/27C.comparator_hysteresis_FS",
       "value": 0.00049894802311325,
       "why": "Model B uses the staircase upper bound v_trip_up - v_trip_dn. The per-corner quantization block records both endpoints."
