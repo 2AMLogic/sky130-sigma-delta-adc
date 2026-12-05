@@ -88,13 +88,22 @@ def load_params(path):
         return validate_params(json.load(f))
 
 
-def tone_input(amplitude, cycles, n_out, decim, warmup_out, params, fs_hz=FS_HZ, rng=None):
+def tone_input(amplitude, cycles, n_out, decim, warmup_out, params, fs_hz=FS_HZ, rng=None,
+               *, tail_out=0):
     """Coherent tone: ``cycles`` periods over the n_out*decim analysed clocks.
 
     ``warmup_out`` extra output samples are prepended; phase is continuous.
-    Jitter (if any) perturbs the sample instants.
+    ``tail_out`` extra output samples are appended past the analysed clocks at
+    the same frequency and phase, so a decimation filter whose output sample
+    spans several input periods (a sinc^3 of length ``3*decim - 2``) has its
+    whole tail for the last analysed sample. ``tail_out=0`` keeps the clock
+    count at ``(n_out + warmup_out) * decim``.
+    Jitter (if any) perturbs the sample instants, the tail's included.
     """
-    n = np.arange((n_out + warmup_out) * decim, dtype=np.float64) - warmup_out * decim
+    if not isinstance(tail_out, int) or isinstance(tail_out, bool) or tail_out < 0:
+        raise ValueError("tail_out must be a non-negative integer number of output samples")
+    n = (np.arange((n_out + warmup_out + tail_out) * decim, dtype=np.float64)
+         - warmup_out * decim)
     phase = 2.0 * np.pi * cycles * n / (n_out * decim)
     jit = params["jitter_rms_s"]
     if jit > 0.0:

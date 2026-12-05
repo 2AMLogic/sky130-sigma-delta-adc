@@ -606,11 +606,9 @@ about it and none of them make it acceptable:
   residual, not a "never settled" reading.
 - It is still **14x over** the DR-005 1e-4 level at its worst corner, and
   **must not** be argued away with the B-model `settling_error` threshold of
-  0.49: that threshold is a linear gain factor and does not price a
-  signal-dependent settling shortfall (`sim/integrator-settling/README.md`).
-  (That threshold was quoted as 0.57 until issue #107 corrected a 3.02 dB ENBW
-  error in the B-model SNDR estimator; the argument it must not be used for is
-  unaffected by which number it is.)
+  0.50 at permitted input amplitudes through exact half-scale. The model
+  applies a constant linear gain factor. Signal-dependent settling needs
+  transistor-level evidence. [Settling scan](../../sim/integrator-settling/README.md#b-model-comparison-at-permitted-input-amplitudes)
 
 Closing `int2` needs the comparator input capacitance first -- if the real load
 is nearer case B, the question dissolves; if it is nearer case A, the OTA needs
@@ -640,7 +638,7 @@ on `Sbi`/`Sbr` and 4 x 0.35 = 1.4 um2 on `Sti`/`Str`, and #92 also swapped
 | Differential sigma under PDK mismatch, switch-attributable | **59 to 90 uV per clock** (4.9e-05 to 7.5e-05 FS) |
 | ... post/pre ratio | **1.84x to 3.61x**, mean 2.56, per-anchor standard errors 0.19 to 0.37 |
 | Signal-dependent part (`ci_gain_error`) | below the bench's resolution; the measured slope is the drawn `Cs/Ci` ratio (0.497557, not 0.5), the finite-gain leak, and at the slow/cold corners the incomplete *input* sampling of #102's spin-off #106 |
-| Cost in model B | **0.17 dB** of peak SNDR (86.00 dB against the 86.17 dB post-#107 ideal record), source B, uncross-checked, N = 2^16, 1.2207 Hz bins, 0-20 kHz, -6 dBFS |
+| Cost in model B | **0.17 dB** of peak SNDR (86.00 dB against the 86.17 dB post-#107 ideal record; both on the pre-#114 65,534-sample window), source B, uncross-checked, N = 2^16, 1.2207 Hz bins, 0-20 kHz, -6 dBFS |
 
 **Three things in the argument this section used to make are wrong, and the
 measurement is why:**

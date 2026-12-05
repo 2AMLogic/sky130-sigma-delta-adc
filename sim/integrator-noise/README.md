@@ -1,4 +1,4 @@
-# sim/integrator-noise — first-integrator thermal-noise bench (issues #126, #140)
+# sim/integrator-noise — first-integrator thermal-noise bench (issues #126, #140, #456)
 
 **Simulated, transistor-level** (ngspice `.noise` on
 `design/integrator/integrator.spice` with `design/ota/ota_fd.spice`; not the
@@ -340,6 +340,17 @@ refuses to overwrite an existing record (append-only); use
 `python3 -I sim/integrator-noise/make_request.py` regenerates both decks and
 both requests.
 
+**The fleet's runner/client version gate.** The batch runner refuses a request
+from a `klt` client whose major.minor differs from its own (`runner_code`
+`batch_runner_version_mismatch`, job exit 87) and reports every corner
+`batch_job_failed`; the refusal line this runner prints names only that
+symptom. As of 2026-12-03 the runner image runs klt 0.9.0 while a worker's
+host `klt` can be newer (0.10.1 on the host that wrote this), so a re-run from
+such a host needs a client at the `.github/klt-version` pin first on `PATH`
+(a venv with `klayout-tools==$(cat .github/klt-version)`; the host tool is
+shared and is not changed). The record's `klt` field and
+`remote.*.runner_compatibility` show which pair ran.
+
 `--record` also runs the local `--devices` corner and **refuses to write a
 record without it** (the split is an acceptance criterion of #140, so a record
 cannot quietly ship without one). `--devices` on its own prints the split and
@@ -422,6 +433,55 @@ Unit tests (no EDA tools):
     pair's 8.0 µm², and flicker power goes as `1/(W·L)`. **Resizing the input
     pair alone therefore caps the achievable in-band improvement at about
     3.6 dB**, which is a result #143 needs before it picks a sizing.
+- [record-i456.json](record-i456.json) — issue #456 re-ran the same three-variant grid on the
+  **post-switch integrator**, `integrator.spice` SHA-256 `6857c4ca…` (the cell
+  after the #147 and DR-010 switch changes), with the OTA unchanged
+  (`7f4724e9…`). It is the pre-redesign switch-noise baseline #138 needs.
+  `record.json` and `record-i140.json` are untouched and both remain on the
+  earlier `18fc5147…` integrator, so the 45/45 DR-009 cites from
+  `record-i140.json` was measured on that cell, not this one. Taken
+  2026-12-03 on the batch fleet (jobs `klt-sim-ca69d5dbf5a3` /
+  `klt-sim-ca976622166d` / `klt-sim-d7e84a6be587`), client klt 0.9.2 (the
+  `.github/klt-version` pin) against runner 0.9.0, ngspice 47, PDK
+  `open_pdks f6eeac7`.
+  - **The sampling-switch kT/C share passes at all 45 corners on the
+    post-switch cell. No corner misses.** `ktc.inband_V2` runs 7.71e-11 to
+    1.54e-10 V² against the 4.5e-10 V² line; the signed margin
+    `10·log10(4.5e-10 / ktc.inband_V2)` is **+4.66 to +7.66 dB**.
+    The split-band `ktc.inband_V2` used for this verdict is 0.50 % to
+    4.82 % higher than the white-noise estimate `ktc.inband_white_V2`
+    across the grid. The generated `unit_conversions.non_white_correction`
+    text understates this difference.
+  - **Worst (binding) corner: `ss`/1.800 V/125 °C, 1.539e-10 V², +4.66 dB.**
+    Best: `ss`/1.620 V/−40 °C, 7.712e-11 V², +7.66 dB. Temperature sets the
+    margin: at a fixed temperature process and supply spread it by only
+    0.12 to 0.48 dB (−40 °C 7.18–7.66 dB, 27 °C 5.98–6.19 dB, 125 °C
+    4.66–4.78 dB). The mean margin across the 15 corners at each temperature
+    falls by 1.28 dB from −40 to 27 °C and by 1.36 dB from 27 to 125 °C.
+    The binding corner's process label is a near-tie, though: the
+    four loudest corners are all 125 °C and within 0.01 dB of each other, so
+    the margin is the result and the label is not.
+  - **Against `record-i140.json` the switches got quieter, not louder.** The
+    in-band switch variance is lower at every one of the 45 corners (ratio
+    0.877 to 0.988), the worst-case margin rose from 4.58 to 4.66 dB, and the
+    binding corner moved from `fs` to `ss` at the same 1.800 V/125 °C point.
+    `cs_eff_F` runs 1.127 to 1.367 pF against the drawn 0.9976 pF (1.108 to
+    1.285 pF before).
+  - The integrate-phase parts moved by under 1.5 % although the OTA netlist
+    did not change: `amp` ×1.003 to 1.004 and `ampq` ×1.008 to 1.014 in band,
+    with the cell around the OTA changed. Not traced to a mechanism here.
+    #143's pre-remedy amplifier baseline is this record, not
+    `record-i140.json`.
+  - **The total thermal share still misses at 45 of 45 corners**, as on the
+    earlier cell: −12.75 to −9.85 dB under the accumulating treatment (worst
+    `fs`/1.980 V/125 °C, 1.695e-08 V² against 9.0e-10 V²) and −18.4 to −15.6
+    dB under the static one. The device split is unchanged in substance
+    (99.79 % flicker at `tt`/1.800 V/27 °C, the same four OTA devices). That
+    is #138 step 2 / #143's question, and it is why `--record` exits 1 after
+    writing this file: the exit status is that verdict, not a failed run.
+  - The record's own `issue` key carries the #140 bench description the
+    runner writes (what `ampq` and `device_split` are). The file name, the
+    `integrator_netlist_sha256` and this entry identify the run.
 
 ## Limits
 

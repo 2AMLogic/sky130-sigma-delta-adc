@@ -252,18 +252,40 @@ exactly the gap #53 was filed to measure. It does **not** follow that beta
 loading explains the 1.620 V failure: the OTA bench drives ideal switches, so
 the two benches differ in more than beta (see "Mechanism at 1.620 V" above).
 
-## B-model comparison (`bmodel-threshold-i107.json`)
+## B-model comparison at permitted input amplitudes
 
-    python3 -I sim/integrator-settling/bmodel_threshold.py --records
+    python3 -I sim/integrator-settling/bmodel_threshold.py --out /tmp/settling.json
 
-Largest behavioural-model `settling_error` keeping peak SNDR >= 80 dB:
-**0.49** (peak 80.48 dB at -6 dBFS; 0.50 gives 79.95 dB and fails), quoted to a
-0.01 grid. Record length 2^16 output samples, Blackman-Harris 4-term window,
-bin bandwidth 1.2207 Hz, band 0-20 kHz, OSR 128. Behavioural model B,
-simulated, uncross-checked. Canonical records:
-`sim/bmodel/records/20261113T143238Z-bd79c8f1.json` (0.49) and
-`20261113T143255Z-7a30291f.json` (0.50). The sweep is deterministic: with every
-noise parameter zero the result is seed-independent (verified over seeds 1-5).
+Use a fresh path for each summary. Add `--records` to append the two measured
+bracket sweeps to `sim/bmodel/records/` and record their paths in the summary.
+
+On the 0.01 settling-error grid, the largest tested value meeting 80 dB is
+**0.50** (80.155 dB at exact half-scale). At 0.51 the best of all 12
+permitted amplitudes gives 79.673 dB at half-scale. The sweep spans −60 dBFS
+to 0.5 · `VREF` (−6.020600 dBFS). These are uncross-checked behavioural
+simulations with only `settling_error` varied. Each 4-term Blackman-Harris
+FFT analyses 65,536 outputs, 1,639 tone cycles and a 0–20 kHz band with
+1.220703125 Hz bins at OSR 128.
+[Scan](bmodel-threshold-half-scale.json) · [Passing sweep](../bmodel/records/20261204T084132Z-7a30291f.json) · [Failing sweep](../bmodel/records/20261204T084132Z-8bbcf282.json)
+
+The historical −6 dBFS diagnostic sweep reaches 0.501187 · `VREF`, above
+row 11. On the full window it brackets 80 dB at 0.49 (80.506739 dB) and
+0.50 (79.969709 dB). Both points use standalone model parameters. The
+original 08:04 UTC bracket records mislabelled their source as T-extracted.
+The corrected records reproduce all 12 amplitudes at both settings.
+[Diagnostic scan](bmodel-threshold-i114.json) · [0.49](../bmodel/records/20261204T083631Z-bd79c8f1.json) · [0.50](../bmodel/records/20261204T083659Z-7a30291f.json)
+
+> **The historical −6 dBFS scan on the shorter analysis window is
+> `bmodel-threshold-i107.json` (threshold 0.49, peak 80.48 dB; 0.50 giving
+> 79.95 dB), with its bracket records
+> `sim/bmodel/records/20261113T143238Z-bd79c8f1.json` and
+> `20261113T143255Z-7a30291f.json`.** Until
+> [DR-011](../../spec/decisions/DR-011-model-b-analysis-window.md) `run.py`
+> generated no sinc^3 filter tail, so its FFT analysed 65,534 of the 65,536
+> requested outputs at 1638.95 tone cycles (1.220740 Hz/bin). On the full
+> window every point of the scan reads higher -- by +0.0925 dB at
+> `settling_error` 0 and +0.0249 dB at 0.49 -- and the crossing does not
+> move.
 
 > **Superseded: the threshold was quoted as 0.57 (peak 80.06 dB, 0.58 giving
 > 79.57 dB) until issue #107.** `sim/bmodel/sndr.py` multiplied the lobe-summed
@@ -276,7 +298,7 @@ noise parameter zero the result is seed-independent (verified over seeds 1-5).
 > value minus 3.02 dB, so the curve's shape is unchanged and only the 80 dB
 > crossing moves, from 0.57 to 0.49.
 
-**This threshold does not license a 57 % settling error.** `settling_error` is
+**The transistor-level bench measures a different error.** `settling_error` is
 a *linear* gain factor `(1 - settling_error)` applied equally to both integrator
 inputs and constant over the record, so it prices only the signal-independent
 part of incomplete settling — a second-order loop at OSR 128 absorbs a uniform
@@ -290,23 +312,17 @@ is slew limiting or incomplete switch conduction is **not** established by this
 record (above). Comparing the two:
 
 - At **1.800 V and above**, the measured error (1.9e-4 int1, 2.9e-3 int2 worst)
-  sits far inside the 0.49 linear budget — by more than two orders of
-  magnitude, so the 0.57 -> 0.49 correction does not touch this conclusion.
+  sits more than two orders of magnitude below the 0.50 linear threshold.
   This answers the open risk `SIZING.md` leaves to the B-model: case A's 1.6e-3
   is **not** what limits SNDR at nominal supply. Necessary, not sufficient —
   the distortion term is not modelled.
 - At **1.620 V** the worst measured error — **0.777** (int1) and **0.784**
-  (int2), both at fs/-40 C — exceeds even that loose 0.49 linear budget. The
-  rest of the supply corner does not: **6 of the 15** corners per variant for
-  `int1` and **7 of 15** for `int2` are above 0.49, and 7 sit at or below 0.16
-  (worst 0.107 int1, 0.151 int2). Against the superseded 0.57 budget the count
-  was 5 per variant; the corners that change sides are ff/-40 C (0.551 int1,
-  0.562 int2) and, for `int2` only, sf/-40 C at 0.497 — which lies inside the
-  0.49-0.50 grid bracket, so that one is marginal rather than cleanly failing.
-  The
-  comparison is in any case not apples-to-apples, since at 7 of the 8
-  non-settling corners the charge transfer is incomplete (above), which a constant linear
-  gain factor cannot represent. Against DR-005's 1e-4 criterion this is a hard
+  (int2), both at fs/-40 C — exceeds the 0.50 linear threshold. At this
+  supply 6 of 15 corners in each variant exceed 0.50. The sf/-40 C int2
+  result of 0.497 falls below it. Seven corners in each variant sit at or
+  below 0.16 (worst of those 0.107 int1, 0.151 int2). The measured charge
+  transfer is incomplete at 7 of the 8 non-settling corners, a behavior
+  outside this linear model. Against DR-005's 1e-4 criterion this is a hard
   failure at **all 15** corners per variant regardless, and that criterion is
   unchanged by the B-model threshold.
 
@@ -392,7 +408,8 @@ the shipped switch sizes over the DR-002 full grid and a Monte Carlo campaign at
 the anchors: the switch-attributable differential sigma under PDK mismatch is
 59 to 90 uV per clock (4.9e-05 to 7.5e-05 in model-B `ci_offset` FS units), which
 costs **0.17 dB** of peak SNDR in model B (86.00 dB against the 86.17 dB
-post-#107 ideal record; source B, uncross-checked). The post/pre growth is
+post-#107 ideal record, both on the pre-#114 analysis window; source B,
+uncross-checked). The post/pre growth is
 1.84x to 3.61x --
 *faster* than the sqrt(W L) this file predicted, because #92 also swapped
 standard-Vth for low-Vth on those switches and the area-only argument omits that
