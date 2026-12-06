@@ -3,13 +3,14 @@
 Roadmap generated from current GitHub label state by the Guide role. Only the region between the markers is machine-generated.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-06T12:02:20Z (snapshot; compare against live labels)_
+_Generated: 2026-12-06T20:46:11Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
 - **#199**: comparator-decision: settle the sf/1.620V/-40C trip corner by measurement (DR-012, grounds reporting) *(held: champion ratification/operator ruling hold)*
 - **#257**: feat(design): rescale integrators to C1=C2=0.3 and record DR-013 *(held: champion merge-risk hold)*
+- **#475**: chore(loom): resync installed Loom to v0.20.99 *(held: champion merge-risk hold)*
 
 ## Very Important
 
@@ -60,6 +61,7 @@ PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-me
 - **#175**: docs(spec): add DR-009 amplifier 1/f line to the 5.3 noise budget, total unchanged — closes #142
 - **#199**: comparator-decision: settle the sf/1.620V/-40C trip corner by measurement (DR-012, grounds reporting) — closes #150 *(held: champion ratification/operator ruling hold)*
 - **#257**: feat(design): rescale integrators to C1=C2=0.3 and record DR-013 *(held: champion merge-risk hold)*
+- **#475**: chore(loom): resync installed Loom to v0.20.99 *(held: champion merge-risk hold)*
 
 ## Proposed
 
@@ -70,11 +72,12 @@ Issues carrying `loom:curated`.
 - **#142**: Decision record: add an amplifier 1/f line to the spec 5.3 noise budget without changing the 80 dB total *(curated)*
 - **#150**: comparator-decision: the trip staircase does not bracket the comparator's trip point at sf/1.620V/-40C *(curated)*
 - **#290**: DR-001 decision-record change: ratify the long-record cross-check leg that row 2's remaining evidence waits on *(curated)* *(held)*
+- **#474**: Retire check_analog_netlists.py now that klt pin is 0.9.2 (native --check suffices) *(curated)*
 
 ## Proposed (Architect / Hermit)
 
 - **#445**: Consolidate duplicated MiM riser routing (connect_cap / connect) into layout_common.Router *(hermit)* *(held)*
-- **#474**: Retire check_analog_netlists.py now that klt pin is 0.9.2 (native --check suffices) *(hermit)* *(held)*
+- **#474**: Retire check_analog_netlists.py now that klt pin is 0.9.2 (native --check suffices) *(hermit)*
 
 ## Epics
 
@@ -84,15 +87,15 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 2 |
+| Operator merge-risk holds | 3 |
 | Very important | 1 |
 | Important | 6 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
 | In Progress (`loom:building`) | 2 |
 | Held, no other bucket | 16 |
 | PRs awaiting review | 0 |
-| Approved PRs awaiting merge | 3 |
-| Curated | 5 |
+| Approved PRs awaiting merge | 4 |
+| Curated | 6 |
 | Architect / Hermit proposals | 2 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
