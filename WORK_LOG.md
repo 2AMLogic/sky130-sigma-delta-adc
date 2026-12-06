@@ -4,6 +4,10 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-05
+
+- **PR #473**: chore(loom): resync installed Loom to v0.20.92
+
 ### 2026-12-04
 
 - **PR #471**: refactor(decimator): generate the cross-check tone tail with Model B
