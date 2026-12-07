@@ -255,11 +255,10 @@ class AnalysedWindow(unittest.TestCase):
             with self.subTest(tail_out=bad), self.assertRaises(ValueError):
                 model.tone_input(1.0, 3, 64, 1, 0, ideal(), tail_out=bad)
 
-    # Committed evidence at N = 2^16, written at 3457d3a on the code above.
-    # Re-measured at C1 = C2 = 0.3 (DR-013); the 0.50/0.50 records of DR-011
-    # stay on disk unchanged as the superseded loop's evidence.
+    # Full-window evidence at C1 = C2 = 0.3 (DR-013), plus the DR-011
+    # 0.50/0.50 records for the comparison of window lengths.
     IDEAL_RECORD = "sim/bmodel/records/20261205T044651Z-f8b2fa44.json"
-    GAP_RECORD = "sim/bmodel/records/20261205T044657Z-ceiling-gap-f8b2fa44.json"
+    GAP_RECORD = "sim/bmodel/records/20261207T235655Z-ceiling-gap-f8b2fa44.json"
     GAP_RECORD_C0P5 = "sim/bmodel/records/20261204T075821Z-ceiling-gap-f8b2fa44.json"
     SHORT_WINDOW_GAP_RECORD = "sim/bmodel/records/20261203T200537Z-ceiling-gap-f8b2fa44.json"
 
@@ -283,6 +282,7 @@ class AnalysedWindow(unittest.TestCase):
         at_m6 = next(r for r in run_rec["sweep"] if r["amplitude_dbfs"] == -6)
         self.assertEqual((run_rec["amplitude_dbfs"], run_rec["peak_sndr_db"]), (-6, at_m6["sndr_db"]))
         self.assertEqual(gap["paths"]["sinc3"]["sndr_db"], at_m6["sndr_db"])
+        self.assertIsNone(gap["cross_checks"]["effective_quantizer"]["gain_for_unscaled_ntf"])
         live, _det = run.run_point(ideal(), -6, 65536, sndr.odd_cycles(65536))
         self.assertAlmostEqual(live, at_m6["sndr_db"], places=9)
 

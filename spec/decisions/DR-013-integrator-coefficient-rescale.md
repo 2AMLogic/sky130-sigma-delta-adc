@@ -67,7 +67,7 @@ not a discrepancy. The sweep script and record keep their pre-renumber
 names (`dr007_sweep.py`, `20261203-dr007-coherent.json`) so the committed
 `code_sha256` provenance entries stay checkable; both belong to this record.
 
-To reproduce the coherent record, run
+To reproduce the coherent sweep results, run
 `python3 -I sim/bmodel/dr007_sweep.py NEW_RECORD.json` with the pinned NumPy.
 The November record reported 83.34 dB at −6.00 dBFS. Its bin width of
 1.220740379 Hz corresponds to 65 534 analysed samples. The last two samples
@@ -220,8 +220,13 @@ one.
 - Ideal model B at `C1 = C2 = 0.3`, re-measured after merging main (N = 2^16,
   −6 dBFS, 1,639 cycles, 1.2207 Hz/bin, 20 kHz band, source B, simulated):
   [ideal run](../../sim/bmodel/records/20261205T044651Z-f8b2fa44.json) 83.39 dB
-  and [decomposition](../../sim/bmodel/records/20261205T044657Z-ceiling-gap-f8b2fa44.json)
-  (brick wall 82.02 dB; single-bit loop 6.21 dB, `sinc^3` −1.37 dB). The
+  and [corrected decomposition](../../sim/bmodel/records/20261207T235655Z-ceiling-gap-f8b2fa44.json)
+  (brick wall 82.02 dB, single-bit loop 6.21 dB, `sinc^3` −1.37 dB).
+  The effective quantizer gain is 4.594. No scalar gain gives this loop the
+  unscaled noise transfer function `(1−z⁻¹)²`. Cancelling the first delay in
+  its denominator requires `C2·g = 2`, leaving `2·C1 − 1 = −0.4` on the
+  second delay. At 0.50/0.50, gain 4 cancels both. This corrects the exact
+  gain of 11.11 reported in the [December 5 decomposition](../../sim/bmodel/records/20261205T044657Z-ceiling-gap-f8b2fa44.json). The
   0.50/0.50 figures in DR-007 and DR-011 (85.02/86.26 dB, 3.20/−1.24 dB) and
   their records stay as the superseded loop's evidence and are not edited.
 - The old `sim/modulator-tran/record.json`, `record-long.json` and their
