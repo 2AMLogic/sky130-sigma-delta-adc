@@ -122,7 +122,7 @@ The older results are retained for comparison.
 
 Worst integrator-1 swing falls 28%, from 3.500 to 2.526 Vpp. The smallest
 `o1p` clearance to VDDA is 126 mV at ss/1.620/−40, compared with 273 mV
-at tt. The smallest clearance to ground is 218 mV at ss/1.620/125.
+at tt. The smallest clearance to ground is 218 mV at ss/1.620/−40.
 Peak analog power is 0.601 mW at ff/1.980/125, below row 13's 1 mW limit.
 The expected 1024 `phi1` edges appear at each anchor.
 
