@@ -62,12 +62,9 @@ from pathlib import Path
 # run from any working directory.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from layout_common import (L_MET1_PIN,
-                           L_MET2, L_MET3, L_MET4, L_VIA2, L_VIA3,
-                           MET34_SPACE_UM, MET34_W_UM, PAD34_UM, PDK_VARIANT,
-                           VIA2_UM, VIA3_UM,
+from layout_common import (L_MET3, MET34_SPACE_UM, PDK_VARIANT,
                            Anchor, Rect, RouteError,
-                           Router as RouterBase, assert_drc_clean,
+                           Router as RouterBase,
                            collect_anchors as collect_cell_anchors,
                            compose_request, draw_compose_and_drc,
                            extract_nets, finalize_routing, finish_net,
@@ -77,11 +74,13 @@ from layout_common import (L_MET1_PIN,
 
 # --- sky130A GDS layer numbers ------------------------------------------------
 # The router core's layers (L_MCON/L_MET1/L_MET2/L_VIA), the anchor
-# collection's port layers, the MiM-riser geometry constants
-# (L_MET1_PIN/L_VIA2/L_VIA3, VIA2_UM/VIA3_UM/MET34_*_UM/PAD34_UM, issue #377)
-# and the net-finishing/compose/DRC helpers all come from layout_common,
-# imported here so the shared-table tests can pin that both generators carry
-# the one definition.
+# collection's port layers, the net-finishing/compose/DRC helpers and the
+# MiM-riser geometry constants (L_MET1_PIN/L_VIA2/L_VIA3,
+# VIA2_UM/VIA3_UM/MET34_W_UM/PAD34_UM, issue #377) all come from
+# layout_common.  The riser constants and the DRC guard are read there too:
+# connect_cap draws the risers since #445 and draw_compose_and_drc calls
+# assert_drc_clean (#377), so this generator imports only the names its own
+# body calls.
 
 # --- PDK pin (mirrors sim/pdk.json) -------------------------------------------
 TOP_CELL = "ota_fd"
@@ -347,9 +346,11 @@ class Router(RouterBase):
     clear, and met3/met4 only carry the MiM risers.  The shared core lives in
     layout_common.Router, and this cell states its routing rules through the
     class-level policies: the full pitch range of column candidates and no
-    ``by_net`` bookkeeping of the metal the helpers add.  What stays an
-    override is this cell's own MiM risers.  The met2 search budget is the
-    shared ``connect_met1`` reading ``COL_BUDGET`` (24 here), and
+    ``by_net`` bookkeeping of the metal the helpers add.  The MiM risers are
+    the shared ``connect_cap`` (#445) reading this cell's two rules, its
+    fixed escape edge and its clearance; beyond those, what stays an
+    override is this cell's ``connect`` dispatch.  The met2 search budget is
+    the shared ``connect_met1`` reading ``COL_BUDGET`` (24 here), and
     ``finish_trunks`` is the shared one (this cell measured zero zero-height
     trunks, so the shared skip never fires).
     """
@@ -369,55 +370,30 @@ class Router(RouterBase):
     #: the net on every met2 trunk, as in every cell.
     TAG_METAL_BY_NET = False
 
+    # -- this cell's MiM riser rules (the shared connect_cap reads both) -----
+    def cap_escape_y(self, a: Anchor) -> float:
+        """This cell's fixed-edge rule: a met3 run always leaves below its
+        block and a met4 run above it, whichever way the port faces."""
+        return a.block_y0 - 1.2 if a.plane == "cap3" else a.block_y1 + 1.2
+
+    def cap_free(self, a: Anchor, layer, store, vert: Rect, horiz: Rect,
+                 pad: Rect) -> bool:
+        """This cell's clearance rule: on met3 all three rectangles clear
+        met3; on met4 the two wires clear met4 and the pad -- drawn on met3
+        -- clears met3 only.  Each rectangle is checked on its own, so a
+        same-net overlap that clears the wires can still fail the pad."""
+        if layer == L_MET3:
+            return self._free(store, a.net, [vert, horiz, pad], MET34_SPACE_UM)
+        return (self._free(store, a.net, [vert, horiz], MET34_SPACE_UM)
+                and self._free(self.met3, a.net, [pad], MET34_SPACE_UM))
+
     # -- the three ways a net reaches a block ---------------------------------
-    def connect_cap3(self, a: Anchor) -> tuple[float, float]:
-        x_run = snap(a.x0 + (0.3 if a.port_dir == 180 else -0.3))
-        y_drop = snap(a.block_y0 - 1.2)
-        vert = Rect.vwire(x_run, a.y, y_drop, MET34_W_UM)
-        for col in self.columns(x_run - 2.0, x_run + 2.0, x_run):
-            if not self.neighbours_free(col):
-                continue
-            horiz = Rect.hwire(x_run, col, y_drop, MET34_W_UM)
-            pad3 = Rect.centred(col, y_drop, PAD34_UM, PAD34_UM)
-            if not self._free(self.met3, a.net, [vert, horiz, pad3], MET34_SPACE_UM):
-                continue
-            self.reserve_column(col, neighbours=True)
-            self.add_met(L_MET3, self.met3, a.net, [vert, horiz, pad3])
-            self.add_shape(L_VIA2, Rect.centred(col, y_drop, VIA2_UM, VIA2_UM))
-            self.add_shape(L_MET2, Rect.centred(col, y_drop, PAD34_UM, PAD34_UM))
-            self.trunk_y[(a.net, col)].append(y_drop)
-            return col, y_drop
-        raise RouteError(f"no met3 riser for {a.net} at {a.block}")
-
-    def connect_cap4(self, a: Anchor) -> tuple[float, float]:
-        x_run = snap(a.x0)
-        y_drop = snap(a.block_y1 + 1.2)
-        vert = Rect.vwire(x_run, a.y, y_drop, MET34_W_UM)
-        for col in self.columns(x_run - 2.0, x_run + 2.0, x_run):
-            if not self.neighbours_free(col):
-                continue
-            horiz = Rect.hwire(x_run, col, y_drop, MET34_W_UM)
-            pad3 = Rect.centred(col, y_drop, PAD34_UM, PAD34_UM)
-            if not self._free(self.met4, a.net, [vert, horiz], MET34_SPACE_UM):
-                continue
-            if not self._free(self.met3, a.net, [pad3], MET34_SPACE_UM):
-                continue
-            self.reserve_column(col, neighbours=True)
-            self.add_met(L_MET4, self.met4, a.net, [vert, horiz])
-            self.add_met(L_MET3, self.met3, a.net, [pad3])
-            self.add_shape(L_VIA3, Rect.centred(col, y_drop, VIA3_UM, VIA3_UM))
-            self.add_shape(L_VIA2, Rect.centred(col, y_drop, VIA2_UM, VIA2_UM))
-            self.add_shape(L_MET2, Rect.centred(col, y_drop, PAD34_UM, PAD34_UM))
-            self.trunk_y[(a.net, col)].append(y_drop)
-            return col, y_drop
-        raise RouteError(f"no met4 riser for {a.net} at {a.block}")
-
     def connect(self, a: Anchor) -> tuple[float, float]:
         if a.plane == "met1":
             return self.connect_met1(a)
-        if a.plane == "cap3":
-            return self.connect_cap3(a)
-        return self.connect_cap4(a)
+        # cap3, and every other plane as the cap4 path: the shared riser
+        # takes cap3 on met3 and the rest on met4.
+        return self.connect_cap(a)
 
     # -- trunk-to-trunk spine --------------------------------------------------
     # route_spine and finish_trunks are both the shared base's now: this cell

@@ -4,11 +4,11 @@
   "evidence": {
     "1.analog": {
       "file": "design/attest/item1-analog-envelope.json",
-      "content_hash": "sha256:0cb759aee2d0d89fa859cf431d0c4c9f23c21474534e7f0fd3821bbc5d7bbedb"
+      "content_hash": "sha256:f51f13c4c258ef4b59ff0b10f35bd7935d3e226a41336eface81298e5622bf6e"
     },
     "1.digital": {
       "file": "design/attest/item1-digital-envelope.json",
-      "content_hash": "sha256:842e6b9c1875c0b6a4b587a796abefb8881f602090ca6ca455534ad839c6e691"
+      "content_hash": "sha256:33993650401a158a5be7c401bea565182977dc22983897f9cb48b73ffa472ff6"
     },
     "2.digital": {
       "file": "design/attest/item2-digital-envelope.json",
@@ -73,7 +73,7 @@
     },
     "9": {
       "file": "attestation/item9-envelope.json",
-      "content_hash": "sha256:4cb650b2269d15fcdef0d97a98557192b4a40134bf2a4aed1c273d928a37d637"
+      "content_hash": "sha256:287087bc1469f7144e50758368aba47420e100aceb9835b7903d750a3118053a"
     },
     "10": {
       "file": "attestation/item10-envelope.json",

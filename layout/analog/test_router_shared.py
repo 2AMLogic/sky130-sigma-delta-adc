@@ -1,12 +1,17 @@
-"""Tests for the Router methods #201, #404 and #400 unified into
+"""Tests for the Router methods #201, #404, #400 and #445 unified into
 layout/analog/layout_common.py: `connect_met1` (one shared body, per-class
 `COL_BUDGET`, docstring and richer exhaust message in the single copy), the
 net-aware `add_shape` (the base bookkeeping the integrator's
 `summing_node_report()` reads), `finish_trunks` (one shared body that skips
 zero-height trunks -- measured in #201 to be unreachable in the OTA cell and
-to fire once, on an OTA escape's column, in the integrator), and the three
+to fire once, on an OTA escape's column, in the integrator), the three
 hoisted out of the generators: `add_met1`/`add_met` (#404) and the column
-proposal `columns` (#400). Run:
+proposal `columns` (#400), the MiM riser `connect_cap` (#445: the
+candidate search, reservation and ordered via stack shared, each cell
+keeping its escape and clearance rule as the two hooks it reads), and the
+keyword-only `pinned_col` both connectors take (#487: the one candidate a
+caller chooses, in place of replacing the router's `columns` proposal for
+the call). Run:
 python3 -I -m unittest discover -s layout/analog -p 'test_*.py'
 
 No klt, no PDK, no EDA tool, no network, no fixtures: pure geometry over the
@@ -52,12 +57,33 @@ def wide_anchor(y=3.0):
     return Anchor("n", "blk", "met1", y, 1.0, 39.0, (), jog_um=0.0)
 
 
+def cap3_up():
+    # A met3 MiM terminal at (5, 6) on a block spanning y 2..8, facing up.
+    return Anchor("cc", "ccm", "cap3", 6.0, 5.0, 5.0, ["A"], port_dir=90,
+                  block_y0=2.0, block_y1=8.0)
+
+
+def cap4_down():
+    # A met4 MiM terminal at (5, 4) on the same block, facing down.
+    return Anchor("cc", "ccm", "cap4", 4.0, 5.0, 5.0, ["A"], port_dir=270,
+                  block_y0=2.0, block_y1=8.0)
+
+
+#: The MiM riser rules each cell kept through #445: the y the run drops to
+#: for `cap3_up` / `cap4_down` (the OTA's edge is fixed by the plane, the
+#: integrator's follows the port), and whether a cap4 landing pad is
+#: checked on met4.
+DROP_Y = {"gen_ota_fd": (0.8, 9.2), "gen_integrator": (9.2, 0.8)}
+PAD_ON_MET4 = {"gen_ota_fd": False, "gen_integrator": True}
+
+
 class SharedBodyTests(unittest.TestCase):
     """The shared methods are defined once, on the base, and no per-budget
     subclass carries its own copy."""
 
     def test_methods_live_on_the_base(self):
-        for name in ("connect_met1", "finish_trunks", "add_shape",
+        for name in ("connect_met1", "connect_cap", "cap_escape_y",
+                     "cap_free", "finish_trunks", "add_shape",
                      "add_met1", "add_met", "columns"):
             self.assertIn(name, Router.__dict__, name)
 
@@ -67,14 +93,24 @@ class SharedBodyTests(unittest.TestCase):
     def test_shared_docstring_survived_the_unification(self):
         self.assertIn("met2 trunk", Router.connect_met1.__doc__)
 
+    def test_bare_router_carries_the_mechanics_and_no_riser_rule(self):
+        # #445: the base holds the riser's search, reservation and stack and
+        # no policy of its own -- with no cell to say where the run leaves
+        # the block, it refuses rather than guess.
+        a = Anchor("cc", "ccm", "cap3", 6.0, 5.0, 5.0, ["A"], port_dir=90,
+                   block_y0=2.0, block_y1=8.0)
+        with self.assertRaises(NotImplementedError):
+            Router(0.0, 20.0, 0.0, 20.0).connect_cap(a)
+
 
 class AddShapeTaggingTests(unittest.TestCase):
     """The base add_shape books a net-tagged copy into `by_net` only when a
     net is named; the shared finish_trunks always names one, and the helpers
     add_met1/add_met do where `TAG_METAL_BY_NET` is set (AddMetTests, the
     base's rule -- CellPolicyTests pins the OTA's omission on its own
-    Router), so what stays untagged is a cut (mcon, the via drops) or a pad
-    an in-cell connect_* method draws without one."""
+    Router), as does the shared riser on its met2 landing pad (RiserPadTests,
+    the integrator-only tag).  So what stays untagged is a cut (mcon, the
+    via drops) or metal a cell's own connect_* method draws without one."""
 
     def test_untagged_shape_enters_shapes_only(self):
         r = Router(0.0, 10.0, 0.0, 10.0)
@@ -174,8 +210,22 @@ class CellPolicyTests(unittest.TestCase):
     def test_cells_inherit_the_shared_bodies(self):
         for name, cell, _budget, _tag, _clip in CELLS:
             with self.subTest(generator=name):
-                for method in ("columns", "add_met1", "add_met"):
+                for method in ("columns", "add_met1", "add_met",
+                               "connect_cap"):
                     self.assertIs(getattr(cell, method), getattr(Router, method))
+
+    def test_cells_state_both_riser_rules_as_overrides(self):
+        # #445 kept each cell's escape and clearance rule: both hooks are
+        # the cell's own, so neither Router can fall back to the base's
+        # refusal, and neither inherits the other cell's rule.
+        for name, cell, _budget, _tag, _clip in CELLS:
+            with self.subTest(generator=name):
+                for hook in ("cap_escape_y", "cap_free"):
+                    self.assertIn(hook, cell.__dict__, hook)
+                    self.assertIsNot(getattr(cell, hook), getattr(Router, hook))
+        self.assertIsNot(OTA_FD.Router.cap_free, INTEGRATOR.Router.cap_free)
+        self.assertIsNot(OTA_FD.Router.cap_escape_y,
+                         INTEGRATOR.Router.cap_escape_y)
 
     def test_cells_state_their_policies_and_budgets(self):
         for name, cell, budget, tag, clip in CELLS:
@@ -265,54 +315,336 @@ class CellColumnsPolicyTests(unittest.TestCase):
                                  + [0.0, 6.0] + ([] if clip else [6.5]))
 
 
-class IntegratorRiserPadTests(unittest.TestCase):
-    """`connect_cap` on the production integrator Router (#400 hoisted the
-    met3 pad write out of the via3 branch): one pad per successful riser on
-    either plane, the via3 only on the met4 plane, and every rectangle
-    booked under its net."""
+class RiserPadTests(unittest.TestCase):
+    """`connect_cap`, the shared MiM riser (#445), on both production
+    Routers: the same ordered stack on either plane -- the run and its wire
+    on the riser's plane, one landing pad on met3, the via3 only on the met4
+    plane, then via2 and the met2 pad -- with the column and both neighbours
+    reserved and the trunk endpoint booked.  The cells differ in where the
+    run leaves the block (cap3 facing up and cap4 facing down come out on
+    opposite edges) and in the met2 pad's `by_net` tag, the integrator's
+    alone (`TAG_METAL_BY_NET`)."""
 
     def shapes_um(self, r):
         return [(layer, rect.as_um()) for layer, rect in r.shapes]
 
-    def booked_um(self, r, layer):
-        return [rect.as_um() for rect in r.by_net[("cc", layer)]]
+    def store_um(self, store):
+        return [(net, rect.as_um()) for net, rect in store]
 
-    def test_cap3_riser_draws_one_met3_pad_and_no_via3(self):
-        # Port facing up: the run leaves through the block's top edge and
-        # takes the nearest free column, 0.2um left of the run.
-        r = INTEGRATOR.Router(0.0, 20.0, 0.0, 20.0)
-        a = Anchor("cc", "ccm", "cap3", 6.0, 5.0, 5.0, ["A"], port_dir=90,
-                   block_y0=2.0, block_y1=8.0)
-        self.assertEqual(r.connect_cap(a), (4.5, 9.2))
-        vert = Rect.vwire(4.7, 6.0, 9.2, MET34_W_UM)
-        horiz = Rect.hwire(4.7, 4.5, 9.2, MET34_W_UM)
-        pad = Rect.centred(4.5, 9.2, PAD34_UM, PAD34_UM)
-        self.assertEqual(self.shapes_um(r), [
-            (L_MET3, vert.as_um()), (L_MET3, horiz.as_um()),
-            (L_MET3, pad.as_um()),
-            (L_VIA2, Rect.centred(4.5, 9.2, VIA2_UM, VIA2_UM).as_um()),
-            (L_MET2, pad.as_um())])
-        self.assertEqual(self.booked_um(r, L_MET3),
-                         [vert.as_um(), horiz.as_um(), pad.as_um()])
+    def booked_um(self, r):
+        return {(net, layer): [rect.as_um() for rect in rects]
+                for (net, layer), rects in r.by_net.items()}
 
-    def test_cap4_riser_draws_one_met3_pad_and_one_via3(self):
-        # Port facing down: the run leaves through the bottom edge on its
-        # own column, so the horizontal run is degenerate.
+    def test_cap3_facing_up_draws_one_met3_pad_and_no_via3(self):
+        # Port facing up: the run starts 0.3um left of the anchor and takes
+        # the nearest free column, 0.2um further left.  The OTA's fixed edge
+        # sends it out the bottom of the block; the integrator follows the
+        # port out the top.
+        for name, cell, _budget, tag, _clip in CELLS:
+            with self.subTest(generator=name):
+                y = DROP_Y[name][0]
+                r = cell(0.0, 20.0, 0.0, 20.0)
+                self.assertEqual(r.connect_cap(cap3_up()), (4.5, y))
+                vert = Rect.vwire(4.7, 6.0, y, MET34_W_UM)
+                horiz = Rect.hwire(4.7, 4.5, y, MET34_W_UM)
+                pad = Rect.centred(4.5, y, PAD34_UM, PAD34_UM)
+                self.assertEqual(self.shapes_um(r), [
+                    (L_MET3, vert.as_um()), (L_MET3, horiz.as_um()),
+                    (L_MET3, pad.as_um()),
+                    (L_VIA2, Rect.centred(4.5, y, VIA2_UM, VIA2_UM).as_um()),
+                    (L_MET2, pad.as_um())])
+                self.assertEqual(self.store_um(r.met3),
+                                 [("cc", vert.as_um()), ("cc", horiz.as_um()),
+                                  ("cc", pad.as_um())])
+                self.assertEqual(r.used_cols, {nm(4.0), nm(4.5), nm(5.0)})
+                self.assertEqual(r.trunk_y[("cc", 4.5)], [y])
+                self.assertAlmostEqual(
+                    r.wire_um["cc"],
+                    (0.6 + abs(6.0 - y) + 0.6) + (0.2 + 0.6 + 0.6) + 1.2,
+                    places=9)
+                # The integrator books the three met3 rectangles and the
+                # met2 pad under the net; the OTA books neither.
+                self.assertEqual(self.booked_um(r), {
+                    ("cc", L_MET3): [vert.as_um(), horiz.as_um(), pad.as_um()],
+                    ("cc", L_MET2): [pad.as_um()]} if tag else {})
+
+    def test_cap4_facing_down_draws_one_met3_pad_and_one_via3(self):
+        # Port facing down: the run leaves on the anchor's own column, so
+        # the horizontal wire is degenerate, and the stack carries a via3
+        # between the met4 run and the met3 pad.  The integrator follows the
+        # port out the bottom; the OTA's fixed edge sends it out the top.
+        for name, cell, _budget, tag, _clip in CELLS:
+            with self.subTest(generator=name):
+                y = DROP_Y[name][1]
+                r = cell(0.0, 20.0, 0.0, 20.0)
+                self.assertEqual(r.connect_cap(cap4_down()), (5.0, y))
+                vert = Rect.vwire(5.0, 4.0, y, MET34_W_UM)
+                horiz = Rect.hwire(5.0, 5.0, y, MET34_W_UM)
+                pad = Rect.centred(5.0, y, PAD34_UM, PAD34_UM)
+                self.assertEqual(self.shapes_um(r), [
+                    (L_MET4, vert.as_um()), (L_MET4, horiz.as_um()),
+                    (L_MET3, pad.as_um()),
+                    (L_VIA3, Rect.centred(5.0, y, VIA3_UM, VIA3_UM).as_um()),
+                    (L_VIA2, Rect.centred(5.0, y, VIA2_UM, VIA2_UM).as_um()),
+                    (L_MET2, pad.as_um())])
+                self.assertEqual(self.store_um(r.met4),
+                                 [("cc", vert.as_um()), ("cc", horiz.as_um())])
+                self.assertEqual(self.store_um(r.met3), [("cc", pad.as_um())])
+                self.assertEqual(r.used_cols, {nm(4.5), nm(5.0), nm(5.5)})
+                self.assertEqual(r.trunk_y[("cc", 5.0)], [y])
+                self.assertAlmostEqual(
+                    r.wire_um["cc"],
+                    (0.6 + abs(4.0 - y) + 0.6) + 1.2 + 1.2, places=9)
+                self.assertEqual(self.booked_um(r), {
+                    ("cc", L_MET4): [vert.as_um(), horiz.as_um()],
+                    ("cc", L_MET3): [pad.as_um()],
+                    ("cc", L_MET2): [pad.as_um()]} if tag else {})
+
+
+class RiserPolicyTests(unittest.TestCase):
+    """The two rules each cell kept through #445, pinned on the production
+    Routers with the candidate list held to one column through the
+    connectors' ``pinned_col`` (#487: the production `connect_pinned`'s own
+    device)."""
+
+    BLOCK = {"block_y0": 2.0, "block_y1": 8.0}
+
+    def assert_untouched(self, r, met3=(), met4=()):
+        self.assertEqual(r.shapes, [])
+        self.assertEqual(r.used_cols, set())
+        self.assertEqual(r.met3, list(met3))
+        self.assertEqual(r.met4, list(met4))
+        self.assertEqual(dict(r.by_net), {})
+        self.assertEqual(dict(r.wire_um), {})
+        self.assertEqual(dict(r.trunk_y), {})
+
+    def test_same_net_met4_near_miss_of_the_pad_divides_the_cells(self):
+        # The case that kept the clearance rules apart: a cap4 run up from
+        # (5, 6) whose only candidate is x = 6.5.  A same-net met4 rectangle
+        # overlaps the horizontal wire -- legal, the two merge -- but ends
+        # 0.2um short of the pad, inside the 0.3um clearance.  The OTA
+        # checks the two wires on met4 and the pad on met3, where nothing
+        # is, and takes the column; the integrator checks the pad on met4
+        # too, rejects the only candidate and raises with the field as it
+        # started.
+        a = Anchor("cc", "ccm", "cap4", 6.0, 5.0, 5.0, ["A"], port_dir=90,
+                   **self.BLOCK)
+        obstacle = Rect.um(5.7, 8.9, 6.0, 9.5)
+        self.assertEqual(Rect.centred(6.5, 9.2, PAD34_UM, PAD34_UM).as_um(),
+                         [6.2, 8.9, 6.8, 9.5])
+        for name, cell, _budget, _tag, _clip in CELLS:
+            with self.subTest(generator=name):
+                r = cell(0.0, 20.0, 0.0, 20.0)
+                r.met4.append(("cc", obstacle))
+                if not PAD_ON_MET4[name]:
+                    self.assertEqual(r.connect_cap(a, pinned_col=6.5), (6.5, 9.2))
+                    self.assertEqual([layer for layer, _rect in r.shapes],
+                                     [L_MET4, L_MET4, L_MET3, L_VIA3, L_VIA2,
+                                      L_MET2])
+                    self.assertEqual(r.used_cols, {nm(6.0), nm(6.5), nm(7.0)})
+                    self.assertEqual(r.trunk_y[("cc", 6.5)], [9.2])
+                    continue
+                with self.assertRaises(RouteError) as ctx:
+                    r.connect_cap(a, pinned_col=6.5)
+                self.assertEqual(str(ctx.exception),
+                                 "no met4 riser for cc at ccm")
+                self.assert_untouched(r, met4=[("cc", obstacle)])
+
+    def test_cap3_checks_the_pad_on_met3_in_both_cells(self):
+        # On met3 the two rules agree: all three rectangles clear met3, so
+        # the same near-miss refuses the only candidate in both cells, each
+        # on its own edge of the block.
+        for name, cell, _budget, _tag, _clip in CELLS:
+            with self.subTest(generator=name):
+                obstacle = Rect.um(5.7, DROP_Y[name][0] - 0.3, 6.0,
+                                   DROP_Y[name][0] + 0.3)
+                r = cell(0.0, 20.0, 0.0, 20.0)
+                r.met3.append(("cc", obstacle))
+                with self.assertRaises(RouteError) as ctx:
+                    r.connect_cap(cap3_up(), pinned_col=6.5)
+                self.assertEqual(str(ctx.exception),
+                                 "no met3 riser for cc at ccm")
+                self.assert_untouched(r, met3=[("cc", obstacle)])
+
+    def test_escape_edge_is_the_otas_plane_and_the_integrators_port(self):
+        # The OTA sends a met3 run out the bottom and a met4 run out the top
+        # whatever the port's facing.  The integrator follows a vertical
+        # facing (90 up, 270 down) and, for any other, goes up only when the
+        # anchor lies strictly above the block's midpoint, y = 5.0 here.
+        for plane, ota_y in (("cap3", 0.8), ("cap4", 9.2)):
+            for facing in (0, 90, 180, 270):
+                for ay, int_y in ((6.0, 9.2), (5.0, 0.8), (4.0, 0.8)):
+                    a = Anchor("cc", "ccm", plane, ay, 5.0, 5.0, ["A"],
+                               port_dir=facing, **self.BLOCK)
+                    with self.subTest(plane=plane, facing=facing, y=ay):
+                        self.assertEqual(
+                            OTA_FD.Router(0.0, 20.0, 0.0, 20.0).connect_cap(a)[1],
+                            ota_y)
+                        self.assertEqual(
+                            INTEGRATOR.Router(0.0, 20.0, 0.0, 20.0).connect_cap(a)[1],
+                            {90: 9.2, 270: 0.8}.get(facing, int_y))
+
+
+class CellDispatchTests(unittest.TestCase):
+    """Each cell's own entry point, kept through #445: the OTA's ``connect``
+    (met1 to ``connect_met1``, cap3 to the met3 path, every other plane to
+    the met4 path) and the integrator's ``connect_pinned`` (cap planes to
+    ``connect_cap``, the rest to ``connect_met1``, each handed the one
+    column; the router's own ``columns`` proposal is never replaced, whether
+    the commit lands or raises -- #487)."""
+
+    def assert_proposal_intact(self, r):
+        """#487: nothing in the instance dict shadows ``columns``.  The old
+        swap-and-restore put the saved bound method back on the *instance*,
+        where it passed the ``__func__`` identity check alone."""
+        self.assertNotIn("columns", r.__dict__)
+        self.assertIs(r.columns.__func__, Router.columns)
+
+    def test_ota_connect_keeps_its_three_ways(self):
+        met1 = Anchor("cc", "blk", "met1", 3.0, 1.0, 9.0, ())
+        r = OTA_FD.Router(0.0, 20.0, 0.0, 20.0)
+        self.assertEqual(r.connect(met1), (5.0, 3.0))
+        self.assertEqual([layer for layer, _rect in r.shapes], [L_VIA])
+        # cap3 on the met3 path, out the bottom whatever the facing ...
+        cap3 = Anchor("cc", "ccm", "cap3", 6.0, 5.0, 5.0, ["A"], port_dir=270,
+                      block_y0=2.0, block_y1=8.0)
+        r = OTA_FD.Router(0.0, 20.0, 0.0, 20.0)
+        self.assertEqual(r.connect(cap3), (4.5, 0.8))
+        self.assertEqual([layer for layer, _rect in r.shapes],
+                         [L_MET3, L_MET3, L_MET3, L_VIA2, L_MET2])
+        # ... and every other plane on the met4 path, out the top.
+        for plane in ("cap4", "ota", "met2"):
+            a = Anchor("cc", "ccm", plane, 6.0, 5.0, 5.0, ["A"], port_dir=90,
+                       block_y0=2.0, block_y1=8.0)
+            with self.subTest(plane=plane):
+                r = OTA_FD.Router(0.0, 20.0, 0.0, 20.0)
+                self.assertEqual(r.connect(a), (5.0, 9.2))
+                self.assertEqual([layer for layer, _rect in r.shapes],
+                                 [L_MET4, L_MET4, L_MET3, L_VIA3, L_VIA2,
+                                  L_MET2])
+
+    def test_integrator_pinned_commit_lands_or_leaves_the_field(self):
+        met1 = Anchor("cc", "blk", "met1", 3.0, 1.0, 9.0, ())
+        # A cap plane commits through connect_cap on exactly the pinned
+        # column; any other plane through connect_met1.
         r = INTEGRATOR.Router(0.0, 20.0, 0.0, 20.0)
-        a = Anchor("cc", "ccm", "cap4", 4.0, 5.0, 5.0, ["A"], port_dir=270,
-                   block_y0=2.0, block_y1=8.0)
-        self.assertEqual(r.connect_cap(a), (5.0, 0.8))
-        vert = Rect.vwire(5.0, 4.0, 0.8, MET34_W_UM)
-        horiz = Rect.hwire(5.0, 5.0, 0.8, MET34_W_UM)
-        pad = Rect.centred(5.0, 0.8, PAD34_UM, PAD34_UM)
-        self.assertEqual(self.shapes_um(r), [
-            (L_MET4, vert.as_um()), (L_MET4, horiz.as_um()),
-            (L_MET3, pad.as_um()),
-            (L_VIA3, Rect.centred(5.0, 0.8, VIA3_UM, VIA3_UM).as_um()),
-            (L_VIA2, Rect.centred(5.0, 0.8, VIA2_UM, VIA2_UM).as_um()),
-            (L_MET2, pad.as_um())])
-        self.assertEqual(self.booked_um(r, L_MET4), [vert.as_um(), horiz.as_um()])
-        self.assertEqual(self.booked_um(r, L_MET3), [pad.as_um()])
+        self.assertEqual(r.connect_pinned(cap4_down(), 5.0), (5.0, 0.8))
+        self.assertEqual([layer for layer, _rect in r.shapes],
+                         [L_MET4, L_MET4, L_MET3, L_VIA3, L_VIA2, L_MET2])
+        self.assertEqual(r.used_cols, {nm(4.5), nm(5.0), nm(5.5)})
+        self.assert_proposal_intact(r)
+        r = INTEGRATOR.Router(0.0, 20.0, 0.0, 20.0)
+        self.assertEqual(r.connect_pinned(met1, 12.0), (12.0, 3.0))
+        self.assertEqual([layer for layer, _rect in r.shapes], [L_MET1, L_VIA])
+        self.assertEqual(r.used_cols, {nm(12.0)})
+        self.assert_proposal_intact(r)
+        # A commit that raises: the cell's own met4 pad rule refuses the
+        # pinned column, and connect_met1 a taken one.  Nothing is
+        # committed, and the proposal is never replaced either way.
+        cap4_up = Anchor("cc", "ccm", "cap4", 6.0, 5.0, 5.0, ["A"],
+                         port_dir=90, block_y0=2.0, block_y1=8.0)
+        obstacle = Rect.um(5.7, 8.9, 6.0, 9.5)
+        r = INTEGRATOR.Router(0.0, 20.0, 0.0, 20.0)
+        r.met4.append(("cc", obstacle))
+        with self.assertRaises(RouteError):
+            r.connect_pinned(cap4_up, 6.5)
+        self.assertEqual((r.shapes, r.used_cols, r.met4),
+                         ([], set(), [("cc", obstacle)]))
+        self.assert_proposal_intact(r)
+        r = INTEGRATOR.Router(0.0, 20.0, 0.0, 20.0)
+        r.reserve_column(6.0)
+        with self.assertRaises(RouteError):
+            r.connect_pinned(met1, 6.0)
+        self.assertEqual((r.shapes, r.used_cols), ([], {nm(6.0)}))
+        self.assert_proposal_intact(r)
+        self.assertIn(7.0, r.columns(0.0, 20.0, 7.0))
+
+
+class PinnedColumnTests(unittest.TestCase):
+    """#487: ``pinned_col`` is the one candidate a shared connector may try,
+    keyword-only, in place of the router's ``columns`` proposal for that one
+    call -- the device the integrator's matched-pair allocator used to get
+    by swapping a lambda into ``columns``.  Omitted or ``None``, the greedy
+    proposal and its order stand (the tests above pin them); supplied, the
+    connector either lands there or raises: the reservation and clearance
+    rules still decide, and there is no fallback to the next greedy column,
+    which is the allocator's job to offer."""
+
+    def test_the_column_is_keyword_only(self):
+        met1 = Anchor("cc", "blk", "met1", 3.0, 1.0, 9.0, ())
+        for name, cell, _budget, _tag, _clip in CELLS:
+            with self.subTest(generator=name):
+                r = cell(0.0, 20.0, 0.0, 20.0)
+                with self.assertRaises(TypeError):
+                    r.connect_cap(cap4_down(), 5.0)
+                with self.assertRaises(TypeError):
+                    r.connect_met1(met1, None, 5.0)
+                self.assertEqual((r.shapes, r.used_cols), ([], set()))
+
+    def test_cap_riser_lands_on_the_pinned_column_or_raises(self):
+        """Greedy, the run's own x = 5.0 is the first candidate and lands on
+        both cells, omitted and explicit ``None`` alike; pinned to 6.5, the
+        same reservation and via stack land on 6.5.  A pinned column whose
+        neighbour is taken is refused although the greedy 5.0 is free: no
+        fallback, nothing committed."""
+        for name, cell, _budget, _tag, _clip in CELLS:
+            with self.subTest(generator=name):
+                y = DROP_Y[name][1]
+                r = cell(0.0, 20.0, 0.0, 20.0)
+                self.assertEqual(r.connect_cap(cap4_down()), (5.0, y))
+                r = cell(0.0, 20.0, 0.0, 20.0)
+                self.assertEqual(r.connect_cap(cap4_down(), pinned_col=None),
+                                 (5.0, y))
+                r = cell(0.0, 20.0, 0.0, 20.0)
+                self.assertEqual(r.connect_cap(cap4_down(), pinned_col=6.5),
+                                 (6.5, y))
+                self.assertEqual([layer for layer, _rect in r.shapes],
+                                 [L_MET4, L_MET4, L_MET3, L_VIA3, L_VIA2,
+                                  L_MET2])
+                self.assertEqual(r.used_cols, {nm(6.0), nm(6.5), nm(7.0)})
+                self.assertEqual(r.trunk_y[("cc", 6.5)], [y])
+                self.assertNotIn("columns", r.__dict__)
+                r = cell(0.0, 20.0, 0.0, 20.0)
+                r.reserve_column(6.0)
+                with self.assertRaises(RouteError) as ctx:
+                    r.connect_cap(cap4_down(), pinned_col=6.5)
+                self.assertEqual(str(ctx.exception),
+                                 "no met4 riser for cc at ccm")
+                self.assertEqual((r.shapes, r.used_cols), ([], {nm(6.0)}))
+                self.assertNotIn("columns", r.__dict__)
+
+    def test_met1_trunk_lands_on_the_pinned_column_or_raises(self):
+        """Greedy, the strap's midpoint 5.0 is the first candidate and the
+        via lands on it with no jog, omitted and explicit ``None`` alike;
+        pinned to 12.0, off the strap, the one met1 jog reaches it.  A
+        pinned column already taken is refused although 5.0 is free: no
+        fallback, nothing committed, and the exhaust message counts the one
+        candidate there was."""
+        met1 = Anchor("cc", "blk", "met1", 3.0, 1.0, 9.0, ())
+        for name, cell, _budget, _tag, _clip in CELLS:
+            with self.subTest(generator=name):
+                r = cell(0.0, 20.0, 0.0, 20.0)
+                self.assertEqual(r.connect_met1(met1), (5.0, 3.0))
+                r = cell(0.0, 20.0, 0.0, 20.0)
+                self.assertEqual(r.connect_met1(met1, pinned_col=None),
+                                 (5.0, 3.0))
+                r = cell(0.0, 20.0, 0.0, 20.0)
+                self.assertEqual(r.connect_met1(met1, pinned_col=12.0),
+                                 (12.0, 3.0))
+                self.assertEqual([layer for layer, _rect in r.shapes],
+                                 [L_MET1, L_VIA])
+                self.assertEqual(r.used_cols, {nm(12.0)})
+                self.assertNotIn("columns", r.__dict__)
+                r = cell(0.0, 20.0, 0.0, 20.0)
+                r.reserve_column(6.0)
+                with self.assertRaises(RouteError) as ctx:
+                    r.connect_met1(met1, pinned_col=6.0)
+                self.assertEqual(str(ctx.exception),
+                                 "no free met2 column for cc at blk y=3.0: "
+                                 "1 columns already taken, "
+                                 "1 free within the budget")
+                self.assertEqual((r.shapes, r.used_cols), ([], {nm(6.0)}))
+                self.assertNotIn("columns", r.__dict__)
 
 
 class FinishTrunksTests(unittest.TestCase):

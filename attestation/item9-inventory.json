@@ -36,7 +36,7 @@
       "yosys": "0.67+post (git b8e7da6f40ae8f552c116bf6c359b07c6533e159)",
       "cocotb": "2.1.0",
       "numpy": "1.26.4",
-      "klayout-tools": "0.9.2"
+      "klayout-tools": "0.10.0"
     }
   }
 }

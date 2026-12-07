@@ -524,8 +524,6 @@ class CommittedRecordProse(unittest.TestCase):
     REC = HERE / "record-i106.json"
 
     def setUp(self):
-        if not self.REC.exists():
-            self.skipTest("record-i106.json is not committed")
         self.rec = json.loads(self.REC.read_text())
 
     def worst_top_plate_differential_V(self):
@@ -587,16 +585,12 @@ class CommittedRecordProse(unittest.TestCase):
     def test_the_current_records_conditions_match_the_runner(self):
         """The same drift guard, on the record taken on the changed cell."""
         rec_file = HERE / "record-i129.json"
-        if not rec_file.exists():
-            self.skipTest("record-i129.json is not committed yet")
         rec = json.loads(rec_file.read_text())
         self.assertEqual(rec["conditions"], RUNNER.conditions())
 
     def test_the_current_record_grades_on_the_bottom_plate_reading(self):
         """DR-010's line is graded on error_rel_bpi_only; the record carries it."""
         rec_file = HERE / "record-i129.json"
-        if not rec_file.exists():
-            self.skipTest("record-i129.json is not committed yet")
         rec = json.loads(rec_file.read_text())
         d = rec["derived"]
         self.assertIn("binding_bpi_only", d)
@@ -612,8 +606,6 @@ class CommittedRecordProse(unittest.TestCase):
         this pin makes the drift loud instead of silent.
         """
         rec_file = HERE / "record-i129.json"
-        if not rec_file.exists():
-            self.skipTest("record-i129.json is not committed yet")
         d = json.loads(rec_file.read_text())["derived"]
         over = sorted((v, cid)
                       for v, amp in d["amplitudes"].items()

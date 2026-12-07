@@ -181,7 +181,7 @@ cycle) is added only when loom-ui's error tracking shows it is needed.
 |---|---|---|
 | [`sweep.outcome`](#sweepoutcome) | log, native + OTLP | `sweep_registry/outcome_journal.rs`, `observability/collector.rs`, `sweep_registry/prless_retry/durable.rs`, `observability/backfill.rs` |
 | [`sweep.started`](#sweepstarted) / [`sweep.phase`](#sweepphase) / [`sweep.completed`](#sweepcompleted) / [`sweep.identity`](#sweepidentity) | log, native + OTLP | `observability/collector.rs` (+ `collector/identity.rs`), `observability/queue.rs`, `observability/shutdown.rs`, `observability/backfill.rs`; `sweep.started` carries the dispatch facts (`model`, `effort`, `effort_source`, `model_source`, `runtime`, `attempt_index`, `trigger`, `previous_sweep_id`, #11280; `dispatch_origin`, #11444) from `sweep_registry/start_facts.rs` |
-| Phase spans (`trace.span`: `loom.phase`, `loom.role_attempt`) | span, OTLP only | `observability/lifecycle.rs` → `observability/otlp/traces.rs`; see [`tracing.md`](tracing.md#owned-lifecycle-instrumentation). A role tick's `loom.role_attempt` root also carries `loom.role_draw.pick`, `.attempt`, `.table_attempt`, `.layer` and optional `.model` when a `roleDraw` table decided the tick (`observability/lifecycle/role_draw.rs`, [role-draw.md](role-draw.md)); it also carries `loom.runtime`, `loom.engine` and, for a session-container run, `loom.session.container` and `loom.session.image_digest` (`observability/lifecycle/role_runtime.rs`, [observability.md](observability.md)). A step-dispatched attempt (`loom.timing_source=terminal_observed`) carries the step's `loom.result` and the launch's `loom.runtime` / `loom.engine` on both spans when the step's end was observed (#14407), and `exit_unobserved` with no runtime when it was not (kill, orphan recovery, host loss, roll-stopped, no observed status and no outcome line); the attempt carries `loom.model` (#16148) on either close |
+| Phase spans (`trace.span`: `loom.phase`, `loom.role_attempt`) | span, OTLP only | `observability/lifecycle.rs` → `observability/otlp/traces.rs`; see [`tracing.md`](tracing.md#owned-lifecycle-instrumentation). A role tick's `loom.role_attempt` root also carries `loom.role_draw.pick`, `.attempt`, `.table_attempt`, `.layer` and optional `.model` when a `roleDraw` table decided the tick (`observability/lifecycle/role_draw.rs`, [role-draw.md](role-draw.md)); it also carries `loom.runtime`, `loom.engine` and, for a session-container run, `loom.session.container` and `loom.session.image_digest` (`observability/lifecycle/role_runtime.rs`, [observability.md](observability.md)). A step-dispatched attempt (`loom.timing_source=terminal_observed`) carries the step's `loom.result` and the launch's `loom.runtime` / `loom.engine` on both spans when the step's end was observed (#14407), and `exit_unobserved` with no runtime when it was not (kill, orphan recovery, host loss, roll-stopped, no observed status and no outcome line); the attempt carries `loom.model` (#16148) on either close, and both `loom.role_attempt` and its `loom.runtime.run` child carry `loom.runtime.session_id` and `loom.runtime.session_store` (#16652) when a runtime session is confirmed to have started (unset on preflight refusal; metadata only, never paths or transcript bytes) |
 | [`pick.decision`](#pickdecision) | log, OTLP only | `observability/pick_decision.rs` (from `role_tick_telemetry.rs` and `work_finder/tick_summary.rs`) |
 | `loom.queue.issues`, `loom.queue.listing_failed_repos`, `loom.queue.listing_incomplete_repos`, `loom.queue.seen` ([`metric.points`](#metricpoints)) | metric | `observability/ops/queue.rs` |
 | `loom.queue.oldest_wait`, `loom.queue.starved[.by_reason]`, `loom.queue.dispatch_wait[.samples]` ([`metric.points`](#metricpoints)) | metric | `observability/ops/dwell.rs` |
@@ -192,6 +192,7 @@ cycle) is added only when loom-ui's error tracking shows it is needed.
 | [`checkout.freshness`](#checkoutfreshness) | log, OTLP only | `fleet_sync/checkout_ff` pass → `observability/otlp/mapping/checkout_freshness.rs` |
 | [`checkout.external_change`](#checkoutexternal_change) | log, OTLP only | `fleet_sync/checkout_ff/external_change.rs` |
 | [`checkout.fast_forward`](#checkoutfast_forward) | log, OTLP only | `fleet_sync/checkout_ff` pass → `observability/otlp/mapping/checkout_fast_forward.rs` |
+| [`checkout.branch_parked`](#checkoutbranch_parked) | log, OTLP only | `fleet_sync/checkout_ff/self_heal.rs` → `observability/otlp/mapping/checkout_branch_parked.rs` |
 | [`roster.change`](#rosterchange) | log, OTLP only | `fleet_sync/roster_clone.rs` |
 | [`daemon.run_state_request`](#daemonrun_state_request--who-asked-the-daemon-to-pause-drain-stop-or-restart) | log, OTLP only | `ipc.rs` (`handle_client` run-state verbs), `observability/run_state_request.rs` |
 | [`completion.narrated`](#completionnarrated--a-public-feed-completion-the-narration-sink-built) | log, OTLP only | *none: no longer emitted since #13946; the kind stays defined* |
@@ -973,6 +974,21 @@ same key and the same rules, so step duration and load can be read by size:
   `loom.role_draw.attempt >= 2` over all `loom.role_attempt` spans, grouped by
   `loom.role` and `loom.role_draw.pick`. The same query on `loom.dispatch.step`
   stays flat at attempt 1 until #14235.
+- **GLM-to-Codex escalation** (#16802). After two Builder attempts on an issue
+  ran on the GLM route (OpenCode) and failed, the issue's next Builder draw is
+  pinned to Codex. That attempt's `loom.dispatch.step` span — refused or
+  launched — and, when it launched, its `loom.sweep` close carry
+  `loom.role_draw.escalated` (`true`), `loom.role_draw.escalated_from` (the
+  GLM route, `opencode`) and `loom.role_draw.escalated_failures` (the
+  consecutive failures behind the pin). An ordinary draw carries none of the
+  three, never `false`, so a filter on `loom.role_draw.escalated` selects
+  escalated runs; on the close they sit beside `loom.result` and
+  `loom.failure_class`, so escalated runs score by outcome with no join. A
+  pinned draw no Codex seat could serve is refused before any claim with
+  `loom.dispatch.reason=codex_unavailable`: the step waits for headroom (the
+  ledger's fixed refusal cooldown, never the doubling admission streak) and
+  never falls back to Claude. The launch's preference marker ends
+  `source=escalation escalated_from=opencode failures=2`.
 - **The model that launched** (#16148), so outcomes split by model with no
   join against `loom.runtime.usage`: a `loom.role_attempt` carries `loom.model`
   (copied off its own `loom.runtime.run` child at the close; see
@@ -4022,6 +4038,39 @@ evidence. Git invoked by a person *through Loom's own tagged environment* (a
 shell inheriting `GIT_REFLOG_ACTION=loom:ff`) is indistinguishable from the
 pass. **Zero rows on a host whose repositories did not advance is expected**,
 so the kind is exempt from the export-silence watch (`kind_silence.rs`).
+
+
+### `checkout.branch_parked`
+
+A clean primary checkout left on a non-default branch with unpushed commits (not
+a pull request's head) was parked by `checkout_ff` self-heal (operator ruling on
+#16000, 2026-12-02): the local branch stays intact at its tip, a
+`refs/loom/rescue/<ts>` ref is written, and the checkout returns to the default
+branch. Emitted as a `WARN` OTLP log record (held in memory across the startup
+pass until the exporter starts, capped at 64 records, as for
+`checkout.fast_forward`).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `change_id` | string | 16-hex SHA-256 of `(root, ref, from_sha, to_sha, at)` |
+| `repo` | string? | `owner/repo` from `origin`, when it parses |
+| `visibility` | `"private"` / `"public"` | defaults to `"private"` |
+| `root` | string | registered primary checkout path |
+| `host` | string | host id whose checkout was parked |
+| `branch` | string | short name of the non-default branch that was kept |
+| `ref` | string | full ref of the parked branch (`refs/heads/<branch>`) |
+| `default_branch` | string | default branch the checkout returned to |
+| `rescue_ref` | string | rescue ref at `from_sha` (`refs/loom/rescue/<ts>`) |
+| `unpushed_commits` | uint64 | commits on the parked branch not on `origin/<default_branch>` |
+| `from_sha` | string | full commit SHA of the parked branch tip |
+| `to_sha` | string | full commit SHA after switching back to `default_branch` |
+| `at` | RFC3339 | when the self-heal parked the branch |
+| `loom` | object | the observing build's provenance (required) |
+
+Attributes: `loom.checkout.change_id`, `.kind` (always `park-branch`), `.ref`,
+`.from_sha`, `.to_sha`, and the build as `.version`, `.revision`,
+`.tree_state`, `.provenance_complete`. Exempt from the export-silence watch
+(`kind_silence.rs`).
 
 
 ### `roster.change`

@@ -218,8 +218,6 @@ class CommittedRecordI129(unittest.TestCase):
     def setUp(self):
         rec = HERE / "record-i129.json"
         base = HERE / "record-i92.json"
-        if not (rec.exists() and base.exists()):
-            self.skipTest("record-i129.json / record-i92.json not committed")
         self.rec = json.loads(rec.read_text())
         self.base = json.loads(base.read_text())
 

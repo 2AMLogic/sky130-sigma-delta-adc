@@ -19,7 +19,7 @@ sys.path.insert(0, str(HERE.parent))
 # read the anchor set through this module (`mk.ANCHOR_POINTS` / `MK.ANCHOR_POINTS`)
 # and LONG copies it out of globals() below, so the record and the request are
 # built from the same place.
-from settling_common import (ANCHOR_POINTS, CAPACITY_WAIT_S, anchor_units,  # noqa: E402,F401
+from settling_common import (ANCHOR_POINTS, anchor_units,  # noqa: E402,F401
                              measurement as e, request, time_window)
 
 # ----------------------------------------------------------------- timing ---
@@ -291,38 +291,36 @@ TAG = "anchors"
 
 
 def build_request(long=False):
-    # settling_common.request() carries the shared engine/models/backend block;
-    # its full 45-point grid and 0.1 ns step are replaced here (DR-002 keeps the
-    # full grid for the cheap single-mechanism runs; this one is an anchor run).
+    # settling_common.request() carries the shared engine/models/backend block
+    # and the common option and batch defaults; its full 45-point grid is
+    # replaced here and its 0.1 ns step passed over (DR-002 keeps the full
+    # grid for the cheap single-mechanism runs; this one is an anchor run).
     n_rec = N_REC_LONG if long else N_REC
     deck = DECK_LONG if long else DECK
     timeout = PER_CORNER_TIMEOUT_S_LONG if long else PER_CORNER_TIMEOUT_S
     units = MAX_UNITS_PER_JOB_LONG if long else MAX_UNITS_PER_JOB
     conc = MAX_CONCURRENT_JOBS_LONG if long else MAX_CONCURRENT_JOBS
     _, _, _, t_end = window(n_rec)
-    r = request(deck, measurements(n_rec), t_end, timeout_s=timeout,
-                poll_timeout_s=POLL_TIMEOUT_S)
+    r = request(deck, measurements(n_rec),
+                analysis={"kind": "tran",
+                          "args": f"{T_MAX_STEP:.6g} {t_end:.9g} 0 {T_MAX_STEP:.6g}"},
+                timeout_s=timeout, poll_timeout_s=POLL_TIMEOUT_S)
     # `vclk` rides along at the anchor voltage so corners.supply_waveforms can
     # rescale the clock source's PULSE levels per corner.
     r["corners"] = {"units": anchor_units(supplies=("vdda", "vclk")),
                     "supply_waveforms": ["vclk"]}
-    r["analysis"] = {"kind": "tran",
-                     "args": f"{T_MAX_STEP:.6g} {t_end:.9g} 0 {T_MAX_STEP:.6g}"}
     # Keep only the vectors the measurements and the reduction need resident:
     # the assembled modulator has of the order of a thousand nodes and the
     # record is ~300 k timepoints, which `save all` would make expensive.
-    r["options"] = {"timeout_s": timeout, "keep_artifacts": False,
-                    "save_vectors": SAVE_VECTORS}
+    r["options"]["save_vectors"] = SAVE_VECTORS
     # Sharding is sized from the measured per-corner runtime (see
     # MAX_UNITS_PER_JOB). The fleet kills a job at its whole-job ceiling and
     # reports every unit `batch_job_timeout`, so each job's conservative
     # serial bound (timeout_s * units + 120) has to fit under it; too many
     # jobs is the other failure, because each one is an instance the shared
     # Spot quota has to find.
-    r["batch"] = {"poll_timeout_s": POLL_TIMEOUT_S,
-                  "capacity_wait_s": CAPACITY_WAIT_S,
-                  "max_units_per_job": units,
-                  "max_concurrent_jobs": conc}
+    r["batch"]["max_units_per_job"] = units
+    r["batch"]["max_concurrent_jobs"] = conc
     return r
 
 

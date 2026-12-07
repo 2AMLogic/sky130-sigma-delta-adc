@@ -235,7 +235,7 @@ one.
   derived B parameters also require reevaluation under #264. The OTA step
   bench uses its original load. The two-load OTA swing fixture above covers
   settled gain only.
-- `design/attest/check_analog_netlists.py` checks schematic/netlist
-  freshness. The original #148 host lacked a PDK for the separate
-  `klt netlist --check` byte comparison. Physical capacitor area and
+- Schematic/netlist freshness is checked by the native
+  `klt netlist --check` (the repo-local `check_analog_netlists.py` was retired
+  in #474). It passes for both changed cells at this head. Physical capacitor area and
   post-layout parasitics remain to be verified at layout.

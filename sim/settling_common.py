@@ -362,11 +362,12 @@ def request(deck, measurements, t_end=None, timeout_s=None, poll_timeout_s=None,
     """The common DR-002 full-grid batch request for `deck`.
 
     Exactly one of `t_end` (a transient, the historical form: the analysis is
-    `tran 10p <t_end> 0 0.1n`) or `analysis` (a ready-made analysis object, for
+    `tran 10p <t_end> 0 0.1n`) or `analysis` (a ready-made analysis object: for
     a bench that measures something a transient cannot reach -- the `ac` gain
-    bench and the `noise` bench of issue #126) must be given. With `t_end` the
-    result is byte-identical to the pre-#126 form, so the settling benches'
-    committed requests and their sha256 do not move.
+    bench and the `noise` bench of issue #126 -- or a transient on its own
+    step, which the anchor benches of issue #489 pass) must be given. With
+    `t_end` the result is byte-identical to the pre-#126 form, so the settling
+    benches' committed requests and their sha256 do not move.
 
     `options` adds keys to the `options` block (e.g. `ngspice_init`);
     `timeout_s` and `keep_artifacts` stay under this function's control.

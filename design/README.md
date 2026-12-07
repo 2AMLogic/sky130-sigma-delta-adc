@@ -22,13 +22,17 @@ comparator schematic needs xschem >= 3.4.5 to be re-netlisted (`expr()`);
 see `modulator/comparator/PROVENANCE.md` for the pin, how it was fetched, and
 what is checked.
 
-`klt netlist --check` is byte-level under this repo's pinned klt
-(`.github/klt-version`), and xschem writes the absolute path of the generating
-checkout into every netlist and wraps device lines at a column width that varies
-between runs. The committed netlists therefore carry the paths of the worktrees
-that produced them and do not byte-compare anywhere else. Use
-`attest/check_analog_netlists.py` (below) for a verdict that does not depend on
-the checkout path or the klt build.
+`klt netlist --check` under this repo's pinned klt (`.github/klt-version`)
+compares the full statement list from any checkout: the `** sch_path:` /
+`** sym_path:` comments xschem writes with the absolute path of the generating
+checkout are reduced to their file names, the `** klt-netlist-inputs:` line is
+excluded and `+` continuation lines (xschem wraps device lines at a column width
+that varies between runs) are joined. Every other comment line and every device,
+parameter, node and port token is compared strictly. It needs xschem and the
+sky130 PDK, so the inventory marks it `local_only`; `design/xschemrc` defaults
+the PDK root to `~/.volare`, so on a host whose PDK lives elsewhere export both
+`PDK_ROOT` and `PDK=sky130A` (`sim/pdk.json`) -- `PDK_ROOT` alone resolves to
+another PDK family under the same root.
 
 ## Analog partition, T1 item 1 (design sources)
 
@@ -40,14 +44,14 @@ the checkout path or the klt build.
   pinned reference (DR-003), so it enters through `reuse.lock.json`, not as a
   source of this block.
 - Derived: the four `.spice` netlists above, plus `comparator.spice`.
-- Freshness: `attest/check_analog_netlists.py <sch> <spice>` per netlist
-  (`wrap_comparator.sh --check` for the comparator). It re-runs `klt netlist`
-  into a scratch file and compares the full statement list -- the `.subckt`
-  port line, every device with its nets and parameters, every `*.iopin`,
-  `.ends` -- after dropping the `** sch_path:` / `** sym_path:` /
-  `** klt-netlist-inputs:` generator-environment comments and joining SPICE
-  continuation lines. Exit 0 fresh, 3 drifted, 1 the netlister failed. It needs
-  xschem, so the inventory marks it `local_only`.
+- Freshness: `klt netlist <sch> --rcfile design/xschemrc --block --check -o <spice>`
+  per netlist (`wrap_comparator.sh --check` for the comparator: the wrapper
+  renames the supply nets to `vdda` / `vssa`, so the native check reports drift
+  against `comparator.spice` by design). The native `--check` compares the full
+  statement list -- the `.subckt` port line, every device with its nets and
+  parameters, every `*.iopin`, `.ends` -- after the normalizations above. Exit 0
+  `match`, 3 `drifted`, 1 the netlister failed. It needs xschem, so the inventory
+  marks it `local_only`.
 - Inventory: `attest/item1-analog-inventory.json`; envelope:
   `attest/item1-analog-envelope.json`; cited in the manifest as `"1.analog"`.
 
@@ -56,8 +60,8 @@ Regenerate after any analog schematic change (needs xschem):
 ```
 klt netlist design/<block>/<block>.sch -o design/<block>/<block>.spice \
     --rcfile design/xschemrc --block                 # refresh the netlist
-python3 -I design/attest/check_analog_netlists.py \
-    design/<block>/<block>.sch design/<block>/<block>.spice   # confirm it reproduces
+klt netlist design/<block>/<block>.sch --rcfile design/xschemrc --block --check \
+    -o design/<block>/<block>.spice                  # confirm it reproduces
 uvx --from "klayout-tools==$(cat .github/klt-version)" klt signoff --attest 1 \
     --inventory design/attest/item1-analog-inventory.json \
     -o design/attest/item1-analog-envelope.json
@@ -65,7 +69,7 @@ uvx --from "klayout-tools==$(cat .github/klt-version)" klt signoff --attest 1 \
 
 then update the `content_hash` for `1.analog` in `manifests/sky130-sigma-delta-adc.json`
 (the inventory hash, `provenance.input.content_hash` in the envelope) and regenerate the
-verdict of record as described in `.github/workflows/signoff.yml`.
+verdict of record as described in `README.md` (T1 evidence).
 
 ## Digital partition, T1 item 1 (design sources)
 
@@ -86,8 +90,11 @@ uvx --from "klayout-tools==$(cat .github/klt-version)" klt signoff --attest 1 \
 
 then update the `content_hash` for `1.digital` in `manifests/sky130-sigma-delta-adc.json` (the inventory
 hash, `provenance.input.content_hash` in the envelope) and regenerate the verdict of record as
-described in `.github/workflows/signoff.yml`.
+described in `README.md` (T1 evidence).
 
 The freshness check (`check_digital_netlist.py`) is `local_only`: CI does not re-synthesize, it
 checks the committed envelope's hashes. Running the check script without `--update` exits 3 when the
-committed netlist is stale.
+committed netlist is stale. It compares the design content only: Yosys's first-line generator
+banner, which names the compiler the Yosys binary was built with, is dropped before the comparison
+(the same Yosys revision built with a different compiler reproduces every other line byte for
+byte), and a differing banner is printed as a note rather than read as drift.

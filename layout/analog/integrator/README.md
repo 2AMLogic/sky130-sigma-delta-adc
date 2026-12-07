@@ -23,10 +23,11 @@ written through `klt draw` and merged by `klt gen-compose` used as a **placer
 only** (`placement.strategy: "explicit"`, no `routing` block) — the same split
 the sibling `analog/ota_fd/gen_ota_fd.py` documents.
 
-Cell outline **494.57 x 313.32 um** (154,959 um^2), 4257 flattened polygons,
-289,576 bytes (`klt stats`; 4259 polygons / 289,704 bytes under the pre-#284
+Cell outline **498.11 x 313.32 um** (156,068 um^2), 4257 flattened polygons,
+289,576 bytes (`klt stats`; 494.57 x 313.32 um with a 352.58-wide OTA instance
+until the klt 0.10.0 bump, see below; 4259 polygons / 289,704 bytes under the pre-#284
 first-come summing routing; 3965 polygons / 269,844 bytes before #147 added
-the `Sci`/`Scr` PMOS halves and the `phi1eb` inverter pair). The OTA instance is 352.58 x 144.16 um of that, so the
+the `Sci`/`Scr` PMOS halves and the `phi1eb` inverter pair). The OTA instance is 356.49 x 144.16 um of that, so the
 integrator's own device field and routing channel account for roughly the left
 141 um. The cell's bbox starts at x = **-1.67 um**, not 0: the router's met2
 column grid extends two pitches past the leftmost block (the westmost guard
@@ -42,7 +43,7 @@ anything and aborts with a "the geometry here is stale" message if either moved:
 
 | Input | sha256 |
 |---|---|
-| `layout/analog/ota_fd/ota_fd.gds` (124,534 bytes) | `27ace056b255428e05c0fd6293dd08239fe97ba67379f6a330c30a94eeefe976` |
+| `layout/analog/ota_fd/ota_fd.gds` (124,534 bytes) | `852c9b6c4880ce903affc32bba25df1f9fa375e29d3dc6797dc5f05b90bf02c2` |
 | `design/integrator/integrator.spice` | `6857c4ca5422d9736e6e18a898ab873a7fab9cc1bc89e3e395abe55ab66e1c9d` |
 
 Same `ota_netlist_sha256` / `integrator_netlist_sha256` convention the `sim/`
@@ -66,7 +67,7 @@ committed 289,704-byte stream exactly. The script has no randomness and no
 dict-ordering dependence (every iteration order is sorted or table-driven).
 
 **Both checks are local-only; CI does not run them.** `.github/workflows/signoff.yml`
-installs the pinned klt (`.github/klt-version`, currently `0.9.2`) but installs
+installs the pinned klt (`.github/klt-version`, currently `0.10.0`) but installs
 **no PDK**, and every `klt gen` / `klt drc` / `klt extract` / `klt gen-compose`
 call here needs a resolved `sky130A`. CI checks the committed envelopes instead,
 exactly as it does for `ota_fd` and for the digital partition.
@@ -75,16 +76,20 @@ exactly as it does for `ota_fd` and for the digital partition.
 
 | | |
 |---|---|
-| klt | `0.9.3.dev256+g59096013d161` (`klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@59096013d161e35fffbda0958887b13887cf3fe5`) |
+| klt | `0.10.0` (`klayout-tools==0.10.0`; `git_tag` `v0.10.0`, commit `9152898a2cde84ba0ec2d95b1053ba3274053108`) |
 | klayout | `0.30.13` |
 | PDK | `sky130A`, open_pdks `f6eeac7` (the `sim/pdk.json` pin), resolved from `~/.ciel` |
 
-This is **not** the klt CI pin (`0.9.2`), and it is a later build than the one
-that produced `ota_fd.gds` (`0.9.2.dev964`). Byte-reproducibility is an
+This **is** the klt CI pin (`.github/klt-version`): the 0.10.0 bump (issue
+#330) refreshed this stream and `ota_fd.gds` together, the first time the two
+cells share the repo pin. Byte-reproducibility is an
 assertion about *this* klt build: a generator change upstream moves geometry, so
 `--check` asserts the build recorded in this cell's own evidence, not whatever
 `klt` is on PATH. The pin is read back from `drc.report.json` → `provenance`
 (`klt_version` / `klt_git_commit` / `klt_reinstall_spec` / `klayout_version`):
+the klayout axis was held at `0.30.13` (the `klayout_version_expected` klt
+0.10.0 reports; a fresh resolution of the pin installs `0.30.14`), so klt is
+the only axis that moved.
 
 The klayout axis is part of the pin: `provenance.klt_reinstall_spec` pins
 **klayout-tools** only (upstream declares `klayout>=0.30`, a floor), so the
@@ -122,6 +127,25 @@ and commit the refreshed stream and envelopes in the same PR — the new
 `gen_compose`'s `blocks[].cell` path does **not**
 re-generate the OTA, so the OTA half of the stream is whatever `ota_fd.gds`
 holds, independent of the klt build used here.
+
+**What the 0.10.0 regeneration moved** (2026-12-07, recorded here because the
+bytes changed): the two inputs above moved first — `ota_fd.gds` was
+regenerated at 0.10.0 (3.91 um wider, its `res_array` end pads extended; see
+`analog/ota_fd/README.md`), and `klt gen cap_array` moved each bottom-plate
+port +0.25 um in x (`cap1p.C0_BOT`, `cap2p.C0_BOT`, 0.0 → 0.25) — so this
+cell's device blocks are geometrically identical at the two builds and only the
+routing moved: the OTA instance keeps its origin (139.62, 40.80) but three of
+its eight landings shifted (`vdda` 142.97 → 140.47, `vssa` 143.47 → 142.47,
+`outn` y 132.65 → 132.60), and in the west channel the router re-seated 17
+met2 trunk columns across nine nets (`bpi_n`, `bpr_p`, `bpr_n`, `phi2b`,
+`phi2`, `vrefn`, `vcm`, `vssa`, `vdda`; six of them also changed a met1 spine
+track), with `met2_columns_reserved` still 186. The cell outline went from
+494.57 x 313.32 um to **498.11 x 313.32 um**; the polygon and vertex counts
+(4257 / 17244), the mirror symmetry, the DRC verdict (`clean` / 0, OTA
+instance included) and the extracted device counts, pins and net count are
+unchanged. The previous stream still reproduced byte for byte at this same
+generator under its recorded build (`0.9.3.dev256+g59096013d161`), so the
+difference is klt 0.10.0's, not a change in this script.
 
 ## Device groups
 
@@ -294,12 +318,12 @@ frame, listed in the order the escape columns are assigned (descending y):
 
 | OTA port | Integrator net | Landing x, y (um) |
 |---|---|---|
-| `vdda` | `vdda` | 142.97, 170.85 |
+| `vdda` | `vdda` | 140.47, 170.85 |
 | `inn` | `sump` | 146.47, 148.20 |
 | `outp` | `voutp` | 154.97, 141.70 |
 | `inp` | `sumn` | 146.27, 138.65 |
-| `outn` | `voutn` | 158.77, 132.65 |
-| `vssa` | `vssa` | 143.47, 130.25 |
+| `outn` | `voutn` | 158.77, 132.60 |
+| `vssa` | `vssa` | 142.47, 130.25 |
 | `vcm` | `vcm` | 175.94, 118.55 |
 | `ibias` | `ibias` | 144.47, 115.05 |
 
@@ -362,13 +386,18 @@ re-asserted: they shift with the klt deck build.
 `klt drc --deck sky130` over the committed `integrator.gds`, top cell
 `integrator`, is **`clean`: 0 violations**, so there are no rule names to quote
 (`drc.report.json`). Disclosure from the report's `coverage` block:
-`layers_in_stream_without_rules` (drawn, no rule) is `66/13` (the resistor-ID
-marker, which comes in with the OTA instance) and `68/5` (`met1.pin`, the port
-labels); `rules_skipped` is 51, all no-applicable-geometry angle/ongrid/width
+`layers_in_stream_without_rules` (drawn, no rule) is `68/5` (`met1.pin`, the
+port labels); the resistor-ID marker `66/13`, which comes in with the OTA
+instance, is among `layers_checked` at klt 0.10.0 (it was rule-free under the
+0.9.2 deck). `rules_skipped` is 51, all no-applicable-geometry angle/ongrid/width
 rules on layers absent from this stream. The 28 `lvtn` rectangles **are**
-checked (`lvtn.angle.1`, `lvtn.ongrid.1`).
+checked (`lvtn.angle.1`, `lvtn.ongrid.1`). The 0.10.0 report's
+`unmodeled_notes` record that the curated deck does not check nsdm/psdm
+implant enclosure of diffusion and tap, implant overlap with them, or implant
+area.
 
-This is klt's curated deck, **not** the foundry-complete deck, and not the same
+This is klt's curated deck at 0.10.0 (`sha256:325e3e39…`, `released: true`),
+**not** the foundry-complete deck, and not the same
 deck build `layout/README.md` quotes for the digital partition (klt `0.8.0`).
 **This is not a DRC-clean signoff claim** — that is #31's, against the deck and
 klt build #31 chooses. Note the run covers the OTA instance too, so this is also
