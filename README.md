@@ -104,8 +104,10 @@ The block's T1 tier state is graded by `klt signoff`, not read by hand. The
 manifest is [`manifests/sky130-sigma-delta-adc.json`](manifests/sky130-sigma-delta-adc.json);
 the verdict of record is
 [`manifests/sky130-sigma-delta-adc.signoff.json`](manifests/sky130-sigma-delta-adc.signoff.json).
-CI re-renders it with the `klayout-tools` version pinned in
-[`.github/klt-version`](.github/klt-version) and fails on any difference.
+CI re-grades the manifest with the `klayout-tools` version pinned in
+[`.github/klt-version`](.github/klt-version) and fails when the committed
+record no longer reproduces (`klt signoff --check`, which names the drifted
+fields) or when the record's `build.version` is not that pin.
 The committed verdict grades 22 T1 rows — 11 items across the analog and
 digital partitions — as 12 met, 1 not applicable and 9 unmet; the per-item
 state is in the record.
