@@ -45,7 +45,7 @@
         "role": "hygiene",
         "path": "scripts/check-ci.sh",
         "passed": true,
-        "content_hash": "sha256:1d42f60d7bc3cecea94ebd7bbf24149f100a6819821e5f8610d05688252162f5"
+        "content_hash": "sha256:c17dbf1e29c1e899fe7167f111ea903cf02e584160a0a8a6c000e50e2be782ba"
       },
       {
         "check": "command",
