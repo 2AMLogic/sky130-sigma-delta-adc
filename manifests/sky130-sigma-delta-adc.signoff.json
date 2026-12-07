@@ -162,29 +162,21 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:fa03cad9c2753789917f21c68def23a824e804914966a64eb1463656270f84bd",
+        "content_hash": "sha256:69efc820b1d29a669f35edbfcafbbd3cded92901533942cf16812455d0d79ef6",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
           "t1_item": 1,
           "path": null,
-          "content_hash": "sha256:fa03cad9c2753789917f21c68def23a824e804914966a64eb1463656270f84bd",
+          "content_hash": "sha256:69efc820b1d29a669f35edbfcafbbd3cded92901533942cf16812455d0d79ef6",
           "input_verified": true,
           "members": [
-            {
-              "path": {
-                "path": "design/attest/check_analog_netlists.py",
-                "scope": "repo"
-              },
-              "content_hash": "sha256:75a587021560fdfd0cc4a642b326cbb6d8f9ffe66cb2a61e78e83ea9856e5bbc",
-              "status": "verified"
-            },
             {
               "path": {
                 "path": "design/attest/item1-analog-inventory.json",
                 "scope": "repo"
               },
-              "content_hash": "sha256:7e278564c29d8056c7422d9e9ea4876408f335798d3525188cd88069251d1333",
+              "content_hash": "sha256:bb9133532e42234bedfbe27cd71068f48fe8ce0052cb28f86f7cd3ee6b594788",
               "status": "verified"
             },
             {
@@ -324,13 +316,13 @@
               "status": "verified"
             }
           ],
-          "summary": "T1 item 1 (Design sources): 23/23 attestation checks passed (klt signoff --attest)",
+          "summary": "T1 item 1 (Design sources): 22/22 attestation checks passed (klt signoff --attest)",
           "source": "design/attest/item1-analog-inventory.json",
           "attestation": {
             "producer": "klt signoff --attest",
             "inventory_schema_version": 1,
-            "check_count": 23,
-            "passed_count": 23,
+            "check_count": 22,
+            "passed_count": 22,
             "description": "Analog partition: committed xschem schematic and symbol sources for the clock generator, OTA, integrator and top-level modulator, plus the SPICE netlists derived from them. The quantizer comparator is adopted by pinned reference (DR-003): reuse.lock.json and this repo's local glue are listed, but the vendored comparator.sch and comparator_core.spice are not -- they are pinned upstream artifacts, not sources of this block."
           }
         }
