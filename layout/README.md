@@ -68,8 +68,10 @@ generically as `2AMLogic/klayout-tools#5784`.
 DRC: `klt drc` (klt 0.8.0, `sky130` deck, content hash
 `sha256:ba0f97887e3d231aec8b54f1f52f2941ded0228f0234b6759712bcaca0e942e6`) on
 `decimator.gds`, top `decimator`, is `clean` (0 violations); report
-`digital/drc-decimator.report.json`, reproduce with `digital/run_drc.sh --check`
-(about 3.5 minutes). This is the klt curated deck, not the foundry-complete deck. Quoted from
+`digital/drc-decimator.report.json`. Reproduce with `digital/run_drc.sh --check`
+(cheap re-hash of the committed layout and deck; exit 0 consistent, 3 drifted),
+`digital/run_drc.sh` to regenerate (about 3.5 minutes), or `--rerun` for the
+full deck re-run. This is the klt curated deck, not the foundry-complete deck. Quoted from
 the report's `coverage` block: `deck_scope` is cap2m, capm, ct, difftap, li, licon, m1-m5,
 npc, nsdm, nwell, poly, psdm, rpm, urpm, via, via2-via4, x. `layers_in_stream_without_rules`
 (drawn, no rule): 64/5, 64/16, 64/59, 67/5, 67/16, 68/5, 68/16, 70/5, 70/16, 72/5, 72/16,
