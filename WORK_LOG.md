@@ -4,6 +4,15 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-07
+
+- **PR #484**: test: drop "not committed yet" skip guards from evidence pins
+- **PR #480**: refactor(layout): use klt's native drc --check/--rerun in run_drc.sh
+- **PR #478**: refactor: share MiM riser routing in layout_common.Router
+- **Issue #481** (closed): Drop the spent "not committed yet" skip guards: a missing record now skips six evidence pins green
+- **Issue #479** (closed): run_drc.sh: use the pinned klt's native drc --check/--rerun instead of the hand-rolled re-run-and-compare (as run_lvs.sh and run_erc.sh do)
+- **Issue #445** (closed): Consolidate duplicated MiM riser routing (connect_cap / connect) into layout_common.Router
+
 ### 2026-12-05
 
 - **PR #473**: chore(loom): resync installed Loom to v0.20.92
