@@ -454,6 +454,26 @@ class RequestShape(unittest.TestCase):
         self.assertEqual(json.loads((HERE / "request.json").read_text()),
                          MK.build_request())
 
+    def test_committed_request_serializes_byte_identically(self):
+        fresh = (json.dumps(MK.build_request(), indent=2) + "\n").encode()
+        self.assertEqual((HERE / "request.json").read_bytes(), fresh)
+
+    def test_shared_builder_option_and_batch_defaults_reach_the_request(self):
+        real = MK.request
+
+        def builder_with_extra_defaults(*args, **kw):
+            r = real(*args, **kw)
+            r["options"]["keep_artifacts"] = True
+            r["batch"]["capacity_wait_s"] = 999
+            r["batch"]["max_retries"] = 3
+            return r
+
+        with mock.patch.object(MK, "request", builder_with_extra_defaults):
+            r = MK.build_request()
+        self.assertTrue(r["options"]["keep_artifacts"])
+        self.assertEqual(r["batch"]["capacity_wait_s"], 999)
+        self.assertEqual(r["batch"]["max_retries"], 3)
+
     def test_amplitude_grid_is_small_signal_then_beyond_2_6_vpp(self):
         self.assertEqual(MK.AMPS_VPP[0], MK.SMALL_REF_VPP)
         self.assertLess(MK.AMPS_VPP[0], 0.3)
