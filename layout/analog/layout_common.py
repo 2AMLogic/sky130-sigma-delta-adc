@@ -460,9 +460,14 @@ def extract_nets(netlist_text: str) -> list[str]:
 # integrator names the helpers' net to `add_shape` for `summing_node_report`
 # to read back; the OTA never reads `by_net` and keeps its metal out of it)
 # and `CLIP_COLUMNS` (the integrator keeps its proposal inside the routing
-# boundary; the OTA takes the full pitch range).  What genuinely differs now
-# is only each cell's own `connect_*` methods; those stay subclass overrides
-# in each generator.
+# boundary; the OTA takes the full pitch range).  #445 hoisted the MiM riser,
+# `connect_cap`: the two copies held one candidate search, reservation and
+# ordered via stack, and the operator ruled to share those mechanics and
+# preserve both routing policies (option `share`), so the two decisions that
+# differed -- where the run leaves the block (`cap_escape_y`) and which
+# rectangles clear which plane (`cap_free`) -- are subclass overrides each
+# generator states.  What else differs is a cell's own `connect_*` entry
+# points, which stay overrides too.
 L_MCON = (67, 44)
 L_MET1 = (68, 20)
 L_MET2 = (69, 20)
@@ -560,9 +565,11 @@ class Router:
 
     The cell generators subclass this and state their routing rules through
     the class-level policies below (``COL_BUDGET``, ``TAG_METAL_BY_NET``,
-    ``CLIP_COLUMNS``; see the section comment above); what stays an override
-    is only a cell's own ``connect_*`` methods (a cell with its own anchor
-    kinds adds its own -- the integrator's OTA instance escapes).
+    ``CLIP_COLUMNS``; see the section comment above) and, for the shared MiM
+    riser ``connect_cap``, the two rule hooks it reads (``cap_escape_y``,
+    ``cap_free``).  What else stays an override is a cell's own ``connect_*``
+    methods (a cell with its own anchor kinds adds its own -- the
+    integrator's OTA instance escapes).
     """
 
     #: how many candidate columns one ``connect_met1`` search may try before
@@ -573,8 +580,9 @@ class Router:
     COL_BUDGET = 24
 
     #: whether ``add_met1``/``add_met`` name their net to ``add_shape``,
-    #: which books each of their rectangles into ``by_net``.  The base and
-    #: the integrator do: ``summing_node_report()`` reads the met1/met3/met4
+    #: which books each of their rectangles into ``by_net``, and whether
+    #: ``connect_cap`` names it on its met2 landing pad.  The base and the
+    #: integrator do: ``summing_node_report()`` reads the met1/met3/met4
     #: entries back.  The OTA never reads ``by_net`` and turns this off, so
     #: its helper metal stays out of the dict (#400, operator ruling
     #: ``preserve``).  The rectangle is emitted and its wire length booked
@@ -603,10 +611,11 @@ class Router:
         self.wire_um: dict[str, float] = defaultdict(float)
         #: Every routed rectangle, keyed by (net, layer).  ``add_shape`` tags
         #: only when a net is named: ``finish_trunks`` always names one, and
-        #: the #404 ``add_met1``/``add_met`` name one where
-        #: ``TAG_METAL_BY_NET`` is set -- so the integrator's met1 runs, met2
-        #: trunks and met3/met4 risers all land here, and the OTA's met2
-        #: trunks do.  Cuts (``add_mcon``, the via drops) are never tagged.
+        #: the #404 ``add_met1``/``add_met`` and the #445 riser's met2 pad
+        #: name one where ``TAG_METAL_BY_NET`` is set -- so the integrator's
+        #: met1 runs, met2 trunks and met3/met4 risers (landing pads
+        #: included) all land here, and the OTA's met2 trunks do.  Cuts
+        #: (``add_mcon``, the via drops) are never tagged.
         #: The integrator reads the dict back after the fact, in
         #: ``summing_node_report()``; the OTA never reads it.
         self.by_net: dict[tuple[str, tuple[int, int]], list[Rect]] = defaultdict(list)
@@ -768,6 +777,68 @@ class Router:
             f"no free met2 column for {a.net} at {a.block} y={a.y}: "
             f"{len(self.used_cols)} columns already taken, "
             f"{len(cols)} free within the budget")
+
+    def connect_cap(self, a: Anchor) -> tuple[float, float]:
+        """A MiM terminal: a same-layer run out of the block, then a via
+        stack down to met2.
+
+        One body for both cells (#445, operator ruling ``share``): the
+        mechanics are here, and the two decisions that differed are each
+        cell's override -- where the run leaves the block (``cap_escape_y``)
+        and which rectangles must clear which plane (``cap_free``).  A
+        ``cap3`` anchor rises on met3, 0.3um off ``x0`` by the port's facing;
+        every other plane rises on met4 at ``x0``, which is the OTA's
+        ``connect`` cap4 path, so no plane is refused.  The candidates are
+        ``columns`` around the run, in its order, with both neighbours free;
+        one is taken only once ``cap_free`` passes, so a rejected candidate
+        leaves the field untouched.  The reservation and the stack then
+        follow in one order: the run and its wires on the riser's plane, the
+        landing pad on met3, via3 (met4 only), via2, and the met2 pad -- the
+        one riser rectangle ``TAG_METAL_BY_NET`` governs.
+        """
+        if a.plane == "cap3":
+            layer, store = L_MET3, self.met3
+            x_run = snap(a.x0 + (0.3 if a.port_dir == 180 else -0.3))
+        else:
+            layer, store = L_MET4, self.met4
+            x_run = snap(a.x0)
+        y_drop = snap(self.cap_escape_y(a))
+        vert = Rect.vwire(x_run, a.y, y_drop, MET34_W_UM)
+        for col in self.columns(x_run - 2.0, x_run + 2.0, x_run):
+            if not self.neighbours_free(col):
+                continue
+            horiz = Rect.hwire(x_run, col, y_drop, MET34_W_UM)
+            pad = Rect.centred(col, y_drop, PAD34_UM, PAD34_UM)
+            if not self.cap_free(a, layer, store, vert, horiz, pad):
+                continue
+            self.reserve_column(col, neighbours=True)
+            self.add_met(layer, store, a.net, [vert, horiz])
+            self.add_met(L_MET3, self.met3, a.net, [pad])
+            if layer == L_MET4:
+                self.add_shape(L_VIA3, Rect.centred(col, y_drop, VIA3_UM, VIA3_UM))
+            self.add_shape(L_VIA2, Rect.centred(col, y_drop, VIA2_UM, VIA2_UM))
+            self.add_shape(L_MET2, Rect.centred(col, y_drop, PAD34_UM, PAD34_UM),
+                           a.net if self.TAG_METAL_BY_NET else None)
+            self.trunk_y[(a.net, col)].append(y_drop)
+            return col, y_drop
+        raise RouteError(f"no {'met3' if layer == L_MET3 else 'met4'} riser "
+                         f"for {a.net} at {a.block}")
+
+    def cap_escape_y(self, a: Anchor) -> float:
+        """The unsnapped y this cell's MiM run drops to.  Where the run
+        leaves the block is the cell's rule, so the base carries none and a
+        bare ``Router`` cannot route a riser."""
+        raise NotImplementedError(
+            "a cell's Router states where its MiM riser leaves the block")
+
+    def cap_free(self, a: Anchor, layer, store, vert: Rect, horiz: Rect,
+                 pad: Rect) -> bool:
+        """Whether a riser's three rectangles clear this cell's field.  The
+        cells check different rectangles against different planes, so the
+        rule is the cell's and the base carries none; ``store`` is the riser
+        plane's own."""
+        raise NotImplementedError(
+            "a cell's Router states which rectangles its MiM riser must clear")
 
     # -- trunk-to-trunk spine --------------------------------------------------
     def route_spine(self, net: str, ca: float, ya: float,
