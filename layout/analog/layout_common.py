@@ -741,7 +741,8 @@ class Router:
 
     # -- the ways a net reaches a block ---------------------------------------
     def connect_met1(self, a: Anchor,
-                     col_budget: int | None = None) -> tuple[float, float]:
+                     col_budget: int | None = None, *,
+                     pinned_col: float | None = None) -> tuple[float, float]:
         """Drop a met2 trunk onto this anchor.
 
         Cheapest first: a column that already lies inside the strap, so the
@@ -750,9 +751,16 @@ class Router:
         sideways -- the freedom a 0.42um-wide S/D pad row needs, where every
         net sits on the strap's own y and only a different y can get past a
         neighbour's pad.
+
+        ``pinned_col`` (#487, keyword-only) names the one column to try, in
+        place of the ``columns`` proposal and the budget for this call.  It
+        is still subject to the reservation and met1 checks, so a taken or
+        blocked column raises rather than moving on to another; offering
+        the next candidate is the caller's job.
         """
-        cols = self.columns(a.x0, a.x1, a.xmid)[
-            :self.COL_BUDGET if col_budget is None else col_budget]
+        cols = ([pinned_col] if pinned_col is not None
+                else self.columns(a.x0, a.x1, a.xmid)[
+                    :self.COL_BUDGET if col_budget is None else col_budget])
         for y in self.jog_tracks(a):
             for col in cols:
                 if nm(col) in self.used_cols:
@@ -778,7 +786,8 @@ class Router:
             f"{len(self.used_cols)} columns already taken, "
             f"{len(cols)} free within the budget")
 
-    def connect_cap(self, a: Anchor) -> tuple[float, float]:
+    def connect_cap(self, a: Anchor, *,
+                    pinned_col: float | None = None) -> tuple[float, float]:
         """A MiM terminal: a same-layer run out of the block, then a via
         stack down to met2.
 
@@ -795,6 +804,12 @@ class Router:
         follow in one order: the run and its wires on the riser's plane, the
         landing pad on met3, via3 (met4 only), via2, and the met2 pad -- the
         one riser rectangle ``TAG_METAL_BY_NET`` governs.
+
+        ``pinned_col`` (#487, keyword-only) names the one candidate to try,
+        in place of the ``columns`` proposal for this call.  The neighbour
+        and ``cap_free`` checks still apply, so a refused column raises
+        rather than moving on to another; offering the next candidate is
+        the caller's job.
         """
         if a.plane == "cap3":
             layer, store = L_MET3, self.met3
@@ -804,7 +819,9 @@ class Router:
             x_run = snap(a.x0)
         y_drop = snap(self.cap_escape_y(a))
         vert = Rect.vwire(x_run, a.y, y_drop, MET34_W_UM)
-        for col in self.columns(x_run - 2.0, x_run + 2.0, x_run):
+        cols = ([pinned_col] if pinned_col is not None
+                else self.columns(x_run - 2.0, x_run + 2.0, x_run))
+        for col in cols:
             if not self.neighbours_free(col):
                 continue
             horiz = Rect.hwire(x_run, col, y_drop, MET34_W_UM)

@@ -790,24 +790,20 @@ class Router(RouterBase):
         return col, y
 
     def connect_pinned(self, a: Anchor, col: float) -> tuple[float, float]:
-        """Run the shared connector for `a` with the column proposal pinned to
-        exactly ``col``.
+        """Run the shared connector for `a` on exactly ``col``.
 
         The matched-pair allocator picks both nets' columns jointly; the
         commit path -- jog tracks, met1 freedom, the via stacks -- stays the
-        shared base's, driven through a one-column proposal.  The shared
-        search reserves a column only after every freedom check passes, so a
-        pinned commit either places the trunk exactly there or raises without
-        touching the field, and the allocator can offer the next candidate.
+        shared base's, driven through the connectors' ``pinned_col``: the
+        one candidate either may try, in place of the router's own column
+        proposal for this call (#487).  The shared search reserves a column
+        only after every freedom check passes, so a pinned commit either
+        places the trunk exactly there or raises without touching the
+        field, and the allocator can offer the next candidate.
         """
-        self_columns = self.columns
-        self.columns = lambda x0, x1, pref: [col]  # noqa: E731
-        try:
-            if a.plane in ("cap3", "cap4"):
-                return self.connect_cap(a)
-            return self.connect_met1(a)
-        finally:
-            self.columns = self_columns
+        if a.plane in ("cap3", "cap4"):
+            return self.connect_cap(a, pinned_col=col)
+        return self.connect_met1(a, pinned_col=col)
 
     # -- trunk-to-trunk spine --------------------------------------------------
     # route_spine and finish_trunks are both the shared base's now: the shared
