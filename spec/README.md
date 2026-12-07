@@ -48,6 +48,12 @@ delta-sigma ADC.
     #35, not the closed item-5 tracker #33, matching rows 13, 14 and the
     45-corner power row in `measurements/characterization.md`; DR-008's
     Decision is unchanged
+  - [DR-008 corrigendum 04](decisions/DR-008-corrigendum-04.md) — the
+    klt-pin reopen trigger's second discharge, at the `0.10.0` pin: the
+    first `klt characterize` ground's combinational-arcs clause no longer
+    holds on a released klt (sequential arcs are in its Scope), while
+    one-corner-per-invocation still does, so the rejection stands on its
+    second and third grounds; DR-008's Decision is unchanged
   - [DR-010](decisions/DR-010-input-sampling-completeness.md) —
     input-sampling completeness line (error ≤ 1e-4 at both amplitudes over
     the DR-002 grid, on the bottom-plate-only reading) and the low-Vth

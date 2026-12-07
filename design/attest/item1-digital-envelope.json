@@ -61,19 +61,62 @@
         "passed": true,
         "local_only": true
       }
-    ]
+    ],
+    "description": "Digital partition: committed decimator RTL plus the Yosys-synthesized sky130_fd_sc_hd gate-level netlist derived from it. Synthesis only, no timing claim."
   },
   "provenance": {
-    "klt_version": "0.8.0",
-    "klayout_version": null,
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.13",
     "pdk": null,
     "deck": null,
     "input": {
-      "path": {
-        "path": "design/attest/item1-digital-inventory.json",
-        "scope": "repo"
-      },
-      "content_hash": "sha256:842e6b9c1875c0b6a4b587a796abefb8881f602090ca6ca455534ad839c6e691"
+      "paths": [
+        {
+          "path": {
+            "path": "design/attest/item1-digital-inventory.json",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:842e6b9c1875c0b6a4b587a796abefb8881f602090ca6ca455534ad839c6e691"
+        },
+        {
+          "path": {
+            "path": "rtl/decimator.v",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:2a77b51270910bdee6cfa421af221768bbd1dc0d9ca1afd69580b2f9c69b7376"
+        },
+        {
+          "path": {
+            "path": "rtl/decimator_coef.v",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:a792c78fb3579d16505aed79b388db3460150af396794ed63a1707d07ddb85b6"
+        },
+        {
+          "path": {
+            "path": "rtl/netlist/decimator_synth.v",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:313697e35499e6b9dd5ab4cff0a31e4416b3e21d8d2467369108441d85857b54"
+        },
+        {
+          "path": {
+            "path": "verification/decimator/design_fir.py",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:98f09737d849deec49786ca7ae6f73ca909fb995150b1fcbda8c63a8f2046f2f"
+        },
+        {
+          "path": {
+            "path": "verification/decimator/synth_request.json",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:46782f3a554585f2e4795345d3eff74d2c0ebf2cf058492cff4cf120c4019e7a"
+        }
+      ],
+      "content_hash": "sha256:33993650401a158a5be7c401bea565182977dc22983897f9cb48b73ffa472ff6"
     }
   }
 }

@@ -1,8 +1,8 @@
 {
   "tool": {
-    "klt": "0.9.3.dev256+g59096013d161",
-    "git_commit": "59096013d161e35fffbda0958887b13887cf3fe5",
-    "reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@59096013d161e35fffbda0958887b13887cf3fe5",
+    "klt": "0.10.0",
+    "git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "reinstall_spec": "klayout-tools==0.10.0",
     "klayout": "0.30.13",
     "deck": "sky130",
     "top_cell": "integrator",
@@ -12,7 +12,7 @@
   "reference_netlist": "design/integrator/integrator.spice",
   "integrator_netlist_sha256": "6857c4ca5422d9736e6e18a898ab873a7fab9cc1bc89e3e395abe55ab66e1c9d",
   "ota_gds": "layout/analog/ota_fd/ota_fd.gds",
-  "ota_gds_sha256": "27ace056b255428e05c0fd6293dd08239fe97ba67379f6a330c30a94eeefe976",
+  "ota_gds_sha256": "852c9b6c4880ce903affc32bba25df1f9fa375e29d3dc6797dc5f05b90bf02c2",
   "method": "klt extract over layout/analog/integrator/integrator.gds, which the extractor flattens through the placed ota_fd instance, minus klt extract over the committed layout/analog/ota_fd/ota_fd.gds on its own in the same run. The difference is this cell's own 50 devices. Counts are merged first (devices sharing a model and all terminals, after normalising the terminals a device is symmetric in), which is what an LVS combine-parallel-devices pass does and what makes the 4-finger phi2b/phi1eb inverter devices count once each.",
   "comparison_basis": "merged_counts(integrator) - merged_counts(ota_fd) vs the 50 primitive X-lines of design/integrator/integrator.spice",
   "expected_own_devices": {
