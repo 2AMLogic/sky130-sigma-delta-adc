@@ -62,12 +62,9 @@ from pathlib import Path
 # run from any working directory.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from layout_common import (L_MET1_PIN,
-                           L_MET3, L_VIA2, L_VIA3,
-                           MET34_SPACE_UM, MET34_W_UM, PAD34_UM, PDK_VARIANT,
-                           VIA2_UM, VIA3_UM,
+from layout_common import (L_MET3, MET34_SPACE_UM, PDK_VARIANT,
                            Anchor, Rect, RouteError,
-                           Router as RouterBase, assert_drc_clean,
+                           Router as RouterBase,
                            collect_anchors as collect_cell_anchors,
                            compose_request, draw_compose_and_drc,
                            extract_nets, finalize_routing, finish_net,
@@ -77,12 +74,13 @@ from layout_common import (L_MET1_PIN,
 
 # --- sky130A GDS layer numbers ------------------------------------------------
 # The router core's layers (L_MCON/L_MET1/L_MET2/L_VIA), the anchor
-# collection's port layers, the MiM-riser geometry constants
-# (L_MET1_PIN/L_VIA2/L_VIA3, VIA2_UM/VIA3_UM/MET34_*_UM/PAD34_UM, issue #377
-# -- drawn by the shared connect_cap since #445, so imported here for the
-# pin alone) and the net-finishing/compose/DRC helpers all come from
-# layout_common, imported here so the shared-table tests can pin that both
-# generators carry the one definition.
+# collection's port layers, the net-finishing/compose/DRC helpers and the
+# MiM-riser geometry constants (L_MET1_PIN/L_VIA2/L_VIA3,
+# VIA2_UM/VIA3_UM/MET34_W_UM/PAD34_UM, issue #377) all come from
+# layout_common.  The riser constants and the DRC guard are read there too:
+# connect_cap draws the risers since #445 and draw_compose_and_drc calls
+# assert_drc_clean (#377), so this generator imports only the names its own
+# body calls.
 
 # --- PDK pin (mirrors sim/pdk.json) -------------------------------------------
 TOP_CELL = "ota_fd"

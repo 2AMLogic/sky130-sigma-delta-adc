@@ -15,11 +15,14 @@ pinned without a toolchain.
 
 What is pinned here:
 
-- Both generators carry the shared table: each re-exports the five helpers
-  and the eight constants as the one layout_common object (same identity,
-  no re-pasted copy), so divergence cannot come back through an import --
-  and (#404, #400) each Router inherits the shared `add_met1`/`add_met`/
-  `columns` instead of overriding them.
+- Both generators carry the shared helpers: each re-exports the five
+  helpers as the one layout_common object (same identity, no re-pasted
+  copy), so divergence cannot come back through an import -- and (#404,
+  #400) each Router inherits the shared `add_met1`/`add_met`/`columns`
+  instead of overriding them.  The eight constants are not pinned through
+  the generators (#482): no generator body draws a MiM riser since #445
+  moved that into `Router.connect_cap`, so each imports only the constants
+  its own body reads.
 - `group_anchors_by_net` buckets by net and raises the `net table mismatch`
   `RouteError` both ways: a net not in the table, and a table net with no
   anchors.
@@ -66,8 +69,6 @@ PDK_ARGS = ["--pdk", "sky130A", "--pdk-root", "/nonexistent-pdk"]
 
 HELPERS = ("group_anchors_by_net", "finish_net", "finalize_routing",
            "compose_request", "draw_compose_and_drc")
-CONSTANTS = ("L_MET1_PIN", "L_VIA2", "L_VIA3", "VIA2_UM", "VIA3_UM",
-             "MET34_W_UM", "MET34_SPACE_UM", "PAD34_UM")
 
 
 class BothGeneratorsCarryTheHelpersTests(unittest.TestCase):
@@ -79,14 +80,6 @@ class BothGeneratorsCarryTheHelpersTests(unittest.TestCase):
                 for helper in HELPERS:
                     self.assertIs(getattr(mod, helper),
                                   getattr(layout_common, helper))
-
-    def test_generators_import_the_shared_constants(self):
-        for name, mod in (("gen_integrator", INTEGRATOR),
-                          ("gen_ota_fd", OTA_FD)):
-            with self.subTest(generator=name):
-                for const in CONSTANTS:
-                    self.assertIs(getattr(mod, const),
-                                  getattr(layout_common, const))
 
     def test_generator_routers_inherit_the_shared_router_methods(self):
         # #404 hoisted add_met1/add_met and #400 columns out of the
