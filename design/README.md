@@ -90,4 +90,7 @@ described in `.github/workflows/signoff.yml`.
 
 The freshness check (`check_digital_netlist.py`) is `local_only`: CI does not re-synthesize, it
 checks the committed envelope's hashes. Running the check script without `--update` exits 3 when the
-committed netlist is stale.
+committed netlist is stale. It compares the design content only: Yosys's first-line generator
+banner, which names the compiler the Yosys binary was built with, is dropped before the comparison
+(the same Yosys revision built with a different compiler reproduces every other line byte for
+byte), and a differing banner is printed as a note rather than read as drift.

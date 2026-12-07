@@ -1,8 +1,8 @@
 {
   "tool": {
-    "klt": "0.9.2.dev964+g02db14ecf46b",
-    "git_commit": "02db14ecf46b038bf97cfd4b2a6170cbcfd7bf35",
-    "reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@02db14ecf46b038bf97cfd4b2a6170cbcfd7bf35",
+    "klt": "0.10.0",
+    "git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "reinstall_spec": "klayout-tools==0.10.0",
     "klayout": "0.30.13",
     "deck": "sky130",
     "top_cell": "ota_fd",

@@ -409,8 +409,8 @@ supply plan and no inter-cell abutment.
 
 ### `ota_fd` (#118)
 
-`analog/ota_fd/ota_fd.gds`, top cell `ota_fd`, **352.58 x 144.16 um**
-(50,828 um^2). Produced by `analog/ota_fd/gen_ota_fd.py` from
+`analog/ota_fd/ota_fd.gds`, top cell `ota_fd`, **356.49 x 144.16 um**
+(51,392 um^2). Produced by `analog/ota_fd/gen_ota_fd.py` from
 `design/ota/ota_fd.spice`: one `klt gen` call per device group (`diff_pair`
 cross-quads for the matched pairs, `mos_array` for the single devices,
 `res_array`/`cap_array` for the passives), two `guard_ring` body-tie rings, the
@@ -423,14 +423,15 @@ a placer only. Nothing hand-drawn.
   **local-only** — CI installs the pinned klt but no PDK, and every `klt gen`/`drc`/
   `extract` call needs a resolved `sky130A`. CI checks the committed envelopes instead,
   as it does for the digital partition.
-- **Build that produced it**: klt `0.9.2.dev964+g02db14ecf46b`, klayout `0.30.13`,
-  `sky130A` / open_pdks `f6eeac7` (the `sim/pdk.json` pin). **Not** the klt `0.8.0` CI
-  pin — byte-reproducibility is an assertion about that klt build, so the stream and its
-  envelopes must be regenerated in the same PR when the pin moves.
-- **DRC**: `klt drc` (sky130 curated deck, content hash `sha256:36027b82…`, `released:
-  false`) on `ota_fd.gds` is `clean` — **0 violations**, so no rule names to quote;
-  report `analog/ota_fd/drc.report.json`. `layers_in_stream_without_rules`: `66/13`
-  (resistor-ID marker), `68/5` (`met1.pin` port labels); `rules_skipped`: 53. This is a
+- **Build that produced it**: klt `0.10.0` (the `.github/klt-version` CI pin, since the
+  bump in #330), klayout `0.30.13`, `sky130A` / open_pdks `f6eeac7` (the `sim/pdk.json`
+  pin). Byte-reproducibility is an assertion about that klt build and klayout, so the
+  stream and its evidence are regenerated in the same PR when the pin moves.
+- **DRC**: `klt drc` (sky130 curated deck at klt 0.10.0, content hash `sha256:325e3e39…`,
+  `released: true`) on `ota_fd.gds` is `clean` — **0 violations**, so no rule names to
+  quote; report `analog/ota_fd/drc.report.json`. `layers_in_stream_without_rules`: `68/5`
+  (`met1.pin` port labels; the `66/13` resistor-ID marker is checked at 0.10.0);
+  `rules_skipped`: 53. This is a
   different deck build from the one the digital partition quotes above, and it is **not**
   a DRC-clean signoff claim — that stays with #31.
 - **Device count**: `klt extract` gives 29 merged devices (14 `nfet_01v8`, 9
@@ -448,8 +449,8 @@ gaps hit along the way: `analog/ota_fd/README.md`.
 
 ### `integrator` (#119)
 
-`analog/integrator/integrator.gds`, top cell `integrator`, **494.57 x 313.32 um**
-(154,959 um^2, 4259 flattened polygons). Produced by
+`analog/integrator/integrator.gds`, top cell `integrator`, **498.11 x 313.32 um**
+(156,068 um^2, 4257 flattened polygons). Produced by
 `analog/integrator/gen_integrator.py` from `design/integrator/integrator.spice`:
 one `klt gen` call per distinct device geometry (11 of them cover all 50 netlist
 devices, one block per device — nothing folded into a shared array), ten
@@ -464,18 +465,19 @@ not redrawn**: a `blocks[].cell` entry naming the committed
   Local-only, for the same reason as `ota_fd` — CI installs the pinned klt but
   no PDK.
 - **Pinned inputs**: the generator asserts the sha256 of **both**
-  `analog/ota_fd/ota_fd.gds` (`27ace056…eeefe976`) and
+  `analog/ota_fd/ota_fd.gds` (`852c9b6c…0bf02c2`) and
   `design/integrator/integrator.spice` (`6857c4ca…66e1c9d`) before generating,
   and aborts if either moved. That is what makes the stream detectably stale if
   #143 resizes the OTA or #129/#147 resize a switch drawn here.
-- **Build that produced it**: klt `0.9.3.dev256+g59096013d161`, klayout
-  `0.30.13`, `sky130A` / open_pdks `f6eeac7`. A **later** build than the one that
-  produced `ota_fd.gds` (`dev964`); `blocks[].cell` does not regenerate the OTA,
-  so the OTA half of the stream is build-independent.
+- **Build that produced it**: klt `0.10.0` (the CI pin, since #330), klayout
+  `0.30.13`, `sky130A` / open_pdks `f6eeac7` — the same build that produced
+  `ota_fd.gds`; `blocks[].cell` does not regenerate the OTA,
+  so the OTA half of the stream is whatever the committed `ota_fd.gds` holds.
 - **DRC**: `klt drc` (sky130 curated deck) on `integrator.gds` is `clean` — **0
   violations**, covering the OTA instance too; report
-  `analog/integrator/drc.report.json`. `layers_in_stream_without_rules`: `66/13`
-  (resistor-ID marker, from the OTA), `68/5` (`met1.pin`); `rules_skipped`: 51.
+  `analog/integrator/drc.report.json`. `layers_in_stream_without_rules`: `68/5`
+  (`met1.pin`); the `66/13` resistor-ID marker from the OTA is checked at 0.10.0;
+  `rules_skipped`: 51.
   The 28 `lvtn` markers are checked (`lvtn.angle.1`, `lvtn.ongrid.1`). **Not** a
   DRC-clean signoff claim — that stays with #31.
 - **Device count**: `klt extract` over the stream, minus `klt extract` over

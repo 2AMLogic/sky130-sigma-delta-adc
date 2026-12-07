@@ -39,7 +39,8 @@
       "VPWR",
       "VSS"
     ],
-    "finfet_bulk": null
+    "finfet_bulk": null,
+    "normalize_stacks": false
   },
   "hints_applied": null,
   "constant_nets_applied": null,
@@ -53,6 +54,8 @@
     "expected_nets": null,
     "unchecked_expected_pins": [],
     "excluded_pins": [],
+    "well_pin_method": null,
+    "substrate_pin_method": null,
     "findings": [],
     "finding_count": 0
   },
@@ -61,10 +64,71 @@
     "reason": null,
     "device_classes": [],
     "device_count": 0,
+    "inspected_count": 81,
     "findings": [],
     "finding_count": 0
   },
+  "top_level_pin_anchoring": {
+    "enabled": false,
+    "anchored_pin_count": 0
+  },
   "device_parameter_coverage": [
+    {
+      "class": "nfet",
+      "device_kind": "mos",
+      "layout_devices": 50,
+      "reference_devices": 48,
+      "compared": [
+        "L",
+        "W"
+      ],
+      "not_compared": [
+        {
+          "parameter": "AS",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "AD",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "PS",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "PD",
+          "reason": "secondary"
+        }
+      ]
+    },
+    {
+      "class": "pfet",
+      "device_kind": "mos",
+      "layout_devices": 31,
+      "reference_devices": 29,
+      "compared": [
+        "L",
+        "W"
+      ],
+      "not_compared": [
+        {
+          "parameter": "AS",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "AD",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "PS",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "PD",
+          "reason": "secondary"
+        }
+      ]
+    },
     {
       "class": "res_high_po",
       "device_kind": "resistor",
@@ -145,6 +209,7 @@
       ]
     }
   ],
+  "mismatches_omitted": false,
   "mismatch_count": 21,
   "error_count": 14,
   "category_counts": {
@@ -179,6 +244,23 @@
       "matched": 10
     }
   },
+  "pin_set_difference": {
+    "deck_synthesized_layout_pins": [],
+    "layout_only_pins": [],
+    "layout_only_pins_count": 0,
+    "layout_only_pins_truncated": false,
+    "reference_only_pins": [],
+    "reference_only_pins_count": 0,
+    "reference_only_pins_truncated": false
+  },
+  "ignored_layers": [
+    {
+      "layer": 95,
+      "datatype": 20,
+      "shapes": 68
+    }
+  ],
+  "warnings": [],
   "device_classes": [
     "nfet",
     "pfet",
@@ -199,26 +281,26 @@
     "engine": "klayout",
     "engine_version": "0.30.13",
     "netgen_binary": null,
-    "layout_sha256": "27ace056b255428e05c0fd6293dd08239fe97ba67379f6a330c30a94eeefe976",
+    "layout_sha256": "852c9b6c4880ce903affc32bba25df1f9fa375e29d3dc6797dc5f05b90bf02c2",
     "reference_sha256": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977",
     "extracted_netlist": null
   },
   "provenance": {
-    "klt_version": "0.9.2.dev964+g02db14ecf46b",
-    "klt_git_commit": "02db14ecf46b038bf97cfd4b2a6170cbcfd7bf35",
-    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@02db14ecf46b038bf97cfd4b2a6170cbcfd7bf35",
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
     "klayout_version": "0.30.13",
     "pdk": null,
     "deck": {
       "name": "sky130",
-      "content_hash": "sha256:36027b82e3b16075e72b8e21775cde47ba7d08b7636efa4b73e9c34732a28efd",
-      "released": false
+      "content_hash": "sha256:325e3e3961a67f0ea98be5aa5157fff686d63cad5943c2c18bcc8ac5d0f2f1fc",
+      "released": true
     },
     "input": {
-      "content_hash": "sha256:27ace056b255428e05c0fd6293dd08239fe97ba67379f6a330c30a94eeefe976",
+      "content_hash": "sha256:852c9b6c4880ce903affc32bba25df1f9fa375e29d3dc6797dc5f05b90bf02c2",
       "role": "layout"
     },
-    "klayout_version_mismatch": true
+    "klayout_version_mismatch": false
   },
   "mismatches": [
     {
@@ -610,7 +692,9 @@
       "side": "reference",
       "net": {
         "layout": null,
-        "reference": "INN"
+        "layout_id": null,
+        "reference": "INN",
+        "reference_id": 3
       },
       "device": null,
       "property": null,
@@ -626,7 +710,9 @@
       "side": "reference",
       "net": {
         "layout": null,
-        "reference": "INP"
+        "layout_id": null,
+        "reference": "INP",
+        "reference_id": 2
       },
       "device": null,
       "property": null,
@@ -642,7 +728,9 @@
       "side": "layout",
       "net": {
         "layout": "inn",
-        "reference": null
+        "layout_id": 18,
+        "reference": null,
+        "reference_id": null
       },
       "device": null,
       "property": null,
@@ -658,7 +746,9 @@
       "side": "layout",
       "net": {
         "layout": "inp",
-        "reference": null
+        "layout_id": 17,
+        "reference": null,
+        "reference_id": null
       },
       "device": null,
       "property": null,
@@ -687,63 +777,87 @@
   ],
   "net_correspondence": [
     {
-      "layout": "\\$1",
+      "layout": "\\$2",
+      "layout_id": 1,
       "reference": "CMX",
+      "reference_id": 18,
       "pin": false
     },
     {
       "layout": "\\$10",
+      "layout_id": 8,
       "reference": "CT",
+      "reference_id": 19,
       "pin": false
     },
     {
       "layout": "ibias",
+      "layout_id": 6,
       "reference": "IBIAS",
+      "reference_id": 7,
       "pin": true
     },
     {
-      "layout": "\\$2",
+      "layout": "\\$3",
+      "layout_id": 2,
       "reference": "NZ",
+      "reference_id": 20,
       "pin": false
     },
     {
       "layout": "outn",
+      "layout_id": 13,
       "reference": "OUTN",
+      "reference_id": 5,
       "pin": true
     },
     {
       "layout": "outp",
+      "layout_id": 16,
       "reference": "OUTP",
+      "reference_id": 4,
       "pin": true
     },
     {
       "layout": "\\$9",
+      "layout_id": 7,
       "reference": "SA",
+      "reference_id": 14,
       "pin": false
     },
     {
-      "layout": "\\$13",
+      "layout": "\\$14",
+      "layout_id": 12,
       "reference": "SB",
+      "reference_id": 15,
       "pin": false
     },
     {
       "layout": "\\$5",
+      "layout_id": 3,
       "reference": "VBPD",
+      "reference_id": 16,
       "pin": false
     },
     {
       "layout": "vcm",
+      "layout_id": 10,
       "reference": "VCM",
+      "reference_id": 6,
       "pin": true
     },
     {
       "layout": "\\$6",
+      "layout_id": 4,
       "reference": "VCN",
+      "reference_id": 13,
       "pin": false
     },
     {
-      "layout": "\\$20",
+      "layout": "\\$21",
+      "layout_id": 19,
       "reference": "VCP",
+      "reference_id": 12,
       "pin": false
     }
   ]

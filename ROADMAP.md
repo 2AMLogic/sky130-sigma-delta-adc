@@ -10,7 +10,7 @@ and wins over this file. Tracking issue: #3 (its hand-kept checklist is stale).
 
 ## Where it stands
 
-`klt signoff` (pinned klt 0.9.2) grades 22 rows, 11 items by two partitions:
+`klt signoff` (pinned klt 0.10.0) grades 22 rows, 11 items by two partitions:
 **12 met, 1 not applicable, 9 unmet.**
 
 | T1 item | Analog (modulator) | Digital (decimator) |
@@ -39,8 +39,8 @@ Evidence on `main` that does not yet move a row:
   the low-Vth PMOS switch halves (#93, #99), charge injection (#111), and comparator
   decision time, offset, hysteresis and kickback (#151).
 - `ota_fd` generated GDS, DRC-clean on the curated deck, device count matching the
-  netlist (`layout/analog/ota_fd/`), built with a klt newer than the CI pin
-  (`.github/klt-version`).
+  netlist (`layout/analog/ota_fd/`), built at the CI pin
+  (`.github/klt-version`; regenerated there by #330).
 
 ## Now (can start today, or already in a pull request)
 
@@ -82,10 +82,9 @@ Evidence on `main` that does not yet move a row:
   record before any assembly.
 - **How is digital timing graded at the 35 DR-002 points with no liberty file?**
   `sky130_fd_sc_hd` ships no `sf`/`fs` corner and nothing above 100 C (#131).
-- **Which klt pin grades the analog layout?** `ota_fd` was generated with a klt
-  newer than the CI pin (`.github/klt-version`); stream and envelopes must be
-  regenerated when the pin catches up, before an item-2 analog envelope can be
-  cited.
+- **Which klt pin grades the analog layout?** Settled by #330: the `ota_fd` and
+  `integrator` streams are regenerated at the CI pin (`.github/klt-version`), so an
+  item-2 analog envelope can cite them against the repo pin once #29 assembles them.
 
 ## Blocked and waiting
 

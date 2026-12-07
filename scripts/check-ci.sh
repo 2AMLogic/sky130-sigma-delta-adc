@@ -48,6 +48,8 @@ CHECKS=(
   # `declared-gap` row cites the ratified record that declares it and never
   # reads as evidence (issue #131). Fixtures only: no EDA tools.
   ".|python3 -I -m unittest discover -s attestation -p 'test_*.py'"
+  # Item 1 digital netlist freshness, using a stubbed synthesis response.
+  ".|python3 -I -m unittest discover -s design/attest -p 'test_*.py'"
   ".|python3 -I -m unittest discover -s manifests -p 'test_check_content_hashes.py'"
   # The manifest's content_hash pins are the claim that a citation names
   # a particular declared input, and klt signoff verifies a citation's

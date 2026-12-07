@@ -140,7 +140,7 @@ TOP_CELL = "integrator"
 #: produce a stale stream.
 OTA_GDS_REL = "../ota_fd/ota_fd.gds"
 OTA_CELL = "ota_fd"
-OTA_GDS_SHA256 = "27ace056b255428e05c0fd6293dd08239fe97ba67379f6a330c30a94eeefe976"
+OTA_GDS_SHA256 = "852c9b6c4880ce903affc32bba25df1f9fa375e29d3dc6797dc5f05b90bf02c2"
 
 #: The reference netlist, and its hash, pinned for the same reason: #129/#147
 #: can re-size the switches drawn here and #143 the OTA, and a drawn cell whose
