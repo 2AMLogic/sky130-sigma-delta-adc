@@ -50,8 +50,13 @@ so the lower-edge sensitivity is visible). The anchor corner is
 `design/integrator/integrator.spice` and `design/ota/ota_fd.spice`.
 #147 and DR-010 changed the sampling and integration switches between runs.
 The [bench](../../sim/integrator-noise/integrator_noise_ampq.cir) instantiates
-one integrator with the first stage's load. #456 supplies the current
-pre-redesign baseline for both probes. #143 grades the redesigned OTAs.
+one integrator with the first stage's load and supplies 5 µA to its
+diode-connected bias reference, XMB1. The
+[assembled bench](../../sim/modulator-load-check/modulator_load.cir) supplies
+5 µA total to the shared bias node, about 2.5 µA per XMB1 under nominal
+matching. The #140 and #456 comparisons below apply to the standalone bias.
+#456 supplies the current pre-redesign baseline for both probes. #143 grades
+the redesigned OTAs at the assembled operating point.
 DR-010 also cites #266 for charge injection and the model-B `ci_*` parameters.
 
 **Referral naming** (`budget.reported_twice`): `record-i140.json` reports
@@ -157,22 +162,28 @@ the 80 dB target. Converter-level closure requires the row-2 output record.
 §5.3's non-thermal half (9.0 × 10⁻¹⁰ V²) carries an explicit **amplifier
 1/f planning line of 1.43 × 10⁻¹⁰ V²**, carved from the "everything else"
 remainder. Both OTAs in the [modulator](../../design/modulator/modulator.spice),
-`xi1` and `xi2`, share this one converter-wide line. At each corner,
-propagate each OTA's flicker through its own sampled loop transfer and the
-decimator, accounting for correlation between successive charge increments
-and noise that aliases into the grading band. Refer both
-contributions to the converter input and sum their noise powers for comparison
-with the line. The archived first-stage bench supplies only a sizing estimate.
+`xi1` and `xi2`, share this one converter-wide line. At each corner, evaluate
+each independent physical flicker source at the assembled bias point and
+propagate it through the connected, clocked loop and decimator. Include
+correlation between successive charge increments and noise that aliases into
+the grading band. Both integrators share `ibias`, which connects their
+[OTA](../../design/ota/ota_fd.spice) bias references and mirror gates.
+Noise from either XMB1 can therefore reach the output through both stages.
+Combine all paths from a given source coherently before computing power to
+retain their cross terms. Refer each source's resulting power to the converter
+input and sum powers across independent sources for comparison with the line.
+The archived first-stage bench supplies only a sizing estimate.
 
 [DR-007](DR-007-single-bit-ideal-ceiling.md) gives the half-scale
 analytical quantization estimate as 0.18 V² / 10^(88.2045/10) =
 2.72 × 10⁻¹⁰ V² at OSR 128. That estimate alone leaves 6.28 × 10⁻¹⁰ V².
 For the allocation, §5.3 uses the simulated noise **plus distortion** through
-the specified row-10 RTL model. The [row-11 cross-check](../../verification/decimator/xcheck-row11-20261203T200607Z.json)
+the specified row-10 RTL model. The [row-11 cross-check](../../verification/decimator/xcheck-row11-20261207T095653Z.json)
 uses the ideal B bitstream at exactly 0.5 · VREF, a 2000.73 Hz tone, 65,536
 output words, a four-term Blackman–Harris window and 1.2207 Hz bins over
-0–20 kHz. The 84.672 dB RTL result consumes 6.14 × 10⁻¹⁰ V² including
-16-bit rounding. The reference sinc³ path gives 4.17 × 10⁻¹⁰ V². The budget
+0–20 kHz. The 84.672 dB RTL result consumes 0.18 V² / 10^(84.672/10) =
+6.14 × 10⁻¹⁰ V² including 16-bit rounding. The reference sinc³ path gives
+4.17 × 10⁻¹⁰ V². The budget
 charges the RTL aggregate once. The analytical quantization estimate and
 §5.5's standalone rounding estimate (1.11 × 10⁻¹⁰ V²) are comparisons.
 
@@ -206,7 +217,7 @@ each doubling adds 1/14 of the flicker allocation because `20 kHz / f₀ = 2¹�
 At N = 2¹⁸ the extension to 0.3052 Hz adds 0.58 dB of ideal 1/f power:
 the reserve uses **2.04 × 10⁻¹¹ V²**, leaving **1.23 × 10⁻¹⁰ V²** (11.1 µV rms).
 At N = 2²⁵ it leaves 5.11 × 10⁻¹¹ V². At N = 2³⁰ the reserve exhausts
-the donor. The first larger power of two, 2³¹, is short by 1.02 × 10⁻¹¹ V²
+the residual. The first larger power of two, 2³¹, is short by 1.02 × 10⁻¹¹ V²
 from the reserve alone. Report any excess of reserve plus other residual
 terms in V² and grade row 2 from the actual record.
 
@@ -283,26 +294,28 @@ that still apply to #456.
   is 1.1257 × 10⁻⁸ V² of baseband flicker, 6.25× the total noise budget and
   15.95 dB above the entire 2.86 × 10⁻¹⁰ V² donor. With 0.18 V² signal power,
   that estimate gives a flicker-only SNR of **~72.0 dB**. The bench power
-  exceeds the new line by **18.96 dB** (about **79×**). At fixed bias and
-  transfer, inverse-area scaling of all flicker contributors would suggest
-  about **79× effective gate area**. These three estimates inherit the
-  bench's transfer and correlation assumptions. The second `leaves_out`
-  entry in `record-i140.json` explains that the bench treats successive
-  charge increments as independent, omitting any covariance between them, so
-  the sign of that correction to converter-output flicker is **not
-  established** by the bench. Separately, the static read across Ci retains
-  a parasitic Cp charge that cancels from the per-cycle increment. The
+  exceeds the new line by **18.96 dB** (about **79×**). With device types,
+  bias and transfer held fixed, inverse-area scaling of all flicker
+  contributors would suggest about **79× effective gate area**. These estimates
+  inherit the bench's transfer and correlation assumptions. The second `leaves_out`
+  entry in `record-i140.json` says the independent-increment approximation
+  still overcounts in-band flicker. DR-009 treats the sign of that correction
+  as unresolved for the assembled converter pending a clocked calculation of
+  the covariance between increments. Separately, the static read across Ci
+  retains a parasitic Cp charge that cancels from the per-cycle increment. The
   fourth entry cites `static_across_ci_over_counts_by_db`, **0.7103 dB**
   at TT (in-band).
   A clocked two-stage assessment is needed to establish how much the
   amplifier flicker contributes at the converter input. The archive identifies
-  XM1/XM2 and XMN1/XMN2 as the first sizing candidates. In the same
-  `device_split.blocks.inband_nqci` run, subtracting the four
+  XM1/XM2 and XMN1/XMN2, all `nfet_01v8`, as the first sizing candidates.
+  In the same `device_split.blocks.inband_nqci` run, subtracting the four
   `devices_to_coverage` variances and all-device `thermal_and_shot_V2` from
   `total_V2`, then multiplying by 2² for input referral, gives a flicker
   lower bound of **4.5874 × 10⁻¹⁰ V²** outside those four over [1 Hz, 20 kHz].
-  #143 needs a new noise and settling run to establish what resizing
-  achieves and whether flicker cancellation is needed.
+  #143 can compare resizing with a `pfet_01v8` input pair as a potential way
+  to lower flicker at equal area, and evaluate chopping or correlated double
+  sampling (CDS) with a new noise and settling run. The archived bench resets
+  to `vcm` in φ1 and includes no chopping or CDS benefit.
 - **Amplifier thermal-only verdict is unresolved (conditional upper bound
   +2.43 dB at the `6ce52dc` anchor).** §5.3 leaves
   9.0 × 10⁻¹⁰ − 4.5 × 10⁻¹⁰ = 4.5 × 10⁻¹⁰ V² implicitly for amplifier
@@ -320,17 +333,20 @@ that still apply to #456.
   integral runs over the circuit bandwidth to 100 GHz without applying the
   97.66 ns integration aperture. Partitioning the folded variance by device
   alone cannot establish a thermal miss. #143 must isolate OTA thermal + shot
-  and the φ2 switch thermal noise, apply the sampled transfer with the
-  finite aperture and fold into the output band for each stage. Refer both
-  stages to the converter input and compare their summed power with the
-  4.5 × 10⁻¹⁰ V² amplifier thermal line.
+  and φ2 switch thermal noise at the assembled bias point. Use the connected
+  converter transfer above with the finite aperture, folding and decimation.
+  Combine paths from each source before computing its input-referred power,
+  then sum independent source powers and compare with the 4.5 × 10⁻¹⁰ V²
+  amplifier thermal line.
   **Aperture.** 97.66 ns is the *nominal* φ2 interval, the half-period of
   the 5.12 MHz input clock. It is not the grading aperture. The loaded φ2
-  pulse differs from it: with `sim/modulator-load-check/modulator_load.cir`
-  at TT, 1.8 V, 27 °C, the 0.9 V threshold crossings give a 96.335 ns high
-  interval, and the effective noise aperture also depends on switch
-  conduction. #143 uses the sampled transfer from the loaded φ2 waveform at
-  each corner, or states a bound on the error of using 97.66 ns.
+  pulse differs from it. At TT, 1.8 V, 27 °C, the review run of
+  `sim/modulator-load-check/modulator_load.cir` with ngspice 47 and the pinned
+  PDK reported a fourth rise at 695.286 ns and a fifth fall at 791.621 ns,
+  both at 0.9 V, giving 96.335 ns high. The effective noise aperture also
+  depends on switch conduction. #143 uses the sampled transfer from the
+  loaded φ2 waveform at each corner, or states a bound on the error of using
+  97.66 ns. [Recorded crossings](https://github.com/2AMLogic/sky130-sigma-delta-adc/pull/175#issuecomment-7403425867)
   **Where φ2 switch noise is paid.** The phase-1 kT/C probe holds φ2 off, so
   it covers the sampling switches only. The two integrate-phase probes
   (`ampq`) include the φ2 switches, and the archive assigns them to the
@@ -384,17 +400,19 @@ claiming flicker-budget closure for either column.
 
 - Use the #456 phase-1 and phase-2 results as the baseline for the changed
   switches and existing OTA. The first-stage composite misses at all 45 corners.
-- After redesign, #143 grades the sum of both OTAs' input-referred flicker
-  against 1.43 × 10⁻¹⁰ V² over [1.2207 Hz, 20 kHz] and their summed
+- After redesign, #143 grades both OTAs' combined input-referred flicker
+  against 1.43 × 10⁻¹⁰ V² over [1.2207 Hz, 20 kHz] and their combined
   thermal + shot, with the φ2 switch contribution counted once, against
-  4.5 × 10⁻¹⁰ V² across the 45-corner grid. Both
-  need stage-specific clocked transfers, folding and the decimator. The
-  thermal verdict also requires the device split and the loaded φ2 aperture
-  (or a stated error bound on the nominal 97.66 ns) above.
+  4.5 × 10⁻¹⁰ V² across the 45-corner grid. For both grades, propagate
+  physical sources through the assembled, clocked converter and decimator,
+  retaining shared-bias cross terms and folding. The thermal verdict also
+  requires the device split and the loaded φ2 aperture (or a stated error
+  bound on the nominal 97.66 ns) above.
   For #143, consider remedies beyond resizing the four named devices.
   The device-split run gives total flicker `F = 2² × blocks.inband_nqci.flicker_V2`
   (1.1231 × 10⁻⁸ V²) and the lower bound `L` outside the four derived above.
-  Even dividing their flicker by 79 with everything else held fixed leaves
+  For an area-only change with device types, bias, transfer and all other
+  contributors held fixed, dividing the four devices' flicker by 79 leaves
   at least `L + (F − L) / 79`, about 5.95 × 10⁻¹⁰ V² of all-device flicker
   in the historical bench over [1 Hz, 20 kHz].
 - Before citing §5.3 as evidence that the 80 dB budget closes, propagate

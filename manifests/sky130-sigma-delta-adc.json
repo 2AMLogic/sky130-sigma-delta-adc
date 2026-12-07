@@ -52,7 +52,7 @@
       "not_applicable": {
         "spec": {
           "file": "spec/decimator-rows.json",
-          "content_hash": "sha256:f2d76885de0952499934af3af39e526dac7a2af24b2cabb7962245df6db9ace2"
+          "content_hash": "sha256:622fc41a69934890cb7c7e68647a529da42675f33efd98934c1923dd765babe3"
         },
         "statement": {
           "file": "spec/decimator-not-statistical.json",

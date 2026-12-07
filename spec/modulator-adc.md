@@ -243,7 +243,7 @@ After discarding the first 12 output words on each path, both FFTs analyse
 65,536 outputs spanning 1639 cycles at 2000.73 Hz (1.220703 Hz/bin).
 The 4-term Blackman-Harris estimator integrates 0–20 kHz and excludes DC
 bins 0–4 and tone bins 1635–1643 from noise plus distortion.
-[Half-scale and −6 dBFS cross-check](../verification/decimator/xcheck-row11-20261203T200607Z.json)
+[Half-scale and −6 dBFS cross-check](../verification/decimator/xcheck-row11-20261207T095653Z.json)
 
 The historical #108 run used −6 dBFS (0.501187 · `VREF`). Its linear estimate
 is 88.23 dB. The simulated brick-wall reading of 4,194,304 modulator clocks
