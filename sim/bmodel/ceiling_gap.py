@@ -17,9 +17,9 @@ figure and the simulated SNDR at that input splits into three terms:
 2. ``single_bit_loop`` -- the corrected closed-form bound against a brick-wall
    reading of the same bitstream. This is what the real single-bit loop costs
    against the linear model with a white error of variance ``delta^2/12``:
-   the quantizer's effective gain is not the value that makes the 0.5/0.5
-   loop's NTF exactly ``(1-z^-1)^2``, and the simulated error variance also
-   differs. The describing-function comparison assumes white error. Simulated.
+   the loop at its effective quantizer gain has a different NTF, and the
+   simulated error variance also differs. The describing-function comparison
+   assumes white error. Simulated.
 3. ``sinc3_decimator`` -- the brick-wall reading against the committed sinc^3
    path. Negative: the decimator's passband droop attenuates shaped noise
    toward 20 kHz by more than its finite stopband aliases back in, so the
@@ -100,11 +100,12 @@ def exact_ntf_bound_db(amp_dbfs=AMP_DBFS, order=ORDER, osr=OSR, err_var=1.0 / 3.
     ``gain=None`` integrates the unscaled ``(1-z^-1)^order`` NTF the spec
     assumes -- a control on the small-angle step in `bound_db`. A ``gain``
     linearises the loop's own quantizer as ``y = gain*x2 + e`` (describing
-    function), giving the NTF of the 0.5/0.5 loop with that gain:
+    function), giving the loop's NTF at the current coefficients:
 
         NTF(z) = (1-z^-1)^2 / (1 + (C2*gain - 2)z^-1 + (1 - C2*gain + C1*C2*gain)z^-2)
 
-    ``gain = 1/(C1*C2) = 4`` makes the denominator 1, recovering ``(1-z^-1)^2``.
+    Cancelling the first delay requires C2*gain = 2. The second coefficient
+    then equals 2*C1 - 1, so only C1 = 0.5 admits the unscaled NTF.
     """
     fs = 2.0 * sndr.BW_HZ * osr
     f = np.linspace(0.0, sndr.BW_HZ, n_int)
@@ -241,9 +242,11 @@ def effective_quantizer(y, u, skip, n_clk):
     x2 = x2[skip : skip + n_clk]
     abs_x2, sq_x2 = float(np.mean(np.abs(x2))), float(np.mean(x2 * x2))
     gain = abs_x2 / sq_x2
+    # A unit denominator requires C2*g = 2 and 2*C1 - 1 = 0.
+    exact_gain = 2.0 / model.C2 if model.C1 == 0.5 and model.C2 != 0 else None
     return {"gain": gain, "err_var": 1.0 - gain * abs_x2,
             "mean_abs_x2": abs_x2, "mean_sq_x2": sq_x2,
-            "gain_for_unscaled_ntf": 1.0 / (model.C1 * model.C2)}
+            "gain_for_unscaled_ntf": exact_gain}
 
 
 # --------------------------------------------------------------------- record
@@ -359,6 +362,9 @@ def decompose(params, n_out, amp_dbfs=AMP_DBFS):
 def report(d):
     t, c, b = d["terms_db"], d["cross_checks"], d["bounds"]
     eq = c["effective_quantizer"]
+    exact_gain = eq["gain_for_unscaled_ntf"]
+    ntf_note = ("no scalar gain yields the unscaled NTF" if exact_gain is None
+                else f"unscaled NTF would need {exact_gain:.1f}")
     lines = [
         f"source B, simulated, ideal parameters, {d['amplitude_dbfs']} dBFS, "
         f"N = {d['record_len']} output samples ({d['modulator_clocks']} clocks)",
@@ -388,8 +394,7 @@ def report(d):
         f"  predicted alias loss                   {c['predicted_alias_loss_db']:8.3f} dB",
         f"  exact (1-z^-1)^2 integral vs closed    {b['exact_ntf_integral_db']:8.2f} dB  "
         f"(error {b['exact_ntf_integral_db'] - b['spec_5_1_level_count_corrected_db']:+.4f} dB)",
-        f"  effective quantizer gain               {eq['gain']:8.3f}  "
-        f"(unscaled NTF would need {eq['gain_for_unscaled_ntf']:.1f})",
+        f"  effective quantizer gain               {eq['gain']:8.3f}  ({ntf_note})",
         f"  effective quantizer error variance     {eq['err_var']:8.4f}  "
         f"(white delta^2/12 assumes {1/3:.4f})",
         f"  describing-function SNDR               {c['describing_function_sndr_db']:8.2f} dB  "

@@ -863,8 +863,20 @@ def main():
             print("all variants complete; re-run with --record to write the record")
             return 0
 
-        areas = area_prediction(HERE / mk.PRE_CELL, POST_CELL)
-        caps = cap_ratio(POST_CELL, mk.CELLS["post"]["model_b_c1"])
+        # Use the same bytes for variant admission, geometry and record identity.
+        pre_cell, post_cell = tmp / "pre.spice", tmp / "post.spice"
+        cell_hashes = {}
+        for kind, source, snapshot in (("pre", HERE / mk.PRE_CELL, pre_cell),
+                                       ("post", POST_CELL, post_cell)):
+            shutil.copyfile(source, snapshot)
+            variants = {v: r for v, r in results.items() if mk.VARIANTS[v]["cell"] == kind}
+            digest = sc.verified_cell_hash(variants, snapshot)
+            if digest is None:
+                return 1
+            cell_hashes[kind] = digest
+
+        areas = area_prediction(pre_cell, post_cell)
+        caps = cap_ratio(post_cell, mk.CELLS["post"]["model_b_c1"])
         rec = {
             "fixture": ("Integrator charge-injection bench (issue #102): the full "
                         "integrator cell + ota_fd clocked for "
@@ -893,8 +905,8 @@ def main():
             "pdk_sources_stamp": stamp,
             "pdk_pin": {"file": "sim/pdk.json", "open_pdks_revision": pin["open_pdks_revision"]},
             "klt": klt_version(),
-            "integrator_netlist_sha256": sha256(POST_CELL),
-            "pre_i92_fixture_sha256": sha256(HERE / mk.PRE_CELL),
+            "integrator_netlist_sha256": cell_hashes["post"],
+            "pre_i92_fixture_sha256": cell_hashes["pre"],
             "pre_i92_fixture_commit": "e310b5f (first parent of the #92 merge 31c2da9)",
             "ota_netlist_sha256": sha256(REPO / "design/ota/ota_fd.spice"),
             "variants": results,

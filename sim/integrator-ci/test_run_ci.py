@@ -188,6 +188,44 @@ class AdmissionGates(RunnerCase):
         self.assertAlmostEqual(record["derived"]["worst_ci_gain_error_bound"]["value"],
                                0.0, places=12)
 
+    def test_post_cell_changed_after_nominal_submissions_refuses_record(self):
+        cell = self.here / "integrator.spice"
+        cell.write_bytes(RUNNER.POST_CELL.read_bytes())
+        submit = RUNNER.sc.run_variant_set
+
+        def change_after_submission(*args, **kwargs):
+            results = submit(*args, **kwargs)
+            cell.write_text(cell.read_text().replace("40.64", "31.43"))
+            return results
+
+        with mock.patch.object(RUNNER, "POST_CELL", cell), mock.patch.object(
+                RUNNER.sc, "run_variant_set", change_after_submission):
+            rc, _, err = self.run_main(["--record"], self.all_grid_submits())
+        self.assertEqual(rc, 1, err)
+        self.assertIn("netlist changed", err)
+        self.assertNoRecord()
+
+    def test_geometry_and_record_hash_use_the_verified_post_cell(self):
+        cell = self.here / "integrator.spice"
+        cell.write_bytes(RUNNER.POST_CELL.read_bytes())
+        submitted_hash = RUNNER.sha256(cell)
+        derive = RUNNER.area_prediction
+
+        def change_before_derivation(pre, post):
+            cell.write_text(cell.read_text().replace("40.64", "31.43"))
+            return derive(pre, post)
+
+        with mock.patch.object(RUNNER, "POST_CELL", cell), mock.patch.object(
+                RUNNER, "area_prediction", change_before_derivation):
+            rc, _, err = self.run_main(["--record"], self.all_grid_submits())
+        self.assertEqual(rc, 0, err)
+        record = self.record()
+        self.assertEqual(record["integrator_netlist_sha256"], submitted_hash)
+        self.assertEqual(record["derived"]["sqrt_wl_prediction"]["ci_dimensions_um"]["post"],
+                         [40.64, 40.64])
+        self.assertAlmostEqual(record["derived"]["drawn_cap_ratio"]["drawn_area_ratio_cs_over_ci"],
+                               (22.17 / 40.64) ** 2)
+
     def test_short_grid_is_refused(self):
         s = self.all_grid_submits()
         s["post_v0"] = (report(), grid(n=44))
@@ -277,6 +315,21 @@ class MonteCarloMode(RunnerCase):
         self.assertEqual(rec["run_kind"], "monte_carlo_mismatch")
         self.assertEqual(self.calls, ["mc-post_v0", "mc-pre_v0"])
         self.assertNoRecord("record.json")
+
+    def test_pre_cell_changed_after_mc_submissions_refuses_record(self):
+        cell = self.here / MK.PRE_CELL
+        submit = RUNNER.sc.run_variant_set
+
+        def change_after_submission(*args, **kwargs):
+            results = submit(*args, **kwargs)
+            cell.write_text(cell.read_text().replace("31.43", "40.64"))
+            return results
+
+        with mock.patch.object(RUNNER.sc, "run_variant_set", change_after_submission):
+            rc, _, err = self.run_main(["--mc", "--record"], self.mc_submits())
+        self.assertEqual(rc, 1, err)
+        self.assertIn("netlist changed", err)
+        self.assertNoRecord("record-mc.json")
 
     def test_mc_short_by_one_sample_is_refused(self):
         s = self.mc_submits()

@@ -500,14 +500,29 @@ class IdealVsFormula(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "cannot resolve"):
             ceiling_gap.decompose(ideal(), 32)
 
-    def test_effective_quantizer_gain_is_not_the_unscaled_ntf_value(self):
-        """Why the single-bit term exists at all (indicative, per DR-007)."""
-        eq = ceiling_gap.decompose(ideal(), N)["cross_checks"]["effective_quantizer"]
-        # C1 = C2 = 0.3 (DR-013): the unscaled NTF would need 1/0.09 = 11.1;
-        # 2.51 / 4.0 / 0.306 at the superseded 0.50/0.50 loop.
+    def test_rescaled_loop_has_no_exact_gain_for_the_unscaled_ntf(self):
+        d = ceiling_gap.decompose(ideal(), N)
+        eq = d["cross_checks"]["effective_quantizer"]
         self.assertAlmostEqual(eq["gain"], 4.60, delta=0.05)
-        self.assertAlmostEqual(eq["gain_for_unscaled_ntf"], 1 / 0.3**2, delta=1e-12)
         self.assertAlmostEqual(eq["err_var"], 0.285, delta=0.005)
+        # Cancelling the first delay fixes g uniquely. The second delay survives.
+        c1, c2 = model.C1, model.C2
+        g = 2 / c2
+        self.assertEqual(c2 * g - 2, 0)
+        self.assertAlmostEqual(1 - c2 * g + c1 * c2 * g, -0.4)
+        self.assertIsNone(eq["gain_for_unscaled_ntf"])
+        self.assertIn("no scalar gain", ceiling_gap.report(d))
+
+    def test_historical_loop_gain_cancels_both_ntf_denominator_terms(self):
+        with mock.patch.multiple(model, C1=0.5, C2=0.5):
+            d = ceiling_gap.decompose(ideal(), N)
+            g = d["cross_checks"]["effective_quantizer"]["gain_for_unscaled_ntf"]
+            self.assertEqual(g, 4.0)
+            self.assertEqual(model.C2 * g - 2, 0)
+            self.assertEqual(1 - model.C2 * g + model.C1 * model.C2 * g, 0)
+            self.assertEqual(ceiling_gap.exact_ntf_bound_db(gain=g),
+                             ceiling_gap.exact_ntf_bound_db())
+            self.assertIn("unscaled NTF would need 4.0", ceiling_gap.report(d))
 
 
 class SettledDecimatorComparison(unittest.TestCase):
