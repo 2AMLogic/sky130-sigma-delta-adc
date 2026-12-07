@@ -62,13 +62,16 @@ TOL_ABOVE_DB = 1.0            # ... and at most this far above it
 def one_point(params, amp_dbfs, n_out, cycles, coefs):
     rng = np.random.default_rng(params["seed"])
     amplitude = 10.0 ** (amp_dbfs / 20.0)
-    u = bm.tone_input(amplitude, cycles, n_out, sn.DECIM, TONE_PREROLL_OUT, params, rng=rng)
-    # Continue the same ideal sine. Moving its phase origin to word 12
-    # would change every decision of the nonlinear loop.
-    n_clk = n_out * sn.DECIM
-    extra = (DISCARD_OUT - TONE_PREROLL_OUT + SINC3_TAIL_OUT) * sn.DECIM
-    tail = np.arange(n_clk, n_clk + extra)
-    u = np.concatenate((u, amplitude * np.sin(2.0 * np.pi * cycles * tail / n_clk)))
+    u = bm.tone_input(
+        amplitude,
+        cycles,
+        n_out,
+        sn.DECIM,
+        TONE_PREROLL_OUT,
+        params,
+        rng=rng,
+        tail_out=DISCARD_OUT - TONE_PREROLL_OUT + SINC3_TAIL_OUT,
+    )
     y = bm.modulate(u, params, rng=rng)
     window = slice(DISCARD_OUT, DISCARD_OUT + n_out)
     ref = sn.sinc3_decimate(y)[window]

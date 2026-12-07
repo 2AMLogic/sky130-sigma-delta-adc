@@ -3,14 +3,14 @@
   "kind": "generic",
   "status": "pass",
   "t1_item": 9,
-  "summary": "T1 item 9 (Testbenches shipped): 15/15 attestation checks passed (klt signoff --attest)",
+  "summary": "T1 item 9 (Testbenches shipped): 27/27 attestation checks passed (klt signoff --attest)",
   "source": "attestation/item9-inventory.json",
   "attestation": {
     "producer": "klt signoff --attest",
     "inventory_schema_version": 1,
     "hash_algorithm": "sha256-raw-bytes",
-    "check_count": 15,
-    "passed_count": 15,
+    "check_count": 27,
+    "passed_count": 27,
     "checks": [
       {
         "check": "present",
@@ -59,7 +59,7 @@
         "role": "testbench",
         "path": "verification/decimator/bmodel_xcheck.py",
         "passed": true,
-        "content_hash": "sha256:a46b0eb11c1ea9672709c3671c0211db6c88d6d138758b4625ec7a23dbcc6d10"
+        "content_hash": "sha256:28ad10222989c8ec08997f23a4e917817c44acd455ab8b9fbb2f9810e329a08f"
       },
       {
         "check": "present",
@@ -109,6 +109,90 @@
         "local_only": true
       },
       {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/bmodel/ceiling_gap.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/bmodel/run.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/bmodel/test_bmodel.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/smoke/run_smoke.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/smoke/sampler_smoke.cir",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "verification/cocotb_results.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "verification/decimator/bmodel_xcheck.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "verification/decimator/response.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "verification/decimator/run_synth.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "verification/decimator/test_decimator.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "verification/smoke/run_smoke.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "verification/smoke/test_smoke_acc1.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
         "check": "pin",
         "role": "pdk",
         "passed": true,
@@ -124,18 +208,21 @@
         "value": {
           "cocotb": "2.1.0",
           "icarus_verilog": "13.0",
-          "klayout-tools": "0.9.2",
+          "klayout-tools": "0.10.0",
           "ngspice": "46",
           "numpy": "1.26.4",
           "xschem": "3.4.7",
           "yosys": "0.67+post (git b8e7da6f40ae8f552c116bf6c359b07c6533e159)"
         }
       }
-    ]
+    ],
+    "description": "Benches behind every claimed number so far: analog and digital smokes, behavioural model B (sweep and the DR-007 ceiling-gap decomposition), decimator (cocotb, response, synthesis). Extend as the modulator benches land (#27, #33). cold_start is local_only: it needs ngspice, iverilog, yosys and the pinned PDK, which the CI runner lacks; CI runs --check, which still re-hashes every bench file."
   },
   "provenance": {
-    "klt_version": "0.9.2",
-    "klayout_version": null,
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.13",
     "pdk": null,
     "deck": null,
     "input": {
@@ -143,7 +230,7 @@
         "path": "attestation/item9-inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:4cb650b2269d15fcdef0d97a98557192b4a40134bf2a4aed1c273d928a37d637"
+      "content_hash": "sha256:287087bc1469f7144e50758368aba47420e100aceb9835b7903d750a3118053a"
     }
   }
 }

@@ -140,7 +140,7 @@ TOP_CELL = "integrator"
 #: produce a stale stream.
 OTA_GDS_REL = "../ota_fd/ota_fd.gds"
 OTA_CELL = "ota_fd"
-OTA_GDS_SHA256 = "27ace056b255428e05c0fd6293dd08239fe97ba67379f6a330c30a94eeefe976"
+OTA_GDS_SHA256 = "852c9b6c4880ce903affc32bba25df1f9fa375e29d3dc6797dc5f05b90bf02c2"
 
 #: The reference netlist, and its hash, pinned for the same reason: #129/#147
 #: can re-size the switches drawn here and #143 the OTA, and a drawn cell whose
@@ -715,7 +715,9 @@ class Router(RouterBase):
     class-level policies: the boundary-clipped column proposal and the
     net-tagging metal helpers, which land this cell's met1/met3/met4
     rectangles in ``by_net`` for ``summing_node_report()`` to read back.
-    What stays an override is this cell's own MiM risers and OTA escapes.
+    The MiM risers are the shared ``connect_cap`` (#445) reading this cell's
+    two rules, its port-following escape edge and its clearance; what stays
+    an override beyond those is this cell's OTA escapes and pinned commit.
     The met2 search budget is the shared ``connect_met1`` reading
     ``COL_BUDGET`` (48 here, against the sibling's 24), and ``finish_trunks``
     is the shared one (this cell measured exactly one zero-height trunk, an
@@ -733,41 +735,27 @@ class Router(RouterBase):
     #: back from ``by_net``, so the shared helpers name their net.
     TAG_METAL_BY_NET = True
 
-    # -- the ways a net reaches a block ---------------------------------------
-    def connect_cap(self, a: Anchor) -> tuple[float, float]:
-        """A MiM terminal: a same-layer run out of the block, then a via stack
-        down to met2.  The run leaves by whichever block edge the port already
-        faces, so a mirrored capacitor escapes on its own mirrored side."""
-        if a.plane == "cap3":
-            layer, store, space = L_MET3, self.met3, MET34_SPACE_UM
-            x_run = snap(a.x0 + (0.3 if a.port_dir == 180 else -0.3))
-        else:
-            layer, store, space = L_MET4, self.met4, MET34_SPACE_UM
-            x_run = snap(a.x0)
-        y_drop = snap(a.block_y1 + 1.2 if a.port_dir == 90 or
-                      (a.port_dir not in (90, 270) and a.y > (a.block_y0 + a.block_y1) / 2)
-                      else a.block_y0 - 1.2)
-        vert = Rect.vwire(x_run, a.y, y_drop, MET34_W_UM)
-        for col in self.columns(x_run - 2.0, x_run + 2.0, x_run):
-            if not self.neighbours_free(col):
-                continue
-            horiz = Rect.hwire(x_run, col, y_drop, MET34_W_UM)
-            pad = Rect.centred(col, y_drop, PAD34_UM, PAD34_UM)
-            if not self._free(store, a.net, [vert, horiz, pad], space):
-                continue
-            if layer == L_MET4 and not self._free(self.met3, a.net, [pad], space):
-                continue
-            self.reserve_column(col, neighbours=True)
-            self.add_met(layer, store, a.net, [vert, horiz])
-            self.add_met(L_MET3, self.met3, a.net, [pad])
-            if layer == L_MET4:
-                self.add_shape(L_VIA3, Rect.centred(col, y_drop, VIA3_UM, VIA3_UM))
-            self.add_shape(L_VIA2, Rect.centred(col, y_drop, VIA2_UM, VIA2_UM))
-            self.add_shape(L_MET2, Rect.centred(col, y_drop, PAD34_UM, PAD34_UM), a.net)
-            self.trunk_y[(a.net, col)].append(y_drop)
-            return col, y_drop
-        raise RouteError(f"no met3/met4 riser for {a.net} at {a.block}")
+    # -- this cell's MiM riser rules (the shared connect_cap reads both) -----
+    def cap_escape_y(self, a: Anchor) -> float:
+        """This cell's port-following rule: the run leaves by whichever block
+        edge the port already faces, so a mirrored capacitor escapes on its
+        own mirrored side; a port with no vertical facing goes up only when
+        it lies strictly above the block's midpoint."""
+        return a.block_y1 + 1.2 if a.port_dir == 90 or (
+            a.port_dir not in (90, 270)
+            and a.y > (a.block_y0 + a.block_y1) / 2) else a.block_y0 - 1.2
 
+    def cap_free(self, a: Anchor, layer, store, vert: Rect, horiz: Rect,
+                 pad: Rect) -> bool:
+        """This cell's clearance rule: every rectangle, the landing pad
+        included, clears the run's own plane at 0.3um; on a met4 run the pad
+        clears met3 as well."""
+        if not self._free(store, a.net, [vert, horiz, pad], MET34_SPACE_UM):
+            return False
+        return layer != L_MET4 or self._free(self.met3, a.net, [pad],
+                                             MET34_SPACE_UM)
+
+    # -- the ways a net reaches a block ---------------------------------------
     def connect_ota(self, a: Anchor, col: float) -> tuple[float, float]:
         """One of the eight OTA escapes, on a column this net owns outright.
 

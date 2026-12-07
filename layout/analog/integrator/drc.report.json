@@ -23,6 +23,7 @@
       "64/20",
       "65/20",
       "65/44",
+      "66/13",
       "66/20",
       "66/44",
       "67/20",
@@ -44,6 +45,7 @@
       "78/44",
       "79/20",
       "80/20",
+      "81/2",
       "81/125",
       "82/64",
       "86/20",
@@ -61,6 +63,7 @@
       "64/20",
       "65/20",
       "65/44",
+      "66/13",
       "66/20",
       "66/44",
       "67/20",
@@ -81,7 +84,6 @@
       "125/44"
     ],
     "layers_in_stream_without_rules": [
-      "66/13",
       "68/5"
     ],
     "rules_checked": [
@@ -289,6 +291,7 @@
       "capm.6",
       "capm.7",
       "capm.8",
+      "ct.1",
       "ct.3",
       "ct.3_a",
       "ct.3_b",
@@ -618,6 +621,21 @@
       "vpp.8",
       "vpp.9"
     ],
+    "unmodeled_notes": [
+      {
+        "topic": "implant_enclosure_overlap",
+        "rules": [
+          "n/psdm.10a",
+          "n/psdm.10b",
+          "n/psdm.5a",
+          "n/psdm.5b",
+          "n/psdm.6",
+          "n/psdm.7",
+          "n/psdm.8"
+        ],
+        "description": "The curated sky130 deck does not check nsdm/psdm implant enclosure of diffusion and tap, overlap of the implants with them, or implant area. A clean verdict says nothing about whether diffusion or tap has implant over it."
+      }
+    ],
     "schema_version": 1,
     "known": true,
     "checked": [
@@ -935,25 +953,33 @@
     "nothing_checked": false,
     "nothing_checked_reasons": []
   },
+  "top": "integrator",
   "provenance": {
-    "klt_version": "0.9.3.dev256+g59096013d161",
-    "klt_git_commit": "59096013d161e35fffbda0958887b13887cf3fe5",
-    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@59096013d161e35fffbda0958887b13887cf3fe5",
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
     "klayout_version": "0.30.13",
     "pdk": {
       "name": "sky130A",
       "source": "--pdk-root flag",
-      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "install": {
+        "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+        "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "via": "artifact-broker",
+        "synced": "2026-11-20T03:15:17Z"
+      },
+      "store_layout": "manager_family"
     },
     "deck": {
       "name": "sky130",
-      "content_hash": "sha256:36027b82e3b16075e72b8e21775cde47ba7d08b7636efa4b73e9c34732a28efd",
+      "content_hash": "sha256:325e3e3961a67f0ea98be5aa5157fff686d63cad5943c2c18bcc8ac5d0f2f1fc",
       "released": true
     },
     "input": {
-      "content_hash": "sha256:087cd0d14d83a5d7f1baa7dd0623cab10c0beb3527d7e4bc9193e47cdb62a7a6",
+      "content_hash": "sha256:546a90ac5c3944e572431d73d6e6209b7a4680ba8a8da827efcbf99f22c11c1a",
       "role": "layout"
     },
-    "klayout_version_mismatch": true
+    "klayout_version_mismatch": false
   }
 }
