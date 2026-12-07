@@ -4,7 +4,8 @@ Committed evidence envelopes for the T1 tier: `item9-envelope.json`
 (testbenches shipped), `item10-envelope.json` (repo hygiene) and
 `item8-envelope.json` (characterization). Regenerate an envelope in the same
 change that moves anything it binds; CI (`.github/workflows/signoff.yml`)
-re-attests each one and byte-compares the committed tier-verdict record.
+re-attests each one and checks the committed tier-verdict record against a
+fresh re-grade (`klt signoff --check`).
 
 ## Regenerating under the pin
 
@@ -36,12 +37,14 @@ rule above does not apply to it.
 - The pre-push check is `scripts/check-ci.sh`: it is the same gate
   `.github/workflows/signoff.yml` runs (the workflow calls the script for
   its no-EDA steps, so the commands exist in exactly one place). Its item-9
-  and item-10 `--check` re-hash steps run the pinned klayout-tools — the
-  PATH `klt` when it reports exactly the `.github/klt-version` version, else
-  `uvx --from` the pin (no bench) — so an inventory or bench-file edit
-  without a regenerated envelope fails locally instead of in CI. The gate
-  script itself is in item 10's attested `hygiene` set, so editing its
-  command list stales `item10-envelope.json` the same way.
+  and item-10 `--check` re-hash steps and the verdict-of-record `--check`
+  after them run the pinned klayout-tools — the PATH `klt` when it reports
+  exactly the `.github/klt-version` version, else `uvx --from` the pin (no
+  bench) — so an inventory or bench-file edit without a regenerated
+  envelope, or a verdict of record not regenerated after an envelope moved,
+  fails locally instead of in CI. The gate script itself is in item 10's
+  attested `hygiene` set, so editing its command list stales
+  `item10-envelope.json` the same way.
 - Without `--check`, item 9 runs the cold_start bench
   (`cold_start_item9.sh`): ngspice, iverilog, yosys, uv and the pinned PDK
   (`sim/pdk.json`) must be on the host. `--check` — what CI runs — skips the

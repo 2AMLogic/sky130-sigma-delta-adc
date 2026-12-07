@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # The gate: the tool-free checks CI runs, plus the two attestation re-hash
-# steps (issue #308). The commands are written once — in this script — and
+# steps (issue #308) and the verdict-of-record check (issue #483). The
+# commands are written once — in this script — and
 # .github/workflows/signoff.yml calls this script for its no-EDA steps, so
 # a green local gate and a green `signoff` job are the same checks (see the
 # "One source for a gate" ruling: the workflow never holds a second copy of
@@ -10,18 +11,22 @@
 # This is what `npm run check:ci` / `npm test` resolve to, and it is the test
 # command a Builder records locally.
 #
-# Also here: `klt signoff --attest 9/10 ... --check ...` (#308). --check skips
-# the local_only cold_start bench and only re-hashes, so these steps need no
-# EDA tools — just the pin in .github/klt-version, taken from PATH when klt
+# Also here: `klt signoff --attest 9/10 ... --check ...` (#308) and
+# `klt signoff --manifest ... --check <record>` (#483). Neither runs a bench
+# or an EDA tool: an attestation --check skips the local_only cold_start
+# bench and only re-hashes, and the manifest --check only re-grades. Both
+# need just the pin in .github/klt-version, taken from PATH when klt
 # already reports that exact version (CI pip-installs the pin) and through
 # `uvx --from` otherwise, exactly how attestation/README.md regenerates.
 # These are the steps that caught the twice-failed item-9 envelope drift on
-# PR #306, and the ones authors never ran before pushing.
+# PR #306, and the ones authors never ran before pushing; the manifest
+# --check is the step that used to find a stale verdict of record only
+# after the push.
 #
 # Still NOT here: the full signoff re-run (it executes the bench), the
 # workflow-only steps signoff.yml keeps (checkout/setup-python/pip installs,
-# the pyflakes + compile gate, the wider committed-JSON walk, the signoff
-# byte-compare), the smoke runners and `run_synth.py`. They need ngspice,
+# the pyflakes + compile gate, the wider committed-JSON walk), the smoke
+# runners and `run_synth.py`. The re-run and the smoke runners need ngspice,
 # iverilog, yosys or the PDK; CI is their gate.
 #
 # Adding a tool-free check to CI? Add a `python3 -I ...` command to CHECKS or
@@ -60,8 +65,9 @@ CHECKS=(
   # both directions: a citation declares a pin iff the cited file carries
   # provenance.input.content_hash and equals it -- a missing pin where the
   # file carries one fails too (issue #215); a not_applicable spec/statement
-  # binding pins the cited file's own sha256. Runs before the workflow's
-  # byte-compare step so a violation names the offending key.
+  # binding pins the cited file's own sha256. A stale pin fails the signoff
+  # --check in KLT_CHECKS first, as an item gone stale_evidence; this is the
+  # check that names the offending key.
   ".|python3 -I manifests/check_content_hashes.py"
   ".|python3 -I -m unittest discover -s manifests -p 'test_check_prose_counts.py'"
   # The status documents hand-state the record's headline counts
@@ -72,6 +78,15 @@ CHECKS=(
   # disagrees; a file with no count sentence asserts nothing. Same
   # fixtures-only shape as the content-hash gate above.
   ".|python3 -I manifests/check_prose_counts.py"
+  # The verdict of record names the pinned klt as its producer (issue #483).
+  # The signoff --check in KLT_CHECKS excludes the record's `build` block on
+  # purpose (it describes how an install was provisioned, not only which
+  # release it is), so a record rendered by a dev build matches there. This
+  # asserts build.version == .github/klt-version directly: the one behaviour
+  # of the workflow's old byte-compare that --check does not have. Same
+  # fixtures-only shape as the two gates above; stdlib only, no klt.
+  ".|python3 -I -m unittest discover -s manifests -p 'test_check_signoff_producer.py'"
+  ".|python3 -I manifests/check_signoff_producer.py"
   # Decision-record numbers are unique (issue #408). A record is cited by
   # its number, and the number lives only in the filename, so two PRs that
   # each pick "the next free DR number" add differently named files and git
@@ -86,9 +101,10 @@ CHECKS=(
   # Markdown, so this binds that last link: it re-derives the row
   # projection from spec/modulator-adc.md section 1.1 and fails if the
   # Markdown no longer hashes to the value recorded in the projection.
-  # Editing the ratified spec therefore invalidates the claim loudly.
-  # Runs before the workflow's byte-compare step so the failure names the
-  # cause.
+  # Editing the ratified spec therefore invalidates the claim loudly: this is
+  # the check that names the Markdown as the cause (the signoff --check in
+  # KLT_CHECKS sees only the projection's hash, which the edit leaves
+  # unchanged).
   ".|python3 -I -m unittest discover -s spec -p 'test_*.py'"
   # Behavioural model unit tests.
   ".|python3 -I -m unittest discover -s sim/bmodel -p 'test_*.py'"
@@ -172,13 +188,25 @@ CHECKS=(
 # editing the report:
 #   python3 -I attestation/item8_envelope.py --check --verify-issues
 
-# The klt attestation re-hash steps, as bare commands. Each is run through
+# The klt --check steps, as bare commands: the item-9/item-10 attestation
+# re-hashes, then the verdict-of-record check (#483). Each is run through
 # the pinned klt resolved below, so a pass uses exactly the klayout-tools
 # version CI installs (.github/klt-version). Nothing else here may call klt:
 # a full re-attest executes the bench and stays out of this gate.
+#
+# The verdict-of-record entry re-grades manifests/sky130-sigma-delta-adc.json
+# and compares the result with the committed record field by field (0 match,
+# 3 drifted with the moved fields named, 1 missing or unparseable). It
+# replaces the render-and-`cmp` the workflow used to run: that failed on a
+# `build` block that moved with the install's provisioning route, which
+# `--check` excludes on purpose -- the producer pin it carried is asserted
+# by manifests/check_signoff_producer.py in CHECKS instead. Last in this
+# list, so an envelope drift is named by its own re-hash step before the
+# record it made stale is reported.
 KLT_CHECKS=(
   "klt signoff --attest 9 --inventory attestation/item9-inventory.json --check attestation/item9-envelope.json"
   "klt signoff --attest 10 --inventory attestation/item10-inventory.json --check attestation/item10-envelope.json"
+  "klt signoff --manifest manifests/sky130-sigma-delta-adc.json --check manifests/sky130-sigma-delta-adc.signoff.json"
 )
 
 # ---------------------------------------------------------------------------
@@ -252,11 +280,12 @@ if [ -z "$KLT_CMD" ]; then
     cat >&2 <<EOF
 check:ci: FAIL - no klt matching the pin on PATH and uvx is not available.
 
-The item-9 and item-10 attestation re-hash steps (klt signoff --check) run
-the klayout-tools version CI installs (.github/klt-version = $KLT_PIN_VERSION).
-The klt on PATH (if any) is not that version, so they must go through
-"uvx --from $KLT_PIN". These checks are not skipped: the gate fails so a
-local pass cannot mean "the attestation checks did not run".
+The item-9 and item-10 attestation re-hash steps and the verdict-of-record
+check (klt signoff --check) run the klayout-tools version CI installs
+(.github/klt-version = $KLT_PIN_VERSION). The klt on PATH (if any) is not
+that version, so they must go through "uvx --from $KLT_PIN". These checks
+are not skipped: the gate fails so a local pass cannot mean "the
+attestation checks did not run".
 
 Either install uv, which provides uvx, and re-run:
 
@@ -297,9 +326,10 @@ run_step() {
 run_step "committed JSON parses" "." \
   "'$PY' -I -c \"import json,pathlib; fs=sorted(pathlib.Path('manifests').rglob('*.json')); assert fs, 'no manifests found'; [json.load(open(f)) for f in fs]; print('ok:', len(fs), 'manifest JSON files parse')\""
 
-# The klt --check steps, right after the JSON parse: --check only re-hashes,
-# so these are the fastest detectors of the inventory/envelope drift that
-# failed PR #306's CI twice, and failing here spares the python suites.
+# The klt --check steps, right after the JSON parse: --check re-hashes or
+# re-grades and runs no bench, so these are the fastest detectors of the
+# inventory/envelope drift that failed PR #306's CI twice and of a stale
+# verdict of record, and failing here spares the python suites.
 # The entries carry a bare leading "klt " (the command uvx would run);
 # "$KLT_CMD" is that command in both branches, so the prefix is stripped
 # and re-prefixed with the resolved runner.

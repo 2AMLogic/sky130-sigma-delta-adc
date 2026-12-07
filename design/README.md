@@ -65,7 +65,7 @@ uvx --from "klayout-tools==$(cat .github/klt-version)" klt signoff --attest 1 \
 
 then update the `content_hash` for `1.analog` in `manifests/sky130-sigma-delta-adc.json`
 (the inventory hash, `provenance.input.content_hash` in the envelope) and regenerate the
-verdict of record as described in `.github/workflows/signoff.yml`.
+verdict of record as described in `README.md` (T1 evidence).
 
 ## Digital partition, T1 item 1 (design sources)
 
@@ -86,7 +86,7 @@ uvx --from "klayout-tools==$(cat .github/klt-version)" klt signoff --attest 1 \
 
 then update the `content_hash` for `1.digital` in `manifests/sky130-sigma-delta-adc.json` (the inventory
 hash, `provenance.input.content_hash` in the envelope) and regenerate the verdict of record as
-described in `.github/workflows/signoff.yml`.
+described in `README.md` (T1 evidence).
 
 The freshness check (`check_digital_netlist.py`) is `local_only`: CI does not re-synthesize, it
 checks the committed envelope's hashes. Running the check script without `--update` exits 3 when the
