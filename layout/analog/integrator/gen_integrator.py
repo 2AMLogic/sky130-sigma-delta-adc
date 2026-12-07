@@ -75,11 +75,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from layout_common import (DBU, GRID_UM, L_MET1, L_MET1_PIN,
-                           L_MET2, L_MET3, L_MET4, L_VIA, L_VIA2, L_VIA3,
+                           L_MET2, L_MET3, L_MET4, L_VIA, L_VIA2,
                            MET34_SPACE_UM, MET34_W_UM, PAD34_UM, PDK_VARIANT,
-                           TRUNK_PITCH_UM, VIA2_UM, VIA3_UM,
+                           TRUNK_PITCH_UM, VIA2_UM,
                            VIA_UM, WIRE_UM, Anchor, Rect, RouteError,
-                           Router as RouterBase, assert_drc_clean,
+                           Router as RouterBase,
                            collect_anchors as collect_cell_anchors,
                            compose_request, draw_compose_and_drc,
                            extract_nets, finalize_routing, finish_net,
@@ -93,8 +93,9 @@ from layout_common import (DBU, GRID_UM, L_MET1, L_MET1_PIN,
 # (L_MET1_PIN/L_VIA2/L_VIA3, VIA2_UM/VIA3_UM/MET34_*_UM/PAD34_UM -- issue
 # #377, the table this header used to re-paste from the sibling OTA
 # generator) and the net-finishing/compose/DRC helpers all come from
-# layout_common, imported here so the shared-table tests can pin that both
-# generators carry the one definition.
+# layout_common, and the generator imports only the names its own body
+# calls: L_VIA3/VIA3_UM are read by connect_cap and assert_drc_clean by
+# draw_compose_and_drc, both in layout_common.
 L_LVTN = (125, 44)
 
 # --- rule-derived geometry (sky130 deck minimums plus margin) -----------------
