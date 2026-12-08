@@ -4,8 +4,33 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-08
+
+- **PR #505**: fix(ci): run the layout/analog/clkgen test suites in check-ci.sh
+- **PR #502**: refactor(layout): share orientation helpers between clkgen and integrator generators
+- **PR #501**: chore(loom): resync installed Loom to v0.20.112
+- **PR #498**: feat: generate the clkgen cell layout on the shared router
+- **PR #497**: chore(loom): resync installed Loom to v0.20.108
+- **Issue #503** (closed): layout/analog/clkgen tests are never run by CI: unittest discover -s layout/analog does not recurse into the cell directory
+- **Issue #499** (closed): Consolidate duplicated orientation helpers between gen_clkgen and gen_integrator
+- **Issue #121** (closed): Analog layout 3/3: generated GDS of the non-overlapping clock generator cell (clkgen)
+
 ### 2026-12-07
 
+- **PR #495**: refactor(attest): retire check_analog_netlists.py for native klt netlist --check
+- **PR #494**: refactor(analog): drop dead layout_common imports and their pin tests
+- **PR #493**: feat(ci): gate the signoff record with klt --check and a pin check
+- **PR #492**: chore(loom): resync installed Loom to v0.20.103
+- **PR #491**: refactor: reuse shared request defaults in swing and modulator-tran
+- **PR #488**: refactor(analog): pass the pinned routing column to the shared connectors
+- **PR #486**: chore(loom): resync installed Loom to v0.20.101
+- **PR #485**: chore: bump the klt pin to 0.10.0 and regenerate the envelopes and analog streams it touches
+- **Issue #489** (closed): Keep OTA swing and modulator transient request defaults in the shared builder
+- **Issue #487** (closed): Pass the integrator’s pinned routing column directly to the shared connectors
+- **Issue #483** (closed): signoff.yml: use the pinned klt's native signoff --check for the verdict of record instead of the hand-rolled render-and-cmp, and run it in check-ci.sh
+- **Issue #482** (closed): Drop the two re-export pin tests and the 11 dead imports they force into the analog layout generators
+- **Issue #474** (closed): Retire check_analog_netlists.py now that klt pin is 0.9.2 (native --check suffices)
+- **Issue #330** (closed): Bump the klt pin to the first release containing klayout-tools PR 6059, record the DR-008 re-read, and un-park #121 (clkgen layout)
 - **PR #484**: test: drop "not committed yet" skip guards from evidence pins
 - **PR #480**: refactor(layout): use klt's native drc --check/--rerun in run_drc.sh
 - **PR #478**: refactor: share MiM riser routing in layout_common.Router
