@@ -295,10 +295,13 @@ class Evidence(unittest.TestCase):
         self.assertEqual(tally["unexpected_models"], ["sky130_fd_pr__res_high_po"])
         self.assertEqual(tally["found_merged"]["pfet_01v8"], 27)
 
-    def test_extracted_pins_reads_the_pin_header_lines(self):
+    def test_extract_pin_names_reads_the_pin_header_lines(self):
+        # The header parser is layout_common's (#504); this pins that the
+        # generator reads it in the default form, the way its report spells
+        # `extracted_pins`.
         text = ("* extracted by klt extract\n* cell clkgen\n* pin clk\n* pin vdda\n"
                 "X$1 a b c vdda sky130_fd_pr__pfet_01v8 L=0.15 W=1\n* pin phi2\n")
-        self.assertEqual(g.extracted_pins(text), ["clk", "phi2", "vdda"])
+        self.assertEqual(g.extract_pin_names(text), ["clk", "phi2", "vdda"])
 
     def test_channels(self):
         self.assertEqual(g.channel_of(VSS), "vssa")

@@ -1,5 +1,6 @@
 """Tests for the extracted-netlist parsers in layout/analog/layout_common.py
-(issue #191). Run:
+(issue #191) and the two extract-evidence helpers beside them (issue #504).
+Run:
 python3 -I -m unittest discover -s layout/analog -p 'test_layout_common.py'
 
 No klt, no PDK, no EDA tool, no network. Two visibly separate groups:
@@ -21,6 +22,13 @@ No klt, no PDK, no EDA tool, no network. Two visibly separate groups:
   two axes the captured netlists cannot exercise (the bare `nfet`/`pfet`
   short form, absent from both captures, and the mid-token negative, the
   one behaviour #179 changed).
+
+- ExtractPinNamesTests, BucketByFamilyTests and
+  GeneratorsCarryTheExtractHelpersTests (#504) cover the two helpers the
+  three generators used to paste: the `* pin` header reader and the
+  per-model to per-family sum behind two `count_check`s. Same split as
+  above -- captured fixtures against the committed evidence first, then
+  literals for the axes the captures cannot reach.
 
 What is pinned here:
 
@@ -44,6 +52,10 @@ What is pinned here:
   `+` line -- folds into one logical line and is counted exactly once
   (issue #204: the wrapped shapes used to be dropped silently); a joined
   label net name (`outn|voutn`) survives extract_nets intact.
+- extract_pin_names reproduces the committed `extracted_pins` of ota_fd
+  (default form) and of the integrator (grouped), and bucket_by_family the
+  committed ota_fd `check.found` / `check.unexpected_models`; the three
+  generators bind those two layout_common objects, not copies.
 """
 import contextlib
 import io
@@ -56,6 +68,7 @@ from collections import Counter
 from unittest import mock
 
 import layout_common
+from layout_test_common import load_generator
 
 HERE = pathlib.Path(__file__).resolve().parent
 FIXTURES = HERE / "fixtures"
@@ -86,6 +99,9 @@ def committed_expectations(cell: str):
 PARSED = {cell: layout_common.parse_extract_devices(NETLIST_TEXT[cell])
           for cell in CELLS}
 NETS = {cell: layout_common.extract_nets(NETLIST_TEXT[cell]) for cell in CELLS}
+# gen_ota_fd's own family table: the one its committed `check.found` was
+# bucketed with (read from the generator, not retyped here).
+OTA_FD = load_generator("ota_fd/gen_ota_fd.py")
 
 
 class FixtureDrivenParserTests(unittest.TestCase):
@@ -387,6 +403,128 @@ class ModelTokenTests(unittest.TestCase):
                       "X$1"):               # instance names
             with self.subTest(token=token):
                 self.assertFalse(layout_common._is_model_token(token))
+
+
+class ExtractPinNamesTests(unittest.TestCase):
+    """extract_pin_names: the `* pin` header the three generators read."""
+
+    def test_default_form_reproduces_the_ota_fd_evidence(self):
+        self.assertEqual(layout_common.extract_pin_names(NETLIST_TEXT["ota_fd"]),
+                         EVIDENCE["ota_fd"]["extracted_pins"])
+
+    def test_grouped_form_reproduces_the_integrator_evidence(self):
+        text = NETLIST_TEXT["integrator"]
+        grouped = layout_common.extract_pin_names(text, grouped=True)
+        self.assertEqual(grouped, EVIDENCE["integrator"]["extracted_pins"])
+        self.assertIn(["outn", "voutn"], grouped)
+        # The default form of the same header is one entry per pin still,
+        # but a shared pin stays the extractor's comma-joined field.
+        default = layout_common.extract_pin_names(text)
+        self.assertEqual(len(default), len(grouped))
+        self.assertIn("outn,voutn", default)
+        self.assertIn("outp,voutp", default)
+
+    def test_a_netlist_without_a_pin_header_has_no_pins(self):
+        # Header lines start with `* pin `: a comment that merely begins
+        # with the word, a device line and the .SUBCKT port list are not pins.
+        for text in ("",
+                     "* extracted by klt extract\n* cell x\n",
+                     "X$1 a b c vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2\n"
+                     ".SUBCKT x a b c vssa\n"
+                     "* pins are labelled on met1.pin\n"):
+            with self.subTest(text=text):
+                self.assertEqual(layout_common.extract_pin_names(text), [])
+                self.assertEqual(
+                    layout_common.extract_pin_names(text, grouped=True), [])
+
+    def test_grouped_sorts_within_a_pin_and_orders_the_pins(self):
+        # The captures' comma-joined pins are written sorted and sort after
+        # their neighbours, so only a literal reaches the inner sort and the
+        # entry order.
+        text = "* pin voutp,outp\n* pin vss\n* pin inp\n"
+        self.assertEqual(layout_common.extract_pin_names(text, grouped=True),
+                         [["inp"], ["outp", "voutp"], ["vss"]])
+        self.assertEqual(layout_common.extract_pin_names(text),
+                         ["inp", "voutp,outp", "vss"])
+
+
+class BucketByFamilyTests(unittest.TestCase):
+    """bucket_by_family: the per-model to per-family sum behind the ota_fd
+    and clkgen `count_check`s.
+    """
+
+    FAMILIES = ("nfet_01v8", "pfet_01v8")
+
+    def test_reproduces_the_committed_ota_fd_check(self):
+        _raw, merged = PARSED["ota_fd"]
+        found, other = layout_common.bucket_by_family(
+            merged, OTA_FD.EXPECTED_DEVICES)
+        check = EVIDENCE["ota_fd"]["check"]
+        self.assertEqual({**found, "total": sum(found.values())},
+                         check["found"])
+        self.assertEqual(other, check["unexpected_models"])
+        # res_high_po is a suffix of no other family's models: it must not
+        # pick up res_xhigh_po (1 and 2 in the committed record).
+        self.assertEqual(found["res_high_po"], 1)
+        self.assertEqual(found["res_xhigh_po"], 2)
+
+    def test_a_family_nothing_extracted_to_sums_to_zero(self):
+        # A dropped family is a 0 in the record, not a missing key: the
+        # comparison against the table has to see it.
+        found, other = layout_common.bucket_by_family(
+            Counter({"sky130_fd_pr__pfet_01v8": 2}), self.FAMILIES)
+        self.assertEqual(found, {"nfet_01v8": 0, "pfet_01v8": 2})
+        self.assertEqual(other, {})
+
+    def test_an_unmatched_model_keeps_its_count(self):
+        # An lvt model is not the plain family -- the integrator's evidence
+        # rests on the two counting separately -- and whatever matches no
+        # family comes back with its count, not just its name.
+        counter = Counter({"sky130_fd_pr__nfet_01v8": 3,
+                           "sky130_fd_pr__nfet_01v8_lvt": 14,
+                           "sky130_fd_pr__res_high_po": 1})
+        found, other = layout_common.bucket_by_family(counter, self.FAMILIES)
+        self.assertEqual(found, {"nfet_01v8": 3, "pfet_01v8": 0})
+        self.assertEqual(other, {"sky130_fd_pr__nfet_01v8_lvt": 14,
+                                 "sky130_fd_pr__res_high_po": 1})
+
+    def test_the_family_table_orders_the_result(self):
+        # `found` is serialised into the record as is, so its key order is
+        # the table's, not the counter's.
+        counter = Counter({"sky130_fd_pr__nfet_01v8": 1,
+                           "sky130_fd_pr__pfet_01v8": 1})
+        found, _other = layout_common.bucket_by_family(
+            counter, ("pfet_01v8", "nfet_01v8"))
+        self.assertEqual(list(found), ["pfet_01v8", "nfet_01v8"])
+
+    def test_a_model_ending_in_two_families_counts_toward_both(self):
+        # The hoisted loop's behaviour, pinned so that changing it is a
+        # deliberate decision: each family scans the whole counter.
+        found, other = layout_common.bucket_by_family(
+            Counter({"sky130_fd_pr__nfet_01v8": 1}),
+            ("fet_01v8", "nfet_01v8"))
+        self.assertEqual(found, {"fet_01v8": 1, "nfet_01v8": 1})
+        self.assertEqual(other, {})
+
+
+class GeneratorsCarryTheExtractHelpersTests(unittest.TestCase):
+
+    def test_each_generator_binds_the_shared_helpers(self):
+        # #504: the pin header was two functions and an inline comprehension,
+        # the family loop twice.  Each generator now binds the one
+        # layout_common object, so a copy cannot come back through an import.
+        for name, rel, helpers in (
+                ("gen_clkgen", "clkgen/gen_clkgen.py",
+                 ("extract_pin_names", "bucket_by_family")),
+                ("gen_ota_fd", "ota_fd/gen_ota_fd.py",
+                 ("extract_pin_names", "bucket_by_family")),
+                ("gen_integrator", "integrator/gen_integrator.py",
+                 ("extract_pin_names",))):
+            with self.subTest(generator=name):
+                mod = load_generator(rel)
+                for helper in helpers:
+                    self.assertIs(getattr(mod, helper),
+                                  getattr(layout_common, helper))
 
 
 class RunCliTests(unittest.TestCase):

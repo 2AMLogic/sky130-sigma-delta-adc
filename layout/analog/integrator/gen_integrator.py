@@ -84,10 +84,10 @@ from layout_common import (DBU, GRID_UM, L_MET1, L_MET1_PIN,
                            Router as RouterBase,
                            collect_anchors as collect_cell_anchors,
                            compose_request, draw_compose_and_drc,
-                           extract_nets, finalize_routing, finish_net,
-                           gen_blocks, group_anchors_by_net, klt_pin, nm,
-                           parse_extract_devices, ring_params, run, run_cli,
-                           snap)
+                           extract_nets, extract_pin_names, finalize_routing,
+                           finish_net, gen_blocks, group_anchors_by_net,
+                           klt_pin, nm, parse_extract_devices, ring_params,
+                           run, run_cli, snap)
 
 # --- sky130A GDS layer numbers ------------------------------------------------
 # The router core's layers (L_MCON/L_MET1/L_MET2/L_VIA), the anchor
@@ -1279,19 +1279,6 @@ def build(blocks: dict[str, Block], ota: dict, axis_y: float, ota_x: float):
 
 
 # --- device-count evidence ----------------------------------------------------
-def extracted_pins(netlist_text: str) -> list[list[str]]:
-    """The extracted pin list, one entry per *pin*, each a list of the label
-    texts that resolved to it.
-
-    `klt extract` joins several labels on one node with commas (`outn,voutn`),
-    which is itself the evidence that two differently-named labels landed on
-    the same net -- so the names are kept grouped rather than flattened.
-    """
-    groups = [line.split()[-1].split(",") for line in netlist_text.splitlines()
-              if line.startswith("* pin ")]
-    return sorted(sorted(g) for g in groups)
-
-
 def flavour_blind(counts: dict[str, int]) -> dict[str, int]:
     """Per-model counts collapsed onto the three flavour-blind families issue
     #119's acceptance criterion names."""
@@ -1520,7 +1507,7 @@ def flow(klt_cmd: list[str], pdk_root: Path, out_dir: Path, cell_dir: Path,
     # output labels must come back *sharing* a pin with this cell's own
     # voutp/voutn label, which is the check that the OTA's outputs really are
     # the nets the integrating capacitors sit on.
-    pins = extracted_pins(whole)
+    pins = extract_pin_names(whole, grouped=True)
     expected_pins = sorted(
         sorted(g) for g in
         [[n] for n in PIN_NETS if n not in ("voutp", "voutn")]
