@@ -1,0 +1,70 @@
+{
+  "tool": {
+    "klt": "0.10.0",
+    "git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "reinstall_spec": "klayout-tools==0.10.0",
+    "klayout": "0.30.13",
+    "deck": "sky130",
+    "top_cell": "clkgen",
+    "pdk": "sky130A",
+    "pdk_sources": "open_pdks f6eeac7 (sim/pdk.json)"
+  },
+  "reference_netlist": "design/clkgen/clkgen.spice",
+  "method": "klt extract over layout/analog/clkgen/clkgen.gds; devices counted by model from the extracted netlist. Two bases are recorded: raw_counts is one entry per drawn transistor (a netlist device with m=N is drawn as one N-finger parallel mos_array, which extracts as N transistors between the same S/D nets), and merged_counts merges devices sharing a model and all terminals, mirroring an LVS combine-parallel-devices pass. merged_counts is compared against the netlist's 42 X-lines per model and raw_counts against those lines expanded by SPICE m= (28 + 28): the two differ exactly by the four phase-output inverters' m=2/3/4, which the issue body's 42-device premise left out.",
+  "comparison_basis": "merged_counts vs the 42 X-lines of the netlist; raw_counts vs the 56 m-expanded units",
+  "netlist_counts": {
+    "nfet": {
+      "lines": 21,
+      "drawn": 28
+    },
+    "pfet": {
+      "lines": 21,
+      "drawn": 28
+    }
+  },
+  "raw_counts": {
+    "sky130_fd_pr__nfet_01v8": 28,
+    "sky130_fd_pr__pfet_01v8": 28
+  },
+  "merged_counts": {
+    "sky130_fd_pr__nfet_01v8": 21,
+    "sky130_fd_pr__pfet_01v8": 21
+  },
+  "check": {
+    "expected_lines": {
+      "nfet_01v8": 21,
+      "pfet_01v8": 21,
+      "total": 42
+    },
+    "expected_drawn": {
+      "nfet_01v8": 28,
+      "pfet_01v8": 28,
+      "total": 56
+    },
+    "found_merged": {
+      "nfet_01v8": 21,
+      "pfet_01v8": 21,
+      "total": 42
+    },
+    "found_raw": {
+      "nfet_01v8": 28,
+      "pfet_01v8": 28,
+      "total": 56
+    },
+    "unexpected_models": []
+  },
+  "extracted_pins": [
+    "clk",
+    "phi1",
+    "phi1b",
+    "phi1e",
+    "phi2",
+    "vdda",
+    "vssa"
+  ],
+  "net_count": {
+    "schematic": 24,
+    "extracted": 24
+  },
+  "pass": true
+}
