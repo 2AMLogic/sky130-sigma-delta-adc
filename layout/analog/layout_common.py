@@ -445,6 +445,55 @@ def extract_nets(netlist_text: str) -> list[str]:
     return sorted(nets)
 
 
+def extract_pin_names(netlist_text: str, *,
+                      grouped: bool = False) -> list[str] | list[list[str]]:
+    """The pin names `klt extract` reports, from its `* pin <names>` header.
+
+    One header line per extracted pin, naming the label texts that resolved
+    to it -- several, comma-joined, when more than one met1.pin label landed
+    on the same net (`* pin outn,voutn`).  The default returns each header's
+    name field as the extractor wrote it, sorted, so a shared pin comes back
+    as one `a,b` entry; ``grouped`` splits the field into its label texts and
+    returns one sorted entry per pin, sorted -- the form that keeps the
+    evidence that two differently-named labels share a net.
+
+    The three generators used to carry this as two functions and one inline
+    comprehension (issue #504).
+    """
+    names = [line.split()[-1] for line in netlist_text.splitlines()
+             if line.startswith("* pin ")]
+    if grouped:
+        return sorted(sorted(n.split(",")) for n in names)
+    return sorted(names)
+
+
+def bucket_by_family(counter: Counter,
+                     families) -> tuple[dict[str, int], dict[str, int]]:
+    """Sum a per-model counter onto model families, each named by its suffix.
+
+    The extractor spells a model in full (`sky130_fd_pr__nfet_01v8`) while a
+    cell's netlist table names the family (`nfet_01v8`), so a family is
+    whatever model name ends with it.  Returns the per-family sums, keyed in
+    ``families`` order, and the counts no family matched as a ``{model:
+    count}`` dict; what the sums are compared against, and how the unmatched
+    rest is spelled in the record, stays with each generator's own
+    ``count_check``.  A family with no model sums to 0 rather than going
+    missing, so a dropped device shows up as a count.  A model ending in two
+    families counts toward both: the family table is the caller's, and an
+    overlap in it is for the caller's comparison to see.
+
+    clkgen and gen_ota_fd used to carry the loop twice (issue #504).
+    """
+    found: dict[str, int] = {}
+    other = dict(counter)
+    for family in families:
+        hits = [k for k in counter if k.endswith(family)]
+        found[family] = sum(counter[k] for k in hits)
+        for k in hits:
+            other.pop(k, None)
+    return found, other
+
+
 # --- shared geometry and router core (issue #182) ------------------------------
 # The two cell generators carried paste-copies of these classes.  The Router
 # methods below are the eleven whose bodies the two copies held identically

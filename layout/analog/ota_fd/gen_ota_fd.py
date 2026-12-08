@@ -65,12 +65,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from layout_common import (L_MET3, MET34_SPACE_UM, PDK_VARIANT,
                            Anchor, Rect, RouteError,
                            Router as RouterBase,
+                           bucket_by_family,
                            collect_anchors as collect_cell_anchors,
                            compose_request, draw_compose_and_drc,
-                           extract_nets, finalize_routing, finish_net,
-                           gen_blocks, group_anchors_by_net, klt_pin,
-                           parse_extract_devices, ring_params, run, run_cli,
-                           snap)
+                           extract_nets, extract_pin_names, finalize_routing,
+                           finish_net, gen_blocks, group_anchors_by_net,
+                           klt_pin, parse_extract_devices, ring_params, run,
+                           run_cli, snap)
 
 # --- sky130A GDS layer numbers ------------------------------------------------
 # The router core's layers (L_MCON/L_MET1/L_MET2/L_VIA), the anchor
@@ -444,13 +445,7 @@ def build(blocks, reports, origins, port_nets):
 
 # --- device-count evidence ----------------------------------------------------
 def count_check(combined: Counter) -> tuple[bool, dict]:
-    found: dict[str, int] = {}
-    other = dict(combined)
-    for family in EXPECTED_DEVICES:
-        hits = [k for k in combined if k.endswith(family)]
-        found[family] = sum(combined[k] for k in hits)
-        for k in hits:
-            other.pop(k, None)
+    found, other = bucket_by_family(combined, EXPECTED_DEVICES)
     ok = found == EXPECTED_DEVICES and not other
     return ok, {
         "expected": {**EXPECTED_DEVICES, "total": sum(EXPECTED_DEVICES.values())},
@@ -520,8 +515,7 @@ def flow(klt_cmd: list[str], pdk_root: Path, out_dir: Path,
     # The eight .subckt ports must come back out of the extractor as named
     # pins: that is what the met1.pin labels are for, and a label that landed
     # on metal the net does not own would silently go missing here.
-    pins_found = sorted(line.split()[-1] for line in netlist.splitlines()
-                        if line.startswith("* pin "))
+    pins_found = extract_pin_names(netlist)
     if pins_found != sorted(PIN_NETS):
         raise RuntimeError(
             f"extracted pins {pins_found} != the eight .subckt ports "

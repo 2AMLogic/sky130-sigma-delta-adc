@@ -81,10 +81,12 @@ from layout_common import (L_MET1_PIN, PDK_VARIANT, Anchor, Rect,  # noqa: E402
                            DIR_MAP as _DIR_MAP, check_orientation_agrees,
                            orient_bbox, orient_xy,
                            RouteError, Router as RouterBase, WIRE_UM,
+                           bucket_by_family,
                            collect_anchors as collect_cell_anchors,
-                           compose_request, draw_compose_and_drc, extract_nets,
-                           finalize_routing, gen_blocks, group_anchors_by_net,
-                           klt_pin, parse_extract_devices, ring_params, run,
+                           compose_request, draw_compose_and_drc,
+                           extract_nets, extract_pin_names, finalize_routing,
+                           gen_blocks, group_anchors_by_net, klt_pin,
+                           parse_extract_devices, ring_params, run,
                            run_cli, snap)
 
 # --- PDK pin (mirrors sim/pdk.json) -------------------------------------------
@@ -585,18 +587,8 @@ def count_check(raw: Counter, merged: Counter, devices: list[Device]) -> tuple[b
     lines = {FAMILY[m]: c["lines"] for m, c in counts.items()}
     drawn = {FAMILY[m]: c["drawn"] for m, c in counts.items()}
 
-    def by_family(counter: Counter) -> tuple[dict[str, int], list[str]]:
-        found: dict[str, int] = {}
-        other = dict(counter)
-        for family in lines:
-            hits = [k for k in counter if k.endswith(family)]
-            found[family] = sum(counter[k] for k in hits)
-            for k in hits:
-                other.pop(k, None)
-        return found, sorted(other)
-
-    found_merged, other_merged = by_family(merged)
-    found_raw, other_raw = by_family(raw)
+    found_merged, other_merged = bucket_by_family(merged, lines)
+    found_raw, other_raw = bucket_by_family(raw, lines)
     ok = (found_merged == lines and found_raw == drawn
           and not other_merged and not other_raw)
     return ok, {
@@ -606,12 +598,6 @@ def count_check(raw: Counter, merged: Counter, devices: list[Device]) -> tuple[b
         "found_raw": {**found_raw, "total": sum(found_raw.values())},
         "unexpected_models": sorted(set(other_merged) | set(other_raw)),
     }
-
-
-def extracted_pins(netlist_text: str) -> list[str]:
-    """The pin names `klt extract` reports (`* pin <name>` header lines)."""
-    return sorted(line.split()[-1] for line in netlist_text.splitlines()
-                  if line.startswith("* pin "))
 
 
 # --- flow ---------------------------------------------------------------------
@@ -727,7 +713,7 @@ def flow(klt_cmd: list[str], pdk_root: Path, out_dir: Path,
     # The seven .subckt ports must come back out of the extractor as named
     # pins: that is what the met1.pin labels are for, and a label that landed
     # on metal the net does not own would silently go missing here.
-    pins_found = extracted_pins(netlist)
+    pins_found = extract_pin_names(netlist)
     if pins_found != sorted(ports):
         raise RuntimeError(
             f"extracted pins {pins_found} != the .subckt ports {sorted(ports)}")
