@@ -518,7 +518,7 @@ klayout-tools gaps hit along the way (#5607, #5608, #5609):
 ### `clkgen` (#121)
 
 `analog/clkgen/clkgen.gds`, top cell `clkgen`, **146.28 x 48.39 um**
-(7,078 um^2, 813 flattened polygons, nothing above met2). Produced by
+(7,078 um^2, 1,610 flattened polygons, nothing above met2). Produced by
 `analog/clkgen/gen_clkgen.py` from `design/clkgen/clkgen.spice`: one `klt gen`
 call per netlist device line (42 `mos_array` blocks, `dummy: 0`; the four
 phase-output inverters' `m=2/3/4` are drawn as `fingers=m`, the integrator's

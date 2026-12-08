@@ -116,6 +116,24 @@ class Rejections(unittest.TestCase):
         with self.assertRaisesRegex(NetlistError, "disagrees"):
             parse_netlist(text)
 
+    def test_unsupported_device_statement_is_refused(self):
+        text = (
+            ".subckt t a\n"
+            "Xa d g s b sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1\n"
+            "Rbleed phi1 vssa 1k\n.ends\n"
+        )
+        with self.assertRaisesRegex(NetlistError, "Rbleed"):
+            parse_netlist(text)
+
+    def test_fractional_multiplicity_is_refused(self):
+        model = "sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1"
+        for params in ("mult=2.5 m=2.5", "m=2.5", "mult=0.5", "m=0", "mult=2.9 m=2.1"):
+            text = f".subckt t a\nXa d g s b {model} {params}\n.ends\n"
+            with self.subTest(params=params), self.assertRaisesRegex(
+                NetlistError, "positive integer"
+            ):
+                parse_netlist(text)
+
 
 class GateRecognition(unittest.TestCase):
     def setUp(self):

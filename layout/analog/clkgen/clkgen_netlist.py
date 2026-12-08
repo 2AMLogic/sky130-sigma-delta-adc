@@ -124,13 +124,31 @@ def parse_ports(text: str) -> list[str]:
     raise NetlistError("no .subckt line found")
 
 
+def _multiplicity(name: str, key: str, value: str) -> int:
+    """A positive, integer-valued `m`/`mult`; anything else is refused, not truncated."""
+    try:
+        number = float(value)
+    except ValueError:
+        raise NetlistError(f"{name}: {key}={value!r} is not a number") from None
+    if not number.is_integer() or number < 1:
+        raise NetlistError(f"{name}: {key}={value} must be a positive integer")
+    return int(number)
+
+
 def parse_netlist(text: str) -> list[Device]:
     """Every `X...` device line of `text`, as :class:`Device` records."""
     devices: list[Device] = []
     for line in _flatten(text):
-        if not line or not line.startswith(("X", "x")):
+        if not line or line.startswith("*"):
+            continue
+        if line.lower().startswith((".subckt", ".ends", ".end")):
             continue
         tokens = line.split()
+        if not line.startswith(("X", "x")):
+            raise NetlistError(
+                f"{tokens[0]}: unsupported statement -- only X MOSFET lines "
+                "can be laid out, and a skipped one would vanish from the layout"
+            )
         if len(tokens) < 6:
             raise NetlistError(f"{tokens[0]}: too few tokens for a MOSFET line")
         name, ta, gate, tb, bulk, model = tokens[:6]
@@ -149,12 +167,10 @@ def parse_netlist(text: str) -> list[Device]:
                 raise NetlistError(f"{name}: missing {required.upper()}=")
         if params.get("nf", "1") != "1":
             raise NetlistError(f"{name}: nf={params['nf']} -- only nf=1 is laid out")
-        m = int(float(params.get("m", params.get("mult", "1"))))
-        if m < 1:
-            raise NetlistError(f"{name}: m={m} must be >= 1")
-        mult = int(float(params.get("mult", str(m))))
-        if mult != m:
-            raise NetlistError(f"{name}: mult={mult} disagrees with m={m}")
+        supplied = {k: _multiplicity(name, k, params[k]) for k in ("m", "mult") if k in params}
+        if len(set(supplied.values())) > 1:
+            raise NetlistError(f"{name}: mult={supplied['mult']} disagrees with m={supplied['m']}")
+        m = next(iter(supplied.values()), 1)
         devices.append(
             Device(
                 name=name,

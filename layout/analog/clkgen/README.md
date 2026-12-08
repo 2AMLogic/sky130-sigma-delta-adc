@@ -28,7 +28,7 @@ the module `gen_ota_fd.py` and `gen_integrator.py` import), written through
 fixed in klt 0.10.0); this cell does not use that router at all.
 
 Cell outline **146.28 x 48.39 um** (7,078 um^2), 45 instances (42 device
-blocks, 2 rings, 1 routing cell), 813 flattened polygons, 14 layers, none
+blocks, 2 rings, 1 routing cell), 1610 flattened polygons, 14 layers, none
 above met2. Cell frame: x from -0.13 to 146.15, y from -2.545 to 45.84 um.
 
 ## Reproducing it
