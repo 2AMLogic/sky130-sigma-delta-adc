@@ -372,9 +372,16 @@ def compare_corner(corner_path, b_side_path, t_samples_path, long=False):
                          n, tone_bin - sndr.LOBE, tone_bin + sndr.LOBE,
                          n_noise_bins, sndr.DC_EXCL_BINS)),
         }
-        sndr_leg["seed_ensemble"] = seed_ensemble(
-            t, corner["params"], sndr_t, edge, tone_bin, sndr_b)
-        sndr_leg["verdict"] = sndr_leg["seed_ensemble"]["verdict"]
+        stale = brun.model_identity_mismatch(b.get("code_sha256"))
+        if stale:
+            # the ensemble would run the live model against a B side made by
+            # another one: publish no verdict rather than a mixed one
+            sndr_leg["seed_ensemble"] = {"unavailable": stale}
+            sndr_leg["verdict"] = "unavailable"
+        else:
+            sndr_leg["seed_ensemble"] = seed_ensemble(
+                t, corner["params"], sndr_t, edge, tone_bin, sndr_b)
+            sndr_leg["verdict"] = sndr_leg["seed_ensemble"]["verdict"]
         legs = {
             "sndr_inband_3db": sndr_leg,
             "span_10pct": {
@@ -493,6 +500,15 @@ def finalise_entry(entry, long=False):
     failedtxt = ("; FAILED legs: " + ", ".join(failed)) if failed else ""
     sndr_leg = entry["legs"].get("sndr_inband_3db") or {}
     verdict, ens = sndr_leg.get("verdict"), sndr_leg.get("seed_ensemble")
+    if verdict == "unavailable":
+        entry["cross_check_status"] = (
+            "unavailable at this corner: the committed B side was produced "
+            f"by a different model.py than the current one "
+            f"({ens['unavailable']}). The seed-ensemble verdict would mix "
+            "two circuits, so none is published; regenerate the B sides "
+            "with run.py --xcheck. Model B numbers at this corner stay "
+            "uncross-checked and are not used for row 2.")
+        return entry
     if verdict == "indeterminate":
         entry["cross_check_status"] = (
             "indeterminate at this corner: the in-band SNDR leg of DR-001 "

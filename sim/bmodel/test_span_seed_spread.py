@@ -231,5 +231,22 @@ class RecordContract(unittest.TestCase):
         self.assertEqual(len(rec["seeds"]), 20)
 
 
+class RefusesForeignModelEvidence(unittest.TestCase):
+    """The CLI must not publish a record whose B sides came from another
+    model.py (PR #257 review)."""
+
+    def test_cli_refuses_stale_b_sides(self):
+        cur = brun.code_state()["code_sha256"]["sim/bmodel/model.py"]
+        b = json.loads((B_SIDE_DIR / "bx-tt-1.800V-27C.json").read_text())
+        if b["code_sha256"]["sim/bmodel/model.py"] == cur:
+            self.skipTest("archived B sides match the current model.py")
+        with tempfile.TemporaryDirectory() as td:
+            out = pathlib.Path(td) / "r.json"
+            with mock.patch("sys.stderr"):
+                rc = sss.main(["--seeds", "1", "--record", str(out)])
+            self.assertEqual(rc, 2)
+            self.assertFalse(out.exists())
+
+
 if __name__ == "__main__":
     unittest.main()

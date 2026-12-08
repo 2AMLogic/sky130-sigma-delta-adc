@@ -92,7 +92,9 @@ def b_side(params, n_clocks, tone_cycles):
     s = t_side(params, n_clocks, tone_cycles)
     return {"y": s["y"],
             "x1_fs": [v / 1.2 for v in s["o1d_v"]],
-            "x2_fs": [v / 1.2 for v in s["o2d_v"]]}
+            "x2_fs": [v / 1.2 for v in s["o2d_v"]],
+            # made by the current model, as run.py --xcheck stamps it
+            "code_sha256": run.code_state()["code_sha256"]}
 
 
 def write_pair(tmp, b_params, t_params, n_clocks, tone_cycles,
@@ -1090,6 +1092,46 @@ class CrossCheckLong(unittest.TestCase):
         self.assertIn("indeterminate", rec["acceptance_gates"]["sndr_inband_3db"])
         self.assertIn("indeterminate", rec["dr001_acceptance"])
         self.assertIn("declined", rec["acceptance_gates"]["reported_not_gating"])
+
+
+class ModelIdentityBinding(unittest.TestCase):
+    """Evidence made by one model.py is never joined to results of another
+    (PR #257 review): the archived B sides predate DR-013's 0.3/0.3 loop."""
+
+    CORNER = HERE / "corners" / "tt-1.800V-27C.json"
+    B_SIDE = HERE / "xcheck-sides-long" / "bx-tt-1.800V-27C.json"
+    T = REPO / "sim/modulator-tran/samples-long/tt-1.800V-27C.json"
+
+    def test_archived_inputs_give_unavailable_not_a_verdict(self):
+        if not run.model_identity_mismatch(
+                json.loads(self.B_SIDE.read_text()).get("code_sha256")) is None:
+            entry = xcheck.finalise_entry(
+                xcheck.compare_corner(self.CORNER, self.B_SIDE, self.T,
+                                      long=True), long=True)
+            leg = entry["legs"]["sndr_inband_3db"]
+            self.assertEqual(leg["verdict"], "unavailable")
+            self.assertIn("unavailable", leg["seed_ensemble"])
+            self.assertTrue(entry["cross_check_status"]
+                            .startswith("unavailable"))
+        else:
+            self.skipTest("archived B sides match the current model.py")
+
+    def test_cross_check_status_refuses_foreign_record(self):
+        with tempfile.TemporaryDirectory() as td:
+            rec = {"code_sha256": {run.MODEL_KEY: "0" * 64},
+                   "corners": [{"corner_id": "c", "cross_check_status": "passed"}]}
+            path = pathlib.Path(td) / "r.json"
+            path.write_text(json.dumps(rec))
+            self.assertTrue(run.cross_check_status(path, "c")
+                            .startswith("unavailable"))
+            rec["code_sha256"] = run.code_state()["code_sha256"]
+            path.write_text(json.dumps(rec))
+            self.assertEqual(run.cross_check_status(path, "c"), "passed")
+
+    def test_missing_stamp_is_a_mismatch(self):
+        self.assertIsNotNone(run.model_identity_mismatch(None))
+        self.assertIsNone(run.model_identity_mismatch(
+            run.code_state()["code_sha256"]))
 
 
 if __name__ == "__main__":

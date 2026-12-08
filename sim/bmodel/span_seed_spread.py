@@ -87,6 +87,8 @@ def anchor_inputs(corner_path, b_side_dir):
                          f"n_clocks {n}")
     return {"corner": corner, "corner_path": pathlib.Path(corner_path),
             "b_path": b_path, "t_path": t_path, "t": t, "u": u,
+            "b_model_mismatch": brun.model_identity_mismatch(
+                b.get("code_sha256")),
             "n_clocks": n, "fs_volts": float(b["fs_volts"])}
 
 
@@ -158,6 +160,7 @@ def summarize_anchor(corner_path, b_side_dir, seeds):
         "corner_params_sha256": sha256(inp["corner_path"]),
         "b_side_file": rel_path(inp["b_path"]),
         "b_side_sha256": sha256(inp["b_path"]),
+        "b_side_model_mismatch": inp["b_model_mismatch"],
         "t_samples_file": rel_path(inp["t_path"]),
         "t_samples_sha256": sha256(inp["t_path"]),
         "n_clocks": inp["n_clocks"],
@@ -334,6 +337,14 @@ def main(argv=None):
         anchors = [summarize_anchor(c, st["b_side_dir"], seeds)
                    for c in corners]
         entries.append((st["name"], anchors))
+    bad = [f"{an['corner_id']} ({st['name']}): {an['b_side_model_mismatch']}"
+           for (st, (_, anchors)) in zip(input_sets(), entries)
+           for an in anchors if an["b_side_model_mismatch"]]
+    if bad:
+        print("refusing to publish: the committed B sides were not produced "
+              "by the current model.py, so the sweep would compare two "
+              "circuits:\n  " + "\n  ".join(bad), file=sys.stderr)
+        return 2
     rec = build_record(entries, seeds)
 
     ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
