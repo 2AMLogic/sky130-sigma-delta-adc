@@ -120,3 +120,5 @@ layout/digital/.klt/
 
 # analog cell generators: per-run scratch (block GDS, draw/compose requests)
 layout/analog/*/_gen/
+# the modulator top-level generator's, directly under layout/analog/ (#29)
+layout/analog/_gen/

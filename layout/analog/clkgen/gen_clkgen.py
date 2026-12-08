@@ -207,19 +207,26 @@ def device_nets(gate: Gate, index: int, flavour: str) -> dict[str, str]:
     A MOSFET's source and drain are interchangeable, so each is bound to the
     terminal that keeps the rails on the array's west (`U0_S`) side and the
     driven or series node on its east (`U0_D`) side: an nFET pull-down is
-    `vssa | gate | out`, an inverter's pFET `vdda | gate | out`, and a NOR2's
+    `vssa | gate | out`, an inverter's pFET `vdda | gate | out`, a NOR2's
     stack reads `vdda | rail-side gate | mid | output-side gate | out` from
-    west to east -- the series node joins the two blocks' facing pads.
+    west to east, and a NAND2's pull-down stack (issue #29, the modulator's
+    latch; refused by the netlist reader unless a caller asks for it) is the
+    mirror image, `vssa | rail-side gate | mid | output-side gate | out` --
+    in both the series node joins the two blocks' facing pads.
     """
     if flavour == "nfet":
-        device = gate.pull_down[index]
-        return {"U0_S": VSS, "U0_D": gate.out, "U0_G": device.gate}
-    device = gate.pull_up[index]
-    if len(gate.pull_up) == 1:
-        return {"U0_S": VDD, "U0_D": gate.out, "U0_G": device.gate}
+        devices, rail = gate.pull_down, VSS
+        series = gate.kind.startswith("nand")
+    else:
+        devices, rail = gate.pull_up, VDD
+        series = gate.kind.startswith("nor")
+    device = devices[index]
+    if len(devices) == 1 or not series:
+        return {"U0_S": rail, "U0_D": gate.out, "U0_G": device.gate}
+    mid = devices[0].other(rail)
     if index == 0:
-        return {"U0_S": VDD, "U0_D": series_node(gate), "U0_G": device.gate}
-    return {"U0_S": series_node(gate), "U0_D": gate.out, "U0_G": device.gate}
+        return {"U0_S": rail, "U0_D": mid, "U0_G": device.gate}
+    return {"U0_S": mid, "U0_D": gate.out, "U0_G": device.gate}
 
 
 class Block:
@@ -275,15 +282,18 @@ class Block:
         raise RouteError(f"{self.block_id}: no port {name!r}")
 
 
-def layout_blocks(gates: dict[str, Gate]) -> dict[str, Block]:
+def layout_blocks(gates: dict[str, Gate],
+                 gate_order: list[str] | None = None) -> dict[str, Block]:
     """One Block per netlist device line, keyed by block id.
 
-    Iteration is GATE_ORDER, then each gate's pull-down and pull-up in the
+    Iteration is ``gate_order``, then each gate's pull-down and pull-up in the
     netlist reader's order (a NOR2's stack from the rail outward), which is
-    the west-to-east order the floorplan lays them out in.
+    the west-to-east order the floorplan lays them out in.  ``gate_order``
+    defaults to this cell's; the modulator's latch (issue #29) passes its own.
     """
+    gate_order = GATE_ORDER if gate_order is None else gate_order
     blocks: dict[str, Block] = {}
-    for out in GATE_ORDER:
+    for out in gate_order:
         gate = gates[out]
         for flavour, devices in (("nfet", gate.pull_down), ("pfet", gate.pull_up)):
             for index, device in enumerate(devices):
@@ -297,7 +307,8 @@ def layout_blocks(gates: dict[str, Gate]) -> dict[str, Block]:
 
 
 # --- floorplan ----------------------------------------------------------------
-def place(blocks: dict[str, Block]) -> dict[str, dict]:
+def place(blocks: dict[str, Block],
+         gate_order: list[str] | None = None) -> dict[str, dict]:
     """Set every device block's origin; return the floorplan's extents.
 
     Each block is set down so its ``U0_S`` port lands on the column grid's
@@ -314,15 +325,17 @@ def place(blocks: dict[str, Block]) -> dict[str, dict]:
     row.  The pFET row starts ``PFET_SHIFT_UM`` east of the nFET row so the
     two rows own disjoint trunk columns.  Returned extents, in um:
     ``nfet_row`` (incl. the vssa channel), ``pfet_row`` (incl. the vdda
-    channel), and the three channel bands.
+    channel), and the three channel bands.  ``gate_order`` is the left-to-right
+    order (this cell's ``GATE_ORDER`` unless a caller names its own).
     """
-    rows = {out: {"nfet": [], "pfet": []} for out in GATE_ORDER}
+    gate_order = GATE_ORDER if gate_order is None else gate_order
+    rows = {out: {"nfet": [], "pfet": []} for out in gate_order}
     for block_id in sorted(blocks):
         b = blocks[block_id]
         rows[b.gate_out][b.device.model].append(b)
 
     x = LEFT_UM
-    for out in GATE_ORDER:
+    for out in gate_order:
         east = []
         for flavour in ("nfet", "pfet"):
             cursor = x + (PFET_SHIFT_UM if flavour == "pfet" else 0.0)
