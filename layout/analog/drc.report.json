@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "file": {
-    "path": "layout/analog/_gen/modulator.gds",
+    "path": "layout/analog/modulator.gds",
     "scope": "repo"
   },
   "deck": "sky130",

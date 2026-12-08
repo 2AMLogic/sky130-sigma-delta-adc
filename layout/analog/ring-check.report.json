@@ -23,7 +23,7 @@
     "tap": {
       "schema_version": 2,
       "file": {
-        "path": "layout/analog/_gen/modulator.gds",
+        "path": "layout/analog/modulator.gds",
         "scope": "repo"
       },
       "layers": [
@@ -56,7 +56,7 @@
     "li1": {
       "schema_version": 2,
       "file": {
-        "path": "layout/analog/_gen/modulator.gds",
+        "path": "layout/analog/modulator.gds",
         "scope": "repo"
       },
       "layers": [

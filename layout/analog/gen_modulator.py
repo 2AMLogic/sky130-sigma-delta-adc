@@ -1118,11 +1118,6 @@ class Plan:
         self.tie(net, col, y_from)
         return col
 
-    def drop_to(self, net: str, cid: str, port: str, y_from: float) -> float:
-        """:meth:`descend` where the spine ends at the landing: returns the
-        column for the caller's tie."""
-        return self.descend(net, cid, port, y_from)
-
 
 #: Every net the top level routes, in the order it routes them: the two
 #: supplies first (most anchors), then the shared nets, the clock phases,
@@ -1183,7 +1178,7 @@ def route_all(cells: dict[str, Cell], fp: dict) -> tuple[TopRouter, Plan, dict]:
     plan.land(VDD, LATCH_CELL, VDD)
     plan.spine(VDD, y_lv_dd, x_dd, x_lv_dd)
     plan.tie(VDD, x_dd, y_lv_dd)
-    plan.drop_to(VDD, "xcmp", VDD, y_dd)
+    plan.descend(VDD, "xcmp", VDD, y_dd)
     plan.tie(VDD, plan.nets[VDD]["landings"][-1].get("jog_to_x_um", x_cmp_dd), y_dd)
 
     # -- 4. vssa east along the channel's bottom to the comparator's GND and the
@@ -1194,7 +1189,7 @@ def route_all(cells: dict[str, Cell], fp: dict) -> tuple[TopRouter, Plan, dict]:
     plan.tie(VSS, x_lv_ss, y_ss)
     plan.land(VSS, LATCH_CELL, VSS)
     plan.trunk(VSS, x_lv_ss, y_ss, y_lv_ss)
-    plan.drop_to(VSS, "xcmp", VSS, y_ss)
+    plan.descend(VSS, "xcmp", VSS, y_ss)
     plan.tie(VSS, plan.nets[VSS]["landings"][-1].get("jog_to_x_um", x_cmp_ss), y_ss)
 
     # -- 5. the comparator: phi1 is its clock, xi2's outputs are its inputs ---------
@@ -1236,8 +1231,9 @@ def route_all(cells: dict[str, Cell], fp: dict) -> tuple[TopRouter, Plan, dict]:
         plan.tie(net, col, y_t)
     # DR-004 item 3: the decimator is reserved the south side, so the
     # bitstream and the clock leave through the south edge.  Both reach it
-    # down the free strip east of the integrators (x > 516.44 um: no cell
-    # draws met3/met4 there), never over an integrator.
+    # down the free strip east of the integrators (10 um between the cells'
+    # east edge and the pin column; no cell draws met3/met4 there), never
+    # over an integrator.
     x_bs, y_bs = plan.rise("bs", LATCH_CELL, "bs", south["bs"], ch1 + NORTH_TRACKS["bs"])
     plan.spine("bs", y_bs, x_bs, south["bs"])
     plan.tie("bs", south["bs"], y_bs)
@@ -1676,18 +1672,6 @@ def extract_evidence(klt_cmd: list[str], pdk_args: list[str], out_dir: Path, des
     return evidence
 
 
-def placed_instances(out_dir: Path) -> dict:
-    """The top cell's own instances in the composed stream, by cell name:
-    the check that the orientation maths placed each cell where the
-    floorplan said (read back with gds_shapes, not with klt)."""
-    layout = read_layout(out_dir / f"{TOP_CELL}.gds")
-    top = layout.cells[TOP_CELL]
-    out = {}
-    for name, xf in top.instances:
-        out[name] = xf
-    return out
-
-
 # --- the flow ----------------------------------------------------------------------
 def flow(klt_cmd: list[str], pdk_root: Path, out_dir: Path, verbose: bool = True) -> dict:
     pdk_args = ["--pdk", PDK_VARIANT, "--pdk-root", str(pdk_root)]
@@ -1716,12 +1700,10 @@ def flow(klt_cmd: list[str], pdk_root: Path, out_dir: Path, verbose: bool = True
     # -- 2. landing points: klt's access search over every cell -----------------------
     say("[2/8] ports_from_labels + access landing search on every cell")
     frames: dict[str, dict] = {}
-    layouts: dict[str, object] = {}
     for cid in ("xi1", "xclk", "xcmp"):
         path, cell_name, _sha = CELL_STREAMS[cid]
         gds = HERE / path
         layout = read_layout(gds)
-        layouts[cid] = layout
         runs = {port for c, port in RUN_LANDINGS if c == cid}
         names = [label_name(cid, p) for p in sorted(design["wiring"][cid]) if p not in runs]
         probe = certify_landings(klt_cmd, out_dir, cid, gds, cell_name, names)
@@ -1930,12 +1912,30 @@ def check_placed(out_dir: Path, cells: dict, ports: list[str]) -> None:
         raise RuntimeError(f"the top's own pin labels {own} are not the ports {sorted(ports)}")
 
 
+#: Where the flow writes the stream while it runs, and where it is committed:
+#: klt records the first as the file it read, and the emitted reports should
+#: name the second (the same bytes: ``emit`` copies the stream unchanged).
+SCRATCH_STREAM = f"layout/analog/_gen/{TOP_CELL}.gds"
+COMMITTED_STREAM = f"layout/analog/{TOP_CELL}.gds"
+
+
+def name_committed_stream(name: str) -> None:
+    """Rewrite the scratch path an emitted klt report names the stream by
+    to the committed path.  Nothing else in the report changes."""
+    path = HERE / name
+    text = path.read_text()
+    if SCRATCH_STREAM in text:
+        path.write_text(text.replace(SCRATCH_STREAM, COMMITTED_STREAM))
+
+
 def main() -> int:
     rc = run_cli("gen_modulator.py", HERE, TOP_CELL, flow)
     if rc == 0 and "--check" not in sys.argv:
         # run_cli's emit() copies the stream, the DRC report, the device count
         # and the route summary; the ring evidence is this flow's own addition.
         shutil.copyfile(HERE / "_gen" / "ring-check.report.json", HERE / "ring-check.report.json")
+        for name in ("drc.report.json", "ring-check.report.json"):
+            name_committed_stream(name)
     return rc
 
 
