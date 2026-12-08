@@ -44,10 +44,11 @@ Method -- nothing is hand-drawn and nothing is edited in a GUI:
   no well) around the whole block, tied to ``vssa`` at its west, north and
   south taps; ``klt ring-check`` asserts it is one closed annulus and a
   second ``ports_from_labels`` probe asserts the tie.
-* **Evidence** comes from ``klt drc`` (clean, or nothing is emitted),
-  ``klt extract`` (device count per model against the flattened netlists,
-  net count, the nine ports as pins, and which labels share or split nets)
-  and the two ring checks above; see this directory's README.
+* **Evidence** comes from ``klt drc`` (no violation of this assembly's own,
+  or nothing is emitted), ``klt extract`` (device count per model against
+  the flattened netlists under the same combine pass, net count, the ten
+  ports as pins, and which labels share or split nets) and the two ring
+  checks above; see the "Analog partition" section of ``layout/README.md``.
 
 Determinism: no randomness, every iteration order is sorted or table-driven,
 so a re-run at the same klt build reproduces the stream byte for byte --
@@ -78,9 +79,10 @@ from gds_shapes import Transform, flatten as gds_flatten, labels as gds_labels, 
 from layout_common import (L_MET1_PIN, L_MET2, L_MET3, L_MET4, L_VIA, L_VIA2, L_VIA3,  # noqa: E402
                            PDK_VARIANT, RouteError, Rect, Router as RouterBase, VIA2_UM,
                            VIA3_UM, VIA_UM, WIRE_UM, check_orientation_agrees,
-                           compose_request, draw_compose_and_drc, extract_nets,
-                           finalize_routing, gen_blocks, group_anchors_by_net, klt_pin,
-                           orient_xy, parse_extract_devices, ring_params, run, run_cli, snap)
+                           combine_parallel_devices, compose_request, draw_compose_and_drc,
+                           extract_nets, extract_pin_names, finalize_routing, gen_blocks,
+                           group_anchors_by_net, klt_pin, orient_xy, parse_extract_devices,
+                           ring_params, run, run_cli, snap, symmetric_terminals)
 
 # --- PDK pin (mirrors sim/pdk.json) -------------------------------------------
 TOP_CELL = "modulator"
@@ -233,6 +235,14 @@ KEEPOUT_LAYER = (250, 0)
 OBSTACLE_LAYERS = (L_MET3, L_MET4)
 RING_LAYER_SETS = {"tap": [[65, 44]], "li1": [[67, 20]]}
 L_LI1_PIN = (67, 5)
+#: Layers `klt extract --deck sky130` leaves out of its connectivity graph
+#: that this flow accepts, each with the reason it carries no connectivity.
+#: Any other ignored layer fails the flow: geometry the extractor cannot
+#: see is a gap nobody would notice (integrator README, the lvtn probe).
+KNOWN_IGNORED_LAYERS = {
+    (95, 20): "lvtn flavour marker of the low-Vth switches, not a conductor "
+              "(layout/analog/integrator/README.md)",
+}
 
 
 # --- helpers -------------------------------------------------------------------
@@ -324,7 +334,10 @@ def parse_device_line(line: str) -> tuple[str, str, tuple[str, ...], int, dict[s
     tokens = line.split()
     model_index = next(i for i, t in enumerate(tokens) if "sky130_fd_pr__" in t)
     params = dict(t.split("=", 1) for t in tokens[model_index + 1:] if "=" in t)
-    supplied = {k: int(float(params[k])) for k in ("m", "mult") if k in params}
+    # SPICE parameter names are case-insensitive; xschem writes both m and mult
+    supplied = {k.lower(): int(float(v)) for k, v in params.items() if k.lower() in ("m", "mult")}
+    if len(set(supplied.values())) > 1:
+        raise NetlistError(f"{tokens[0]}: m and mult disagree ({supplied})")
     return (tokens[0], tokens[model_index], tuple(tokens[1:model_index]),
             next(iter(supplied.values()), 1), params)
 
@@ -395,6 +408,23 @@ def read_design() -> dict:
     drawn = Counter()
     for d in devices:
         drawn[d.model] += d.m
+    # The same combine pass the extracted netlist gets (layout_common.
+    # combine_parallel_devices), run over the flattened schematic: devices
+    # sharing a model and all terminals are one device to an LVS pass on
+    # either side.  Flattened, exactly one pair folds -- the two OTAs'
+    # diode-connected XMB1, both `ibias ibias vssa vssa` -- so the schematic
+    # side is compared in its combined form and the folded groups are named
+    # in the evidence rather than hidden in an off-by-one.
+    raw_lines, combined, _groups = combine_parallel_devices(
+        (d.model, d.terminals) for d in devices)
+    if raw_lines != lines:
+        raise NetlistError("the flattened device lines disagree with their own raw count")
+    members: dict[tuple[str, tuple[str, ...]], list[str]] = defaultdict(list)
+    for d in devices:
+        members[(d.model, symmetric_terminals(d.terminals))].append(d.path + d.name)
+    folded = [{"model": model, "terminals": list(key), "devices": len(names),
+               "instances": sorted(names)}
+              for (model, key), names in sorted(members.items()) if len(names) > 1]
     nets = sorted({t for d in devices for t in d.terminals})
     # Only the nets the top level names in the layout are checked as
     # identifiers; the qualified internal ones (``xi1.sump``) exist to be
@@ -412,7 +442,8 @@ def read_design() -> dict:
     wiring[LATCH_CELL] = {p: p for p in LATCH_PORTS}
     return {"ports": ports, "subckts": subckts, "devices": devices,
             "top_devices": top_devices, "instances": instances, "wiring": wiring,
-            "lines": dict(sorted(lines.items())), "drawn": dict(sorted(drawn.items())),
+            "lines": dict(sorted(lines.items())), "combined": dict(sorted(combined.items())),
+            "folded": folded, "drawn": dict(sorted(drawn.items())),
             "nets": nets}
 
 
@@ -453,7 +484,7 @@ def expected_labels(design: dict, cells: dict) -> dict:
     OTA's ``inn``/``inp``/``outp``/``outn`` inside the integrator -- and
     else a net that is that instance's own (``xi1:inn``-style).  Returns
     ``{net: sorted label texts}`` over every placed cell and the top cell's
-    own nine port labels.
+    own ten port labels.
     """
     children: dict[str, list[dict]] = defaultdict(list)
     for inst in design["instances"]:
@@ -604,7 +635,7 @@ def latch_flow(klt_cmd: list[str], pdk_args: list[str], out_dir: Path,
     if len(found_nets) != len(LATCH_NET_ORDER):
         raise RuntimeError(f"latch cell: {len(found_nets)} extracted nets, "
                            f"the schematic has {len(LATCH_NET_ORDER)}")
-    pins = sorted(line.split()[-1] for line in netlist.splitlines() if line.startswith("* pin "))
+    pins = extract_pin_names(netlist)
     if pins != sorted(LATCH_PORTS):
         raise RuntimeError(f"latch cell: extracted pins {pins} != its pads {sorted(LATCH_PORTS)}")
     return {"drc": drc, "route": route_summary,
@@ -1419,34 +1450,107 @@ def run_drc(klt_cmd, pdk_args, out_dir: Path, gds: Path, top: str, report_name: 
 
 # --- evidence ----------------------------------------------------------------------
 def label_report(extract: dict, design: dict, cells: dict) -> dict:
-    """Compare the extractor's label groups with the ones the schematic and
-    the cells' labels imply: which differently-named labels share a net (a
-    short between two nets shows up here as an unexpected group) and which
-    same-named labels sit on separate nets (an open between two cells shows
-    up here as an unexpected split)."""
+    """Compare where the extractor put every label with where the schematic
+    and the cells' labels say it sits.
+
+    The extracted report's ``nets[]`` carries, per net, every label's text
+    and position (``label_positions_um``) -- the whole met1.pin set under
+    the top cell, read back from the stream -- so a net is graded as the *set of
+    label texts on it*, and the layout passes when the multiset of those
+    sets equals the schematic's: a short between two nets shows up as a
+    group carrying texts the schematic never puts together (an open, as one
+    expected group missing and two singles in its place).  klt's own
+    ``merged_net_labels`` / ``split_net_labels`` views are the same fact in
+    two projections; they are recorded beside the comparison, not used by
+    it, because ``--rename-declared-pins`` drops the renamed supply nets
+    out of the first.
+    """
     want = expected_labels(design, cells)
-    want_merged = sorted(sorted(set(texts)) for texts in want.values() if len(set(texts)) > 1)
-    want_split = Counter()
-    for net, texts in want.items():
-        for text in set(texts):
-            want_split[text] += 1
-    want_split = {t: n for t, n in sorted(want_split.items()) if n > 1}
-    got_merged = sorted(sorted(set(e["labels"])) for e in extract.get("merged_net_labels", []))
-    got_split = {e["label"]: e["count"] for e in extract.get("split_net_labels", [])}
-    ok = want_merged == got_merged and want_split == got_split
+    want_groups: Counter = Counter(frozenset(texts) for texts in want.values())
+    found_merged: list[dict] = []
+    found_groups: Counter = Counter()
+    for net in extract.get("nets", []):
+        texts = sorted({p["text"] for p in net.get("label_positions_um") or []})
+        found_groups[frozenset(texts)] += 1
+        if len(texts) > 1:
+            found_merged.append({"net": net.get("name"), "labels": texts})
+    # The schematic side lists only labelled nets (expected_labels is built
+    # from labels), so the labelled groups are compared as a multiset and the
+    # unlabelled nets -- the anonymous `$N` nets -- as a count.
+    want_labelled, found_labelled = dict(want_groups), {g: n for g, n in found_groups.items() if g}
+    unlabelled = {"schematic": len(design["nets"]) - sum(want_labelled.values()),
+                  "extracted": found_groups[frozenset()]}
+    ok = want_labelled == found_labelled and unlabelled["schematic"] == unlabelled["extracted"]
+
+    def merged(groups: dict) -> list[list[str]]:
+        return sorted(sorted(g) for g in groups if len(g) > 1)
+
+    def split(groups: dict) -> dict[str, int]:
+        counts: Counter = Counter()
+        for group, n in groups.items():
+            for text in group:
+                counts[text] += n
+        return {t: n for t, n in sorted(counts.items()) if n > 1}
+
     return {"pass": ok,
-            "expected_merged": [{ "net": net, "labels": sorted(set(texts))}
+            "method": "the multiset of {label texts on a net} over the extractor's nets[] must equal "
+                      "the schematic's (each placed cell's labels mapped through its instance, "
+                      "plus the top's port labels), and the count of nets carrying no label must "
+                      "equal the schematic's",
+            "expected_merged": [{"net": net, "labels": sorted(set(texts))}
                                 for net, texts in want.items() if len(set(texts)) > 1],
-            "expected_split": want_split,
-            "found_merged": [{ "net": e["net"], "labels": sorted(set(e["labels"]))}
-                             for e in extract.get("merged_net_labels", [])],
-            "found_split": got_split}
+            "expected_split": split(want_labelled),
+            "found_merged": sorted(found_merged, key=lambda e: (e["net"] or "", e["labels"])),
+            "found_split": split(found_labelled),
+            "labelled_nets": {"schematic": sum(want_labelled.values()),
+                              "extracted": sum(found_labelled.values())},
+            "unlabelled_nets": unlabelled,
+            "missing_groups": [sorted(g) for g in (want_groups - found_groups).elements()],
+            "unexpected_groups": [sorted(g) for g in (found_groups - want_groups).elements()
+                                  if g],
+            "klt_views": {"merged_net_labels": extract.get("merged_net_labels", []),
+                          "split_net_labels": extract.get("split_net_labels", [])}}
+
+
+def top_route_cell(out_dir: Path) -> str:
+    """The name of the top cell's own ROUTE instance in the composed stream.
+
+    ``klt draw`` writes the wiring as a cell ``ROUTE`` and ``klt
+    gen-compose`` instantiates it under the top as ``route__ROUTE`` --
+    uniquified (``route__ROUTE$6``) when the placed cells bring their own
+    ROUTE cells along, so the suffix is read back from the stream rather
+    than assumed.  Its met1.pin labels are exactly the top's ports, which is
+    what ``klt extract --pin-source-cells`` needs to promote them and
+    nothing else.
+    """
+    layout = read_layout(out_dir / f"{TOP_CELL}.gds")
+    routes = [name for name, _xf in layout.cells[TOP_CELL].instances if name.startswith("route__")]
+    if len(routes) != 1 or routes[0] not in layout.cells:
+        raise RuntimeError(f"the composed top cell instantiates {routes}, expected one ROUTE cell")
+    return routes[0]
 
 
 def extract_evidence(klt_cmd: list[str], pdk_args: list[str], out_dir: Path, design: dict,
                      cells: dict, tool: dict) -> dict:
+    """``klt extract`` over the composed stream, graded against the schematic.
+
+    The pin promotion is the declared set plus the positional filter the
+    verb documents for a ``klt gen-compose``d assembly of pre-labelled
+    macros (issue #1513): ``--pins`` names the ``.subckt modulator`` ports
+    and ``--rename-declared-pins`` gives ``VDD|vdda`` its declared name,
+    while ``--pin-source-cells`` keeps a pin only where a label *drawn in
+    the top's own ROUTE cell* sits on the net.  The per-net match alone
+    cannot do it here: the second integrator's ``vinp`` label sits on the
+    first integrator's output, which is not the ``vinp`` port.  The
+    ``--top-cell-pins`` depth filter cannot either -- it promotes only
+    labels drawn in the top cell itself, and a compose puts the top's own
+    labels in a sub-cell.
+    """
+    ports = sorted(design["ports"])
     r = run([*klt_cmd, "extract", f"{TOP_CELL}.gds", "--deck", "sky130", "--top", TOP_CELL,
-             "--top-cell-pins", "-o", f"{TOP_CELL}.extract.spice", "--format", "json"] + pdk_args,
+             "--pins", ",".join(ports), "--rename-declared-pins",
+             "--pin-source-cells", top_route_cell(out_dir),
+             "-o", f"{TOP_CELL}.extract.spice", "--format", "json"] + pdk_args,
             cwd=out_dir, check=False)
     if r.returncode != 0 or not r.stdout.strip():
         raise RuntimeError(f"klt extract failed (rc={r.returncode}): {r.stderr[-800:]}")
@@ -1454,16 +1558,22 @@ def extract_evidence(klt_cmd: list[str], pdk_args: list[str], out_dir: Path, des
     netlist = (out_dir / f"{TOP_CELL}.extract.spice").read_text()
     raw, merged = parse_extract_devices(netlist)
     got = Counter({k.replace("sky130_fd_pr__", ""): v for k, v in merged.items()})
-    want = Counter(design["lines"])
+    want = Counter(design["combined"])
     counts_ok = got == want
     found_nets = extract_nets(netlist)
     nets_ok = len(found_nets) == len(design["nets"])
-    pins = sorted(line.split()[-1] for line in netlist.splitlines() if line.startswith("* pin "))
-    pins_ok = pins == sorted(design["ports"])
-    floating = sorted(set(design["ports"]) - set(found_nets))
+    pins = extract_pin_names(netlist)
+    pins_ok = pins == ports
+    floating = sorted(set(ports) - set(found_nets))
     labels = label_report(report or {}, design, cells)
     dead = (report or {}).get("dead_metal_summary") or {}
-    ok = counts_ok and nets_ok and pins_ok and not floating and labels["pass"]
+    # A layer the deck's connectivity graph leaves out is invisible to the
+    # extraction, so anything unmodelled here would be a silent gap: the one
+    # layer allowed is the lvtn marker, which is not a conductor.
+    ignored = (report or {}).get("ignored_layers") or []
+    unmodelled = [f"{l['layer']}/{l['datatype']}" for l in ignored
+                  if (l["layer"], l["datatype"]) not in KNOWN_IGNORED_LAYERS]
+    ok = counts_ok and nets_ok and pins_ok and not floating and labels["pass"] and not unmodelled
     evidence = {
         "tool": {**tool, "deck": "sky130", "top_cell": TOP_CELL, "pdk": PDK_VARIANT,
                  "pdk_sources": "open_pdks f6eeac7 (sim/pdk.json)"},
@@ -1471,23 +1581,30 @@ def extract_evidence(klt_cmd: list[str], pdk_args: list[str], out_dir: Path, des
         "cell_streams": {cid: {"file": f"layout/analog/{CELL_STREAMS[cid][0]}",
                                "sha256": CELL_STREAMS[cid][2]} for cid in CELL_STREAMS},
         "method": (
-            f"klt extract --top-cell-pins over layout/analog/{TOP_CELL}.gds, which the "
-            "extractor flattens through every placed cell (xi1, xi2, xclk, xcmp and "
-            "the generated latch cell). merged_counts combines devices sharing a "
-            "model and all terminals, an LVS combine-parallel-devices pass, and is "
-            "compared with the X lines per model of the flattened reference "
-            "netlists -- the three files a deck includes -- which is the "
-            "criterion's flattened count; raw_counts, one entry per drawn "
-            "transistor, is recorded beside it and not compared, because a "
-            "cell's own finger choice (the OTA's, the comparator's) decides it. "
-            "The net count is compared with the flattened schematic's distinct "
-            "terminal nets, every port must be a device-terminal net, the pins "
-            "must be exactly the .subckt modulator ports, and the labels the "
-            "cells carry in through their instances must group exactly as the "
-            "schematic says (label_groups)."),
-        "comparison_basis": "merged_counts vs the X lines of the three netlists, flattened",
-        "netlist_counts": dict(want),
-        "netlist_counts_total": sum(want.values()),
+            f"klt extract --pins <the .subckt modulator ports> --rename-declared-pins "
+            f"--pin-source-cells <the top's ROUTE cell> over layout/analog/{TOP_CELL}.gds, "
+            "which the extractor flattens through every placed cell (xi1, xi2, xclk, "
+            "xcmp and the generated latch cell). merged_counts combines devices sharing "
+            "a model and all terminals, an LVS combine-parallel-devices pass, and is "
+            "compared with the X lines per model of the flattened reference netlists "
+            "-- the three files a deck includes -- after the same combine pass "
+            "(netlist_combined_counts; netlist_folded_devices names every group it "
+            "folds). raw_counts, one entry per drawn transistor (every finger and "
+            "every split counts one), and netlist_drawn_counts, the schematic's lines "
+            "with m and mult expanded, are recorded beside it and not compared: a "
+            "cell's own finger and split choice (the OTA's, the comparator's) "
+            "decides both. The net count is compared with the "
+            "flattened schematic's distinct terminal nets, the pins must be exactly "
+            "the .subckt modulator ports, every port must be a device-terminal net, "
+            "and the labels the cells carry in through their instances must group "
+            "exactly as the schematic says (label_groups)."),
+        "comparison_basis": ("merged_counts vs netlist_combined_counts: the X lines of the "
+                             "three netlists, flattened, combined on model and all "
+                             "terminals exactly as the extracted devices are"),
+        "netlist_counts": dict(design["lines"]),
+        "netlist_counts_total": sum(design["lines"].values()),
+        "netlist_combined_counts": dict(want),
+        "netlist_folded_devices": design["folded"],
         "netlist_drawn_counts": design["drawn"],
         "merged_counts": dict(sorted(merged.items())),
         "raw_counts": dict(sorted(raw.items())),
@@ -1496,10 +1613,20 @@ def extract_evidence(klt_cmd: list[str], pdk_args: list[str], out_dir: Path, des
                   "missing": {k: v for k, v in (want - got).items()},
                   "unexpected": {k: v for k, v in (got - want).items()}},
         "extracted_pins": pins,
+        "pin_promotion": {
+            "flags": ["--pins " + ",".join(ports), "--rename-declared-pins",
+                      f"--pin-source-cells {top_route_cell(out_dir)}"],
+            "extract_report_pin_count": (report or {}).get("pin_count"),
+            "pin_renames": (report or {}).get("pin_renames"),
+            "compared": "the written netlist's * pin header, read with extract_pin_names",
+        },
         "net_count": {"schematic": len(design["nets"]), "extracted": len(found_nets),
                       "pass": nets_ok},
         "port_nets_with_no_device_terminal": floating,
         "label_groups": labels,
+        "ignored_layers": ignored,
+        "ignored_layers_note": {f"{l}/{d}": why for (l, d), why in KNOWN_IGNORED_LAYERS.items()},
+        "unmodelled_layers": unmodelled,
         "dead_metal": dead,
         "latch": None,
         "pass": ok,
@@ -1512,11 +1639,14 @@ def extract_evidence(klt_cmd: list[str], pdk_args: list[str], out_dir: Path, des
                            f"the flattened schematic has {len(design['nets'])}: a terminal is "
                            "dangling or two nets merged")
     if not pins_ok:
-        raise RuntimeError(f"extracted pins {pins} != the .subckt ports {sorted(design['ports'])}")
+        raise RuntimeError(f"extracted pins {pins} != the .subckt ports {ports}")
     if floating:
         raise RuntimeError(f"port nets with no device terminal: {floating}")
     if not labels["pass"]:
         raise RuntimeError(f"label groups differ from the schematic: {json.dumps(labels)[:2500]}")
+    if unmodelled:
+        raise RuntimeError(f"klt extract ignored layers with no recorded reason {unmodelled}: "
+                           "geometry there is invisible to the extraction")
     return evidence
 
 
@@ -1553,12 +1683,12 @@ def flow(klt_cmd: list[str], pdk_root: Path, out_dir: Path, verbose: bool = True
         f"flattened, {len(design['nets'])} nets")
 
     # -- 1. the latch cell ------------------------------------------------------------
-    say("[1/9] latch cell: a CMOS row (20 klt gen mos_array, 2 guard_ring, the shared router)")
+    say("[1/8] latch cell: a CMOS row (20 klt gen mos_array, 2 guard_ring, the shared router)")
     latch = latch_flow(klt_cmd, pdk_args, out_dir, design["top_devices"], say)
     latch_gds = (out_dir / LATCH_CELL / f"{LATCH_CELL}.gds").resolve()
 
     # -- 2. landing points: klt's access search over every cell -----------------------
-    say("[2/9] ports_from_labels + access landing search on every cell")
+    say("[2/8] ports_from_labels + access landing search on every cell")
     frames: dict[str, dict] = {}
     layouts: dict[str, object] = {}
     for cid in ("xi1", "xclk", "xcmp"):
@@ -1586,7 +1716,7 @@ def flow(klt_cmd: list[str], pdk_root: Path, out_dir: Path, verbose: bool = True
         f"landings certified, {re_probed} re-probed clear of a neighbour")
 
     # -- 3. floorplan --------------------------------------------------------------------
-    say("[3/9] floorplan")
+    say("[3/8] floorplan")
     xi_top = frames["xi2"]["bbox_frame"]["y1"]
     ch_y1 = XI2_Y + xi_top + CHANNEL_UM
     origins = {
@@ -1617,7 +1747,7 @@ def flow(klt_cmd: list[str], pdk_root: Path, out_dir: Path, verbose: bool = True
         f"{origins['xcmp']}, latch at {origins[LATCH_CELL]}")
 
     # -- 4. the guard ring, then every net ---------------------------------------------
-    say("[4/9] guard ring + top-level wiring (met3 horizontal, met4 vertical)")
+    say("[4/8] guard ring + top-level wiring (met3 horizontal, met4 vertical)")
     ring = guard_ring(klt_cmd, pdk_args, out_dir, fp["core"])
     router, plan, pins = route_all(cells, fp)
     tie_ring(router, plan, ring["taps"], pins)
@@ -1627,7 +1757,7 @@ def flow(klt_cmd: list[str], pdk_root: Path, out_dir: Path, verbose: bool = True
         f"{len(router.labels)} port labels")
 
     # -- 5. compose + DRC --------------------------------------------------------------
-    say("[5/9] klt draw (top-level wiring) + klt gen-compose (explicit placement) + klt drc")
+    say("[5/8] klt draw (top-level wiring) + klt gen-compose (explicit placement) + klt drc")
     compose_blocks = []
     for cid in BLOCK_IDS:
         cell = cells[cid]
@@ -1645,7 +1775,7 @@ def flow(klt_cmd: list[str], pdk_root: Path, out_dir: Path, verbose: bool = True
     check_placed(out_dir, cells, design["ports"])
 
     # -- 6. ring-check + tie probe -----------------------------------------------------
-    say("[6/9] klt ring-check (+ negative control) and the tie probe")
+    say("[6/8] klt ring-check (+ negative control) and the tie probe")
     ring_report = ring_checks(klt_cmd, out_dir, ring["bbox_um"])
     ring_report["tie"] = tie_probe(klt_cmd, out_dir, ring["taps"])
     ring_report["guard_ring"] = {
@@ -1660,7 +1790,7 @@ def flow(klt_cmd: list[str], pdk_root: Path, out_dir: Path, verbose: bool = True
     (out_dir / "ring-check.report.json").write_text(json.dumps(ring_report, indent=2) + "\n")
 
     # -- 7. extract: device count, nets, pins, label groups ----------------------------
-    say("[7/9] klt extract (device count, net count, pins, label groups)")
+    say("[7/8] klt extract (device count, net count, pins, label groups)")
     evidence = extract_evidence(klt_cmd, pdk_args, out_dir, design, cells, klt_pin(klt_cmd))
     evidence["latch"] = {k: latch[k] for k in ("device_counts", "net_count", "pins")}
     evidence["latch"]["drc"] = {"status": latch["drc"].get("status"),
@@ -1743,7 +1873,7 @@ def build_summary(design: dict, cells: dict, fp: dict, ring: dict, plan: Plan, p
 def check_placed(out_dir: Path, cells: dict, ports: list[str]) -> None:
     """Read the composed stream back and assert every cell sits where the
     floorplan put it (the orientation maths against what klt actually
-    wrote), and that the top cell carries exactly the nine port labels."""
+    wrote), and that the top cell carries exactly the ten port labels."""
     layout = read_layout(out_dir / f"{TOP_CELL}.gds")
     placed = {name: xf for name, xf in layout.cells[TOP_CELL].instances}
     for cid in BLOCK_IDS:

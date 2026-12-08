@@ -1,0 +1,536 @@
+{
+  "tool": {
+    "klt": "0.10.0",
+    "git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "reinstall_spec": "klayout-tools==0.10.0",
+    "klayout": "0.30.13",
+    "deck": "sky130",
+    "top_cell": "modulator",
+    "pdk": "sky130A",
+    "pdk_sources": "open_pdks f6eeac7 (sim/pdk.json)"
+  },
+  "reference_netlists": {
+    "design/modulator/modulator.spice": "d07a9014880a3368db1e3cec71579465530a37891d6b74f8905b121683e8b8f2",
+    "design/ota/ota_fd.spice": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977",
+    "design/modulator/comparator/comparator.spice": "cb1cfac0f055297827874c930c8dac10a332073c96a6b8e5e2ee880180c1c89e"
+  },
+  "cell_streams": {
+    "xi1": {
+      "file": "layout/analog/integrator/integrator.gds",
+      "sha256": "546a90ac5c3944e572431d73d6e6209b7a4680ba8a8da827efcbf99f22c11c1a"
+    },
+    "xi2": {
+      "file": "layout/analog/integrator/integrator.gds",
+      "sha256": "546a90ac5c3944e572431d73d6e6209b7a4680ba8a8da827efcbf99f22c11c1a"
+    },
+    "xclk": {
+      "file": "layout/analog/clkgen/clkgen.gds",
+      "sha256": "006545bb1bf2ab2618353f38f31dffcae88e37fd5b7aaaeb3237b3c1a6e23086"
+    },
+    "xcmp": {
+      "file": "layout/analog/comparator/comparator.gds",
+      "sha256": "53e3644202f0c0f8dc6617236cc6dfbd077e48e790b783b65d900b1bf3771362"
+    }
+  },
+  "method": "klt extract --pins <the .subckt modulator ports> --rename-declared-pins --pin-source-cells <the top's ROUTE cell> over layout/analog/modulator.gds, which the extractor flattens through every placed cell (xi1, xi2, xclk, xcmp and the generated latch cell). merged_counts combines devices sharing a model and all terminals, an LVS combine-parallel-devices pass, and is compared with the X lines per model of the flattened reference netlists -- the three files a deck includes -- after the same combine pass (netlist_combined_counts; netlist_folded_devices names every group it folds). raw_counts, one entry per drawn transistor (every finger and every split counts one), and netlist_drawn_counts, the schematic's lines with m and mult expanded, are recorded beside it and not compared: a cell's own finger and split choice (the OTA's, the comparator's) decides both. The net count is compared with the flattened schematic's distinct terminal nets, the pins must be exactly the .subckt modulator ports, every port must be a device-terminal net, and the labels the cells carry in through their instances must group exactly as the schematic says (label_groups).",
+  "comparison_basis": "merged_counts vs netlist_combined_counts: the X lines of the three netlists, flattened, combined on model and all terminals exactly as the extracted devices are",
+  "netlist_counts": {
+    "cap_mim_m3_1": 18,
+    "nfet_01v8": 84,
+    "nfet_01v8_lvt": 28,
+    "pfet_01v8": 69,
+    "pfet_01v8_lvt": 28,
+    "res_high_po": 5,
+    "res_xhigh_po": 4
+  },
+  "netlist_counts_total": 236,
+  "netlist_combined_counts": {
+    "cap_mim_m3_1": 18,
+    "nfet_01v8": 83,
+    "nfet_01v8_lvt": 28,
+    "pfet_01v8": 69,
+    "pfet_01v8_lvt": 28,
+    "res_high_po": 5,
+    "res_xhigh_po": 4
+  },
+  "netlist_folded_devices": [
+    {
+      "model": "nfet_01v8",
+      "terminals": [
+        "ibias",
+        "ibias",
+        "vssa",
+        "vssa"
+      ],
+      "devices": 2,
+      "instances": [
+        "xi1.xota.XMB1",
+        "xi2.xota.XMB1"
+      ]
+    }
+  ],
+  "netlist_drawn_counts": {
+    "cap_mim_m3_1": 18,
+    "nfet_01v8": 173,
+    "nfet_01v8_lvt": 28,
+    "pfet_01v8": 130,
+    "pfet_01v8_lvt": 28,
+    "res_high_po": 5,
+    "res_xhigh_po": 4
+  },
+  "merged_counts": {
+    "sky130_fd_pr__cap_mim_m3_1": 18,
+    "sky130_fd_pr__nfet_01v8": 83,
+    "sky130_fd_pr__nfet_01v8_lvt": 28,
+    "sky130_fd_pr__pfet_01v8": 69,
+    "sky130_fd_pr__pfet_01v8_lvt": 28,
+    "sky130_fd_pr__res_high_po": 5,
+    "sky130_fd_pr__res_xhigh_po": 4
+  },
+  "raw_counts": {
+    "sky130_fd_pr__cap_mim_m3_1": 18,
+    "sky130_fd_pr__nfet_01v8": 179,
+    "sky130_fd_pr__nfet_01v8_lvt": 28,
+    "sky130_fd_pr__pfet_01v8": 134,
+    "sky130_fd_pr__pfet_01v8_lvt": 28,
+    "sky130_fd_pr__res_high_po": 5,
+    "sky130_fd_pr__res_xhigh_po": 4
+  },
+  "check": {
+    "pass": true,
+    "expected": {
+      "cap_mim_m3_1": 18,
+      "nfet_01v8": 83,
+      "nfet_01v8_lvt": 28,
+      "pfet_01v8": 69,
+      "pfet_01v8_lvt": 28,
+      "res_high_po": 5,
+      "res_xhigh_po": 4
+    },
+    "found": {
+      "cap_mim_m3_1": 18,
+      "nfet_01v8": 83,
+      "nfet_01v8_lvt": 28,
+      "pfet_01v8": 69,
+      "pfet_01v8_lvt": 28,
+      "res_high_po": 5,
+      "res_xhigh_po": 4
+    },
+    "missing": {},
+    "unexpected": {}
+  },
+  "extracted_pins": [
+    "bs",
+    "clk",
+    "ibias",
+    "vcm",
+    "vdda",
+    "vinn",
+    "vinp",
+    "vrefn",
+    "vrefp",
+    "vssa"
+  ],
+  "pin_promotion": {
+    "flags": [
+      "--pins bs,clk,ibias,vcm,vdda,vinn,vinp,vrefn,vrefp,vssa",
+      "--rename-declared-pins",
+      "--pin-source-cells route__ROUTE$6"
+    ],
+    "extract_report_pin_count": 10,
+    "pin_renames": {
+      "declared": [
+        "bs",
+        "clk",
+        "ibias",
+        "vcm",
+        "vdda",
+        "vinn",
+        "vinp",
+        "vrefn",
+        "vrefp",
+        "vssa"
+      ],
+      "declared_pins": [
+        "bs",
+        "clk",
+        "ibias",
+        "vcm",
+        "vdda",
+        "vinn",
+        "vinp",
+        "vrefn",
+        "vrefp",
+        "vssa"
+      ],
+      "def_pins": null,
+      "renamed": [
+        {
+          "from": "GND|vssa",
+          "to": "vssa"
+        },
+        {
+          "from": "VDD|vdda",
+          "to": "vdda"
+        }
+      ],
+      "findings": []
+    },
+    "compared": "the written netlist's * pin header, read with extract_pin_names"
+  },
+  "net_count": {
+    "schematic": 105,
+    "extracted": 105,
+    "pass": true
+  },
+  "port_nets_with_no_device_terminal": [],
+  "label_groups": {
+    "pass": true,
+    "method": "the multiset of {label texts on a net} over the extractor's nets[] must equal the schematic's (each placed cell's labels mapped through its instance, plus the top's port labels), and the count of nets carrying no label must equal the schematic's",
+    "expected_merged": [
+      {
+        "net": "o1n",
+        "labels": [
+          "outn",
+          "vinn",
+          "voutn"
+        ]
+      },
+      {
+        "net": "o1p",
+        "labels": [
+          "outp",
+          "vinp",
+          "voutp"
+        ]
+      },
+      {
+        "net": "o2n",
+        "labels": [
+          "VINN",
+          "outn",
+          "voutn"
+        ]
+      },
+      {
+        "net": "o2p",
+        "labels": [
+          "VINP",
+          "outp",
+          "voutp"
+        ]
+      },
+      {
+        "net": "outn",
+        "labels": [
+          "OUTN",
+          "outn"
+        ]
+      },
+      {
+        "net": "outp",
+        "labels": [
+          "OUTP",
+          "outp"
+        ]
+      },
+      {
+        "net": "phi1",
+        "labels": [
+          "CLK",
+          "phi1"
+        ]
+      },
+      {
+        "net": "vdda",
+        "labels": [
+          "VDD",
+          "vdda"
+        ]
+      },
+      {
+        "net": "vssa",
+        "labels": [
+          "GND",
+          "vssa"
+        ]
+      }
+    ],
+    "expected_split": {
+      "inn": 2,
+      "inp": 2,
+      "outn": 3,
+      "outp": 3,
+      "vinn": 2,
+      "vinp": 2,
+      "voutn": 2,
+      "voutp": 2
+    },
+    "found_merged": [
+      {
+        "net": "CLK|phi1",
+        "labels": [
+          "CLK",
+          "phi1"
+        ]
+      },
+      {
+        "net": "OUTN|outn",
+        "labels": [
+          "OUTN",
+          "outn"
+        ]
+      },
+      {
+        "net": "OUTP|outp",
+        "labels": [
+          "OUTP",
+          "outp"
+        ]
+      },
+      {
+        "net": "VINN|outn|voutn",
+        "labels": [
+          "VINN",
+          "outn",
+          "voutn"
+        ]
+      },
+      {
+        "net": "VINP|outp|voutp",
+        "labels": [
+          "VINP",
+          "outp",
+          "voutp"
+        ]
+      },
+      {
+        "net": "outn|vinn|voutn",
+        "labels": [
+          "outn",
+          "vinn",
+          "voutn"
+        ]
+      },
+      {
+        "net": "outp|vinp|voutp",
+        "labels": [
+          "outp",
+          "vinp",
+          "voutp"
+        ]
+      },
+      {
+        "net": "vdda",
+        "labels": [
+          "VDD",
+          "vdda"
+        ]
+      },
+      {
+        "net": "vssa",
+        "labels": [
+          "GND",
+          "vssa"
+        ]
+      }
+    ],
+    "found_split": {
+      "inn": 2,
+      "inp": 2,
+      "outn": 3,
+      "outp": 3,
+      "vinn": 2,
+      "vinp": 2,
+      "voutn": 2,
+      "voutp": 2
+    },
+    "labelled_nets": {
+      "schematic": 26,
+      "extracted": 26
+    },
+    "unlabelled_nets": {
+      "schematic": 79,
+      "extracted": 79
+    },
+    "missing_groups": [],
+    "unexpected_groups": [],
+    "klt_views": {
+      "merged_net_labels": [
+        {
+          "net": "CLK|phi1",
+          "labels": [
+            "CLK",
+            "phi1"
+          ]
+        },
+        {
+          "net": "OUTN|outn",
+          "labels": [
+            "OUTN",
+            "outn"
+          ]
+        },
+        {
+          "net": "OUTP|outp",
+          "labels": [
+            "OUTP",
+            "outp"
+          ]
+        },
+        {
+          "net": "VINN|outn|voutn",
+          "labels": [
+            "VINN",
+            "outn",
+            "voutn"
+          ]
+        },
+        {
+          "net": "VINP|outp|voutp",
+          "labels": [
+            "VINP",
+            "outp",
+            "voutp"
+          ]
+        },
+        {
+          "net": "outn|vinn|voutn",
+          "labels": [
+            "outn",
+            "vinn",
+            "voutn"
+          ]
+        },
+        {
+          "net": "outp|vinp|voutp",
+          "labels": [
+            "outp",
+            "vinp",
+            "voutp"
+          ]
+        }
+      ],
+      "split_net_labels": [
+        {
+          "label": "inn",
+          "nets": [
+            36,
+            85
+          ],
+          "count": 2
+        },
+        {
+          "label": "inp",
+          "nets": [
+            22,
+            95
+          ],
+          "count": 2
+        },
+        {
+          "label": "outn",
+          "nets": [
+            11,
+            20,
+            52
+          ],
+          "count": 3
+        },
+        {
+          "label": "outp",
+          "nets": [
+            35,
+            43,
+            47
+          ],
+          "count": 3
+        },
+        {
+          "label": "vinn",
+          "nets": [
+            11,
+            103
+          ],
+          "count": 2
+        },
+        {
+          "label": "vinp",
+          "nets": [
+            43,
+            84
+          ],
+          "count": 2
+        },
+        {
+          "label": "voutn",
+          "nets": [
+            11,
+            20
+          ],
+          "count": 2
+        },
+        {
+          "label": "voutp",
+          "nets": [
+            35,
+            43
+          ],
+          "count": 2
+        }
+      ]
+    }
+  },
+  "ignored_layers": [
+    {
+      "layer": 95,
+      "datatype": 20,
+      "shapes": 286
+    }
+  ],
+  "ignored_layers_note": {
+    "95/20": "lvtn flavour marker of the low-Vth switches, not a conductor (layout/analog/integrator/README.md)"
+  },
+  "unmodelled_layers": [],
+  "dead_metal": {
+    "clusters": 0,
+    "shapes": 0,
+    "area_um2": 0.0,
+    "by_layer": []
+  },
+  "latch": {
+    "device_counts": {
+      "lines": {
+        "nfet": 10,
+        "pfet": 10
+      },
+      "drawn": {
+        "nfet": 12,
+        "pfet": 12
+      },
+      "raw_extracted": {
+        "sky130_fd_pr__nfet_01v8": 12,
+        "sky130_fd_pr__pfet_01v8": 12
+      }
+    },
+    "net_count": 14,
+    "pins": [
+      "bs",
+      "dn",
+      "dp",
+      "outn",
+      "outp",
+      "vdda",
+      "vssa"
+    ],
+    "drc": {
+      "status": "clean",
+      "violation_count": 0
+    }
+  },
+  "pass": true,
+  "ring_check": {
+    "pass": true,
+    "tie": "tied"
+  }
+}
