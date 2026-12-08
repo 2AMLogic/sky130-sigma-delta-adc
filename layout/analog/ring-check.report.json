@@ -48,7 +48,7 @@
         "pdk": null,
         "deck": null,
         "input": {
-          "content_hash": "sha256:8f988d42e32201d69f1d019a7e9688d25f8484648e37752894d3c5eaa691564f",
+          "content_hash": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
           "role": "layout"
         }
       }
@@ -81,7 +81,7 @@
         "pdk": null,
         "deck": null,
         "input": {
-          "content_hash": "sha256:8f988d42e32201d69f1d019a7e9688d25f8484648e37752894d3c5eaa691564f",
+          "content_hash": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
           "role": "layout"
         }
       }
@@ -222,6 +222,6 @@
     "not_tied": [
       "TAP_E"
     ],
-    "tie_note": "the east tap is not tied: its spine would have to cross the clk and bs pin pads on the east edge; three ties is what this first assembly draws"
+    "tie_note": "the east tap is not tied: its spine west to the vssa column would have to cross the comparator and the latch; three ties is what this first assembly draws"
   }
 }

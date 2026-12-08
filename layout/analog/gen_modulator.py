@@ -44,6 +44,13 @@ Method -- nothing is hand-drawn and nothing is edited in a GUI:
   no well) around the whole block, tied to ``vssa`` at its west, north and
   south taps; ``klt ring-check`` asserts it is one closed annulus and a
   second ``ports_from_labels`` probe asserts the tie.
+* **Floorplan (DR-004)**: the two integrators are stacked with a 100 um
+  channel between them that holds the clock generator, the comparator and
+  the latch; the first integrator is the north cell, the decimator is
+  reserved the south side, and the bitstream and the clock leave through
+  the south edge down the free strip east of the integrators.  Nothing is
+  on ``VDDD``/``VSSD``.  The coordinates are in ``route-summary.json`` and
+  in ``layout/README.md``.
 * **Evidence** comes from ``klt drc`` (no violation of this assembly's own,
   or nothing is emitted), ``klt extract`` (device count per model against
   the flattened netlists under the same combine pass, net count, the ten
@@ -164,8 +171,10 @@ PIN_MARGIN_UM = 10.0   # from the integrators' x extent to the pin pads' centres
 EDGE_MARGIN_UM = 5.0   # from the cells' y extent to the core the ring encloses
 RING_PAD_UM = 3.0      # guard ring clearance from the core
 RING_WIDTH_UM = 2.0    # guard ring tap/li1 width
-#: The guard ring is tied to vssa at three of its four taps (the east tap
-#: would have to cross the clk/bs pin pads, so it is not): west, north, south.
+#: The guard ring is tied to vssa at three of its four taps: west, north,
+#: south.  The east tap is not tied -- its spine west to the vssa column
+#: would have to cross the comparator and the latch -- and is recorded as
+#: such (ring-check.report.json).
 RING_TIES = ("TAP_W", "TAP_N", "TAP_S")
 
 #: West-edge tracks (offset from the channel's bottom edge) for the supply,
@@ -181,7 +190,8 @@ O2_TRACKS = {"o2n": 39.3, "o2p": 38.4}   # xi2's outputs up to the comparator
 O1_TRACKS = {"o1p": 73.3, "o1n": 72.4}   # xi1's outputs down to xi2's inputs
 #: Preferred y (offset from the channel's top edge, downwards) of the tracks
 #: above the channel cells: the latch's dp/dn run west over the clock
-#: generator, clk runs east from its pad, bs east from the latch.
+#: generator; clk runs east from the generator and bs east from the latch to
+#: the strip beside the integrators, where both turn south.
 NORTH_TRACKS = {"dp": -5.2, "dn": -4.3, "clk": -3.4, "bs": -1.1}
 #: How far a west-edge input pin's spine runs from its landing's y (the
 #: input and the reference pins of an integrator share a y, so the spine
@@ -198,6 +208,11 @@ SHARED_COLUMNS = {"dn": XI_X + 0.85, "vrefn": XI_X + 1.85}
 TOP_W_UM = 0.49
 TOP_SPACE_UM = 0.30    # met3.space.1 / met4.space.1
 TOP_PITCH_UM = 0.9     # column / track pitch (wire + 0.41 um gap)
+#: The decimator-facing (south) edge's two pin pads, as offsets west of the
+#: east pin column ``xe``: the clock on the column itself, the bitstream two
+#: pitches in, so each trunk crosses only the other net's spine (met3 under
+#: met4), never its trunk.
+SOUTH_PAD_OFFSETS = {"bs": 2 * TOP_PITCH_UM, "clk": 0.0}
 #: Landing pad sides on met1/met2: the side klt's access search certified
 #: (0.42), never smaller.  A smaller pad is not safer: where the certified
 #: pad merges with a same-net neighbour of the cell, a smaller one stops short
@@ -991,15 +1006,16 @@ def frame_of(layout, cell_name: str, probe: dict) -> dict:
 
 
 def floorplan(cells: dict[str, Cell]) -> dict:
-    """The block's fixed points: the channel's edges, the pin columns, the
-    core the ring encloses."""
+    """The block's fixed points: the channel's edges, the west pin column,
+    the south pin row (the decimator-facing edge), and the core the ring
+    encloses."""
     integrators = [c for c in cells.values() if c.id.startswith("xi")]
-    xw = min(c.bbox["x0"] for c in integrators) - PIN_MARGIN_UM
-    xe = max(c.bbox["x1"] for c in integrators) + PIN_MARGIN_UM
-    core = {"x0": xw - PIN_PAD_UM / 2, "x1": xe + PIN_PAD_UM / 2,
-            "y0": min(c.bbox["y0"] for c in cells.values()) - EDGE_MARGIN_UM,
-            "y1": max(c.bbox["y1"] for c in cells.values()) + EDGE_MARGIN_UM}
-    return {"x_west": xw, "x_east": xe, "core": core}
+    xw = snap(min(c.bbox["x0"] for c in integrators) - PIN_MARGIN_UM)
+    xe = snap(max(c.bbox["x1"] for c in integrators) + PIN_MARGIN_UM)
+    core = {"x0": snap(xw - PIN_PAD_UM / 2), "x1": snap(xe + PIN_PAD_UM / 2),
+            "y0": snap(min(c.bbox["y0"] for c in cells.values()) - EDGE_MARGIN_UM),
+            "y1": snap(max(c.bbox["y1"] for c in cells.values()) + EDGE_MARGIN_UM)}
+    return {"x_west": xw, "x_east": xe, "y_south": snap(core["y0"] + PIN_PAD_UM / 2), "core": core}
 
 
 # --- the route plan ----------------------------------------------------------------
@@ -1127,6 +1143,8 @@ def route_all(cells: dict[str, Cell], fp: dict) -> tuple[TopRouter, Plan, dict]:
     plan = Plan(r, cells)
     pins: dict[str, dict] = {}
     xw, xe, ch0, ch1 = fp["x_west"], fp["x_east"], fp["ch_y0"], fp["ch_y1"]
+    ys = fp["y_south"]
+    south = {net: snap(xe - off) for net, off in SOUTH_PAD_OFFSETS.items()}
 
     # -- 1. the twelve nets both integrators share: one trunk through the channel
     for net in SHARED_NETS:
@@ -1210,22 +1228,30 @@ def route_all(cells: dict[str, Cell], fp: dict) -> tuple[TopRouter, Plan, dict]:
         x_in = plan.descend(net, "xi2", dst, y)
         plan.spine(net, y, x_in, x_out)
 
-    # -- 8. the latch's outputs: dp/dn west to their trunks, bs east to its pad --------
+    # -- 8. the latch's outputs: dp/dn west to their trunks; bs to the decimator edge --
     for net in ("dp", "dn"):
         col = plan.column_of(net)
         x_l, y_t = plan.rise(net, LATCH_CELL, net, col, ch1 + NORTH_TRACKS[net])
         plan.spine(net, y_t, col, x_l)
         plan.tie(net, col, y_t)
-    x_bs, y_bs = plan.rise("bs", LATCH_CELL, "bs", xe, ch1 + NORTH_TRACKS["bs"])
-    plan.spine("bs", y_bs, x_bs, xe)
-    r.pad("bs", xe, y_bs)
-    pins["bs"] = {"edge": "east", "x_um": xe, "y_um": y_bs}
+    # DR-004 item 3: the decimator is reserved the south side, so the
+    # bitstream and the clock leave through the south edge.  Both reach it
+    # down the free strip east of the integrators (x > 516.44 um: no cell
+    # draws met3/met4 there), never over an integrator.
+    x_bs, y_bs = plan.rise("bs", LATCH_CELL, "bs", south["bs"], ch1 + NORTH_TRACKS["bs"])
+    plan.spine("bs", y_bs, x_bs, south["bs"])
+    plan.tie("bs", south["bs"], y_bs)
+    plan.trunk("bs", south["bs"], ys, y_bs)
+    r.pad("bs", south["bs"], ys)
+    pins["bs"] = {"edge": "south", "x_um": south["bs"], "y_um": ys}
 
-    # -- 9. clk: its east pad, west along the channel's top, down to the generator -----
-    x_ck, y_ck = plan.rise("clk", "xclk", "clk", xe, ch1 + NORTH_TRACKS["clk"])
-    plan.spine("clk", y_ck, x_ck, xe)
-    r.pad("clk", xe, y_ck)
-    pins["clk"] = {"edge": "east", "x_um": xe, "y_um": y_ck}
+    # -- 9. clk: its south pad, up the east strip, west along the channel's top ---------
+    x_ck, y_ck = plan.rise("clk", "xclk", "clk", south["clk"], ch1 + NORTH_TRACKS["clk"])
+    plan.spine("clk", y_ck, x_ck, south["clk"])
+    plan.tie("clk", south["clk"], y_ck)
+    plan.trunk("clk", south["clk"], ys, y_ck)
+    r.pad("clk", south["clk"], ys)
+    pins["clk"] = {"edge": "south", "x_um": south["clk"], "y_um": ys}
 
     # -- 10. the west-edge reference, bias and input pins -------------------------------
     for net in ("vrefp", "vrefn", "vcm", "ibias"):
@@ -1785,8 +1811,9 @@ def flow(klt_cmd: list[str], pdk_root: Path, out_dir: Path, verbose: bool = True
                         fp["core"]["x1"] + RING_PAD_UM, fp["core"]["y1"] + RING_PAD_UM]),
         "taps_um": ring["taps"], "tied_to": VSS, "ties": list(RING_TIES),
         "not_tied": ["TAP_E"],
-        "tie_note": "the east tap is not tied: its spine would have to cross the clk and bs "
-                    "pin pads on the east edge; three ties is what this first assembly draws"}
+        "tie_note": "the east tap is not tied: its spine west to the vssa column would have "
+                    "to cross the comparator and the latch; three ties is what this first "
+                    "assembly draws"}
     (out_dir / "ring-check.report.json").write_text(json.dumps(ring_report, indent=2) + "\n")
 
     # -- 7. extract: device count, nets, pins, label groups ----------------------------
@@ -1840,8 +1867,9 @@ def build_summary(design: dict, cells: dict, fp: dict, ring: dict, plan: Plan, p
             "xi_frame_origin_x": XI_X, "xi2_origin_y": XI2_Y, "channel_height": CHANNEL_UM,
             "channel_y_um": [fp["ch_y0"], fp["ch_y1"]],
             "cell_margin": CELL_MARGIN_UM, "pin_margin": PIN_MARGIN_UM,
-            "decimator_side": "east",
+            "decimator_side": "south",
             "pin_columns_um": {"west": fp["x_west"], "east": fp["x_east"]},
+            "pin_rows_um": {"south": fp["y_south"]},
             "core_um": fp["core"],
         },
         "cells": {cid: {

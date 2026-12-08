@@ -9,13 +9,16 @@
     ],
     "cell_margin": 6.0,
     "pin_margin": 10.0,
-    "decimator_side": "east",
+    "decimator_side": "south",
     "pin_columns_um": {
-      "west": 8.329999999999998,
+      "west": 8.33,
       "east": 526.44
     },
+    "pin_rows_um": {
+      "south": 18.88
+    },
     "core_um": {
-      "x0": 7.829999999999998,
+      "x0": 7.83,
       "x1": 526.94,
       "y0": 18.38,
       "y1": 755.02
@@ -2170,48 +2173,48 @@
   },
   "pins": {
     "bs": {
-      "edge": "east",
-      "x_um": 526.44,
-      "y_um": 435.6
+      "edge": "south",
+      "x_um": 524.64,
+      "y_um": 18.88
     },
     "clk": {
-      "edge": "east",
+      "edge": "south",
       "x_um": 526.44,
-      "y_um": 433.3
+      "y_um": 18.88
     },
     "ibias": {
       "edge": "west",
-      "x_um": 8.329999999999998,
+      "x_um": 8.33,
       "y_um": 365.6
     },
     "vcm": {
       "edge": "west",
-      "x_um": 8.329999999999998,
+      "x_um": 8.33,
       "y_um": 361.6
     },
     "vdda": {
       "edge": "west",
-      "x_um": 8.329999999999998,
+      "x_um": 8.33,
       "y_um": 348.7
     },
     "vinn": {
       "edge": "west",
-      "x_um": 8.329999999999998,
+      "x_um": 8.33,
       "y_um": 696.25
     },
     "vinp": {
       "edge": "west",
-      "x_um": 8.329999999999998,
+      "x_um": 8.33,
       "y_um": 520.2
     },
     "vrefn": {
       "edge": "west",
-      "x_um": 8.329999999999998,
+      "x_um": 8.33,
       "y_um": 357.6
     },
     "vrefp": {
       "edge": "west",
-      "x_um": 8.329999999999998,
+      "x_um": 8.33,
       "y_um": 353.6
     },
     "vssa": {
@@ -2228,7 +2231,7 @@
       "vertical": "met4 (71/20)"
     },
     "landing_ladder": "via1/via2/via3 at the klt-certified point; met1 0.34, met2 0.38, met3/met4 0.49 um pads",
-    "via3_cuts": 109
+    "via3_cuts": 111
   },
   "nets": {
     "vssa": {
@@ -3254,6 +3257,10 @@
         [
           33.5,
           433.3
+        ],
+        [
+          526.44,
+          433.3
         ]
       ],
       "spines": [
@@ -3272,9 +3279,16 @@
             433.3,
             383.16
           ]
+        },
+        {
+          "x_um": 526.44,
+          "y_um": [
+            18.88,
+            433.3
+          ]
         }
       ],
-      "wire_length_um": 545.53,
+      "wire_length_um": 960.44,
       "met3_met4_over_cell_um": {
         "xclk": 48.275
       }
@@ -3728,6 +3742,10 @@
         [
           298.5,
           435.6
+        ],
+        [
+          524.64,
+          435.6
         ]
       ],
       "spines": [
@@ -3735,7 +3753,7 @@
           "y_um": 435.6,
           "x_um": [
             298.5,
-            526.44
+            524.64
           ]
         }
       ],
@@ -3746,9 +3764,16 @@
             435.6,
             429.86
           ]
+        },
+        {
+          "x_um": 524.64,
+          "y_um": [
+            18.88,
+            435.6
+          ]
         }
       ],
-      "wire_length_um": 236.13,
+      "wire_length_um": 651.54,
       "met3_met4_over_cell_um": {
         "latch": 1.575
       }

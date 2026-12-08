@@ -325,7 +325,11 @@ def _validate(gate: Gate, allow_nand: bool = False) -> None:
         gate.out not in (device.ta, device.tb) or device.other(gate.out) != VSS
         for device in gate.pull_down
     )
-    if series_down and not (allow_nand and _is_series_stack(gate.pull_down, VSS, gate.out)):
+    # gen_clkgen.device_nets maps exactly two links (rail | mid, mid | out),
+    # so a deeper stack is refused even with allow_nand: the floorplan has
+    # no middle link to draw.
+    if series_down and not (allow_nand and len(gate.pull_down) == 2
+                            and _is_series_stack(gate.pull_down, VSS, gate.out)):
         for device in gate.pull_down:
             # A parallel pull-down device touches the output on one channel
             # terminal and the rail on the other. A device that touches neither --
@@ -356,7 +360,7 @@ def _validate(gate: Gate, allow_nand: bool = False) -> None:
         raise NetlistError(
             f"gate {gate.out!r}: devices disagree on m {sorted(multiplicities)}"
         )
-    if gate.m != 1 and (len(gate.pull_up) != 1 or series_down):
+    if gate.m != 1 and len(gate.pull_up) != 1:
         raise NetlistError(
             f"gate {gate.out!r}: m={gate.m} with a {len(gate.pull_up)}-deep pull-up "
             "stack -- the series stack is only laid out at m=1"
