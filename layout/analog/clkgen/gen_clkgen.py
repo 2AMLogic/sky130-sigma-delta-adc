@@ -78,6 +78,8 @@ from clkgen_netlist import (VDD, VSS, Device, Gate, NetlistError,  # noqa: E402
                             build_gates, check_identifiers, device_counts,
                             net_names, parse_netlist, parse_ports)
 from layout_common import (L_MET1_PIN, PDK_VARIANT, Anchor, Rect,  # noqa: E402
+                           DIR_MAP as _DIR_MAP, check_orientation_agrees,
+                           orient_bbox, orient_xy,
                            RouteError, Router as RouterBase, WIRE_UM,
                            collect_anchors as collect_cell_anchors,
                            compose_request, draw_compose_and_drc, extract_nets,
@@ -92,32 +94,11 @@ TOP_CELL = "clkgen"
 NETLIST_REL = "../../../design/clkgen/clkgen.spice"
 
 # --- orientation --------------------------------------------------------------
-#: `klt gen-compose`'s own `blocks[].orientation` point transforms for the two
-#: orientations this cell uses, mirrored here so the floorplan can reason about
-#: a placed block's bbox and ports without a round trip.  Kept identical to
-#: gen_compose's `_apply_orientation_um` / `_ORIENTATION_DIRECTION_MAP`;
-#: `check_orientation_agrees()` asserts it.
-_DIR_MAP = {
-    "none": {0: 0, 90: 90, 180: 180, 270: 270},
-    "mirror_y": {0: 0, 90: 270, 180: 180, 270: 90},
-}
+# The point transforms and their klt probe live in layout_common (issue #499).
 NONE = "none"
 #: pFET blocks are flipped top-to-bottom so the gate pad (drawn north of the
 #: diffusion by `mos_array`) faces the channel below the row.
 PFET_ORIENTATION = "mirror_y"
-
-
-def orient_xy(x: float, y: float, orientation: str) -> tuple[float, float]:
-    if orientation == PFET_ORIENTATION:
-        return x, -y
-    return x, y
-
-
-def orient_bbox(bb: dict, orientation: str) -> dict:
-    x0, y0 = orient_xy(bb["x0"], bb["y0"], orientation)
-    x1, y1 = orient_xy(bb["x1"], bb["y1"], orientation)
-    return {"x0": min(x0, x1), "y0": min(y0, y1),
-            "x1": max(x0, x1), "y1": max(y0, y1)}
 
 
 # --- floorplan knobs ----------------------------------------------------------
@@ -585,47 +566,6 @@ def build(blocks: dict[str, Block], extents: dict) -> tuple[dict, dict, dict]:
     return draw_params, compose_req, route_summary
 
 
-# --- orientation check --------------------------------------------------------
-def check_orientation_agrees(klt_cmd: list[str], out_dir: Path,
-                             report: dict) -> None:
-    """Assert this script's own orientation maths matches `klt gen-compose`'s.
-
-    The floorplan places the flipped pFET blocks by transforming their
-    reported bbox here rather than round-tripping through the composer, so a
-    divergence between the two would move geometry silently.  One throwaway
-    compose with every orientation in use pins them together.
-    """
-    orientations = sorted(_DIR_MAP)
-    step = 40.0
-    request = {
-        "schema": "klt.gen_compose.request/1",
-        "pdk": {"variant": PDK_VARIANT},
-        "blocks": [{"id": f"o{i}", "generator_report": "orient_probe.json",
-                    "orientation": o} for i, o in enumerate(orientations)],
-        "placement": {"strategy": "explicit",
-                      "order": [f"o{i}" for i in range(len(orientations))],
-                      "origins_um": {f"o{i}": {"x": step * i, "y": step * i}
-                                     for i in range(len(orientations))}},
-        "connectivity": [],
-        "options": {"cell_name": "orient_probe", "output": "orient_probe.gds"},
-    }
-    (out_dir / "orient_probe.json").write_text(json.dumps(report) + "\n")
-    (out_dir / "orient.request.json").write_text(json.dumps(request, indent=2) + "\n")
-    r = run([*klt_cmd, "gen-compose", "orient.request.json", "--format", "json"],
-            cwd=out_dir)
-    composed = json.loads(r.stdout)
-    if composed.get("error"):
-        raise RuntimeError(f"orientation check: {composed['error']}")
-    for i, o in enumerate(orientations):
-        want = orient_bbox(report["bbox_um"], o)
-        got = composed["blocks"][i]["bbox_um"]
-        for axis in ("x0", "x1", "y0", "y1"):
-            if abs(want[axis] + step * i - got[axis]) > 1e-6:
-                raise RuntimeError(
-                    f"orientation {o!r}: this script computes {want[axis]}, "
-                    f"klt gen-compose placed {got[axis]}")
-
-
 # --- device-count evidence ----------------------------------------------------
 #: The extracted model family each short schematic model name (as
 #: ``clkgen_netlist`` stores it) comes back as.
@@ -738,7 +678,10 @@ def flow(klt_cmd: list[str], pdk_root: Path, out_dir: Path,
                           for b in sorted(blocks)])
     for block_id, report in reports.items():
         blocks[block_id].report = report
-    check_orientation_agrees(klt_cmd, out_dir, reports[sorted(blocks)[0]])
+    probe_report = reports[sorted(blocks)[0]]
+    (out_dir / "orient_probe.json").write_text(json.dumps(probe_report) + "\n")
+    check_orientation_agrees(klt_cmd, out_dir, "orient_probe.json",
+                             probe_report["bbox_um"])
 
     say("[3/6] floorplan + body-tie rings")
     extents = place(blocks)

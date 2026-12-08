@@ -1050,6 +1050,77 @@ L_MET1_PIN = (68, 5)
 L_VIA2 = (69, 44)
 L_VIA3 = (70, 44)
 
+# --- shared orientation maths (issue #499) --------------------------------------
+#: `klt gen-compose`'s own `blocks[].orientation` point transforms, mirrored
+#: here so a floorplan can reason about a placed block's bbox and ports
+#: without a round trip.  Kept identical to gen_compose's
+#: `_apply_orientation_um` / `_ORIENTATION_DIRECTION_MAP`;
+#: `check_orientation_agrees()` asserts it for every orientation listed.
+DIR_MAP = {
+    "none": {0: 0, 90: 90, 180: 180, 270: 270},
+    "mirror_x": {0: 180, 90: 90, 180: 0, 270: 270},
+    "mirror_y": {0: 0, 90: 270, 180: 180, 270: 90},
+    "rotate_180": {0: 180, 90: 270, 180: 0, 270: 90},
+}
+
+
+def orient_xy(x: float, y: float, orientation: str) -> tuple[float, float]:
+    if orientation == "mirror_x":
+        return -x, y
+    if orientation == "mirror_y":
+        return x, -y
+    if orientation == "rotate_180":
+        return -x, -y
+    return x, y
+
+
+def orient_bbox(bb: dict, orientation: str) -> dict:
+    x0, y0 = orient_xy(bb["x0"], bb["y0"], orientation)
+    x1, y1 = orient_xy(bb["x1"], bb["y1"], orientation)
+    return {"x0": min(x0, x1), "y0": min(y0, y1),
+            "x1": max(x0, x1), "y1": max(y0, y1)}
+
+
+def check_orientation_agrees(klt_cmd: list[str], out_dir: Path,
+                             report_file: str, bbox_um: dict) -> None:
+    """Assert the orientation maths above matches `klt gen-compose`'s.
+
+    A floorplan places flipped blocks by transforming their reported bbox
+    rather than round-tripping through the composer, so a divergence would
+    move geometry silently.  One throwaway compose of the generator report
+    ``out_dir/report_file`` (whose bbox is ``bbox_um``) in every orientation
+    pins them together.
+    """
+    orientations = list(DIR_MAP)
+    step = 40.0
+    request = {
+        "schema": "klt.gen_compose.request/1",
+        "pdk": {"variant": PDK_VARIANT},
+        "blocks": [{"id": f"o{i}", "generator_report": report_file,
+                    "orientation": o} for i, o in enumerate(orientations)],
+        "placement": {"strategy": "explicit",
+                      "order": [f"o{i}" for i in range(len(orientations))],
+                      "origins_um": {f"o{i}": {"x": step * i, "y": step * i}
+                                     for i in range(len(orientations))}},
+        "connectivity": [],
+        "options": {"cell_name": "orient_probe", "output": "orient_probe.gds"},
+    }
+    (out_dir / "orient.request.json").write_text(json.dumps(request, indent=2) + "\n")
+    r = run([*klt_cmd, "gen-compose", "orient.request.json", "--format", "json"],
+            cwd=out_dir)
+    composed = json.loads(r.stdout)
+    if composed.get("error"):
+        raise RuntimeError(f"orientation check: {composed['error']}")
+    for i, o in enumerate(orientations):
+        want = orient_bbox(bbox_um, o)
+        got = composed["blocks"][i]["bbox_um"]
+        for axis in ("x0", "x1", "y0", "y1"):
+            if abs(want[axis] + step * i - got[axis]) > 1e-6:
+                raise RuntimeError(
+                    f"orientation {o!r}: this script computes {want[axis]}, "
+                    f"klt gen-compose placed {got[axis]}")
+
+
 # --- rule-derived geometry (sky130 deck minimums plus margin) -----------------
 VIA2_UM = 0.20           # via2.1a exact size
 VIA3_UM = 0.20           # via3.1a exact size
