@@ -171,6 +171,22 @@ CHECKS=(
   #   shared `Router`, no fixtures.
   # Fixtures only: no klt, no PDK, no network.
   ".|python3 -I -m unittest discover -s layout/analog -p 'test_*.py'"
+  # The clkgen generator's suites, as a second layout/analog entry (issue
+  # #503): `unittest discover` does not recurse into layout/analog/clkgen/ --
+  # the cell directory is not a package (no __init__.py) and namespace-package
+  # discovery was removed in Python 3.11 -- so the run above never collected
+  # them. -s names the cell directory itself, the shape both suites document;
+  # a test added to another cell directory (integrator/, ota_fd/) needs its
+  # own entry for the same reason.
+  # - the netlist reader and gate recogniser (test_clkgen_netlist.py): the
+  #   device count the layout is graded against and the gate decomposition
+  #   the floorplan is built from, read from design/clkgen/clkgen.spice.
+  # - what gen_clkgen.py adds on top (test_gen_clkgen.py): the netlist-to-
+  #   blocks mapping, the floorplan invariants the router relies on and the
+  #   evidence gates, with the `klt gen mos_array` reports `place()` reads
+  #   synthesised from the geometry the generator was built against.
+  # Fixtures only: no klt, no PDK, no network.
+  ".|python3 -I -m unittest discover -s layout/analog/clkgen -p 'test_*.py'"
   # The switch probes' pure parts: that the issue #106 pass-gate sweep still
   # covers the spec row 11 input range at the resolution it claims, and that
   # the probed device pair still matches design/integrator/integrator.spice.
