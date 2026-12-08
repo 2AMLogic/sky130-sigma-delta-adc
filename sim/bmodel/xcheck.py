@@ -576,6 +576,52 @@ def finalise_entry(entry, long=False):
     return entry
 
 
+MODULATOR_NETLIST = REPO / "design/modulator/modulator.spice"
+
+
+def t_identity_mismatch(b, tpath, long=False):
+    """None when the T samples the comparator selected are the ones the B
+    side was generated from AND come from the circuit now in the repo;
+    otherwise a sentence saying which. Without this a B side generated on
+    one T file (or against one netlist) can be graded against another and
+    the mixed verdict published."""
+    want = b.get("t_samples_sha256")
+    got = sha256(tpath)
+    if want != got:
+        return (f"the B side was generated from T samples {b.get('t_samples_file')} "
+                f"({str(want)[:19]}...), but the comparator selected "
+                f"{rel_path(tpath)} ({got[:19]}...) by record length and corner")
+    rec = T_RECORDS[long]
+    try:
+        with open(rec) as f:
+            owner = json.load(f).get("modulator_netlist_sha256")
+    except (OSError, ValueError) as exc:
+        return f"the owning T record {rel_path(rec)} is unreadable ({exc})"
+    cur = brun._sha256(MODULATOR_NETLIST)
+    if owner != cur:
+        return (f"the owning T record {rel_path(rec)} binds modulator netlist "
+                f"{str(owner)[:12]}..., but design/modulator/modulator.spice "
+                f"now hashes to {cur[:12]}...: T evidence is from another circuit")
+    return None
+
+
+def unavailable_entry(corner_path, why):
+    corner = brun.load_corner(corner_path)
+    return {
+        "corner_id": corner["corner_id"],
+        "corner_params_file": rel_path(corner_path),
+        "corner_params_sha256": sha256(corner_path),
+        "unavailable": why,
+        "cross_check_status": (
+            f"unavailable at this corner: {why}. Grading would mix two "
+            "circuits or two sample sets, so no verdict is published; "
+            "regenerate the B side (run.py --xcheck) from the T samples of "
+            "the current circuit, or wait for matched T evidence (issue "
+            "#264). Model B numbers at this corner stay uncross-checked and "
+            "are not used for row 2."),
+    }
+
+
 def no_t_samples_entry(corner_path, long=False):
     """A corner with no committed T bitstream is reported uncross-checked,
     never skipped (issue #128 acceptance criteria)."""
@@ -733,8 +779,14 @@ def main(argv=None):
                 "error": f"no B-side samples at {bpath}; run run.py --xcheck first",
             })
             continue
+        with open(bpath) as f:
+            why = t_identity_mismatch(json.load(f), tpath, long=args.long)
+        if why:
+            entries.append(unavailable_entry(cpath, why))
+            continue
         entries.append(compare_corner(cpath, bpath, tpath, long=args.long))
-    entries = [finalise_entry(e, long=args.long) for e in entries]
+    entries = [e if e.get("unavailable") else finalise_entry(e, long=args.long)
+               for e in entries]
 
     rec = build_record(entries, long=args.long)
     brun.write_record(args.record, rec)
@@ -743,7 +795,7 @@ def main(argv=None):
         leg = e.get("legs", {}).get("sndr_inband_3db") or {}
         if leg.get("verdict"):
             line += f" [sndr leg: {leg['verdict']}]"
-        if e.get("error") is None:
+        if e.get("error") is None and not e.get("unavailable"):
             line += (f" | inband {e['inband_power_fs_norm']['delta_db']:+.2f} dB, "
                      f"span o1 {e['waveforms']['o1_fs']['span_rel_diff']:.3f} "
                      f"o2 {e['waveforms']['o2_fs']['span_rel_diff']:.3f}")

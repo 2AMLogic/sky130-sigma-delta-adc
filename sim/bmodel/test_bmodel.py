@@ -1134,5 +1134,45 @@ class ModelIdentityBinding(unittest.TestCase):
             run.code_state()["code_sha256"]))
 
 
+class TestXcheckTIdentity(unittest.TestCase):
+    """The comparator must not grade a B side against T samples it was not
+    generated from, nor against T evidence from another circuit."""
+
+    CORNER = HERE / "corners/tt-1.800V-27C.json"
+    SHIPPED = (REPO / "sim/modulator-tran/samples-record-c0p3-netlist430e"
+               / "tt-1.800V-27C.json")
+
+    def _run(self, t_samples, long=False):
+        with tempfile.TemporaryDirectory() as td:
+            td = pathlib.Path(td)
+            with contextlib.redirect_stdout(io.StringIO()):
+                run.main(["--xcheck", "--corner-file", str(self.CORNER),
+                          "--t-samples", str(t_samples),
+                          "--out", str(td / "b.json")])
+                argv = ["--corner", str(self.CORNER), "--b-side",
+                        str(td / "b.json"), "--record", str(td / "c.json")]
+                xcheck.main(argv + (["--long"] if long else []))
+            return json.loads((td / "c.json").read_text())["corners"][0]
+
+    def test_fresh_b_side_on_other_t_samples_is_unavailable(self):
+        e = self._run(self.SHIPPED)
+        self.assertIn("unavailable", e)
+        self.assertTrue(e["cross_check_status"].startswith("unavailable"))
+        self.assertNotIn("legs", e)
+
+    def test_b_side_on_selected_samples_but_foreign_circuit_is_unavailable(self):
+        t = xcheck.T_SAMPLES_DIRS[True] / "tt-1.800V-27C.json"
+        e = self._run(t, long=True)
+        self.assertIn("modulator netlist", e["unavailable"])
+        self.assertTrue(e["cross_check_status"].startswith("unavailable"))
+
+    def test_matching_identity_is_not_flagged(self):
+        b = {"t_samples_sha256": xcheck.sha256(self.SHIPPED),
+             "t_samples_file": "x"}
+        with mock.patch.object(xcheck, "T_RECORDS", {
+                False: REPO / "sim/modulator-tran/record-c0p3-netlist430e.json"}):
+            self.assertIsNone(xcheck.t_identity_mismatch(b, self.SHIPPED))
+
+
 if __name__ == "__main__":
     unittest.main()
