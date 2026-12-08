@@ -75,6 +75,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from layout_common import (DBU, GRID_UM, L_MET1, L_MET1_PIN,
+                           DIR_MAP as _DIR_MAP, check_orientation_agrees,
+                           orient_bbox, orient_xy,
                            L_MET2, L_MET3, L_MET4, L_VIA, L_VIA2,
                            MET34_SPACE_UM, MET34_W_UM, PAD34_UM, PDK_VARIANT,
                            TRUNK_PITCH_UM, VIA2_UM,
@@ -451,37 +453,10 @@ def sha256_of(path: Path) -> str:
 
 
 # --- orientation --------------------------------------------------------------
-#: `klt gen-compose`'s own `blocks[].orientation` point transforms, mirrored
-#: here so the floorplan can reason about a block's placed bbox and ports
-#: without a round trip.  Kept identical to gen_compose's `_apply_orientation_um`
-#: /`_ORIENTATION_DIRECTION_MAP`; `check_orientation_agrees()` asserts it.
-_DIR_MAP = {
-    "none": {0: 0, 90: 90, 180: 180, 270: 270},
-    "mirror_x": {0: 180, 90: 90, 180: 0, 270: 270},
-    "mirror_y": {0: 0, 90: 270, 180: 180, 270: 90},
-    "rotate_180": {0: 180, 90: 270, 180: 0, 270: 90},
-}
 #: The orientation an n-side block takes, given its p-side partner's -- the
 #: reflection about a horizontal axis (`mirror_y` composed with it).
 _MIRROR_OF = {"none": "mirror_y", "mirror_y": "none",
               "rotate_180": "mirror_x", "mirror_x": "rotate_180"}
-
-
-def orient_xy(x: float, y: float, orientation: str) -> tuple[float, float]:
-    if orientation == "mirror_x":
-        return -x, y
-    if orientation == "mirror_y":
-        return x, -y
-    if orientation == "rotate_180":
-        return -x, -y
-    return x, y
-
-
-def orient_bbox(bb: dict, orientation: str) -> dict:
-    x0, y0 = orient_xy(bb["x0"], bb["y0"], orientation)
-    x1, y1 = orient_xy(bb["x1"], bb["y1"], orientation)
-    return {"x0": min(x0, x1), "y0": min(y0, y1),
-            "x1": max(x0, x1), "y1": max(y0, y1)}
 
 
 # --- blocks -------------------------------------------------------------------
@@ -1412,50 +1387,6 @@ def ota_port_report(klt_cmd: list[str], out_dir: Path,
             "source_digest": block["source_digest"]}
 
 
-def check_orientation_agrees(klt_cmd: list[str],
-                             out_dir: Path, reports: dict[str, dict]) -> None:
-    """Assert this script's own orientation maths matches `klt gen-compose`'s.
-
-    The floorplan places mirrored blocks by transforming their reported bbox
-    here rather than round-tripping through the composer, so a divergence
-    between the two would move geometry silently.  One throwaway compose with
-    every orientation in use pins them together.
-    """
-    key = sorted(reports)[0]
-    orientations = ["none", "mirror_x", "mirror_y", "rotate_180"]
-    request = {
-        "schema": "klt.gen_compose.request/1",
-        "pdk": {"variant": PDK_VARIANT},
-        "blocks": [{"id": f"o{i}", "generator_report": f"{key}.json",
-                    "orientation": o} for i, o in enumerate(orientations)],
-        "placement": {"strategy": "explicit",
-                      "order": [f"o{i}" for i in range(len(orientations))],
-                      "origins_um": {f"o{i}": {"x": 40.0 * i, "y": 40.0 * i}
-                                     for i in range(len(orientations))}},
-        "connectivity": [],
-        "options": {"cell_name": "orient_probe", "output": "orient_probe.gds"},
-    }
-    (out_dir / "orient.request.json").write_text(json.dumps(request, indent=2) + "\n")
-    r = run([*klt_cmd, "gen-compose", "orient.request.json", "--format", "json"],
-            cwd=out_dir)
-    report = json.loads(r.stdout)
-    if report.get("error"):
-        raise RuntimeError(f"orientation check: {report['error']}")
-    for i, o in enumerate(orientations):
-        want = orient_bbox(reports[key]["bbox_um"], o)
-        got = report["blocks"][i]["bbox_um"]
-        for axis in ("x0", "x1"):
-            if abs(want[axis] + 40.0 * i - got[axis]) > 1e-6:
-                raise RuntimeError(
-                    f"orientation '{o}': this script computes {want}, "
-                    f"klt gen-compose placed {got}")
-        for axis in ("y0", "y1"):
-            if abs(want[axis] + 40.0 * i - got[axis]) > 1e-6:
-                raise RuntimeError(
-                    f"orientation '{o}': this script computes {want}, "
-                    f"klt gen-compose placed {got}")
-
-
 def flow(klt_cmd: list[str], pdk_root: Path, out_dir: Path, cell_dir: Path,
          verbose: bool = True) -> dict:
     pdk_args = ["--pdk", PDK_VARIANT, "--pdk-root", str(pdk_root)]
@@ -1487,7 +1418,9 @@ def flow(klt_cmd: list[str], pdk_root: Path, out_dir: Path, cell_dir: Path,
     reports = gen_blocks(klt_cmd, pdk_args, out_dir,
                          [(key, GEOMETRIES[key][0], key.upper(),
                            GEOMETRIES[key][1]) for key in wanted])
-    check_orientation_agrees(klt_cmd, out_dir, reports)
+    probe_key = sorted(reports)[0]
+    check_orientation_agrees(klt_cmd, out_dir, f"{probe_key}.json",
+                             reports[probe_key]["bbox_um"])
 
     # -- 2. floorplan ----------------------------------------------------------
     say("[2/7] floorplan + body-tie rings + OTA placement")
