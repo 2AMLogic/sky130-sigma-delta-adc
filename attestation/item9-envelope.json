@@ -24,14 +24,14 @@
         "role": "testbench",
         "path": "sim/bmodel/run.py",
         "passed": true,
-        "content_hash": "sha256:f4e954f9f704d21b40022fcb43e07c9355dc0881c8f2b3afa1faf97f6f3e2344"
+        "content_hash": "sha256:ae5eb083e09ee6d1b0ef90253a9e5023688da009b8c142f16c1ea59043a19fb1"
       },
       {
         "check": "present",
         "role": "testbench",
         "path": "sim/bmodel/test_bmodel.py",
         "passed": true,
-        "content_hash": "sha256:9102b5489627552ef204355a5268f6bf1c9f31cfdf4068714ec4b45a90ce15d5"
+        "content_hash": "sha256:d038055f366c47fcc88fe76af77f854efe7d62a8a4fc649a27b2a734bf9ebdaa"
       },
       {
         "check": "present",
