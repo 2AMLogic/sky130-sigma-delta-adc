@@ -16,8 +16,9 @@ Two stages:
 
 `m` matters: eight of the 42 device lines carry `m=2`/`m=3`/`m=4` (the four
 phase-output inverters), which SPICE reads as that many devices in parallel.
-The layout draws them, so the drawn device count is 56, not 42 -- see
-`DEVICE-COUNT.md` beside this module.
+The layout draws them (one N-finger `mos_array` each, which extracts as N
+transistors), so the drawn transistor count is 56, not 42 -- the committed
+`extract-device-count.json` records both bases.
 """
 
 from __future__ import annotations

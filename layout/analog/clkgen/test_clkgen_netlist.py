@@ -152,11 +152,13 @@ class GateRecognition(unittest.TestCase):
         self.assertEqual(self.gates["n1"].inputs, ["core1", "d1_3"])
 
     def test_pull_up_is_ordered_from_the_rail(self):
-        """A NOR2's stack order decides which array unit is which.
+        """A NOR2's stack order decides which block is which.
 
-        `_walk` returns the rail-side device first; the layout puts that one on
-        array unit 0 and abuts `U0_D` with `U1_S` to make the series node. Get
-        the order backwards and the stack is wired inside out.
+        `_walk` returns the rail-side device first; the floorplan lays the
+        stack out west to east in that order and binds the series node to the
+        rail-side device's drain and the output-side device's source, so the
+        two facing pads join across the gap. Get the order backwards and the
+        stack is wired inside out.
         """
         for out in ("core1", "core2", "n1"):
             stack = self.gates[out].pull_up

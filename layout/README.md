@@ -405,7 +405,7 @@ supply plan and no inter-cell abutment.
 |---|---|---|
 | `ota_fd` — fully-differential folded-cascode OTA | `analog/ota_fd/` | generated, DRC `clean`, device count matches the netlist (#118) |
 | `integrator` — switched-capacitor integrator + 1-bit feedback DAC | `analog/integrator/` | generated, DRC `clean`, device count matches the netlist per model including the low-Vth split (#119) |
-| clock generator | — | not started |
+| `clkgen` — non-overlapping two-phase clock generator | `analog/clkgen/` | generated, DRC `clean`, device count matches the netlist on both the line and the `m`-expanded basis (#121) |
 
 ### `ota_fd` (#118)
 
@@ -514,3 +514,54 @@ not redrawn**: a `blocks[].cell` entry naming the committed
 Full floorplan, plate-binding rationale, the OTA pin-access scheme, and the
 klayout-tools gaps hit along the way (#5607, #5608, #5609):
 `analog/integrator/README.md`.
+
+### `clkgen` (#121)
+
+`analog/clkgen/clkgen.gds`, top cell `clkgen`, **146.28 x 48.39 um**
+(7,078 um^2, 813 flattened polygons, nothing above met2). Produced by
+`analog/clkgen/gen_clkgen.py` from `design/clkgen/clkgen.spice`: one `klt gen`
+call per netlist device line (42 `mos_array` blocks, `dummy: 0`; the four
+phase-output inverters' `m=2/3/4` are drawn as `fingers=m`, the integrator's
+drawing of its own `mult=4` inverters), two `guard_ring` body-tie rings, the
+script's own floorplan and the shared met1/met2 router, merged by
+`klt gen-compose` used as a placer only. Nothing hand-drawn. **Nothing about
+the schematic is transcribed**: `analog/clkgen/clkgen_netlist.py` re-reads
+the netlist on every run and recognises its 18 static CMOS gates (15
+inverters, 3 NOR2) structurally, so the generator aborts if the schematic
+moves under its floorplan (`GATE_ORDER`) or routing (`NET_ORDER`) tables.
+
+- **Reproducing**: `python3 layout/analog/clkgen/gen_clkgen.py --check`
+  regenerates into a temp dir and **byte-compares** against the committed
+  stream (it passes; regenerated twice, `--check` passed four times, the
+  111,962-byte stream identical each time). Local-only, for the same reason
+  as the siblings — CI installs the pinned klt but no PDK.
+- **Build that produced it**: klt `0.10.0` (the CI pin, since #330), klayout
+  `0.30.13`, `sky130A` / open_pdks `f6eeac7` — the build that refreshed both
+  sibling streams. The first attempt at this cell parked on `gen-compose`'s
+  router (2AMLogic/klayout-tools#5803, fixed in this release); this one does
+  not use that router.
+- **DRC**: `klt drc` (sky130 curated deck) on `clkgen.gds` is `clean` — **0
+  violations**; report `analog/clkgen/drc.report.json`. 65 rules checked over
+  13 layers, 88 inapplicable (no met3+, MiM or via2+ geometry here);
+  `layers_in_stream_without_rules`: `68/5` (`met1.pin`). **Not** a DRC-clean
+  signoff claim — that stays with #31.
+- **Device count**: `klt extract` gives **56 transistors** (28 `nfet_01v8`,
+  28 `pfet_01v8`), the netlist's 42 `X` lines expanded by SPICE `m=` — the
+  issue's 42-device premise left out the four phase-output inverters'
+  `m=2/3/4`. Merging devices that share a model and all terminals gives
+  **21 + 21**, the netlist's lines per model. `extract-device-count.json`
+  records both bases and the generator asserts both.
+- **Pins and body ties**: the seven `.subckt` ports are labelled on 1.0 um
+  `met1.pin` pads and come back out of `klt extract`; **the four phase
+  outputs leave the north edge, `clk` enters the opposite (south) edge, and
+  `vdda`/`vssa` sit on the west edge** — the pin-edge contract #29 assembles
+  against (positions in `analog/clkgen/route-summary.json` → `pins`). All 28
+  nFET bulks extract to `vssa` and all 28 pFET bulks to `vdda` through the
+  two tap rings. 24 extracted device-terminal nets for the schematic's 24.
+- LVS (#32), parasitic extraction (#35) and power-delivery checks (#39) are
+  not claimed.
+
+Floorplan (one nFET row, one pFET row shifted 3.5 um east so the rows own
+disjoint trunk columns, three routing channels), the column plan, the
+`m=`/42-vs-56 correction, and the unit tests:
+`analog/clkgen/README.md`.

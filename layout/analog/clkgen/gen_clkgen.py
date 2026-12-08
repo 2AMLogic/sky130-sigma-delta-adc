@@ -1,109 +1,131 @@
 #!/usr/bin/env python3
-"""Analog-partition layout of the non-overlapping clock generator (`clkgen`).
+"""layout/analog/clkgen/gen_clkgen.py -- generate the clock generator's GDS
+(issue #121).
 
-    python3 layout/analog/clkgen/gen_clkgen.py [--pdk-root ROOT] [--check]
-                                               [--keep-work DIR] [--no-drc]
+The single reviewable source for ``layout/analog/clkgen/clkgen.gds``: every
+polygon in that stream is either emitted by ``klt gen`` (one ``mos_array`` per
+netlist device line, two ``guard_ring`` body ties) or by this script's own
+floorplan and the shared router through ``klt draw``.  Nothing is hand-drawn
+and nothing is edited in a GUI.
 
-Regenerates `clkgen.gds` beside this script from `design/clkgen/clkgen.spice`
-plus the pinned PDK (`sim/pdk.json`), and writes the two evidence files the
-layout is graded on (`extract-device-count.json`, `drc.report.json`). Nothing
-is hand-drawn: every polygon comes from `klt gen mos_array` and the wiring from
-`klt gen-compose`, so the layout cannot drift from the schematic without this
-script either changing the stream or failing.
+    python3 layout/analog/clkgen/gen_clkgen.py            # regenerate + verify + emit
+    python3 layout/analog/clkgen/gen_clkgen.py --check    # regenerate into a temp
+                                                          # dir and byte-compare
 
-`--check` leaves the committed files alone and compares instead:
+Reference netlist: ``design/clkgen/clkgen.spice`` -- 42 device lines (21
+``nfet_01v8``, 21 ``pfet_01v8``; the four phase-output inverters carry
+``m=2/3/4``, so 56 unit devices are drawn), ports
+``vdda vssa clk phi1 phi1b phi1e phi2``.  Sizing rationale:
+``design/clkgen/SIZING.md``.  PDK pin: ``sim/pdk.json`` (sky130A, open_pdks
+``f6eeac7``), resolved from ``~/.ciel`` unless ``--pdk-root`` says otherwise.
 
-    exit 0  fresh geometry matches the committed stream
-    exit 3  geometry drift (`klt diff`, geometry-level, not raw bytes)
-    exit 2  the resolved PDK differs from the `sim/pdk.json` pin
-    exit 1  a klt step failed
+Unlike the sibling cells nothing about the schematic is transcribed here:
+``clkgen_netlist`` re-reads the netlist on every run and recognises its 18
+static CMOS gates (15 inverters, 3 NOR2) structurally from the channel graph,
+so a schematic change moves the layout or fails loudly -- never drifts.
 
-Geometry-level rather than byte-level: a GDS carries a write timestamp, so two
-identical runs are not byte-identical. See `layout/README.md`.
+Method (the same split as ``gen_ota_fd.py`` / ``gen_integrator.py``, which
+import the same ``layout_common``):
 
-Flow
-----
-1. `clkgen_netlist` re-derives the device list and recognises the 18 static
-   CMOS gates (14 inverters, 4 NOR2) structurally from the channel graph.
-2. One `klt gen mos_array` per gate per flavour -- nfet row and pfet row, each
-   in its own closed tap/guard ring, so the p-substrate tie sits on `vssa` and
-   the n-well tie on `vdda` by construction.
-3. One `klt gen-compose` per gate wires that pair into a gate cell on met1 and
-   promotes its `in`/`out`/`vdda`/`vssa` ports.
-4. One top-level `klt gen-compose` places the 18 gate cells in a row and wires
-   the 24 nets, with the four phase outputs taken to pads on the north edge and
-   `clk` to a pad on the south edge (the pin-edge contract #29 needs).
-5. `klt extract` and `klt drc` produce the committed evidence.
+* **Devices** are 100% ``klt gen`` geometry: one ``mos_array`` per netlist
+  device line.  A device with ``m=N`` is one block with ``fingers=N`` -- the
+  integrator's drawing of its own ``mult=4`` clock inverters: N parallel
+  devices of the netlist's own ``W``, which ``klt extract`` reports as N
+  transistors between the same two S/D nets.
+* **Body ties** are two ``guard_ring`` blocks: an ``add_well=false`` ring
+  (p+ tap in the p-substrate) around the nFET row tied to ``vssa``, and an
+  ``add_well=true`` ring (n+ tap in an n-well) around the pFET row tied to
+  ``vdda``.  The second ring's n-well is a solid box over its whole extent,
+  so it merges with each pFET block's own well.
+* **Floorplan**: one nFET row and one pFET row, gates left to right in
+  ``GATE_ORDER``.  Every pFET block is placed ``mirror_y`` so its gate pad
+  faces the channel between the rows, the way a CMOS cell is drawn.  Three
+  routing channels: ``vssa`` below the nFET row, the signals between the
+  rows, ``vdda`` above the pFET row.
+* **Every wire** comes from the shared router (``layout_common.Router``):
+  ``met1`` horizontal, ``met2`` vertical, one global x column per trunk on a
+  0.5 um grid.  Each terminal's trunk climbs from its pad into its channel
+  and one met1 spine per net runs along the channel.  ``klt gen-compose``
+  merges the ``klt draw`` shape document as a placement-only block
+  (``placement.strategy: "explicit"``, no ``routing`` block) -- a placer,
+  never a router.
+* **Pins**: the four phase outputs leave on 1.0 um pads on the **north**
+  edge, each on its own inverter's pFET-drain trunk; ``clk`` enters on the
+  **south** edge on the ``clkb`` inverter's nFET-gate trunk; ``vdda`` /
+  ``vssa`` are **west**-edge pads at the west end of their spines.
+
+Determinism: no randomness, every iteration order is sorted or table-driven,
+so a re-run at the same klt build reproduces the stream byte for byte --
+which is what ``--check`` asserts.
 """
-
 from __future__ import annotations
 
-import argparse
 import json
-import pathlib
-import shutil
-import subprocess
+import math
 import sys
-import tempfile
+from collections import Counter
+from pathlib import Path
 
-HERE = pathlib.Path(__file__).resolve().parent
-REPO = HERE.parents[2]
+# layout_common is the shared plumbing module one directory up (issue #176)
+# and clkgen_netlist the netlist reader beside this script; the two path
+# inserts are what let `python3 layout/analog/clkgen/gen_clkgen.py` run from
+# any working directory, including under `python3 -I`.
+HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
 
-from clkgen_netlist import (  # noqa: E402
-    VDD,
-    VSS,
-    Gate,
-    NetlistError,
-    build_gates,
-    check_identifiers,
-    device_counts,
-    net_names,
-    parse_netlist,
-    parse_ports,
-    size_groups,
-)
+from clkgen_netlist import (VDD, VSS, Device, Gate, NetlistError,  # noqa: E402
+                            build_gates, check_identifiers, device_counts,
+                            net_names, parse_netlist, parse_ports)
+from layout_common import (L_MET1_PIN, PDK_VARIANT, Anchor, Rect,  # noqa: E402
+                           RouteError, Router as RouterBase, WIRE_UM,
+                           collect_anchors as collect_cell_anchors,
+                           compose_request, draw_compose_and_drc, extract_nets,
+                           finalize_routing, gen_blocks, group_anchors_by_net,
+                           klt_pin, parse_extract_devices, ring_params, run,
+                           run_cli, snap)
 
-NETLIST = REPO / "design/clkgen/clkgen.spice"
-PDK_PIN = REPO / "sim/pdk.json"
+# --- PDK pin (mirrors sim/pdk.json) -------------------------------------------
 TOP_CELL = "clkgen"
-GDS = HERE / "clkgen.gds"
-EXTRACT_JSON = HERE / "extract-device-count.json"
-DRC_JSON = HERE / "drc.report.json"
 
-# ---------------------------------------------------------------------------
-# Routing planes.
-#
-# sky130 role names are a stack, not a layer list: "metal" is li1, "metal2" is
-# met1, "metal3" is met2, and so on. Each level below is a separate plane, so
-# two nets that must cross never share one -- `klt gen-compose`'s router is
-# point-to-point and rejects a route that crosses an already-routed net on its
-# own plane, which is the whole reason the planes are split by role here.
-# ---------------------------------------------------------------------------
-# Inside a gate cell. `klt gen mos_array` draws nothing above li1, so met1 and
-# met2 are both free there; the cell uses only those two and leaves met3, met4
-# and met5 entirely to the top level, which is what keeps a top-level route
-# from ever meeting a gate cell's own metal.
-GATE_PLANE = "metal2"  # met1: inputs and a NOR2's series node
-GATE_WIDTH_UM = 0.2
-VSS_PLANE_IN_GATE = "metal2"  # met1: the nfet row's rail comb
-VDD_PLANE_IN_GATE = "metal3"  # met2: the pfet row's rail comb
-OUT_PLANE_IN_GATE = "metal3"  # met2: the output comb, in the channel
+#: The reference netlist, relative to this file.
+NETLIST_REL = "../../../design/clkgen/clkgen.spice"
 
-# The top level, which sees each gate cell only as a block with li1 ports.
-TOP_PLANE = "metal4"  # met3: gate cell to gate cell
-TOP_WIDTH_UM = 0.4  # met3.width.1 is 0.3um
-LONG_PLANE = "metal5"  # met4: the nets that span most of the row
-LONG_WIDTH_UM = 0.4  # met4.width.1 is 0.3um
-RAIL_PLANE = "metal6"  # met5: both supply straps
-RAIL_WIDTH_UM = 1.8  # met5.width.1 is 1.6um
-PIN_LAYER = (70, 20)  # met3, matching TOP_PLANE: the cell's pins are met3
-PIN_PAD_UM = 1.0
+# --- orientation --------------------------------------------------------------
+#: `klt gen-compose`'s own `blocks[].orientation` point transforms for the two
+#: orientations this cell uses, mirrored here so the floorplan can reason about
+#: a placed block's bbox and ports without a round trip.  Kept identical to
+#: gen_compose's `_apply_orientation_um` / `_ORIENTATION_DIRECTION_MAP`;
+#: `check_orientation_agrees()` asserts it.
+_DIR_MAP = {
+    "none": {0: 0, 90: 90, 180: 180, 270: 270},
+    "mirror_y": {0: 0, 90: 270, 180: 180, 270: 90},
+}
+NONE = "none"
+#: pFET blocks are flipped top-to-bottom so the gate pad (drawn north of the
+#: diffusion by `mos_array`) faces the channel below the row.
+PFET_ORIENTATION = "mirror_y"
 
-#: Left-to-right order of the 18 gate cells, by the net each one drives. Chosen
-#: so the signal path runs forward along the row and only `clk`, `core1` and
-#: `p2d` span a long distance; those three get their own plane below.
-ROW_ORDER = [
+
+def orient_xy(x: float, y: float, orientation: str) -> tuple[float, float]:
+    if orientation == PFET_ORIENTATION:
+        return x, -y
+    return x, y
+
+
+def orient_bbox(bb: dict, orientation: str) -> dict:
+    x0, y0 = orient_xy(bb["x0"], bb["y0"], orientation)
+    x1, y1 = orient_xy(bb["x1"], bb["y1"], orientation)
+    return {"x0": min(x0, x1), "y0": min(y0, y1),
+            "x1": max(x0, x1), "y1": max(y0, y1)}
+
+
+# --- floorplan knobs ----------------------------------------------------------
+#: Left-to-right order of the 18 gates, by the net each one drives, following
+#: the signal path: clk -> clkb -> core1 -> (e1 -> phi1e, d1 chain -> n1 ->
+#: phi1 -> (phi1b, p1d chain) -> core2 -> c2a -> phi2 -> p2d chain -> core1).
+#: Only `clk`, `core1` and `p2d` span a long distance, and each is one spine.
+GATE_ORDER = [
     "clkb",
     "core1",
     "e1",
@@ -124,721 +146,708 @@ ROW_ORDER = [
     "p2d",
 ]
 
-#: Nets that span most of the row; kept off the default signal plane so they
-#: cannot collide with the short hops between neighbouring gate cells.
-LONG_NETS = ("clk", "core1", "p2d")
+#: Net routing order: the three NOR2 series nodes (two pads in one gate) and
+#: the short gate-to-gate hops first, then the four longer spans, the two
+#: supplies last (most anchors, most freedom to detour).
+NET_ORDER = (
+    "Ncore1_m", "Nphi1_m", "Ncore2_m",
+    "clkb", "e1", "d1_0", "d1_1", "d1_2", "d1_3", "n1",
+    "phi1b", "p1d_a", "p1d", "c2a", "p2d_a",
+    "phi1e", "phi1", "phi2",
+    "core2", "core1", "p2d", "clk",
+    "vssa", "vdda",
+)
 
-GATE_SPACING_UM = 2.0
-NFET_PFET_GAP_UM = 3.0
-PAD_MARGIN_UM = 4.0
+#: The `.subckt` ports that leave on the north edge, and the one that enters
+#: on the south edge (the pin-edge contract #29 assembles against).
+PHASE_OUTPUTS = ("phi1e", "phi1", "phi1b", "phi2")
+CLK_NET = "clk"
+#: The gate whose nFET gate trunk carries `clk` to the south edge: the first
+#: inverter `clk` drives.
+CLK_PAD_GATE = "clkb"
 
-#: The pfet row is flipped about the x axis so its gate and drain pads face the
-#: routing channel between the two rows, the way a CMOS cell is normally drawn.
-#: Without it both rows' gate pads face north and the channel route has to
-#: reach the pfet gate from behind, crossing that block's interior (the
-#: `klt gen-compose` #1895 rejection).
-PFET_ORIENTATION = "mirror_x"
-#: After that flip the array's north tap ring sits at the bottom, in the
-#: channel; the rail is taken to the one that ends up furthest from it.
-PFET_TAP = "TAP_S"
-NFET_TAP = "TAP_S"
+PIN_PAD_UM = 1.0          # met1 pin pad side
+COL_UM = 0.5              # the router's met2 column pitch (TRUNK_PITCH_UM)
+LEFT_UM = 2.5             # x where the first gate's west edge is sought
+BLOCK_GAP_UM = 1.0        # between the two blocks of a NOR2's nFET pair / pFET stack
+GATE_GAP_UM = 2.0         # between consecutive gates
+#: The pFET row is set this far east of the nFET row.  A block's three ports
+#: take the three columns under them (below), so the widest nFET block (the
+#: m=4 output inverter, drain 2.9 um east of its source) owns columns
+#: k .. k+3.0 and the pFET row starts at k+3.5: the two rows never compete
+#: for a column, and every terminal of every block gets the column nearest
+#: its own pad regardless of the net routing order.
+PFET_SHIFT_UM = 3.5
+CH_BOTTOM_UM = 3.0        # vssa channel, below the nFET row
+CH_MIDDLE_UM = 14.0       # signal channel, between the rows (ring pads and bars included)
+CH_TOP_UM = 3.0           # vdda channel, above the pFET row
 
-
-class FlowError(RuntimeError):
-    """A klt step failed, or returned something this driver cannot use."""
-
-
-# ---------------------------------------------------------------------------
-# klt plumbing
-# ---------------------------------------------------------------------------
-
-
-def run_klt(args: list[str], *, cwd: pathlib.Path) -> dict:
-    """Run one klt verb with `--format json` and return its parsed response."""
-    proc = subprocess.run(
-        ["klt", *args, "--format", "json"],
-        capture_output=True,
-        text=True,
-        cwd=cwd,
-    )
-    try:
-        response = json.loads(proc.stdout)
-    except json.JSONDecodeError:
-        raise FlowError(
-            f"klt {' '.join(args[:2])} produced no JSON (exit {proc.returncode}):\n"
-            f"{proc.stdout[-2000:]}\n{proc.stderr[-2000:]}"
-        ) from None
-    if "error" in response:
-        raise FlowError(f"klt {' '.join(args[:2])}: {json.dumps(response['error'])}")
-    # `klt gen-compose` exits 3 when a net stayed unrouted and `klt drc` exits 3
-    # when the deck found violations. Both still return a usable report, and
-    # both are diagnosed by the caller (report_unrouted / the DRC summary), so
-    # the response is handed back rather than collapsed into a bare exit code.
-    if proc.returncode not in (0, 3):
-        raise FlowError(
-            f"klt {' '.join(args[:2])} exited {proc.returncode}:\n{proc.stderr[-2000:]}"
-        )
-    return response
+#: (block id, add_well, net) for the two body-tie rings.
+RING_BLOCKS = (("ptapring", False, VSS), ("ntapring", True, VDD))
 
 
-def pdk_args(pdk_root: str | None) -> list[str]:
-    pin = json.loads(PDK_PIN.read_text())
-    args = ["--pdk", pin["variant"]]
-    if pdk_root:
-        args += ["--pdk-root", pdk_root]
-    return args
+def ink(x: float) -> float:
+    """The first ``0.25 + 0.5k`` at or east of ``x`` (the column grid's
+    quarter-points)."""
+    return snap(0.25 + COL_UM * math.ceil((x - 0.25) / COL_UM - 1e-9))
 
 
-def check_pdk(response: dict, where: str) -> None:
-    """Refuse a PDK tree that is not the one `sim/pdk.json` pins."""
-    pin = json.loads(PDK_PIN.read_text())
-    seen = (response.get("pdk") or {}).get("version")
-    if seen is not None and seen != pin["sources_stamp"]:
-        raise SystemExit(
-            f"REFUSE: {where} resolved PDK {seen!r}, pin is "
-            f"{pin['sources_stamp']!r} (sim/pdk.json)"
-        )
+# --- the schematic, as blocks -------------------------------------------------
+def block_id_of(device: Device) -> str:
+    """The netlist instance name lower-cased without its leading `X` (the
+    integrator's convention)."""
+    return device.name[1:].lower()
 
 
-# ---------------------------------------------------------------------------
-# Stage 2+3: one gate cell
-# ---------------------------------------------------------------------------
+def mos_params(device: Device) -> dict:
+    """`klt gen mos_array` params for one netlist device line.
 
-
-def mos_params(gate: Gate, flavour: str) -> dict:
-    """`klt gen mos_array` params for one flavour of one gate.
-
-    `share_sd` abuts the units so neighbours share one contacted diffusion,
-    which is how a real cell draws a row of transistors and is what makes this
-    cell routable at all: it halves the number of terminal columns and leaves
-    the columns that remain alternating between exactly two nets, 0.67um apart
-    -- comfortably clear of the fixed 0.42um via landing pad `klt gen-compose`
-    drops on each one.
-
-    `mirror` then decides *which* terminals abut, and the two pull-up shapes
-    need opposite answers:
-
-    * a parallel group (every pull-down, and an inverter's pull-up) wants
-      `mirror=True`, so the shared terminals are like-for-like -- S|S and D|D.
-      All the sources are one node and all the drains another, which is what
-      parallel devices mean.
-    * a NOR2's two-deep pull-up wants `mirror=False`, so `U0_D` and `U1_S`
-      become the same diffusion. That *is* the series node: it needs no wiring
-      at all, and the generator asserts the two ports really do land on one
-      coordinate rather than trusting that.
-
-    `dummy=1` keeps a dummy device at each end for edge matching; `klt extract`
-    recognises and drops them (`dummy_devices_dropped`), so they never enter
-    the device count the netlist is graded against. The guard ring is closed on
-    all four sides -- nothing needs a gap, because every wire is drawn on met1
-    or above while the ring is li1.
+    `fingers=m`: SPICE reads `m=N` as N devices in parallel, and a parallel
+    topology N-finger `mos_array` is exactly that -- N transistors of the
+    netlist's own `W` between one source rail and one drain rail, on one
+    gate comb.  `dummy` is 0 as in both sibling cells: klt's dummies do not
+    extract, but they widen every row and nothing here needs them.
     """
-    devices = gate.pull_down if flavour == "nfet" else gate.pull_up
-    units = gate.nfet_units if flavour == "nfet" else gate.pfet_units
-    series = flavour == "pfet" and len(gate.pull_up) > 1
+    return {"w_um": device.w_um, "l_um": device.l_um, "fingers": device.m,
+            "rows": 1, "cols": 1, "dummy": 0, "flavor": device.model,
+            "gate_contact": True}
+
+
+def series_node(gate: Gate) -> str:
+    """The internal net between a NOR2's two series pFETs."""
+    return gate.pull_up[0].other(VDD)
+
+
+def device_nets(gate: Gate, index: int, flavour: str) -> dict[str, str]:
+    """``{U0_S, U0_D, U0_G}: net`` for one device of one gate.
+
+    A MOSFET's source and drain are interchangeable, so each is bound to the
+    terminal that keeps the rails on the array's west (`U0_S`) side and the
+    driven or series node on its east (`U0_D`) side: an nFET pull-down is
+    `vssa | gate | out`, an inverter's pFET `vdda | gate | out`, and a NOR2's
+    stack reads `vdda | rail-side gate | mid | output-side gate | out` from
+    west to east -- the series node joins the two blocks' facing pads.
+    """
+    if flavour == "nfet":
+        device = gate.pull_down[index]
+        return {"U0_S": VSS, "U0_D": gate.out, "U0_G": device.gate}
+    device = gate.pull_up[index]
+    if len(gate.pull_up) == 1:
+        return {"U0_S": VDD, "U0_D": gate.out, "U0_G": device.gate}
+    if index == 0:
+        return {"U0_S": VDD, "U0_D": series_node(gate), "U0_G": device.gate}
+    return {"U0_S": series_node(gate), "U0_D": gate.out, "U0_G": device.gate}
+
+
+class Block:
+    """One placed ``blocks[]`` entry: a ``klt gen`` report, an orientation,
+    an origin, and ``{port name: net}`` for the ports that are wired."""
+
+    __slots__ = ("block_id", "orientation", "nets", "origin", "report",
+                 "device", "gate_out")
+
+    def __init__(self, block_id: str, orientation: str, nets: dict[str, str],
+                 device: Device | None = None, gate_out: str | None = None) -> None:
+        self.block_id = block_id
+        self.orientation = orientation
+        self.nets = nets
+        self.device = device
+        self.gate_out = gate_out
+        self.origin = {"x": 0.0, "y": 0.0}
+        self.report: dict = {}
+
+    @property
+    def is_ring(self) -> bool:
+        return self.device is None
+
+    def oriented_bbox(self) -> dict:
+        return orient_bbox(self.report["bbox_um"], self.orientation)
+
+    @property
+    def bbox(self) -> dict:
+        """Placed bbox: oriented, then translated by the origin."""
+        bb = self.oriented_bbox()
+        return {"x0": bb["x0"] + self.origin["x"], "y0": bb["y0"] + self.origin["y"],
+                "x1": bb["x1"] + self.origin["x"], "y1": bb["y1"] + self.origin["y"]}
+
+    def ports(self) -> list[dict]:
+        """Placed ports: oriented x/y/direction, then translated."""
+        out = []
+        for p in self.report["ports"]:
+            x, y = orient_xy(p["x_um"], p["y_um"], self.orientation)
+            out.append({
+                "name": p["name"],
+                "layer": (p["layer"]["layer"], p["layer"]["datatype"]),
+                "x_um": x + self.origin["x"], "y_um": y + self.origin["y"],
+                "width_um": p["width_um"],
+                "direction_deg": _DIR_MAP[self.orientation][p["direction_deg"]],
+            })
+        return out
+
+    def port_xy(self, name: str) -> tuple[float, float]:
+        """A port's placed (x, y)."""
+        for p in self.ports():
+            if p["name"] == name:
+                return p["x_um"], p["y_um"]
+        raise RouteError(f"{self.block_id}: no port {name!r}")
+
+
+def layout_blocks(gates: dict[str, Gate]) -> dict[str, Block]:
+    """One Block per netlist device line, keyed by block id.
+
+    Iteration is GATE_ORDER, then each gate's pull-down and pull-up in the
+    netlist reader's order (a NOR2's stack from the rail outward), which is
+    the west-to-east order the floorplan lays them out in.
+    """
+    blocks: dict[str, Block] = {}
+    for out in GATE_ORDER:
+        gate = gates[out]
+        for flavour, devices in (("nfet", gate.pull_down), ("pfet", gate.pull_up)):
+            for index, device in enumerate(devices):
+                b = Block(block_id_of(device),
+                          PFET_ORIENTATION if flavour == "pfet" else NONE,
+                          device_nets(gate, index, flavour), device, out)
+                if b.block_id in blocks:
+                    raise NetlistError(f"device {device.name}: duplicate block id {b.block_id}")
+                blocks[b.block_id] = b
+    return blocks
+
+
+# --- floorplan ----------------------------------------------------------------
+def place(blocks: dict[str, Block]) -> dict[str, dict]:
+    """Set every device block's origin; return the floorplan's extents.
+
+    Each block is set down so its ``U0_S`` port lands on the column grid's
+    quarter-points (``0.25 + 0.5k``, :func:`ink`).  The three ports of a
+    single-finger ``mos_array`` sit 0.335 um and 0.67 um east of its
+    ``U0_S`` and the two end ports of a multi-finger one at 0.335 um and
+    1.0 um (f=2) / 1.7 um (f=3) / 3.04 um (f=4), so each rounds onto its own
+    trunk column and the shared router's nearest-column rule lands every
+    terminal on the column under its own pad.
+
+    Vertically the nFET row is aligned on its top and the pFET row (flipped)
+    on its bottom, so every gate pad sits against the signal channel, with
+    the vssa channel below the nFET row and the vdda channel above the pFET
+    row.  The pFET row starts ``PFET_SHIFT_UM`` east of the nFET row so the
+    two rows own disjoint trunk columns.  Returned extents, in um:
+    ``nfet_row`` (incl. the vssa channel), ``pfet_row`` (incl. the vdda
+    channel), and the three channel bands.
+    """
+    rows = {out: {"nfet": [], "pfet": []} for out in GATE_ORDER}
+    for block_id in sorted(blocks):
+        b = blocks[block_id]
+        rows[b.gate_out][b.device.model].append(b)
+
+    x = LEFT_UM
+    for out in GATE_ORDER:
+        east = []
+        for flavour in ("nfet", "pfet"):
+            cursor = x + (PFET_SHIFT_UM if flavour == "pfet" else 0.0)
+            for b in rows[out][flavour]:
+                s_x = b.port_xy("U0_S")[0] - b.origin["x"]
+                reach = s_x - b.oriented_bbox()["x0"]
+                b.origin["x"] = snap(ink(cursor + reach) - s_x)
+                cursor = b.bbox["x1"] + BLOCK_GAP_UM
+            east.append(cursor - BLOCK_GAP_UM)
+        x = max(east) + GATE_GAP_UM
+
+    nfets = [b for b in blocks.values() if b.device.model == "nfet"]
+    pfets = [b for b in blocks.values() if b.device.model == "pfet"]
+    y_nfet_top = snap(CH_BOTTOM_UM + max(b.oriented_bbox()["y1"] - b.oriented_bbox()["y0"]
+                                         for b in nfets))
+    for b in nfets:
+        b.origin["y"] = snap(y_nfet_top - b.oriented_bbox()["y1"])
+    y_pfet_bot = snap(y_nfet_top + CH_MIDDLE_UM)
+    for b in pfets:
+        b.origin["y"] = snap(y_pfet_bot - b.oriented_bbox()["y0"])
+    y_pfet_top = snap(y_pfet_bot + max(b.oriented_bbox()["y1"] - b.oriented_bbox()["y0"]
+                                       for b in pfets))
+    y_north = snap(y_pfet_top + CH_TOP_UM)
+
     return {
-        "w_um": devices[0].w_um,
-        "l_um": devices[0].l_um,
-        "rows": 1,
-        "cols": units,
-        "dummy": 1,
-        "flavor": flavour,
-        "topology": "array",
-        "gate_contact": True,
-        "add_guard_ring": True,
-        "share_sd": True,
-        "mirror": not series,
+        "nfet_row": (min(b.bbox["x0"] for b in nfets), 0.0,
+                     max(b.bbox["x1"] for b in nfets), y_nfet_top),
+        "pfet_row": (min(b.bbox["x0"] for b in pfets), y_pfet_bot,
+                     max(b.bbox["x1"] for b in pfets), y_north),
+        "channels": {"vssa": (0.0, CH_BOTTOM_UM),
+                     "signal": (y_nfet_top, y_pfet_bot),
+                     "vdda": (y_pfet_top, y_north)},
     }
 
 
-def mirror_x_bbox(box: dict) -> dict:
-    """`box` reflected about the x axis, matching gen-compose's `mirror_x`."""
-    return {"x0": box["x0"], "x1": box["x1"], "y0": -box["y1"], "y1": -box["y0"]}
+# --- anchors ------------------------------------------------------------------
+def collect_anchors(blocks: dict[str, Block]):
+    """Turn every block's ports into anchors, one per (block, net, pad row).
 
+    Thin adapter over the shared collector (``layout_common.collect_anchors``,
+    issue #347): this cell's ``Block`` objects already carry placed ports
+    (``Block.ports()`` orients then translates by the origin) and placed
+    bboxes, so each block maps straight onto one shared-collector cell and
+    the bucketing is the shared code's.  Block order is ``sorted(blocks)``,
+    which fixes the anchor order this cell's stream is generated in.
 
-def unit_map(devices: list, total: int) -> list[tuple[int, object]]:
-    """Assign `m` consecutive array units to each device, in order."""
-    assignment: list[tuple[int, object]] = []
-    index = 0
-    for device in devices:
-        for _ in range(device.m):
-            assignment.append((index, device))
-            index += 1
-    if index != total:
-        raise FlowError(f"unit assignment covered {index} of {total} units")
-    return assignment
-
-
-def port_abs(report: dict, origin: dict, mirrored: bool, name: str) -> tuple[float, float]:
-    """Absolute (x, y) of one block port, after orientation and translation."""
-    for port in report.get("ports", []):
-        if port["name"] == name:
-            y = -port["y_um"] if mirrored else port["y_um"]
-            return (port["x_um"] + origin["x"], y + origin["y"])
-    raise FlowError(f"block has no port {name!r}")
-
-
-def gate_nets(
-    gate: Gate, coords: dict[tuple[str, str], tuple[float, float]]
-) -> dict[str, list[dict]]:
-    """Every internal net of one gate cell, as `{block, port}` pin lists.
-
-    Because the rows are abutted (`share_sd`), two port names can name the same
-    physical diffusion -- `U0_D` and `U1_D` of a mirrored parallel pair, or
-    `U0_D` and `U1_S` of a series pair. Terminals are therefore collected by
-    *coordinate*, not by name, so each physical pad is wired exactly once.
+    Every block exposes one pad per net -- a single-finger ``mos_array`` has
+    one S, one D and one G port, a multi-finger one one S rail, one D rail
+    and one gate comb, and a ring's four ``TAP_*`` ports sit on one closed
+    li1 loop of which only the west one is wired -- so no pad row here ever
+    needs a strap: each anchor is one 0.34 um met1 square over its own pad
+    with one mcon, and the row-to-row wiring is the router's.
     """
-    nets: dict[str, list[dict]] = {}
-
-    def add(net: str, block: str, port: str) -> None:
-        here = coords[(block, port)]
-        entries = nets.setdefault(net, [])
-        if any(coords[(e["block"], e["port"])] == here for e in entries):
-            return  # same physical diffusion, already wired
-        entries.append({"block": block, "port": port})
-
-    for index, device in unit_map(gate.pull_down, gate.nfet_units):
-        add(gate.out, "n", f"U{index}_D")
-        add(VSS, "n", f"U{index}_S")
-        add(device.gate, "n", f"U{index}_G")
-    add(VSS, "n", NFET_TAP)
-
-    pull_up = gate.pull_up
-    if len(pull_up) == 1:
-        for index, device in unit_map(pull_up, gate.pfet_units):
-            add(VDD, "p", f"U{index}_S")
-            add(gate.out, "p", f"U{index}_D")
-            add(device.gate, "p", f"U{index}_G")
-    elif len(pull_up) == 2:
-        rail_side, out_side = pull_up
-        if coords[("p", "U0_D")] != coords[("p", "U1_S")]:
-            raise FlowError(
-                f"gate {gate.out}: the pull-up's series node is not a shared "
-                "diffusion -- `share_sd` did not abut U0_D with U1_S"
-            )
-        add(VDD, "p", "U0_S")
-        add(gate.out, "p", "U1_D")
-        add(rail_side.gate, "p", "U0_G")
-        add(out_side.gate, "p", "U1_G")
-    else:
-        raise FlowError(
-            f"gate {gate.out}: {len(pull_up)}-deep pull-up stack is not laid out"
-        )
-    add(VDD, "p", PFET_TAP)
-    return nets
+    cells = []
+    for block_id in sorted(blocks):
+        block = blocks[block_id]
+        bb = block.bbox
+        cells.append((block_id, bb["y0"], bb["y1"], block.ports(), block.nets))
+    return collect_cell_anchors(cells)
 
 
-def comb_legs(
-    pins: list[dict],
-    coords: dict[tuple[str, str], tuple[float, float]],
-    bus_y: float,
-) -> list[dict]:
-    """Chain `pins` left-to-right through a horizontal bus at `bus_y`.
+# --- router -------------------------------------------------------------------
+class Router(RouterBase):
+    """met1 horizontal + met2 vertical, one global x column per trunk.
 
-    `klt gen-compose` routes a >2-pin net as a nearest-first spanning tree,
-    which for a transistor row means a backbone running straight along the row,
-    over every other net's pad and over the 0.42um via landing pad any route to
-    those pads drops. A comb instead gives each terminal its own riser out to a
-    bus no other net uses, so the only thing left at the row's own y is each
-    terminal's own landing pad -- and with the rows abutted, the pads that
-    remain are a clear 0.67um apart.
+    Same discipline as the sibling cells: every trunk owns its x column
+    outright, so two met2 runs can never come within one pitch of each other
+    and met1 is the only layer the greedy search has to keep clear.  There
+    are no MiM capacitors here, so met3/met4 carry nothing and the shared
+    ``connect_cap`` riser is never reached.  The shared core lives in
+    layout_common.Router; this cell states its routing rules through the
+    class-level policies: the boundary-clipped column proposal and no
+    ``by_net`` bookkeeping of the metal the helpers add (this cell never
+    reads it back).  What stays this cell's own is how a net's trunks are
+    gathered into one channel spine (``route_net``) and the edge pins.
     """
-    ordered = sorted(pins, key=lambda pin: coords[(pin["block"], pin["port"])][0])
-    return [
-        {
-            "from_pin": first,
-            "to_pin": second,
-            "waypoints_um": [
-                [coords[(first["block"], first["port"])][0], bus_y],
-                [coords[(second["block"], second["port"])][0], bus_y],
-            ],
-        }
-        for first, second in zip(ordered, ordered[1:])
-    ]
+
+    COL_BUDGET = 48
+    CLIP_COLUMNS = True
+    TAG_METAL_BY_NET = False
 
 
-def gate_connectivity(
-    gate: Gate,
-    nets: dict[str, list[dict]],
-    coords: dict[tuple[str, str], tuple[float, float]],
-    buses: dict[str, float],
-) -> tuple[list[dict], list[dict]]:
-    """Wire one gate cell, as `connectivity[]` entries plus promoted `pins[]`.
+def channel_of(net: str) -> str:
+    """Which channel a net's spine runs in: the supplies in their own rows'
+    channels, every signal between the two device rows."""
+    if net == VSS:
+        return "vssa"
+    if net == VDD:
+        return "vdda"
+    return "signal"
 
-    Four buses, each in a band nothing else occupies:
 
-    * `vssa` on met1, between the nfet row and its own tap ring;
-    * `vdda` on met1, likewise above the flipped pfet row;
-    * the output on met2, on a bus in the channel between the two rows;
-    * every input on met1, on a second channel bus.
+def route_net(router: Router, net: str, anchors: list[Anchor],
+              channels: dict[str, tuple[float, float]]) -> dict:
+    """Connect every anchor of one net and gather the trunks into one spine.
 
-    The output and the inputs share the channel but not a plane, and their
-    risers leave pads that sit 3.7um apart in y (a gate contact is lifted clear
-    of its own S/D row), so their via landing pads never meet either.
+    Left to right, each anchor takes the free column nearest its own pad
+    (``connect_met1``; no jog, so every via lands on the pad row).  Then one
+    met1 spine runs along the net's channel from its westmost to its
+    eastmost column on the free track nearest the channel's centre, and
+    every trunk between the two ends is extended to that track -- so the
+    spine is one polygon and every trunk meets it in its own via1.
     """
-    connectivity: list[dict] = []
-    for net, pins in nets.items():
-        if len(pins) < 2:
-            raise FlowError(
-                f"gate {gate.out}: net {net!r} has a single terminal {pins}"
-            )
-        if net == VSS:
-            plane, bus = VSS_PLANE_IN_GATE, buses["vss"]
-        elif net == VDD:
-            plane, bus = VDD_PLANE_IN_GATE, buses["vdd"]
-        elif net == gate.out:
-            plane, bus = OUT_PLANE_IN_GATE, buses["out"]
-        else:
-            plane, bus = GATE_PLANE, buses["in"]
-        connectivity.append(
-            {
-                "net": net,
-                "pins": pins,
-                "layer_role": plane,
-                "width_um": GATE_WIDTH_UM,
-                "legs": comb_legs(pins, coords, bus),
-            }
-        )
-
-    # Promoted ports. Each is a terminal this cell's own wiring already covers,
-    # so the top level's via drop lands on that net's own metal rather than
-    # beside it: the output on its left-most drain, an input on its first gate
-    # pad, and each rail on its tap ring's west bar -- outside the array and
-    # clear of every bus above.
-    def first_of(net: str) -> dict:
-        pin = min(nets[net], key=lambda e: coords[(e["block"], e["port"])][0])
-        return {"net": net, "block": pin["block"], "port": pin["port"]}
-
-    promoted = [first_of(gate.out)]
-    promoted += [first_of(net) for net in gate.inputs]
-    promoted.append({"net": VSS, "block": "n", "port": "TAP_W"})
-    promoted.append({"net": VDD, "block": "p", "port": "TAP_W"})
-    return connectivity, promoted
-
-
-def build_gate_cell(gate: Gate, work: pathlib.Path, pdk: list[str]) -> dict:
-    """Generate the two device arrays of one gate and wire them into a cell."""
-    cell = f"clkgen_{gate.out}"
-    reports: dict[str, dict] = {}
-    for key, flavour in (("n", "nfet"), ("p", "pfet")):
-        reports[key] = run_klt(
-            [
-                "gen",
-                "mos_array",
-                *pdk,
-                "--cell-name",
-                f"{cell}_{flavour}",
-                "--params",
-                json.dumps(mos_params(gate, flavour)),
-                "-o",
-                str(work / f"{cell}_{flavour}.gds"),
-            ],
-            cwd=work,
-        )
-        check_pdk(reports[key], f"gen mos_array {cell}_{flavour}")
-
-    n_box = reports["n"]["bbox_um"]
-    # The pfet block is placed in its *oriented* frame: gen-compose applies
-    # blocks[].orientation to the block's own bbox/ports before translating it,
-    # so the origin below is computed against the flipped box, not the one
-    # `klt gen` reported.
-    p_box = mirror_x_bbox(reports["p"]["bbox_um"])
-    origins = {
-        "n": {"x": -n_box["x0"], "y": -n_box["y0"]},
-        "p": {
-            "x": -p_box["x0"],
-            "y": (n_box["y1"] - n_box["y0"]) + NFET_PFET_GAP_UM - p_box["y0"],
-        },
+    if len(anchors) < 2:
+        raise RouteError(f"net {net!r} has {len(anchors)} anchor(s), need 2")
+    placed: dict[float, tuple[float, Anchor]] = {}
+    for a in sorted(anchors, key=lambda a: (a.x0, a.block, sorted(a.ports))):
+        col, y = router.connect_met1(a)
+        placed[col] = (y, a)
+    cols = sorted(placed)
+    lo, hi = channels[channel_of(net)]
+    y_sp = router.route_spine(net, cols[0], (lo + hi) / 2, cols[-1], (lo + hi) / 2)
+    for col in cols[1:-1]:
+        router.add_trunk_via(net, col, y_sp)
+    return {
+        "channel": channel_of(net),
+        "anchors": [{"block": a.block, "plane": a.plane, "ports": list(a.ports),
+                     "column_x_um": col, "y_um": placed[col][0]}
+                    for col in cols for a in (placed[col][1],)],
+        "spine_y_um": y_sp,
+        "spine_x_um": [cols[0], cols[-1]],
     }
 
-    coords: dict[tuple[str, str], tuple[float, float]] = {}
-    for key, mirrored in (("n", False), ("p", True)):
-        for port in reports[key]["ports"]:
-            coords[(key, port["name"])] = port_abs(
-                reports[key], origins[key], mirrored, port["name"]
-            )
 
-    # Bus heights. Each rail bus sits between the *edge* of its own row's
-    # devices and that row's tap ring -- a band that holds nothing else,
-    # because `klt gen mos_array` draws no metal above li1 at all (checked: it
-    # emits 65/20, 65/44, 66/20, 66/44, 67/20, 83/20, 93/44, 94/20, 95/20 and
-    # nothing higher). A unit device's active spans `w_um` centred on its own
-    # S/D pads, so the edge is half a device width off the pad row -- not the
-    # pad row itself, which for the W=12 output pfets is 6um away from it.
-    n_row_y = coords[("n", "U0_S")][1]
-    p_row_y = coords[("p", "U0_S")][1]
-    n_edge = n_row_y - gate.pull_down[0].w_um / 2  # nfet row's south edge
-    p_edge = p_row_y + gate.pull_up[0].w_um / 2  # pfet row's north edge (flipped)
-    channel_bottom = n_box["y1"] - n_box["y0"]
-    buses = {
-        "vss": (coords[("n", NFET_TAP)][1] + n_edge) / 2,
-        "vdd": (coords[("p", PFET_TAP)][1] + p_edge) / 2,
-        # Two buses in the channel between the rows, on different planes.
-        "out": channel_bottom + NFET_PFET_GAP_UM * 0.35,
-        "in": channel_bottom + NFET_PFET_GAP_UM * 0.70,
-    }
-
-    nets = gate_nets(gate, coords)
-    connectivity, promoted = gate_connectivity(gate, nets, coords, buses)
-    request = {
-        "schema": "klt.gen_compose.request/1",
-        "pdk": {"variant": json.loads(PDK_PIN.read_text())["variant"]},
-        "blocks": [
-            {"id": "n", "generator_report": reports["n"]},
-            {
-                "id": "p",
-                "generator_report": reports["p"],
-                "orientation": PFET_ORIENTATION,
-            },
-        ],
-        "placement": {
-            "strategy": "explicit",
-            "order": ["n", "p"],
-            "origins_um": origins,
-        },
-        "connectivity": connectivity,
-        "routing": {
-            "layer_role": GATE_PLANE,
-            "width_um": GATE_WIDTH_UM,
-            "cross_block_layer_role": OUT_PLANE_IN_GATE,
-        },
-        "pins": promoted,
-        "options": {"cell_name": cell, "output": str(work / f"{cell}.gds")},
-    }
-    path = work / f"{cell}.request.json"
-    path.write_text(json.dumps(request, indent=1))
-    response = run_klt(["gen-compose", str(path)], cwd=work)
-    report_unrouted(response, cell)
-    return response
+def block_of(blocks: dict[str, Block], gate_out: str, flavour: str) -> Block:
+    """The one ``flavour`` block of an inverter (a phase output's drain, or
+    the gate the `clk` pad rides)."""
+    found = [b for b in blocks.values()
+             if b.gate_out == gate_out and b.device is not None
+             and b.device.model == flavour]
+    if len(found) != 1:
+        raise RouteError(f"gate {gate_out!r} has {len(found)} {flavour} blocks, expected 1")
+    return found[0]
 
 
-# ---------------------------------------------------------------------------
-# Stage 4: the top cell
-# ---------------------------------------------------------------------------
+def column_of(routed: dict, block_id: str, port: str) -> float:
+    """The trunk column an anchor was given, by block and port name."""
+    for a in routed["anchors"]:
+        if a["block"] == block_id and port in a["ports"]:
+            return a["column_x_um"]
+    raise RouteError(f"{block_id}.{port}: no anchor in the route summary")
 
 
-def report_unrouted(response: dict, where: str) -> None:
-    """Fail loudly on any net the router could not draw."""
-    problems = []
-    for net in response.get("nets", []):
-        if net.get("status") == "routed":
-            continue
-        reasons = [
-            (leg.get("reason") or "no reason reported")
-            for leg in net.get("legs", [])
-            if not leg.get("routed")
-        ]
-        problems.append(f"  {net['net']}: {net.get('status')}: {'; '.join(reasons)}")
-    if problems:
-        raise FlowError(f"{where}: unrouted net(s)\n" + "\n".join(problems))
+def add_edge_pad(router: Router, net: str, rects: list[Rect],
+                 label_at: tuple[float, float],
+                 via_at: tuple[float, float] | None = None) -> None:
+    """A met1 pin pad on the cell edge, labelled on met1.pin.
+
+    ``via_at`` extends the trunk on that column out to the pad (a met2 trunk
+    reaches the north/south edges); a pad that overlaps its net's own spine
+    (the west-edge supply pads, with their bridge along the spine's track)
+    passes none.
+    """
+    if not router.met1_free(net, rects):
+        raise RouteError(f"pin pad for {net!r} at {rects[0].as_um()} clashes with routed met1")
+    router.add_met1(net, rects)
+    if via_at is not None:
+        router.add_trunk_via(net, via_at[0], via_at[1])
+    router.labels.append((L_MET1_PIN, net, label_at[0], label_at[1]))
 
 
-def pad_block(
-    name: str, x_um: float, y_um: float, facing: int, work: pathlib.Path
-) -> dict:
-    """A bare met2 landing pad, used to put a cell pin on a chosen edge."""
+# --- build --------------------------------------------------------------------
+def build(blocks: dict[str, Block], extents: dict) -> tuple[dict, dict, dict]:
+    """Strap every block, route every net, place the pins; return (draw
+    params, compose request, route summary)."""
+    anchors, straps, mcons = collect_anchors(blocks)
+    xs: list[float] = []
+    ys: list[float] = []
+    for b in blocks.values():
+        bb = b.bbox
+        xs += [bb["x0"], bb["x1"]]
+        ys += [bb["y0"], bb["y1"]]
+    router = Router(min(xs), max(xs), min(ys), max(ys))
+    for net, rect in straps:
+        router.add_met1(net, [rect])
+    for x, y in mcons:
+        router.add_mcon(x, y)
+    # Every pad is a single 0.34 um square: a jog off the pad row could only
+    # climb into the gate row above it, so the via stays on the pad.
+    for a in anchors:
+        a.jog_um = 0.0
+
+    by_net = group_anchors_by_net(anchors, NET_ORDER)
+    channels = extents["channels"]
+    summary: dict[str, dict] = {}
+    for net in NET_ORDER:
+        summary[net] = route_net(router, net, by_net[net], channels)
+
+    # -- pins ------------------------------------------------------------------
+    # The phase outputs climb their own inverter's pFET-drain trunk out of
+    # the signal channel, through the vdda channel and the n-well ring, to a
+    # pad on the north edge; `clk` climbs the clkb nFET gate trunk down
+    # through the vssa channel and the p-tap ring to a pad on the south edge.
+    x_lo, y_lo, y_hi = min(xs), min(ys), max(ys)
     half = PIN_PAD_UM / 2
-    response = run_klt(
-        [
-            "draw",
-            "--cell-name",
-            name,
-            "-o",
-            str(work / f"{name}.gds"),
-            "--params",
-            json.dumps(
-                {
-                    "shapes": [
-                        {
-                            "layer": list(PIN_LAYER),
-                            "rect_um": [
-                                x_um - half,
-                                y_um - half,
-                                x_um + half,
-                                y_um + half,
-                            ],
-                        }
-                    ]
-                }
-            ),
-        ],
-        cwd=work,
-    )
-    return {
-        "id": name,
-        "cell": {
-            "gds_path": response["gds_path"],
-            "cell_name": name,
-            "bbox_um": response["bbox_um"],
-            "ports": [
-                {
-                    "name": "P",
-                    "layer": {"layer": PIN_LAYER[0], "datatype": PIN_LAYER[1]},
-                    "x_um": x_um,
-                    "y_um": y_um,
-                    "width_um": PIN_PAD_UM,
-                    "direction_deg": facing,
-                }
-            ],
-        },
+    pins: dict[str, dict] = {}
+    for net in PHASE_OUTPUTS:
+        drain = block_of(blocks, net, "pfet")
+        col = column_of(summary[net], drain.block_id, "U0_D")
+        y_pad = y_hi - half
+        add_edge_pad(router, net, [Rect.centred(col, y_pad, PIN_PAD_UM, PIN_PAD_UM)],
+                     (col, y_pad), via_at=(col, y_pad))
+        pins[net] = {"edge": "north", "x_um": col, "y_um": y_pad}
+    gate = block_of(blocks, CLK_PAD_GATE, "nfet")
+    col = column_of(summary[CLK_NET], gate.block_id, "U0_G")
+    y_pad = y_lo + half
+    add_edge_pad(router, CLK_NET, [Rect.centred(col, y_pad, PIN_PAD_UM, PIN_PAD_UM)],
+                 (col, y_pad), via_at=(col, y_pad))
+    pins[CLK_NET] = {"edge": "south", "x_um": col, "y_um": y_pad}
+    # Each supply is labelled on a pad at the cell's west edge, bridged along
+    # its own spine's track to the spine's west end (the ring's TAP_W column).
+    # The pFET row starts east of the nFET row, so the vdda bridge is the
+    # longer one; both cross nothing but their ring's west bar on met1.
+    for net in (VSS, VDD):
+        y_sp = summary[net]["spine_y_um"]
+        x_sp = summary[net]["spine_x_um"][0]
+        pad = Rect.um(x_lo - half, y_sp - half, x_lo + half, y_sp + half)
+        bridge = Rect.hwire(x_lo, x_sp, y_sp, WIRE_UM)
+        add_edge_pad(router, net, [pad, bridge], (x_lo, y_sp))
+        pins[net] = {"edge": "west", "x_um": x_lo, "y_um": y_sp}
+
+    draw_params = finalize_routing(router, summary)
+    compose_req = compose_request(
+        TOP_CELL,
+        [{"id": b, "generator_report": f"{b}.json",
+          "orientation": blocks[b].orientation} for b in sorted(blocks)],
+        sorted(blocks),
+        {b: dict(blocks[b].origin) for b in sorted(blocks)})
+    route_summary = {
+        "block_origins_um": {b: dict(blocks[b].origin) for b in sorted(blocks)},
+        "block_orientation": {b: blocks[b].orientation for b in sorted(blocks)},
+        "floorplan_um": {k: [round(v, 3) for v in extents[k]]
+                         for k in ("nfet_row", "pfet_row")},
+        "channels_um": {k: [round(v, 3) for v in channels[k]] for k in channels},
+        "pins": pins,
+        "pin_edges": {"north": list(PHASE_OUTPUTS), "south": [CLK_NET],
+                      "west": [VSS, VDD]},
+        # used_cols holds every trunk column, so this is the number of met2
+        # trunks in the cell.
+        "met2_columns_reserved": len(router.used_cols),
+        "nets": summary,
     }
+    return draw_params, compose_req, route_summary
 
 
-def build_top(
-    gates: dict[str, Gate],
-    cells: dict[str, dict],
-    ports: list[str],
-    work: pathlib.Path,
-    out_gds: pathlib.Path,
-) -> dict:
-    """Place the 18 gate cells in a row and wire the netlist's 24 nets."""
-    blocks: list[dict] = []
-    origins: dict[str, dict] = {}
-    order: list[str] = []
-    cursor = 0.0
-    bottom = 0.0
-    top = 0.0
-    for net in ROW_ORDER:
-        block_id = f"g_{net}"
-        box = cells[net]["bbox_um"]
-        blocks.append({"id": block_id, "generator_report": cells[net]})
-        origins[block_id] = {"x": cursor - box["x0"], "y": -box["y0"]}
-        order.append(block_id)
-        cursor += (box["x1"] - box["x0"]) + GATE_SPACING_UM
-        top = max(top, box["y1"] - box["y0"])
-    row_width = cursor - GATE_SPACING_UM
+# --- orientation check --------------------------------------------------------
+def check_orientation_agrees(klt_cmd: list[str], out_dir: Path,
+                             report: dict) -> None:
+    """Assert this script's own orientation maths matches `klt gen-compose`'s.
 
-    # Pin pads: the four phase outputs on the north edge (the edge #29 puts
-    # against the integrators), `clk` on the south edge opposite them, and the
-    # two supplies on the west edge.
-    outputs = ["phi1e", "phi1", "phi1b", "phi2"]
-    pads: dict[str, dict] = {}
-    for index, net in enumerate(outputs):
-        x = row_width * (index + 1) / (len(outputs) + 1)
-        pad = pad_block(f"pad_{net}", x, top + PAD_MARGIN_UM, 270, work)
-        pads[net] = pad
-    pads["clk"] = pad_block("pad_clk", row_width / 2, bottom - PAD_MARGIN_UM, 90, work)
-    pads[VDD] = pad_block("pad_vdda", -PAD_MARGIN_UM, top * 0.66, 0, work)
-    pads[VSS] = pad_block("pad_vssa", -PAD_MARGIN_UM, top * 0.33, 0, work)
-    for net, pad in pads.items():
-        blocks.append(pad)
-        origins[pad["id"]] = {"x": 0.0, "y": 0.0}
-        order.append(pad["id"])
-
-    # Connectivity: one entry per net of the netlist, gathering the gate cells
-    # that drive it or read it, plus its pad when it is a cell port.
-    pins_by_net: dict[str, list[dict]] = {}
-    for net, gate in gates.items():
-        pins_by_net.setdefault(net, []).append({"block": f"g_{net}", "port": net})
-        for source in gate.inputs:
-            pins_by_net.setdefault(source, []).append(
-                {"block": f"g_{net}", "port": source}
-            )
-    for rail in (VDD, VSS):
-        for net in ROW_ORDER:
-            pins_by_net.setdefault(rail, []).append(
-                {"block": f"g_{net}", "port": rail}
-            )
-    for net, pad in pads.items():
-        pins_by_net.setdefault(net, []).append({"block": pad["id"], "port": "P"})
-
-    connectivity = []
-    for net, pins in pins_by_net.items():
-        if len(pins) < 2:
-            raise FlowError(f"net {net!r} has a single connection: {pins}")
-        entry: dict = {"net": net, "pins": pins}
-        if net in (VDD, VSS):
-            entry |= {"layer_role": RAIL_PLANE, "width_um": RAIL_WIDTH_UM}
-        elif net in LONG_NETS:
-            entry |= {"layer_role": LONG_PLANE, "width_um": LONG_WIDTH_UM}
-        connectivity.append(entry)
-
+    The floorplan places the flipped pFET blocks by transforming their
+    reported bbox here rather than round-tripping through the composer, so a
+    divergence between the two would move geometry silently.  One throwaway
+    compose with every orientation in use pins them together.
+    """
+    orientations = sorted(_DIR_MAP)
+    step = 40.0
     request = {
         "schema": "klt.gen_compose.request/1",
-        "pdk": {"variant": json.loads(PDK_PIN.read_text())["variant"]},
-        "blocks": blocks,
-        "placement": {
-            "strategy": "explicit",
-            "order": order,
-            "origins_um": origins,
-        },
-        "connectivity": connectivity,
-        "routing": {
-            "layer_role": TOP_PLANE,
-            "width_um": TOP_WIDTH_UM,
-            "cross_block_layer_role": LONG_PLANE,
-        },
-        "pins": [
-            {"net": net, "block": pads[net]["id"], "port": "P"} for net in ports
-        ],
-        "options": {"cell_name": TOP_CELL, "output": str(out_gds)},
+        "pdk": {"variant": PDK_VARIANT},
+        "blocks": [{"id": f"o{i}", "generator_report": "orient_probe.json",
+                    "orientation": o} for i, o in enumerate(orientations)],
+        "placement": {"strategy": "explicit",
+                      "order": [f"o{i}" for i in range(len(orientations))],
+                      "origins_um": {f"o{i}": {"x": step * i, "y": step * i}
+                                     for i in range(len(orientations))}},
+        "connectivity": [],
+        "options": {"cell_name": "orient_probe", "output": "orient_probe.gds"},
     }
-    path = work / "clkgen.request.json"
-    path.write_text(json.dumps(request, indent=1))
-    response = run_klt(["gen-compose", str(path)], cwd=work)
-    report_unrouted(response, TOP_CELL)
-    return response
+    (out_dir / "orient_probe.json").write_text(json.dumps(report) + "\n")
+    (out_dir / "orient.request.json").write_text(json.dumps(request, indent=2) + "\n")
+    r = run([*klt_cmd, "gen-compose", "orient.request.json", "--format", "json"],
+            cwd=out_dir)
+    composed = json.loads(r.stdout)
+    if composed.get("error"):
+        raise RuntimeError(f"orientation check: {composed['error']}")
+    for i, o in enumerate(orientations):
+        want = orient_bbox(report["bbox_um"], o)
+        got = composed["blocks"][i]["bbox_um"]
+        for axis in ("x0", "x1", "y0", "y1"):
+            if abs(want[axis] + step * i - got[axis]) > 1e-6:
+                raise RuntimeError(
+                    f"orientation {o!r}: this script computes {want[axis]}, "
+                    f"klt gen-compose placed {got[axis]}")
 
 
-# ---------------------------------------------------------------------------
-# Stage 5: evidence
-# ---------------------------------------------------------------------------
+# --- device-count evidence ----------------------------------------------------
+#: The extracted model family each short schematic model name (as
+#: ``clkgen_netlist`` stores it) comes back as.
+FAMILY = {"nfet": "nfet_01v8", "pfet": "pfet_01v8"}
 
 
-def run_extract(gds: pathlib.Path, work: pathlib.Path, pdk: list[str]) -> dict:
-    return run_klt(
-        [
-            "extract",
-            str(gds),
-            "--deck",
-            "sky130",
-            "--top",
-            TOP_CELL,
-            *pdk,
-            "--no-netlist",
-        ],
-        cwd=work,
-    )
+def count_check(raw: Counter, merged: Counter, devices: list[Device]) -> tuple[bool, dict]:
+    """Compare the extracted counts with the netlist on both bases.
 
+    ``merged_counts`` (devices sharing a model and all terminals combined,
+    what an LVS combine-parallel-devices pass does) is compared against the
+    netlist's ``X`` lines per model; ``raw_counts`` (one entry per drawn
+    transistor) against the lines expanded by SPICE ``m=``.  The two differ
+    exactly by the four phase-output inverters' ``m=2/3/4``.
+    """
+    counts = device_counts(devices)
+    lines = {FAMILY[m]: c["lines"] for m, c in counts.items()}
+    drawn = {FAMILY[m]: c["drawn"] for m, c in counts.items()}
 
-def run_drc(gds: pathlib.Path, work: pathlib.Path, pdk: list[str]) -> dict:
-    return run_klt(
-        ["drc", str(gds), "--deck", "sky130", "--top", TOP_CELL, *pdk],
-        cwd=work,
-    )
+    def by_family(counter: Counter) -> tuple[dict[str, int], list[str]]:
+        found: dict[str, int] = {}
+        other = dict(counter)
+        for family in lines:
+            hits = [k for k in counter if k.endswith(family)]
+            found[family] = sum(counter[k] for k in hits)
+            for k in hits:
+                other.pop(k, None)
+        return found, sorted(other)
 
-
-def device_count_evidence(
-    extract: dict, devices: list, expected: dict[str, dict[str, int]]
-) -> dict:
-    """The committed device-count record, and whether it matches the netlist."""
-    seen = extract.get("device_counts") or {}
-    drawn = {model: counts["drawn"] for model, counts in expected.items()}
-    lines = {model: counts["lines"] for model, counts in expected.items()}
-    match = {model: seen.get(model, 0) == count for model, count in drawn.items()}
-    return {
-        "schema_version": 1,
-        "top": TOP_CELL,
-        "netlist": str(NETLIST.relative_to(REPO)),
-        "comparison": "extracted vs netlist device lines expanded by SPICE m=",
-        "netlist_device_lines": lines,
-        "netlist_devices_drawn": drawn,
-        "extracted_device_counts": seen,
-        "dummy_devices_dropped": extract.get("dummy_devices_dropped"),
-        "match": match,
-        "matches_netlist": all(match.values()),
-        "size_groups": [
-            {"model": model, "l_um": l_um, "w_um": w_um, "units": units}
-            for (model, l_um, w_um), units in sorted(size_groups(devices).items())
-        ],
-        "provenance": extract.get("provenance"),
-        "pdk": extract.get("pdk"),
+    found_merged, other_merged = by_family(merged)
+    found_raw, other_raw = by_family(raw)
+    ok = (found_merged == lines and found_raw == drawn
+          and not other_merged and not other_raw)
+    return ok, {
+        "expected_lines": {**lines, "total": sum(lines.values())},
+        "expected_drawn": {**drawn, "total": sum(drawn.values())},
+        "found_merged": {**found_merged, "total": sum(found_merged.values())},
+        "found_raw": {**found_raw, "total": sum(found_raw.values())},
+        "unexpected_models": sorted(set(other_merged) | set(other_raw)),
     }
 
 
-# ---------------------------------------------------------------------------
-# Driver
-# ---------------------------------------------------------------------------
+def extracted_pins(netlist_text: str) -> list[str]:
+    """The pin names `klt extract` reports (`* pin <name>` header lines)."""
+    return sorted(line.split()[-1] for line in netlist_text.splitlines()
+                  if line.startswith("* pin "))
 
 
-def generate(work: pathlib.Path, pdk: list[str], out_gds: pathlib.Path) -> dict:
-    text = NETLIST.read_text()
+# --- flow ---------------------------------------------------------------------
+def read_schematic() -> tuple[list[str], list[Device], dict[str, Gate], list[str]]:
+    """The reference netlist, as ports, devices, gates and net names.
+
+    The floorplan and the routing order are tables (``GATE_ORDER`` /
+    ``NET_ORDER``), so both are checked against what the reader derived
+    before anything is drawn: a netlist that changed under them fails here
+    rather than producing a layout under a stale table.
+    """
+    text = (HERE / NETLIST_REL).read_text()
     ports = parse_ports(text)
-    check_identifiers(net_names(text) + ports)
+    nets = net_names(text)
+    check_identifiers(nets + ports)
     devices = parse_netlist(text)
     gate_list = build_gates(devices)
-    gates = {gate.out: gate for gate in gate_list}
-
-    missing = sorted(set(gates) ^ set(ROW_ORDER))
-    if missing:
-        raise FlowError(
-            f"ROW_ORDER does not match the netlist's gates (symmetric difference "
-            f"{missing}) -- the netlist changed; update ROW_ORDER"
-        )
+    gates = {g.out: g for g in gate_list}
+    if set(gates) != set(GATE_ORDER):
+        raise NetlistError(
+            f"GATE_ORDER does not match the netlist's gates (symmetric "
+            f"difference {sorted(set(gates) ^ set(GATE_ORDER))}); update GATE_ORDER")
+    if len(GATE_ORDER) != len(gates):
+        raise NetlistError("GATE_ORDER repeats a gate")
+    if set(NET_ORDER) != set(nets):
+        raise NetlistError(
+            f"NET_ORDER does not match the netlist's nets (symmetric "
+            f"difference {sorted(set(NET_ORDER) ^ set(nets))}); update NET_ORDER")
+    if len(NET_ORDER) != len(nets):
+        raise NetlistError("NET_ORDER repeats a net")
     for port in ports:
-        if port not in (VDD, VSS) and port not in gates and port != "clk":
-            raise FlowError(f"port {port!r} is neither a rail, `clk`, nor a gate output")
+        if port not in nets:
+            raise NetlistError(f"port {port!r} is not connected in the netlist")
+        if port not in (VDD, VSS, CLK_NET) and port not in gates:
+            raise NetlistError(f"port {port!r} is neither a rail, {CLK_NET!r}, nor a gate output")
+    if CLK_NET in gates:
+        raise NetlistError(f"{CLK_NET!r} must be an input, not a gate output")
+    if CLK_PAD_GATE not in gates or CLK_NET not in gates[CLK_PAD_GATE].inputs:
+        raise NetlistError(f"{CLK_PAD_GATE!r} is not a gate that {CLK_NET!r} drives")
+    for net in PHASE_OUTPUTS:
+        if net not in gates or gates[net].kind != "inv":
+            raise NetlistError(f"phase output {net!r} is not an inverter's output")
+    return ports, devices, gates, nets
 
-    cells: dict[str, dict] = {}
-    for net in ROW_ORDER:
-        cells[net] = build_gate_cell(gates[net], work, pdk)
-    top = build_top(gates, cells, ports, work, out_gds)
-    check_pdk(top, "gen-compose clkgen")
-    return {"top": top, "devices": devices, "ports": ports}
+
+def flow(klt_cmd: list[str], pdk_root: Path, out_dir: Path,
+         verbose: bool = True) -> dict:
+    pdk_args = ["--pdk", PDK_VARIANT, "--pdk-root", str(pdk_root)]
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    def say(msg: str) -> None:
+        if verbose:
+            print(msg, flush=True)
+
+    say("[1/6] read design/clkgen/clkgen.spice")
+    ports, devices, gates, schematic_nets = read_schematic()
+    blocks = layout_blocks(gates)
+    say(f"  {len(gates)} gates, {len(devices)} device lines, "
+        f"{len(schematic_nets)} nets")
+
+    say("[2/6] klt gen device blocks")
+    reports = gen_blocks(klt_cmd, pdk_args, out_dir,
+                         [(b, "mos_array", b.upper(), mos_params(blocks[b].device))
+                          for b in sorted(blocks)])
+    for block_id, report in reports.items():
+        blocks[block_id].report = report
+    check_orientation_agrees(klt_cmd, out_dir, reports[sorted(blocks)[0]])
+
+    say("[3/6] floorplan + body-tie rings")
+    extents = place(blocks)
+    ring_blocks = []
+    for ring_id, add_well, net in RING_BLOCKS:
+        row = "nfet_row" if ring_id == "ptapring" else "pfet_row"
+        params, origin = ring_params([extents[row]], add_well)
+        ring_blocks.append((ring_id, "guard_ring", ring_id.upper(), params))
+        block = Block(ring_id, NONE, {"TAP_W": net})
+        # Only one tap port per ring is wired: all four sit on the same closed
+        # li1 ring, so one stands for the conductor.
+        block.origin = origin
+        blocks[ring_id] = block
+    reports.update(gen_blocks(klt_cmd, pdk_args, out_dir, ring_blocks))
+    for ring_id, _g, _c, _p in ring_blocks:
+        blocks[ring_id].report = reports[ring_id]
+    for block_id in sorted(blocks):
+        have = {p["name"] for p in blocks[block_id].report["ports"]}
+        want = set(blocks[block_id].nets)
+        if not want <= have:
+            raise RouteError(f"{block_id}: net table names ports the generator "
+                             f"did not emit: {sorted(want - have)}")
+
+    say("[4/6] route")
+    draw_params, compose_req, route_summary = build(blocks, extents)
+    say(f"  {len(draw_params['shapes'])} routing shapes, "
+        f"{route_summary['met2_columns_reserved']} met2 trunks, "
+        f"{len(draw_params['labels'])} pins")
+    drc = draw_compose_and_drc(
+        klt_cmd, pdk_args, out_dir, TOP_CELL, draw_params, compose_req,
+        route_summary, say=say,
+        draw_step="[5/6] klt draw (routing cell) + klt gen-compose "
+                  "(explicit placement)",
+        drc_step="      klt drc (sky130 deck)")
+
+    say("[6/6] klt extract (device-count evidence)")
+    run([*klt_cmd, "extract", f"{TOP_CELL}.gds", "--deck", "sky130", "--top", TOP_CELL]
+        + pdk_args + ["-o", f"{TOP_CELL}.extract.spice", "--format", "json"],
+        cwd=out_dir)
+    netlist = (out_dir / f"{TOP_CELL}.extract.spice").read_text()
+    raw, merged = parse_extract_devices(netlist)
+    ok, tally = count_check(raw, merged, devices)
+    # The seven .subckt ports must come back out of the extractor as named
+    # pins: that is what the met1.pin labels are for, and a label that landed
+    # on metal the net does not own would silently go missing here.
+    pins_found = extracted_pins(netlist)
+    if pins_found != sorted(ports):
+        raise RuntimeError(
+            f"extracted pins {pins_found} != the .subckt ports {sorted(ports)}")
+    # Every schematic net must come back as exactly one extracted node.  A
+    # terminal the router left dangling still extracts -- as an extra node on
+    # an otherwise correct device -- so the device count alone cannot see it;
+    # this count can.  The extractor names only the labelled nets (the
+    # internal nodes come back as `$n`), so the comparison is by count, and
+    # every port is additionally required to be a device-terminal net: a pin
+    # pad that nothing reaches extracts as a pin on a conductor no terminal
+    # sits on, which the count cannot see.
+    extracted_nets = extract_nets(netlist)
+    if len(extracted_nets) != len(schematic_nets):
+        raise RuntimeError(
+            f"extracted {len(extracted_nets)} distinct device-terminal nets, "
+            f"schematic has {len(schematic_nets)}: a terminal is dangling or "
+            f"two nets merged. extracted={extracted_nets} "
+            f"schematic={sorted(schematic_nets)}")
+    floating = sorted(set(ports) - set(extracted_nets))
+    if floating:
+        raise RuntimeError(f"port nets with no device terminal: {floating}")
+    counts = device_counts(devices)
+    evidence = {
+        "tool": {**klt_pin(klt_cmd), "deck": "sky130", "top_cell": TOP_CELL,
+                 "pdk": PDK_VARIANT,
+                 "pdk_sources": "open_pdks f6eeac7 (sim/pdk.json)"},
+        "reference_netlist": "design/clkgen/clkgen.spice",
+        "method": (
+            "klt extract over layout/analog/clkgen/clkgen.gds; devices counted "
+            "by model from the extracted netlist. Two bases are recorded: "
+            "raw_counts is one entry per drawn transistor (a netlist device "
+            "with m=N is drawn as one N-finger parallel mos_array, which "
+            "extracts as N transistors between the same S/D nets), and "
+            "merged_counts merges devices sharing a model and all terminals, "
+            "mirroring an LVS combine-parallel-devices pass. merged_counts is "
+            "compared against the netlist's 42 X-lines per model and "
+            "raw_counts against those lines expanded by SPICE m= (28 + 28): "
+            "the two differ exactly by the four phase-output inverters' "
+            "m=2/3/4, which the issue body's 42-device premise left out."),
+        "comparison_basis": (
+            "merged_counts vs the 42 X-lines of the netlist; raw_counts vs "
+            "the 56 m-expanded units"),
+        "netlist_counts": counts,
+        "raw_counts": dict(sorted(raw.items())),
+        "merged_counts": dict(sorted(merged.items())),
+        "check": tally,
+        "extracted_pins": pins_found,
+        "net_count": {"schematic": len(schematic_nets),
+                      "extracted": len(extracted_nets)},
+        "pass": ok,
+    }
+    (out_dir / "extract-device-count.json").write_text(
+        json.dumps(evidence, indent=2) + "\n")
+    say(f"  extract device count (merged): {tally['found_merged']} "
+        f"{'PASS' if ok else 'FAIL'}")
+    if not ok:
+        raise RuntimeError(f"extract device count check FAILED: {tally}")
+    return {"drc": drc, "extract": evidence, "route": route_summary}
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pdk-root", help="explicit PDK install root")
-    parser.add_argument(
-        "--check",
-        action="store_true",
-        help="compare against the committed stream, write nothing",
-    )
-    parser.add_argument("--keep-work", help="keep intermediates in this directory")
-    parser.add_argument(
-        "--no-drc", action="store_true", help="skip the DRC step (generation only)"
-    )
-    args = parser.parse_args()
-    pdk = pdk_args(args.pdk_root)
-
-    with tempfile.TemporaryDirectory(prefix="clkgen-") as tmp:
-        work = pathlib.Path(args.keep_work) if args.keep_work else pathlib.Path(tmp)
-        work.mkdir(parents=True, exist_ok=True)
-        fresh = work / "clkgen.gds"
-        try:
-            built = generate(work, pdk, fresh)
-        except (FlowError, NetlistError) as exc:
-            print(f"FAILED: {exc}", file=sys.stderr)
-            return 1
-
-        extract = run_extract(fresh, work, pdk)
-        check_pdk(extract, "extract")
-        evidence = device_count_evidence(
-            extract, built["devices"], device_counts(built["devices"])
-        )
-        drc = None
-        if not args.no_drc:
-            drc = run_drc(fresh, work, pdk)
-            check_pdk(drc, "drc")
-
-        print(f"top cell      : {TOP_CELL}")
-        print(f"pins          : {', '.join(built['ports'])}")
-        print(
-            "devices       : extracted "
-            f"{extract.get('device_counts')} vs netlist drawn "
-            f"{evidence['netlist_devices_drawn']} -> "
-            f"{'MATCH' if evidence['matches_netlist'] else 'MISMATCH'}"
-        )
-        print(f"dummies dropped: {extract.get('dummy_devices_dropped')}")
-        if drc is not None:
-            print(
-                f"drc           : {drc.get('status')}, "
-                f"{drc.get('violation_count')} violation(s)"
-            )
-
-        if not evidence["matches_netlist"]:
-            print("FAILED: extracted device count differs from the netlist", file=sys.stderr)
-            return 1
-
-        if args.check:
-            if not GDS.exists():
-                print(f"FAILED: {GDS} is missing", file=sys.stderr)
-                return 3
-            diff = run_klt(["diff", str(GDS), str(fresh)], cwd=work)
-            same = diff.get("identical")
-            print(f"geometry diff : {'identical' if same else 'DIFFERS'}")
-            if not same:
-                print(json.dumps(diff, indent=1)[:4000], file=sys.stderr)
-            return 0 if same else 3
-
-        shutil.copyfile(fresh, GDS)
-        EXTRACT_JSON.write_text(json.dumps(evidence, indent=1) + "\n")
-        if drc is not None:
-            DRC_JSON.write_text(json.dumps(drc, indent=1) + "\n")
-        print(f"wrote         : {GDS.relative_to(REPO)}")
-        return 0
+    return run_cli("gen_clkgen.py", HERE, TOP_CELL, flow)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())
