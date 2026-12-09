@@ -846,10 +846,13 @@ coordinates are in the top cell's frame, in um, and are the committed values
   # to the envelope's provenance.input.content_hash, and regenerate the
   # verdict of record as README.md (T1 evidence) describes
   ```
-- Parasitic extraction (#35) and the post-layout grade (DR-004 item 5) are
-  not claimed; the ERC supply check is (ERC, below). Nothing here is shielded,
-  and the capacitor arrays' common-centroid layout is the integrator cell's
-  (#119).
+- Parasitic extraction of this stream is T1 item 7 (analog): `klt pex` over
+  `analog/modulator.gds` re-runs the short modulator transient on the
+  extracted netlist at the DR-002 anchors, beside the schematic leg
+  (`sim/modulator-pex/`, #35). The ERC supply check is claimed (ERC, below);
+  the post-layout grade with the decimator in place (DR-004 item 5) is not.
+  Nothing here is shielded, and the capacitor arrays' common-centroid layout
+  is the integrator cell's (#119).
 
 #### LVS (T1 item 4, analog)
 

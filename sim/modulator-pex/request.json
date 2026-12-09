@@ -1,0 +1,312 @@
+{
+  "netlist": "modulator_pex.cir",
+  "engine": "ngspice",
+  "backend": "batch",
+  "models": {
+    "pdk": "sky130A",
+    "lib": "libs.tech/ngspice/sky130.lib.spice"
+  },
+  "corners": {
+    "units": [
+      {
+        "process": "tt",
+        "supply_v": {
+          "vdda": 1.8,
+          "vclk": 1.8
+        },
+        "temperature_c": 27
+      },
+      {
+        "process": "ss",
+        "supply_v": {
+          "vdda": 1.62,
+          "vclk": 1.62
+        },
+        "temperature_c": 125
+      },
+      {
+        "process": "ss",
+        "supply_v": {
+          "vdda": 1.62,
+          "vclk": 1.62
+        },
+        "temperature_c": -40
+      },
+      {
+        "process": "ff",
+        "supply_v": {
+          "vdda": 1.98,
+          "vclk": 1.98
+        },
+        "temperature_c": -40
+      },
+      {
+        "process": "ff",
+        "supply_v": {
+          "vdda": 1.98,
+          "vclk": 1.98
+        },
+        "temperature_c": 125
+      },
+      {
+        "process": "sf",
+        "supply_v": {
+          "vdda": 1.8,
+          "vclk": 1.8
+        },
+        "temperature_c": 27
+      },
+      {
+        "process": "fs",
+        "supply_v": {
+          "vdda": 1.8,
+          "vclk": 1.8
+        },
+        "temperature_c": 27
+      }
+    ],
+    "supply_waveforms": [
+      "vclk"
+    ]
+  },
+  "analysis": {
+    "kind": "tran",
+    "args": "1e-09 0.000212705413 0 1e-09"
+  },
+  "measurements": [
+    {
+      "name": "vdda_v",
+      "expr": "v(vdda)[0]",
+      "unit": "V"
+    },
+    {
+      "name": "p_ana",
+      "unit": "W",
+      "cycle_mean": {
+        "signal": "v(pana)",
+        "align": "v(clk)-0.5*v(vdda)",
+        "level": 0.0,
+        "edge": "rise",
+        "from": 1.251e-05,
+        "cycles": 1024
+      },
+      "limits": {
+        "max": 0.001
+      },
+      "spec_row": "13"
+    },
+    {
+      "name": "p_vdda",
+      "unit": "W",
+      "cycle_mean": {
+        "signal": "v(pvdda)",
+        "align": "v(clk)-0.5*v(vdda)",
+        "level": 0.0,
+        "edge": "rise",
+        "from": 1.251e-05,
+        "cycles": 1024
+      }
+    },
+    {
+      "name": "p_ref",
+      "unit": "W",
+      "cycle_mean": {
+        "signal": "v(pref)",
+        "align": "v(clk)-0.5*v(vdda)",
+        "level": 0.0,
+        "edge": "rise",
+        "from": 1.251e-05,
+        "cycles": 1024
+      }
+    },
+    {
+      "name": "p_vcm",
+      "unit": "W",
+      "cycle_mean": {
+        "signal": "v(pvcm)",
+        "align": "v(clk)-0.5*v(vdda)",
+        "level": 0.0,
+        "edge": "rise",
+        "from": 1.251e-05,
+        "cycles": 1024
+      }
+    },
+    {
+      "name": "e_vdda",
+      "unit": "J",
+      "energy": {
+        "source": "vdda",
+        "voltage": "v(vdda)",
+        "from": 1.25101e-05,
+        "to": 0.00021251010000000002
+      }
+    },
+    {
+      "name": "e_vrefp",
+      "unit": "J",
+      "energy": {
+        "source": "vrefp",
+        "voltage": "v(vrefp)",
+        "from": 1.25101e-05,
+        "to": 0.00021251010000000002
+      }
+    },
+    {
+      "name": "e_vrefn",
+      "unit": "J",
+      "energy": {
+        "source": "vrefn",
+        "voltage": "v(vrefn)",
+        "from": 1.25101e-05,
+        "to": 0.00021251010000000002
+      }
+    },
+    {
+      "name": "e_vvcm",
+      "unit": "J",
+      "energy": {
+        "source": "vvcm",
+        "voltage": "v(vcm)",
+        "from": 1.25101e-05,
+        "to": 0.00021251010000000002
+      }
+    },
+    {
+      "name": "o1_max",
+      "expr": "vecmax(v(o1d)*(time ge 1.25101e-05)*(time le 0.0002125101) - 10*(1-(time ge 1.25101e-05)*(time le 0.0002125101)))",
+      "unit": "V"
+    },
+    {
+      "name": "o1_min",
+      "expr": "vecmin(v(o1d)*(time ge 1.25101e-05)*(time le 0.0002125101) + 10*(1-(time ge 1.25101e-05)*(time le 0.0002125101)))",
+      "unit": "V"
+    },
+    {
+      "name": "o1_swing_pp",
+      "expr": "o1_max - o1_min",
+      "unit": "V",
+      "limits": {
+        "max": 1.39
+      },
+      "spec_row": "11"
+    },
+    {
+      "name": "o2_max",
+      "expr": "vecmax(v(o2d)*(time ge 1.25101e-05)*(time le 0.0002125101) - 10*(1-(time ge 1.25101e-05)*(time le 0.0002125101)))",
+      "unit": "V"
+    },
+    {
+      "name": "o2_min",
+      "expr": "vecmin(v(o2d)*(time ge 1.25101e-05)*(time le 0.0002125101) + 10*(1-(time ge 1.25101e-05)*(time le 0.0002125101)))",
+      "unit": "V"
+    },
+    {
+      "name": "o2_swing_pp",
+      "expr": "o2_max - o2_min",
+      "unit": "V",
+      "limits": {
+        "max": 1.39
+      },
+      "spec_row": "11"
+    },
+    {
+      "name": "o1p_max",
+      "expr": "vecmax(v(o1p)*(time ge 1.25101e-05)*(time le 0.0002125101) - 10*(1-(time ge 1.25101e-05)*(time le 0.0002125101)))",
+      "unit": "V"
+    },
+    {
+      "name": "o1p_min",
+      "expr": "vecmin(v(o1p)*(time ge 1.25101e-05)*(time le 0.0002125101) + 10*(1-(time ge 1.25101e-05)*(time le 0.0002125101)))",
+      "unit": "V"
+    },
+    {
+      "name": "o2p_max",
+      "expr": "vecmax(v(o2p)*(time ge 1.25101e-05)*(time le 0.0002125101) - 10*(1-(time ge 1.25101e-05)*(time le 0.0002125101)))",
+      "unit": "V"
+    },
+    {
+      "name": "o2p_min",
+      "expr": "vecmin(v(o2p)*(time ge 1.25101e-05)*(time le 0.0002125101) + 10*(1-(time ge 1.25101e-05)*(time le 0.0002125101)))",
+      "unit": "V"
+    },
+    {
+      "name": "phi1_edges",
+      "crossings": {
+        "signal": "v(phi1)-0.5*v(vdda)",
+        "level": 0.0,
+        "edge": "rise",
+        "from": 1.251e-05,
+        "to": 0.00021251010000000002,
+        "max": 100000
+      },
+      "limits": {
+        "min": 1024,
+        "max": 1024
+      },
+      "spec_row": "5"
+    },
+    {
+      "name": "bs_edges",
+      "crossings": {
+        "signal": "v(bs)-0.5*v(vdda)",
+        "level": 0.0,
+        "edge": "either",
+        "from": 1.251e-05,
+        "to": 0.00021251010000000002,
+        "max": 100000
+      },
+      "limits": {
+        "min": 1,
+        "max": 1024
+      },
+      "spec_row": "5"
+    },
+    {
+      "name": "bs_mean",
+      "unit": "V",
+      "cycle_mean": {
+        "signal": "v(bs)",
+        "align": "v(clk)-0.5*v(vdda)",
+        "level": 0.0,
+        "edge": "rise",
+        "from": 1.251e-05,
+        "cycles": 1024
+      }
+    }
+  ],
+  "options": {
+    "timeout_s": 3300,
+    "keep_artifacts": false,
+    "save_vectors": [
+      "v(vdda)",
+      "v(clk)",
+      "v(bs)",
+      "v(o1d)",
+      "v(o2d)",
+      "v(pana)",
+      "v(pvdda)",
+      "v(pref)",
+      "v(pvcm)",
+      "v(vrefp)",
+      "v(vrefn)",
+      "v(vcm)",
+      "v(vinp)",
+      "v(vinn)",
+      "v(phi1)",
+      "v(o1p)",
+      "v(o1n)",
+      "v(o2p)",
+      "v(o2n)",
+      "i(vdda)",
+      "i(vrefp)",
+      "i(vrefn)",
+      "i(vvcm)"
+    ]
+  },
+  "batch": {
+    "poll_timeout_s": 14400,
+    "capacity_wait_s": 600,
+    "max_units_per_job": 1,
+    "max_concurrent_jobs": 3
+  }
+}

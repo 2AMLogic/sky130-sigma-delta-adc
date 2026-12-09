@@ -132,8 +132,8 @@
   "t1_met_count": 16,
   "t1_not_applicable_count": 1,
   "unmet_reason_counts": {
-    "check_failed": 3,
-    "no_evidence": 2
+    "check_failed": 4,
+    "no_evidence": 1
   },
   "source_doc": "docs/design-evidence-tiers.md",
   "source_doc_content_hash": "sha256:6df22f04827861ce3f33e4a8753e1bcee7c78c79fdd806e2d04802efab2f05ca",
@@ -997,9 +997,52 @@
         "A `klt pex` citation is only as good as the **device-body bias** of the netlist it ran on (#1983). A device body left on an anonymous, deck-synthesized net has no DC bias path at all, which makes a resimulation of that extracted netlist *physically wrong, not merely imprecise* (`docs/cli/extract.md` \u2192 \"Coverage\") \u2014 the run converges and reports numbers, and those numbers are not comparable to the schematic leg they are being diffed against. A `klt pex` report states the condition in its own `body_bias` block (`docs/cli/pex.md`), and `klt signoff` surfaces it verbatim on this item's citation (`citation.body_bias`). **It does not grade on it**: an item-7 citation whose `body_bias.status` is `\"unbiased\"` still renders `met`, because the condition is a deck-coverage property some PDKs produce on every layout they extract, not a defect this command can adjudicate. So a claim citing item 7 must read that field and state whether its post-layout numbers were measured on a properly-biased netlist \u2014 claimant-enforced, exactly like item 3's DRC-coverage disclosure. The same discipline applies upstream at item 4: `klt lvs`'s `body_verification` block says whether the compare verified the body ties at all, and `\"unchecked\"` (a pre-extracted netlist) is not `\"verified\"`."
       ],
       "status": "unmet",
-      "reason": "no_evidence",
+      "reason": "check_failed",
       "graded_by_build": true,
-      "citation": null
+      "citation": null,
+      "detail": {
+        "cited_evidence": {
+          "file": "sim/modulator-pex/report.json",
+          "command": null,
+          "kind": "pex",
+          "check_status": "fail",
+          "content_hash": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
+          "input_verified": true,
+          "exit_status": 0,
+          "pex_inputs": [
+            {
+              "role": "testbenches[0].request",
+              "path": "sim/modulator-pex/request.json",
+              "sha256": "sha256:2f0178a950f900e7a9e9175754a02b0b4dea419a92ff59bb71da3e87da8c404f",
+              "status": "verified"
+            },
+            {
+              "role": "testbenches[0].netlist",
+              "path": "sim/modulator-pex/modulator_pex.cir",
+              "sha256": "sha256:b4b943bcda5e0bcae3e9b62c325964d479db20fd0cfe634a71527bdc8c1ab356",
+              "status": "verified"
+            },
+            {
+              "role": "testbenches[0].schematic_netlist",
+              "path": "sim/modulator-pex/pex_reference.spice",
+              "sha256": "sha256:f9f0ed660ad48c9cd0ec6132cc5a9e615242777b0b9ba5b2d98da2ff1cff21d4",
+              "status": "verified"
+            },
+            {
+              "role": "reference_netlist",
+              "path": "sim/modulator-pex/pex_reference.spice",
+              "sha256": "sha256:f9f0ed660ad48c9cd0ec6132cc5a9e615242777b0b9ba5b2d98da2ff1cff21d4",
+              "status": "verified"
+            }
+          ],
+          "body_bias": {
+            "status": "biased",
+            "unbiased_device_count": 0,
+            "unbiased_nets": []
+          }
+        },
+        "content_hash_pin": "verified"
+      }
     },
     {
       "tier": "T1",
