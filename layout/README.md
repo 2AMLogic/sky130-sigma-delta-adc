@@ -1191,15 +1191,18 @@ corruption and expectations, spec drift, the entry point).
 
 `klt drc` under the pinned klt 0.10.0, klayout 0.30.13 and the curated `sky130` deck
 (`sha256:325e3e3961a67f0ea98be5aa5157fff686d63cad5943c2c18bcc8ac5d0f2f1fc`), PDK `sky130A`
-at the `sim/pdk.json` pin. Both reports are cited, as `3.analog` and `3.digital` in
+at the `sim/pdk.json` pin. The partition reports are cited as `3.analog` and `3.digital` in
 `manifests/sky130-sigma-delta-adc.json`, and the verdict of record grades item 3 `met` in
-both partitions. Reports are append-only: `python3 layout/run_drc.py` writes new files named
+both partitions. The assembled top's report is cited there as `3.top`; `klt signoff` has no
+row for it and ignores the key, so the verdict of record does not grade it and
+`layout/run_drc.py` is its gate. Reports are append-only: `python3 layout/run_drc.py` writes new files named
 by the UTC second of the run and replaces nothing; the manifest names the current ones.
 
 | Partition | Stream, top cell | Report | `status` | Waived |
 |---|---|---|---|---|
 | analog | `analog/modulator.gds`, `modulator` | `analog/drc-modulator-20261209T030003Z.report.json` | `clean` | 158, all the vendored comparator's |
 | digital | `digital/decimator.gds`, `decimator` | `digital/drc-decimator-20261209T030003Z.report.json` | `clean` | none |
+| assembled top | `top/adc_top.gds`, `adc_top` | `top/drc-adc_top-20261209T154945Z.report.json` | `clean` | 158, all the vendored comparator's |
 
 **The analog partition is clean by waiver, not by geometry** ([DR-014](../spec/decisions/DR-014-vendored-comparator-drc-waiver.md)).
 The assembly's own geometry has 0 violations. The vendored comparator
@@ -1236,6 +1239,12 @@ and rule id, no globs. `klt signoff`'s citation does not show a waiver
   via-enclosure rules. The other 51 it did not report, which
   leaves a curated-deck over-approximation and a rule the native deck does not evaluate
   equally open. It is a diagnostic for the waiver justifications and is cited by nothing.
+- **The assembled top carries the same 158.** `layout/run_drc.py --top` runs the top
+  under the same deck and the same `analog/drc_waivers.json`: `clean`, 0 unwaived, 158
+  waived, the same five rules and counts, no unused waiver. The gate is the analog one with
+  the comparator's placement moved by the modulator's origin in `top/assembly.json`, so
+  every waived marker is still proven to be the bare cell's own at the same rule and place,
+  and the top's own 122 shapes and the decimator add none. The waiver ends with the pin move (#511).
 - **The successor stream is clean.** The sibling's `main` comparator reports 0 markers
   under this deck (read 2026-12-09 at `67105a8dd507`), so the waiver ends with the pin
   move (#511).
@@ -1254,22 +1263,25 @@ is why item 3 regenerates through `layout/run_drc.py` instead.
 `coverage_undisclosed` if these lists and the envelopes ever disagree. Neither `clean` is a
 full-deck `clean`.
 
-- `coverage.deck_scope` (both reports): `cap2m`, `capm`, `ct`, `difftap`, `li`, `licon`, `m1`, `m2`, `m3`, `m4`, `m5`, `npc`, `nsdm`, `nwell`, `poly`, `psdm`, `rpm`, `urpm`, `via`, `via2`, `via3`, `via4`, `x`.
+- `coverage.deck_scope` (all three reports): `cap2m`, `capm`, `ct`, `difftap`, `li`, `licon`, `m1`, `m2`, `m3`, `m4`, `m5`, `npc`, `nsdm`, `nwell`, `poly`, `psdm`, `rpm`, `urpm`, `via`, `via2`, `via3`, `via4`, `x`.
 - `coverage.layers_in_stream_without_rules`
   - analog: `68/5` (1 entry:
     `met1.pin` port labels).
+  - assembled top: `64/5`, `64/16`, `64/59`, `67/5`, `67/16`, `68/5`, `68/16`, `70/5`, `70/16`, `72/5`, `72/16`, `81/4`, `81/23`, `83/44`, `122/16`, `235/4`, `236/0` (17 entries, the same as the digital partition's).
   - digital: `64/5`, `64/16`, `64/59`, `67/5`, `67/16`, `68/5`, `68/16`, `70/5`, `70/16`, `72/5`, `72/16`, `81/4`, `81/23`, `83/44`, `122/16`, `235/4`, `236/0`
     (17 entries: pin and label datatypes of nwell, li1 and met1 to
     met3 among them; no `/20` conductor drawing layer is in the list).
 - `coverage.rules_skipped`
   - analog (51): `areaid_re.ongrid.1`, `capm2.enclosing.via4.1`, `capm2.separation.via4.1`, `capm2.space.1`, `capm2.width.1`, `dnwell.angle.1`, `dnwell.ongrid.1`, `hvi.angle.1`, `hvi.ongrid.1`, `hvntm.angle.1`, `hvntm.ongrid.1`, `hvtp.angle.1`, `hvtp.ongrid.1`, `hvtr.angle.1`, `hvtr.ongrid.1`, `met4.enclosing.capm2.1`, `met4.enclosing.via4.1`, `met5.angle.1`, `met5.area.1`, `met5.enclosing.via4.1`, `met5.holes_area.1`, `met5.ongrid.1`, `met5.space.1`, `met5.width.1`, `mf.angle.1`, `mf.ongrid.1`, `ncm.angle.1`, `ncm.ongrid.1`, `nsm.angle.1`, `nsm.ongrid.1`, `nwell.enclosed.hvi.1`, `pad.angle.1`, `pad.ongrid.1`, `pwbm.angle.1`, `pwbm.ongrid.1`, `pwde.angle.1`, `pwde.ongrid.1`, `pwell_rs.angle.1`, `pwell_rs.ongrid.1`, `tunm.angle.1`, `tunm.ongrid.1`, `uhvi.angle.1`, `uhvi.ongrid.1`, `vhvi.angle.1`, `vhvi.ongrid.1`, `via4.angle.1`, `via4.ongrid.1`, `via4.space.1`, `via4.width.1`, `vpp.angle.1`, `vpp.ongrid.1`.
+  - assembled top (37): `areaid_re.ongrid.1`, `capm2.enclosing.via4.1`, `capm2.separation.via4.1`, `capm2.space.1`, `capm2.width.1`, `dnwell.angle.1`, `dnwell.ongrid.1`, `hvi.angle.1`, `hvi.ongrid.1`, `hvntm.angle.1`, `hvntm.ongrid.1`, `hvtr.angle.1`, `hvtr.ongrid.1`, `met4.enclosing.capm2.1`, `mf.angle.1`, `mf.ongrid.1`, `ncm.angle.1`, `ncm.ongrid.1`, `nsm.angle.1`, `nsm.ongrid.1`, `nwell.enclosed.hvi.1`, `pad.angle.1`, `pad.ongrid.1`, `pwbm.angle.1`, `pwbm.ongrid.1`, `pwde.angle.1`, `pwde.ongrid.1`, `pwell_rs.angle.1`, `pwell_rs.ongrid.1`, `tunm.angle.1`, `tunm.ongrid.1`, `uhvi.angle.1`, `uhvi.ongrid.1`, `vhvi.angle.1`, `vhvi.ongrid.1`, `vpp.angle.1`, `vpp.ongrid.1`.
   - digital (48): `areaid_re.ongrid.1`, `capm.enclosing.via3.1`, `capm.separation.via3.1`, `capm.space.1`, `capm.width.1`, `capm2.enclosing.via4.1`, `capm2.separation.via4.1`, `capm2.space.1`, `capm2.width.1`, `dnwell.angle.1`, `dnwell.ongrid.1`, `hvi.angle.1`, `hvi.ongrid.1`, `hvntm.angle.1`, `hvntm.ongrid.1`, `hvtr.angle.1`, `hvtr.ongrid.1`, `lvtn.angle.1`, `lvtn.ongrid.1`, `met3.enclosing.capm.1`, `met4.enclosing.capm2.1`, `mf.angle.1`, `mf.ongrid.1`, `ncm.angle.1`, `ncm.ongrid.1`, `nsm.angle.1`, `nsm.ongrid.1`, `nwell.enclosed.hvi.1`, `pad.angle.1`, `pad.ongrid.1`, `pwbm.angle.1`, `pwbm.ongrid.1`, `pwde.angle.1`, `pwde.ongrid.1`, `pwell_rs.angle.1`, `pwell_rs.ongrid.1`, `rpm.angle.1`, `rpm.ongrid.1`, `rpm.width.1`, `tunm.angle.1`, `tunm.ongrid.1`, `uhvi.angle.1`, `uhvi.ongrid.1`, `urpm.width.1`, `vhvi.angle.1`, `vhvi.ongrid.1`, `vpp.angle.1`, `vpp.ongrid.1`.
 
   Every skipped rule is `inapplicable` / `no_applicable_geometry`: a rule whose layer the
   stream does not draw, so neither report is `clean_partial`. 102 rules ran on
-  22 layers in the analog partition, 105 on 20 in the digital one.
-- **Deep n-well.** No deep n-well layer is in `layers_in_stream_without_rules`: neither
-  stream draws `64/18`. The deck's two `dnwell` rules are in `rules_skipped` for want of
+  22 layers in the analog partition, 105 on 20 in the digital one, 116 on 25 in the assembled top.
+- **Deep n-well.** The assembled top's `layers_in_stream_without_rules` lists `64/5`, `64/16`
+  and `64/59`, all `nwell` pin, label and text datatypes: not a deep n-well layer. No stream
+  draws `64/18`. The deck's two `dnwell` rules are in `rules_skipped` for want of
   geometry, and the deck declares `dnwell.1` to `dnwell.5` `unmodeled_rules`, so a stream
   that later draws one ([DR-004](../spec/decisions/DR-004-mixed-signal-floorplan.md)
   defers that decision) would be checked on its angle and grid alone.
@@ -1289,6 +1301,7 @@ python3 layout/run_drc.py --check            # the gates on the committed eviden
 python3 layout/run_drc.py --rerun            # ... and a full deck re-run against each report
 python3 layout/run_drc.py --verify           # the gates alone: no klt, no PDK
 python3 layout/run_drc.py --native           # regenerate all four reports (about 3 minutes)
+python3 layout/run_drc.py --top              # only the assembled top: one new report
 ```
 
 `--check` is a CI step (`scripts/check-ci.sh` runs `klt drc --check` on every report the
@@ -1297,10 +1310,10 @@ A regeneration prints the manifest entries to paste, with each report's `coverag
 taken from its own block; the verdict of record is then regenerated as `README.md` (T1
 evidence) describes.
 
-**Not covered here.** The assembled top
-([Assembled top](#assembled-top-layouttop), below): its item-3 report is
-#31's remaining item, and its generator's own gate covers only the crossing's
-shapes. The PDK-native deck is not cited for either partition. Nothing is
+**Not covered here.** The assembled top's report is `clean` by the same waiver and is
+re-graded by no `klt signoff` row (the tool gap is filed below); its generator's own gate
+covers only the crossing's shapes. `layout/top/drc.report.json` is the earlier, unwaived
+report the generator wrote: `violations`, the same 158 markers, and cited by nothing. The PDK-native deck is not cited for either partition. Nothing is
 said about antenna, density or the `unmodeled_rules` families.
 
 **klayout-tools gaps filed:** [#9548](https://github.com/2AMLogic/klayout-tools/issues/9548)
@@ -1309,7 +1322,9 @@ and a marker that leaves its instance's bounding box is attributed to an ancesto
 [#9549](https://github.com/2AMLogic/klayout-tools/issues/9549) (a `met` DRC citation does
 not show that `clean` was reached with `--waivers`) and
 [#9550](https://github.com/2AMLogic/klayout-tools/issues/9550) (a DRC report whose deck hash
-drifted grades `met`, and the citation carries neither deck hash nor klt version).
+drifted grades `met`, and the citation carries neither deck hash nor klt version),
+[#9617](https://github.com/2AMLogic/klayout-tools/issues/9617) (a mixed-signal manifest has no row
+for an assembled top, and an evidence key that matches no row is ignored without a diagnostic).
 
 ## Assembled top: `layout/top/`
 
