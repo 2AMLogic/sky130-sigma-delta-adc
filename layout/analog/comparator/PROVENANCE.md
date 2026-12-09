@@ -49,9 +49,12 @@ and refuses to generate against any other bytes, so a pin bump is a new
   comparator sits on the analog rails), and `klt extract` of `modulator.gds`
   reports `VDD` sharing a net with `vdda` and `GND` with `vssa`
   (`layout/analog/extract-device-count.json`, `label_groups`).
-- The stream is not DRC-clean or LVS-matched *here*: `klt drc` grades it in
-  context as part of `modulator.gds` (issue #31), and its topology is
-  compared with the schematic by #32.
+- The stream is not DRC-clean *here*: under the klt 0.10.0 deck it reports 158
+  markers, in context as part of `modulator.gds` and alone. T1 item 3 waives
+  exactly those (issue #31): [DR-014](../../../spec/decisions/DR-014-vendored-comparator-drc-waiver.md)
+  and `layout/analog/drc_waivers.json`. The sibling's `main` stream is clean under
+  the same deck, so the pin move (#511) ends the waiver. Its topology is compared
+  with the schematic by #32.
 
 ## What is checked
 

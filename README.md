@@ -98,7 +98,9 @@ decimation filter verified; transistor-level sub-blocks designed and recorded
 across the DR-002 grid, with the analog modulator layout and the routed
 decimator committed. The full-modulator SNDR cross-check is recorded at
 seven anchors.
-Analog layout DRC/LVS signoff and silicon measurements are still pending.**
+DRC is clean in both partitions (the analog one with the vendored comparator's
+markers waived, DR-014). Analog LVS signoff, the assembled top and silicon
+measurements are still pending.**
 
 ## T1 evidence
 
@@ -111,7 +113,7 @@ CI re-grades the manifest with the `klayout-tools` version pinned in
 record no longer reproduces (`klt signoff --check`, which names the drifted
 fields) or when the record's `build.version` is not that pin.
 The committed verdict grades 22 T1 rows — 11 items across the analog and
-digital partitions — as 13 met, 1 not applicable and 8 unmet; the per-item
+digital partitions — as 14 met, 1 not applicable and 7 unmet; the per-item
 state is in the record.
 Regenerate it with:
 
