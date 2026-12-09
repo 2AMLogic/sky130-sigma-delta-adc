@@ -148,6 +148,14 @@ CHECKS=(
   # and request still match their generator. Fixtures only: no fleet, no
   # ngspice, no klt.
   ".|python3 -I -m unittest discover -s sim/modulator-tran -p 'test_*.py'"
+  # The post-layout comparison's inputs and record-admission gates (T1 item
+  # 7, analog; issue #35): the schematic DUT is the LVS reference with one
+  # line changed, the deck and request are the transient bench's, and the
+  # committed `klt pex` report still binds to the committed layout, request,
+  # deck, DUT and extracted netlists at every DR-002 anchor (a broken gate
+  # is checked against a mutated copy of the committed report). Fixtures
+  # only: no fleet, no ngspice, no klt.
+  ".|python3 -I -m unittest discover -s sim/modulator-pex -p 'test_*.py'"
   # The digital-partition P&R runner's PDK-pin refusal (issue #158): the gate
   # reads the stamp klt records at provenance.pdk.version, so a report whose
   # PDK differs from sim/pdk.json -- or that records no PDK at all -- refuses

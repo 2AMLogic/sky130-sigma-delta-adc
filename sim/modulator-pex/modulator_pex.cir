@@ -1,0 +1,40 @@
+* Post-layout bench for T1 item 7 (issue #35) -- circuit body for `klt pex`.
+* Generated from sim/modulator-tran/make_request.py by sim/modulator-pex/make_request.py
+* -- edit those, not the deck.
+*
+* The stimulus, the boundary (DR-005, all ideal), the coherent tone, the clock and every
+* measurement card are the short full-modulator transient bench's (sim/modulator-tran/,
+* issues #125 and #263), so the schematic-side leg of the post-layout comparison is that
+* bench's circuit. What differs: one DUT file (pex_reference.spice, the item-1 netlists
+* with the top subcircuit's header declaring the extracted pin list) instead of three
+* directives, because `klt pex` swaps exactly one for the extracted netlist; and the two
+* integrators' outputs and the clock trunk are observed at ports of the DUT, because an
+* internal node of a hierarchical schematic has no name the extracted leg shares.
+*
+* Xmod's fifteen nodes are positional: bs phi1 clk ibias vcm vdda o2n o1n vinn o2p o1p
+* vinp vrefn vrefp 0. The last is vssa, tied to ground as in the transient bench.
+.options gmin=1e-9
+.include "pex_reference.spice"
+Vdda vdda 0 1.8
+Vvcm vcm 0 0.9
+Vrefp vrefp 0 1.5
+Vrefn vrefn 0 0.3
+Ibias vdda ibias 5u
+Vclk clk 0 PULSE(0 1.8 1e-08 0.2n 0.2n 9.745625e-08 1.953125e-07)
+Vinp vinp 0 SIN(0.9 0.300712340176 15000 0 0 0)
+Vinn vinn 0 SIN(0.9 0.300712340176 15000 0 0 180)
+Xmod bs phi1 clk ibias vcm vdda o2n o1n vinn o2p o1p vinp vrefn vrefp 0 modulator
+* Differential integrator outputs, as model B's x1 and x2 appear in volts.
+Bo1d o1d 0 V='v(o1p)-v(o1n)'
+Bo2d o2d 0 V='v(o2p)-v(o2n)'
+* Instantaneous power delivered by each ideal boundary source, in watts
+* carried on a voltage node (SPICE has no power node). SPICE reports a
+* source's current as positive into its positive terminal, so the power the
+* source delivers is -v*i.
+Bpvdda pvdda 0 V='-v(vdda)*i(vdda)'
+Bpref  pref  0 V='-(v(vrefp)*i(vrefp)+v(vrefn)*i(vrefn))'
+Bpvcm  pvcm  0 V='-v(vcm)*i(vvcm)'
+* P_ana as spec row 13 is graded here: the VDDA rail (which already carries
+* the 5 uA bias current, since Ibias is fed from vdda) plus the reference
+* current. The vcm source is reported separately and is NOT in this sum.
+Bpana  pana  0 V='v(pvdda)+v(pref)'

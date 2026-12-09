@@ -13,7 +13,7 @@ re-checked by `attestation/item8_envelope.py` (CI: `.github/workflows/signoff.ym
 only items 1, 9 and 10), so the pin-compatible form is the bare generic
 envelope that item 8 is graded on; see the CI step for what `--check` covers.
 
-**State as of this report: item 8 is not met.** Rows listed `pending` wait on
+**State as of this report: item 8 is not met.** Rows listed `partial` or `pending` wait on
 the loop-scaling and noise work (#148, #138), Monte Carlo and post-layout
 (#34, #35), the uncovered STA corners (a declared gap under DR-008,
 `spec/decisions/DR-008-digital-timing-corners.md`) and analog DRC (#31).
@@ -38,16 +38,16 @@ corner in the cited record, or the only one it has.
 | 2 | Peak SNDR >= 80 dB | partial | ss/1.620V/125C (71.35 dB) | `sim/bmodel/item5-model-run.json`, `sim/bmodel/xcheck-record.json` (B with T-extracted corner parameters; 65,534 analysed sinc³ outputs per FFT, the pre-#114 window) | every B number uncross-checked (DR-001 cross-check incomplete at the 1024-clock T record; the long-record cross-check leg needs a DR-001 decision-record change), all seven anchors 6.8-8.7 dB under target, parameters invalidated while #148 and #138 are open |
 | 3 | 2nd-order single-bit SC modulator | partial | all seven DR-002 anchors (1024-clock transient) | `sim/modulator-tran/record.json`, `sim/bmodel/xcheck-record.json`, `sim/bmodel/model.py` | long-record T behaviour and the DR-001 in-band SNDR leg (not computable at 1024 clocks) wait on the bench re-run (#148) and the noise fix that invalidates today's parameters (#138) |
 | 4 | OSR 128 | evidenced | all seven DR-002 anchors (B) | `sim/bmodel/item5-model-run.json` (rows 1 and 4) | none |
-| 5 | Modulator clock 5.12 MHz | partial | all seven DR-002 anchors (1024 clock edges) | `sim/modulator-tran/record.json` (phi1_edges, bs_edges pass at every anchor) | raw klt sim report not retained, so no envelope cites it; envelope credit waits on #148 (or upstream klt row-scoped citation credit, klayout-tools issue 6027) |
+| 5 | Modulator clock 5.12 MHz | partial | all seven DR-002 anchors (1024 clock edges) | `sim/modulator-tran/record.json` (phi1_edges, bs_edges pass at every anchor), `sim/modulator-pex/report.json` (P: phi1_edges 1024 and bs_edges within limits on the extracted leg at all seven anchors) | raw klt sim report not retained, so no envelope cites it; envelope credit waits on #148 (or upstream klt row-scoped citation credit, klayout-tools issue 6027) |
 | 6 | Output rate 80 kSps | evidenced | tt/27C/1.80V (RTL sim) | `verification/decimator/record.json` | none for function; corner timing evidenced at the ten declared liberty corners (`layout/digital/sta-decimator.report.json`), which DR-008 sets as the digital partition's corner set; the other 35 DR-002 points are a declared gap under DR-008, not evidenced and not closable by a further STA run |
 | 7 | 16-bit two's complement word | evidenced | tt/27C/1.80V (RTL sim) | `verification/decimator/record.json` | none |
 | 8 | Passband ripple <= 0.1 dB | evidenced | analytic (0.0401 dB peak-to-peak) | `verification/decimator/record.json` | none |
 | 9 | Stopband >= 90 dB (alias bands), >= 75 dB (gaps) | evidenced | analytic (93.91 dB at 300 kHz alias bands, 79.20 dB at 284.5 kHz gaps) | `verification/decimator/record.json` | none |
 | 10 | CIC order >= 3, then FIR | evidenced | none (structure; CIC order 4, 41-tap FIR) | `rtl/decimator.v` | none |
-| 11 | Differential input <= 0.5 VREF | partial | all seven DR-002 anchors (swing measured and failing) | `sim/modulator-tran/record.json` (o1/o2_swing_pp fail the 1.39 Vpp section 5.4 bound at every anchor, worst 3.500 Vpp; #148) | swing failure recorded, not fixed (#148); raw klt sim report not retained, so no envelope cites it; envelope credit also waits on #148 (klayout-tools issue 6027 upstream) |
+| 11 | Differential input <= 0.5 VREF | partial | all seven DR-002 anchors (swing measured and failing) | `sim/modulator-tran/record.json` (o1/o2_swing_pp fail the 1.39 Vpp section 5.4 bound at every anchor, worst 3.500 Vpp; #148), `sim/modulator-pex/report.json` (P: both fail the same bound on the extracted leg at every anchor, o1 worst 3.322 Vpp) | swing failure recorded, not fixed (#148); raw klt sim report not retained, so no envelope cites it; envelope credit also waits on #148 (klayout-tools issue 6027 upstream) |
 | 12 | Supply 1.62-1.98 V | partial | 1.62 V and 1.98 V anchors (transient ran) | `sim/modulator-tran/record.json` (seven anchors spanning the supply range; no row-12-tagged limit) | no row-12-tagged measurement in any committed envelope; the spec_row 12 tagging is deferred to the next justified re-run, owned by #148 |
-| 13 | P_ana <= 1 mW, P_dig reported | partial | ff/1.980V/125C (0.5804 mW, pass) | `sim/modulator-tran/record.json` (p_ana tagged row 13, pass at all seven anchors) | raw klt sim report not retained, so no envelope cites it; envelope credit waits on #148 (klayout-tools issue 6027 upstream); P_dig and post-layout power: pending (#35) |
-| 14 | DRC + LVS clean, post-layout | pending | none | none | DRC pending (#31), post-layout pending (#35); LVS is met in both partitions (T1 item 4 in the verdict of record) and the row stays pending until DRC and post-layout land |
+| 13 | P_ana <= 1 mW, P_dig reported | partial | ff/1.980V/125C (0.5804 mW, pass) | `sim/modulator-tran/record.json` (p_ana tagged row 13, pass at all seven anchors), `sim/modulator-pex/report.json` (P: p_ana passes on the extracted leg at all seven anchors, worst 0.6184 mW at ff/1.980V/125C, 4.7-5.3 % above the schematic leg) | raw klt sim report not retained, so no envelope cites it; envelope credit waits on #148 (klayout-tools issue 6027 upstream); P_dig: pending (#35) |
+| 14 | DRC + LVS clean, post-layout | partial | all seven DR-002 anchors (extracted leg) | `sim/modulator-pex/report.json` (P: the modulator alone, extracted from `layout/analog/modulator.gds` and re-simulated; the decimation filter is not in the stream) | DRC pending (#31); post-layout with the decimation filter in place and a digital activity vector pending (#122 inside #35); LVS is met in both partitions (T1 item 4 in the verdict of record) |
 
 ### Notes on the cited records
 
@@ -189,6 +189,32 @@ corner in the cited record, or the only one it has.
   and 8.08 dB are the 65,534-sample-window readings).
   [Decomposition](../sim/bmodel/records/20261204T075821Z-ceiling-gap-f8b2fa44.json)
 
+- **Rows 5, 11, 13, 14 (P, #35).** `sim/modulator-pex/report.json` is the
+  analog partition's T1 item 7 evidence: `klt pex` (klt 0.10.0, klayout
+  0.30.14) of `layout/analog/modulator.gds` (sha256 `64c4af36…c109`), the
+  short full-modulator transient re-run on the extracted netlist (396 devices
+  on 105 nets; 1539 star resistors, 806 capacitors; `body_bias.status:
+  "biased"`) at the seven DR-002 anchors, 1024 clocks each after 64 discarded,
+  beside the same bench on the schematic and on a parasitic-free extraction.
+  Post-layout simulated, transistor-level, an anchor subset; it computes no
+  SNDR and makes no row 2 claim. Row 13 passes post-layout at every anchor:
+  0.4275-0.6184 mW against the 1 mW limit, 4.7-5.3 % above the schematic leg
+  at each anchor, of which the device-only leg puts 2.2-5.3 % on the drawn
+  devices and junction areas as the extractor writes them and -0.4-2.4 % on
+  the wiring. Row 11 fails post-layout at every anchor, as it does on the
+  schematic: 2.935-3.322 Vpp (integrator 1) and 1.821-2.196 Vpp (integrator 2)
+  against the 1.39 Vpp figure, lower than the schematic leg at every anchor
+  and mostly in the parasitic share. Row 5 passes post-layout: phi1 rises
+  1024 times at every anchor on every leg. The schematic leg reproduces
+  `sim/modulator-tran/report.json` within 0.2-1.2 % on p_ana at every anchor;
+  the swings and the bitstream counts differ by up to 7 % because the loop is
+  chaotic and the two decks are not the same run. The envelope's status is
+  `fail` because of row 11, so the verdict of record grades T1 item 7 (analog)
+  `unmet` with `check_failed`: it leaves `no_evidence` and is not `met`. The
+  decimation filter is not in the extracted stream and no digital activity
+  vector runs, so row 14's "with the digital block in place" stays open;
+  rows 1, 2, 3, 4 and 12 are not re-run post-layout. See
+  `sim/modulator-pex/README.md`.
 - **Rows 5, 12 (T, OTA settling bound).** `sim/ota-settling/record-i51-rcm2M-cff100f.json`: ngspice,
   `design/ota/ota_fd`, DR-002 full grid (45 corners), 45 of 45 pass
   `err_phase <= 1e-4`, worst 6.84e-05 at sf/1.620V/125C. The bench uses ideal
