@@ -2,6 +2,7 @@
 """`klt drc` evidence for T1 item 3 in both partitions (issue #31).
 
     python3 layout/run_drc.py                 # regenerate: new, timestamped reports
+    python3 layout/run_drc.py --top           # only the assembled top: one new report
     python3 layout/run_drc.py --native        # ... and the native-deck diagnostic
     python3 layout/run_drc.py --check         # the gates on the committed evidence, then
                                               # klt drc --check on each committed report
@@ -14,7 +15,10 @@ Analog partition: `layout/analog/modulator.gds` under the sky130 curated deck wi
 under the same deck: the proof that every waived marker is that cell's own, at the same
 rule and place. The `--native` diagnostic runs the PDK's own deck on the bare cell too;
 it supports the waiver justifications and is cited by nothing. Digital partition:
-`layout/digital/decimator.gds`, no waivers.
+`layout/digital/decimator.gds`, no waivers. Assembled top: `layout/top/adc_top.gds` under
+the same deck and the same waiver file; the vendored comparator's markers are in that stream
+too, and the gate proves them against the same bare-cell report, moved to where the top
+places the modulator.
 
 Reports are append-only. A regeneration writes new files named by the UTC second it ran
 and replaces nothing; `manifests/sky130-sigma-delta-adc.json` names the current ones, and
@@ -89,6 +93,11 @@ class Target(NamedTuple):
 ANALOG = Target("analog", "layout/analog/modulator.gds", "modulator", "modulator")
 DIGITAL = Target("digital", "layout/digital/decimator.gds", "decimator", "decimator")
 TARGETS = (ANALOG, DIGITAL)
+#: The assembled top (issue #31): the same deck and the same DR-014 waiver, since the
+#: vendored comparator's markers are in that stream too. `klt signoff` has no row for
+#: it, so the manifest cites it under `3.top` for this script and the reader only.
+TOP = Target("top", "layout/top/adc_top.gds", "adc_top", "adc_top")
+TOP_ASSEMBLY = "layout/top/assembly.json"
 
 
 # --- which files are the evidence --------------------------------------------------
@@ -124,7 +133,10 @@ def committed_reports(root: Path = REPO_ROOT) -> tuple[str, ...]:
     """The item-3 reports the manifest's citations lead to, analog first."""
     manifest = load(root, MANIFEST)
     assembly = cited(ANALOG.key, manifest)
-    return (assembly, bare_report(assembly), cited(DIGITAL.key, manifest))
+    reports = (assembly, bare_report(assembly), cited(DIGITAL.key, manifest))
+    if TOP.key in manifest["evidence"]:
+        reports += (cited(TOP.key, manifest),)
+    return reports
 
 
 def sha256_file(path: Path) -> str:
@@ -307,6 +319,48 @@ def native_problems(bare: dict, native: dict) -> list[str]:
     return problems
 
 
+def placed_in_top(placed_cell: dict, assembly: dict) -> dict:
+    """The comparator's placement in the modulator's frame, moved into the top's frame."""
+    placement = assembly["placement"]["modulator"]
+    if placement["orientation"] != "none":
+        raise ValueError(f"the modulator is placed {placement['orientation']!r} in the top; "
+                         "the waiver gate only moves an unrotated placement")
+    dx, dy = placement["origin"]
+    box = placed_cell["bbox_um"]
+    return {"origin_um": {"x": placed_cell["origin_um"]["x"] + dx,
+                          "y": placed_cell["origin_um"]["y"] + dy},
+            "bbox_um": {"x0": box["x0"] + dx, "y0": box["y0"] + dy,
+                        "x1": box["x1"] + dx, "y1": box["y1"] + dy}}
+
+
+def top_problems(root: Path, manifest: dict, pin: str, pdk_stamp: str,
+                 bare: dict, assembly: dict, comparator_hash: str) -> list[str]:
+    """Why the cited assembled-top report is not clean, waived-clean evidence."""
+    rel = cited(TOP.key, manifest)
+    if not (root / rel).is_file():
+        return [f"cited evidence is missing: {rel}"]
+    top = load(root, rel)
+    problems = [f"{TOP.key} {rel}: {problem}"
+                for problem in report_problems(top, pin, pdk_stamp, waived=True)]
+    entry = manifest["evidence"][TOP.key]
+    entry = entry if isinstance(entry, dict) else {}
+    if entry.get("content_hash") != provenance(top).get("input", {}).get("content_hash"):
+        problems.append(f"{TOP.key}: the manifest pin is not the report's input content hash")
+    if provenance(top).get("input", {}).get("content_hash") != sha256_file(root / TOP.layout):
+        problems.append(f"{TOP.key}: the report did not check the committed {TOP.layout}")
+    if entry.get("coverage_disclosed") != disclosed(top):
+        problems.append(f"{TOP.key}: coverage_disclosed is not the report's own coverage block")
+    placed = placed_in_top(load(root, ROUTE_SUMMARY)["cells"][VENDORED_INSTANCE],
+                           load(root, TOP_ASSEMBLY))
+    problems += [f"{TOP.key} {rel}: {problem}" for problem in waiver_problems(
+        top, bare, load(root, WAIVERS), sha256_file(root / WAIVERS), placed, top["dbu_um"])]
+    problems += [f"{rel}: {problem}" for problem in bare_problems(bare, top, comparator_hash)]
+    if provenance(top).get("deck", {}).get("content_hash") != \
+            provenance(assembly).get("deck", {}).get("content_hash"):
+        problems.append(f"{TOP.key}: the deck differs from the analog report's")
+    return problems
+
+
 def evidence_problems(root: Path = REPO_ROOT) -> list[str]:
     """Why the committed item-3 evidence does not hold together, as plain strings."""
     root = Path(root)
@@ -347,6 +401,9 @@ def evidence_problems(root: Path = REPO_ROOT) -> list[str]:
         problems.append(f"the reports name {len(decks)} different decks: {sorted(decks)!r}")
     if manifest.get("require_coverage_disclosure") is not True:
         problems.append("the manifest does not switch on require_coverage_disclosure")
+    if TOP.key in manifest["evidence"]:
+        problems += top_problems(root, manifest, pin, pdk["sources_stamp"], bare, assembly,
+                                 sha256_file(root / COMPARATOR))
     if (root / native_rel).is_file():
         problems += [f"{native_rel}: {problem}" for problem in native_problems(
             bare, load(root, native_rel))]
@@ -483,6 +540,51 @@ def regenerate(klt: list[str], *, native: bool) -> int:
     return 0
 
 
+def regenerate_top(klt: list[str]) -> int:
+    """Run the assembled top alone and write one new report; the partitions' stand."""
+    try:
+        pdk_args = resolve_pdk(klt)
+    except OffPin as exc:
+        print(f"run_drc.py: CANNOT VERIFY -- {exc}", file=sys.stderr)
+        return 2
+    manifest = load(REPO_ROOT, MANIFEST)
+    analog_rel = cited(ANALOG.key, manifest)
+    analog, bare = load(REPO_ROOT, analog_rel), load(REPO_ROOT, bare_report(analog_rel))
+    name = f"layout/top/drc-{TOP.stem}-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}.report.json"
+    if (REPO_ROOT / name).exists():
+        print(f"run_drc.py: {name} already exists; run again", file=sys.stderr)
+        return 1
+    top = drc(klt, TOP.layout, TOP.top, "--waivers", WAIVERS, *pdk_args)
+    if "status" not in top:
+        print(f"FAIL: the top run wrote no verdict: {json.dumps(top)[:600]}", file=sys.stderr)
+        return 1
+    pin = klt_pin()
+    pdk_stamp = load(REPO_ROOT, PDK_PIN)["sources_stamp"]
+    problems = [f"top: {problem}" for problem in report_problems(top, pin, pdk_stamp, waived=True)]
+    problems += [f"bare: {problem}" for problem in bare_problems(
+        bare, top, sha256_file(REPO_ROOT / COMPARATOR))]
+    problems += [f"top: {problem}" for problem in waiver_problems(
+        top, bare, load(REPO_ROOT, WAIVERS), sha256_file(REPO_ROOT / WAIVERS),
+        placed_in_top(load(REPO_ROOT, ROUTE_SUMMARY)["cells"][VENDORED_INSTANCE],
+                      load(REPO_ROOT, TOP_ASSEMBLY)), top["dbu_um"])]
+    if provenance(top).get("deck", {}).get("content_hash") != \
+            provenance(analog).get("deck", {}).get("content_hash"):
+        problems.append("top: the deck differs from the analog report's")
+    for problem in problems:
+        print(f"FAIL: {problem}", file=sys.stderr)
+    if problems:
+        return 1
+    with (REPO_ROOT / name).open("x", encoding="utf-8") as handle:
+        handle.write(json.dumps(top, indent=2) + "\n")
+    print(f"wrote {name}\n\nCite it in manifests/sky130-sigma-delta-adc.json:")
+    print(f'  "{TOP.key}": ' + json.dumps({
+        "file": name,
+        "content_hash": provenance(top)["input"]["content_hash"],
+        "coverage_disclosed": disclosed(top),
+    }, indent=2).replace("\n", "\n  "))
+    return 0
+
+
 def check(klt: list[str], *, rerun: bool) -> int:
     """The gates on the committed JSON, then `klt drc --check` on each committed report."""
     problems = evidence_problems()
@@ -509,6 +611,9 @@ def main(argv: list[str] | None = None) -> int:
                            "each committed report; write nothing")
     mode.add_argument("--rerun", action="store_true",
                       help="--check with a full deck re-run diffed against each report")
+    mode.add_argument("--top", action="store_true",
+                      help="run only the assembled top (waived as the analog partition is) and "
+                           "write one new report; the committed partition reports stand")
     mode.add_argument("--verify", action="store_true",
                       help="the gates on the committed evidence alone: no klt, no PDK")
     mode.add_argument("--list-reports", action="store_true",
@@ -531,6 +636,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if args.check or args.rerun:
         return check(klt, rerun=args.rerun)
+    if args.top:
+        return regenerate_top(klt)
     return regenerate(klt, native=args.native)
 
 
