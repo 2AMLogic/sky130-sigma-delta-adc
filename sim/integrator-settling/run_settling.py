@@ -16,17 +16,19 @@ import argparse, json, pathlib, shutil, sys, tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
+from integrator_caps import settling_step
 import settling_common as sc
 from settling_common import (grid_complete, klt_version, measurements_present,
                              require_pinned_stamp, run_klt, sha256, summarize)
 
+CELL = REPO / "design/integrator/integrator.spice"
 VARIANTS = ("int1", "int2")
 PARTIALS = HERE / ".partials"      # per-variant results, gitignored (see README)
 ARTIFACTS = HERE / ".artifacts"    # raw klt report / batch receipt, gitignored
 
 
 def shas(v):
-    return sc.shas(HERE / f"request_{v}.json", HERE / f"integrator_settling_{v}.cir")
+    return sc.shas(HERE / f"request_{v}.json", HERE / f"integrator_settling_{v}.cir", cell=CELL)
 
 
 def main():
@@ -45,6 +47,18 @@ def main():
     out = HERE / a.record_name
     if sc.refuse_existing_output(a.record, out):
         return 2
+    try:
+        ideal_dv = settling_step(CELL.read_text())
+    except ValueError as exc:
+        print(f"REFUSE: {exc}", file=sys.stderr)
+        return 2
+    for v in ((a.probe,) if a.probe else VARIANTS):
+        req = json.loads((HERE / f"request_{v}.json").read_text())
+        gates = [m["expr"] for m in req["measurements"] if m["name"] == "step_err_vs_ideal"]
+        if gates != [sc.step_error_expr(ideal_dv)]:
+            print(f"REFUSE: request_{v}.json needs the {ideal_dv:g} V cell reference. "
+                  "Regenerate with make_request.py.", file=sys.stderr)
+            return 2
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="integrator-settling-"))
     try:
         if a.probe:
@@ -78,10 +92,14 @@ def main():
         if not a.record:
             print("all variants complete; re-run with --record to write the record")
             return 0
+        cell_hash = sc.verified_cell_hash(results, CELL)
+        if cell_hash is None:
+            return 1
         rec = {
-            "fixture": "Integrator settling bench (issue #53): full integrator cell + ota_fd, integrate phase, 0.45 V per-side output step",
+            "fixture": "Integrator settling bench (issue #53): full integrator cell + ota_fd, integrate phase, "
+                       f"{ideal_dv / 2:g} V ideal per-side output step",
             "result_kind": "simulated (ngspice, transistor-level netlists of design/integrator + design/ota/ota_fd; not the behavioural model)",
-            "conditions": {"ibias_uA": 5, "vcm_V": 0.9, "vrefp_V": 1.5, "vrefn_V": 0.3, "vin_diff_V": 0.6, "dn": 1,
+            "conditions": {"ideal_step_diff_V": ideal_dv, "ibias_uA": 5, "vcm_V": 0.9, "vrefp_V": 1.5, "vrefn_V": 0.3, "vin_diff_V": 0.6, "dn": 1,
                            "phase_ns": 97.66, "sample_after_phi2_midedge_ns": 97.66,
                            "reset": "bench-only ideal 1 ohm switches across Ci until 31 ns (cell has none)",
                            "clocks": "behavioural rail-to-rail on Vdda, 200 ps edges, no non-overlap generator",
@@ -92,7 +110,7 @@ def main():
             "pdk_sources_stamp": stamp,
             "pdk_pin": {"file": "sim/pdk.json", "open_pdks_revision": pin["open_pdks_revision"]},
             "klt": klt_version(),
-            "integrator_netlist_sha256": sha256(REPO / "design/integrator/integrator.spice"),
+            "integrator_netlist_sha256": cell_hash,
             "ota_netlist_sha256": sha256(REPO / "design/ota/ota_fd.spice"),
             "variants": results,
             "pass": all(r["pass"] for r in results.values()),

@@ -63,18 +63,17 @@ class InputReferral(unittest.TestCase):
         self.assertAlmostEqual(p["var_total_V2"], 1e-8)
 
     def test_amp_is_divided_by_the_charge_transfer_gain(self):
-        """Measured at the output; one Cs/Ci = 0.5 transfer back to the input."""
+        """A 30 µV output disturbance refers to 100 µV at the DR-013 input."""
         self.assertAlmostEqual(rn.INPUT_REFERRAL["amp"], 1.0 / rn.C1)
-        p = rn.part("tt/1.800V/27C", measured(rms=1e-4), "amp")
-        self.assertAlmostEqual(p["var_total_V2"], 1e-8 / rn.C1 ** 2)
-        self.assertAlmostEqual(p["var_total_V2"], 4e-8)
+        p = rn.part("tt/1.800V/27C", measured(rms=30e-6), "amp")
+        self.assertAlmostEqual(p["var_total_V2"], 1e-8, places=18)
 
 
 class Conversions(unittest.TestCase):
     def test_one_fs_of_input_becomes_c1_squared_in_fs2(self):
-        """A 1.2 V rms differential input (1 FS) must land at C1^2 = 0.25 FS^2."""
+        """A 1 FS input produces 0.09 FS² of state variance at C1 = 0.3."""
         p = rn.part("tt/1.800V/27C", measured(rms=rn.VFS_DIFF_V), "ktc")
-        self.assertAlmostEqual(p["var_total_fs2"], rn.C1 ** 2, places=12)
+        self.assertAlmostEqual(p["var_total_fs2"], 0.09, places=12)
 
     def test_fs2_scale_factor_is_the_documented_one(self):
         p = rn.part("tt/1.800V/27C", measured(rms=1e-4), "ktc")
@@ -271,11 +270,14 @@ class CsEff(unittest.TestCase):
     def test_drawn_caps_are_the_drawn_geometry_not_the_planning_values(self):
         d = rn.drawn_caps()
         self.assertEqual(d["cs_drawn_geometry_um"], [22.17, 22.17])
-        self.assertEqual(d["ci_drawn_geometry_um"], [31.43, 31.43])
-        # Near but not equal to the 1 pF / 2 pF planning values.
+        self.assertEqual(d["ci_drawn_geometry_um"], [40.64, 40.64])
+        # The sampling capacitance stays close to 1 pF.
         self.assertNotAlmostEqual(d["cs_drawn_F"], 1e-12, places=15)
         self.assertAlmostEqual(d["cs_drawn_F"], 1e-12, places=13)
-        self.assertAlmostEqual(d["drawn_ratio_cs_over_ci"], 0.5, places=3)
+        # The PDK area and perimeter terms give the drawn capacitance ratio.
+        self.assertAlmostEqual(d["drawn_ratio_cs_over_ci"],
+                               rn.mim_farads(22.17, 22.17)
+                               / rn.mim_farads(40.64, 40.64), places=12)
 
 
 class Verdicts(unittest.TestCase):

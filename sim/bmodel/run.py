@@ -118,6 +118,23 @@ def code_state(extra=()):
     return {"code_sha256": {str(p.relative_to(REPO)): _sha256(p) for p in paths}}
 
 
+MODEL_KEY = "sim/bmodel/model.py"
+
+
+def model_identity_mismatch(code_sha256):
+    """None when evidence stamped with `code_sha256` (a record's or B-side
+    file's code_sha256 block) came from the current model.py; otherwise a
+    sentence saying why the two cannot be compared. A missing stamp is a
+    mismatch: unknown identity is never assumed compatible."""
+    cur = code_state()["code_sha256"][MODEL_KEY]
+    got = (code_sha256 or {}).get(MODEL_KEY)
+    if got == cur:
+        return None
+    return ("the evidence was produced by a different model.py (recorded "
+            f"{str(got)[:12] or 'none'}, current {cur[:12]}); results of the "
+            "current model cannot stand in for it")
+
+
 def build_record(params, params_sha, n_out, table, best, det, cycles,
                  corner=None, xcheck_path=None):
     ideal = params == model.PARAM_DEFAULTS
@@ -232,6 +249,10 @@ def cross_check_status(xcheck_path, corner_id):
         rec = json.load(f)
     for entry in rec.get("corners", []):
         if entry.get("corner_id") == corner_id:
+            why = model_identity_mismatch(rec.get("code_sha256"))
+            if why:
+                return ("unavailable (cross-check record not applicable to "
+                        f"this model: {why})")
             return entry.get("cross_check_status",
                              "unresolved (corner present in the cross-check record without a status)")
     return "none (corner absent from the cross-check record)"

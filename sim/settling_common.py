@@ -93,10 +93,22 @@ def sha256(p):
     return hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()
 
 
-def shas(request_path, deck_path):
-    """The two-key sha dict stamped into a result and re-checked on reload."""
-    return {"request_sha256": sha256(request_path),
-            "deck_sha256": sha256(deck_path)}
+def shas(request_path, deck_path, *, cell=None):
+    """Hash the request, deck and any supplied cell include for partial reuse."""
+    hashes = {"request_sha256": sha256(request_path), "deck_sha256": sha256(deck_path)}
+    if cell is not None:
+        hashes["cell_netlist_sha256"] = sha256(cell)
+    return hashes
+
+
+def verified_cell_hash(results, cell):
+    """Return the record's cell hash only if every contributing run used it."""
+    digest = sha256(cell)
+    if any(r.get("cell_netlist_sha256") != digest for r in results.values()):
+        print("REFUSE: the integrator netlist changed during the run. "
+              "Rerun the affected variants before recording.", file=sys.stderr)
+        return None
+    return digest
 
 
 def load_partial(path, expected_shas):
@@ -115,7 +127,7 @@ def load_partial(path, expected_shas):
     except ValueError:
         return None
     if {k: d.get(k) for k in expected_shas} != expected_shas:
-        print(f"NOTE: ignoring stale .partials/{p.name} (request or deck changed since it ran)",
+        print(f"NOTE: ignoring stale .partials/{p.name} (input hashes differ or are missing)",
               file=sys.stderr)
         return None
     return d
@@ -303,6 +315,10 @@ def time_window(a, b):
     return f"(time ge {a:.9g})*(time le {b:.9g})"
 
 
+def step_error_expr(ideal_dv):
+    return f"abs(abs(step_dv) - {ideal_dv})/{ideal_dv}"
+
+
 def settling_measurements(t_step, t_sample, t_end, t_slew0, ideal_dv,
                           err_max, ripple_max, ideal_tol):
     """The settling benches' 14-entry measurement list (issue #95).
@@ -337,7 +353,7 @@ def settling_measurements(t_step, t_sample, t_end, t_slew0, ideal_dv,
         measurement("end_ripple_rel", f"(vecmax(v(vod)*(time gt {t_end - 20e-9:.6g}) - 10*(time le {t_end - 20e-9:.6g}))"
                      f" - vecmin(v(vod)*(time gt {t_end - 20e-9:.6g}) + 10*(time le {t_end - 20e-9:.6g})))"
                      "/abs(step_dv)", None, {"max": ripple_max}),
-        measurement("step_err_vs_ideal", f"abs(abs(step_dv) - {ideal_dv})/{ideal_dv}", None, {"max": ideal_tol}),
+        measurement("step_err_vs_ideal", step_error_expr(ideal_dv), None, {"max": ideal_tol}),
     ]
 
 

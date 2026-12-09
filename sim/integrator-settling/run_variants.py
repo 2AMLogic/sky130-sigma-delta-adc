@@ -98,7 +98,7 @@ def transform(baseline, fixed, variant):
     return ("\n".join(out) + "\n").encode(), notes[variant]
 
 
-def probes_min():
+def probes_min(ideal_dv):
     """Only the figures of merit record.json reports -- no device probes.
 
     run_diag.py's probe block names switch devices by their internal MOS
@@ -110,13 +110,14 @@ def probes_min():
         ".control", "option gmin=1e-9",
         "save v(vod) v(voutp) v(voutn)",
         f"tran 10p {T_END:.6g} 0 0.1n",
-        *run_diag.fom_lines(),
+        *run_diag.fom_lines(ideal_dv),
         ".endc"])
 
 
 def run(key, netlist_bytes, corner, temp, vdda, ng, pdk_lib, tmp):
+    ideal_dv = run_diag.settling_step(netlist_bytes.decode())
     vals = run_diag.run_deck(key, netlist_bytes, corner, temp, vdda, "0.1p",
-                             probes_min(), pdk_lib, ng, tmp)
+                             probes_min(ideal_dv), pdk_lib, ng, tmp)
     return {k: vals[k] for k in ("vod_pre", "vod_end", "step_dv", "vod_phase",
                                  "err_phase", "step_err_vs_ideal", "end_ripple_rel")
             if k in vals}

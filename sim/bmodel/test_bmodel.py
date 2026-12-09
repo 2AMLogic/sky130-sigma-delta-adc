@@ -92,7 +92,9 @@ def b_side(params, n_clocks, tone_cycles):
     s = t_side(params, n_clocks, tone_cycles)
     return {"y": s["y"],
             "x1_fs": [v / 1.2 for v in s["o1d_v"]],
-            "x2_fs": [v / 1.2 for v in s["o2d_v"]]}
+            "x2_fs": [v / 1.2 for v in s["o2d_v"]],
+            # made by the current model, as run.py --xcheck stamps it
+            "code_sha256": run.code_state()["code_sha256"]}
 
 
 def write_pair(tmp, b_params, t_params, n_clocks, tone_cycles,
@@ -219,7 +221,7 @@ class AnalysedWindow(unittest.TestCase):
         self.assertEqual(det["analysed_samples"], 65536)
         self.assertEqual(det["bin_bw_hz"], 1.220703125)
         self.assertEqual(cycles * det["analysed_samples"] / n, cycles)
-        self.assertAlmostEqual(val, 86.263, delta=0.001)
+        self.assertAlmostEqual(val, 83.387, delta=0.001)  # C1 = C2 = 0.3 (DR-013); 86.263 at 0.5/0.5
 
     def test_tail_continues_the_tone_at_the_same_frequency_and_phase(self):
         amp, n, decim, warm = 10 ** (-6 / 20), 2**13, sndr.DECIM, run.WARMUP_OUT
@@ -255,9 +257,11 @@ class AnalysedWindow(unittest.TestCase):
             with self.subTest(tail_out=bad), self.assertRaises(ValueError):
                 model.tone_input(1.0, 3, 64, 1, 0, ideal(), tail_out=bad)
 
-    # Committed evidence at N = 2^16, written at 3457d3a on the code above.
-    IDEAL_RECORD = "sim/bmodel/records/20261204T075818Z-f8b2fa44.json"
-    GAP_RECORD = "sim/bmodel/records/20261204T075821Z-ceiling-gap-f8b2fa44.json"
+    # Full-window evidence at C1 = C2 = 0.3 (DR-013), plus the DR-011
+    # 0.50/0.50 records for the comparison of window lengths.
+    IDEAL_RECORD = "sim/bmodel/records/20261205T044651Z-f8b2fa44.json"
+    GAP_RECORD = "sim/bmodel/records/20261207T235655Z-ceiling-gap-f8b2fa44.json"
+    GAP_RECORD_C0P5 = "sim/bmodel/records/20261204T075821Z-ceiling-gap-f8b2fa44.json"
     SHORT_WINDOW_GAP_RECORD = "sim/bmodel/records/20261203T200537Z-ceiling-gap-f8b2fa44.json"
 
     @staticmethod
@@ -280,6 +284,7 @@ class AnalysedWindow(unittest.TestCase):
         at_m6 = next(r for r in run_rec["sweep"] if r["amplitude_dbfs"] == -6)
         self.assertEqual((run_rec["amplitude_dbfs"], run_rec["peak_sndr_db"]), (-6, at_m6["sndr_db"]))
         self.assertEqual(gap["paths"]["sinc3"]["sndr_db"], at_m6["sndr_db"])
+        self.assertIsNone(gap["cross_checks"]["effective_quantizer"]["gain_for_unscaled_ntf"])
         live, _det = run.run_point(ideal(), -6, 65536, sndr.odd_cycles(65536))
         self.assertAlmostEqual(live, at_m6["sndr_db"], places=9)
 
@@ -287,7 +292,8 @@ class AnalysedWindow(unittest.TestCase):
         """The superseded decomposition read 65,534 samples of the same
         bitstream; the full window moves the sinc^3 figure by the delta the
         records state and leaves the brick-wall reading alone."""
-        gap, short = self._load(self.GAP_RECORD), self._load(self.SHORT_WINDOW_GAP_RECORD)
+        # Both records are the 0.50/0.50 loop: the comparison is of window length.
+        gap, short = self._load(self.GAP_RECORD_C0P5), self._load(self.SHORT_WINDOW_GAP_RECORD)
         self.assertEqual(short["paths"]["sinc3"]["analysed_samples"], 65534)
         self.assertEqual(short["paths"]["brick_wall"]["sndr_db"], gap["paths"]["brick_wall"]["sndr_db"])
         self.assertAlmostEqual(gap["paths"]["sinc3"]["sndr_db"] - short["paths"]["sinc3"]["sndr_db"],
@@ -349,6 +355,9 @@ class IdealVsFormula(unittest.TestCase):
         brick-wall bitstream      85.02 dB  (simulated) -> single-bit loop
         committed sinc^3 path     86.26 dB  (simulated) -> decimator, +ve
 
+    Those are the 0.50/0.50 loop. At C1 = C2 = 0.3 (DR-013) the same chain
+    reads 88.23 / 82.02 / 83.39 dB: single-bit loop 6.21 dB, decimator -1.37 dB.
+
     So the deficit is NOT the decimator and NOT the Boser-Wooley coefficients
     as such -- the sinc^3 path reads *higher* than a brick wall, because its
     passband droop attenuates more shaped noise than its finite stopband
@@ -360,18 +369,21 @@ class IdealVsFormula(unittest.TestCase):
     # Committed decomposition record, N = 2^16 (ceiling_gap.py), on the
     # full-length window of issue #114. The tests below run at N = 2^13 for
     # speed.
+    # Re-measured at C1 = C2 = 0.3 (DR-013); 85.02 / 86.26 dB and terms
+    # 3.20 / -1.24 dB at the superseded 0.50/0.50 loop (DR-007, DR-011).
     CORRECTED_BOUND_DB = 88.23
-    BRICK_WALL_DB = 85.02
-    SINC3_DB = 86.26
+    BRICK_WALL_DB = 82.02
+    SINC3_DB = 83.39
     TERMS_DB = {"formula_full_scale_convention": 6.02,
-                "single_bit_loop": 3.20,
-                "sinc3_decimator": -1.24}
+                "single_bit_loop": 6.21,
+                "sinc3_decimator": -1.37}
 
-    # Tolerance against those N = 2^16 figures. The spread of the measured
-    # terms between N = 2^13 and N = 2^16 is 0.09 dB (decimator) and 0.01 dB
+    # Tolerance against those N = 2^16 figures. At 0.50/0.50 the spread of the measured
+    # terms between N = 2^13 and N = 2^16 was 0.09 dB (decimator) and 0.01 dB
     # (single-bit loop); 0.2 dB covers it with margin and is the same figure
     # the record's own record-length check uses. Not chosen to pass.
     TOL_DB = 0.2
+    EVIDENCE_N = 2**16
 
     def test_quantizer_term_convention_costs_6_02_db_at_one_bit(self):
         """The correction is exactly 20*log10(2^N/(2^N - 1)), and only bites at N = 1."""
@@ -404,7 +416,10 @@ class IdealVsFormula(unittest.TestCase):
 
     def test_ideal_b_sits_below_the_corrected_bound_by_the_explained_terms(self):
         """The model's own figure, against the corrected bound, is fully accounted for."""
-        measured = sndr_at(ideal(), -6)
+        # At the committed record length: at C1 = C2 = 0.3 the N = 2^13 reading
+        # is 0.42 dB below the N = 2^16 one, outside TOL_DB, so these two tests
+        # run at 2^16 rather than widening the tolerance (DR-013).
+        measured = run.run_point(ideal(), -6, self.EVIDENCE_N, sndr.odd_cycles(self.EVIDENCE_N))[0]
         bound = ceiling_gap.bound_db(-6, osr=OSR)
         self.assertLess(measured, bound,
                         "the ideal model is not expected to beat the corrected ceiling")
@@ -421,7 +436,7 @@ class IdealVsFormula(unittest.TestCase):
 
     def test_decomposition_terms_reproduce(self):
         """Each of DR-007's three terms, re-measured, against the committed record."""
-        d = ceiling_gap.decompose(ideal(), N)
+        d = ceiling_gap.decompose(ideal(), self.EVIDENCE_N)  # 2^16, see above
         self.assertAlmostEqual(d["paths"]["brick_wall"]["sndr_db"],
                                self.BRICK_WALL_DB, delta=self.TOL_DB)
         self.assertAlmostEqual(d["paths"]["sinc3"]["sndr_db"],
@@ -487,12 +502,29 @@ class IdealVsFormula(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "cannot resolve"):
             ceiling_gap.decompose(ideal(), 32)
 
-    def test_effective_quantizer_gain_is_not_the_unscaled_ntf_value(self):
-        """Why the single-bit term exists at all (indicative, per DR-007)."""
-        eq = ceiling_gap.decompose(ideal(), N)["cross_checks"]["effective_quantizer"]
-        self.assertAlmostEqual(eq["gain"], 2.51, delta=0.05)
-        self.assertAlmostEqual(eq["gain_for_unscaled_ntf"], 4.0, delta=1e-12)
-        self.assertAlmostEqual(eq["err_var"], 0.306, delta=0.005)
+    def test_rescaled_loop_has_no_exact_gain_for_the_unscaled_ntf(self):
+        d = ceiling_gap.decompose(ideal(), N)
+        eq = d["cross_checks"]["effective_quantizer"]
+        self.assertAlmostEqual(eq["gain"], 4.60, delta=0.05)
+        self.assertAlmostEqual(eq["err_var"], 0.285, delta=0.005)
+        # Cancelling the first delay fixes g uniquely. The second delay survives.
+        c1, c2 = model.C1, model.C2
+        g = 2 / c2
+        self.assertEqual(c2 * g - 2, 0)
+        self.assertAlmostEqual(1 - c2 * g + c1 * c2 * g, -0.4)
+        self.assertIsNone(eq["gain_for_unscaled_ntf"])
+        self.assertIn("no scalar gain", ceiling_gap.report(d))
+
+    def test_historical_loop_gain_cancels_both_ntf_denominator_terms(self):
+        with mock.patch.multiple(model, C1=0.5, C2=0.5):
+            d = ceiling_gap.decompose(ideal(), N)
+            g = d["cross_checks"]["effective_quantizer"]["gain_for_unscaled_ntf"]
+            self.assertEqual(g, 4.0)
+            self.assertEqual(model.C2 * g - 2, 0)
+            self.assertEqual(1 - model.C2 * g + model.C1 * model.C2 * g, 0)
+            self.assertEqual(ceiling_gap.exact_ntf_bound_db(gain=g),
+                             ceiling_gap.exact_ntf_bound_db())
+            self.assertIn("unscaled NTF would need 4.0", ceiling_gap.report(d))
 
 
 class SettledDecimatorComparison(unittest.TestCase):
@@ -544,11 +576,15 @@ class SettledDecimatorComparison(unittest.TestCase):
 class Monotone(unittest.TestCase):
     def test_lower_dc_gain_lowers_sndr(self):
         s = []
-        for gain in (None, 1000.0, 100.0, 20.0, 5.0):
+        for gain in (1000.0, 100.0, 20.0, 5.0):
             p = ideal()
             p["dc_gain"] = gain
             s.append(sndr_at(p, -6))
         self.assertTrue(all(a > b for a, b in zip(s, s[1:])), s)
+        # A = 1000 leaks 0.1 % per clock: at this record length its SNDR is
+        # indistinguishable from infinite gain (0.66 dB apart, in the
+        # estimator's noise, at C1 = 0.3), so only a bounded gap is asserted.
+        self.assertLess(abs(sndr_at(ideal(), -6) - s[0]), 1.0, s)
 
     def test_same_params_same_sndr(self):
         p = ideal()
@@ -1056,6 +1092,86 @@ class CrossCheckLong(unittest.TestCase):
         self.assertIn("indeterminate", rec["acceptance_gates"]["sndr_inband_3db"])
         self.assertIn("indeterminate", rec["dr001_acceptance"])
         self.assertIn("declined", rec["acceptance_gates"]["reported_not_gating"])
+
+
+class ModelIdentityBinding(unittest.TestCase):
+    """Evidence made by one model.py is never joined to results of another
+    (PR #257 review): the archived B sides predate DR-013's 0.3/0.3 loop."""
+
+    CORNER = HERE / "corners" / "tt-1.800V-27C.json"
+    B_SIDE = HERE / "xcheck-sides-long" / "bx-tt-1.800V-27C.json"
+    T = REPO / "sim/modulator-tran/samples-long/tt-1.800V-27C.json"
+
+    def test_archived_inputs_give_unavailable_not_a_verdict(self):
+        if not run.model_identity_mismatch(
+                json.loads(self.B_SIDE.read_text()).get("code_sha256")) is None:
+            entry = xcheck.finalise_entry(
+                xcheck.compare_corner(self.CORNER, self.B_SIDE, self.T,
+                                      long=True), long=True)
+            leg = entry["legs"]["sndr_inband_3db"]
+            self.assertEqual(leg["verdict"], "unavailable")
+            self.assertIn("unavailable", leg["seed_ensemble"])
+            self.assertTrue(entry["cross_check_status"]
+                            .startswith("unavailable"))
+        else:
+            self.skipTest("archived B sides match the current model.py")
+
+    def test_cross_check_status_refuses_foreign_record(self):
+        with tempfile.TemporaryDirectory() as td:
+            rec = {"code_sha256": {run.MODEL_KEY: "0" * 64},
+                   "corners": [{"corner_id": "c", "cross_check_status": "passed"}]}
+            path = pathlib.Path(td) / "r.json"
+            path.write_text(json.dumps(rec))
+            self.assertTrue(run.cross_check_status(path, "c")
+                            .startswith("unavailable"))
+            rec["code_sha256"] = run.code_state()["code_sha256"]
+            path.write_text(json.dumps(rec))
+            self.assertEqual(run.cross_check_status(path, "c"), "passed")
+
+    def test_missing_stamp_is_a_mismatch(self):
+        self.assertIsNotNone(run.model_identity_mismatch(None))
+        self.assertIsNone(run.model_identity_mismatch(
+            run.code_state()["code_sha256"]))
+
+
+class TestXcheckTIdentity(unittest.TestCase):
+    """The comparator must not grade a B side against T samples it was not
+    generated from, nor against T evidence from another circuit."""
+
+    CORNER = HERE / "corners/tt-1.800V-27C.json"
+    SHIPPED = (REPO / "sim/modulator-tran/samples-record-c0p3-netlist430e"
+               / "tt-1.800V-27C.json")
+
+    def _run(self, t_samples, long=False):
+        with tempfile.TemporaryDirectory() as td:
+            td = pathlib.Path(td)
+            with contextlib.redirect_stdout(io.StringIO()):
+                run.main(["--xcheck", "--corner-file", str(self.CORNER),
+                          "--t-samples", str(t_samples),
+                          "--out", str(td / "b.json")])
+                argv = ["--corner", str(self.CORNER), "--b-side",
+                        str(td / "b.json"), "--record", str(td / "c.json")]
+                xcheck.main(argv + (["--long"] if long else []))
+            return json.loads((td / "c.json").read_text())["corners"][0]
+
+    def test_fresh_b_side_on_other_t_samples_is_unavailable(self):
+        e = self._run(self.SHIPPED)
+        self.assertIn("unavailable", e)
+        self.assertTrue(e["cross_check_status"].startswith("unavailable"))
+        self.assertNotIn("legs", e)
+
+    def test_b_side_on_selected_samples_but_foreign_circuit_is_unavailable(self):
+        t = xcheck.T_SAMPLES_DIRS[True] / "tt-1.800V-27C.json"
+        e = self._run(t, long=True)
+        self.assertIn("modulator netlist", e["unavailable"])
+        self.assertTrue(e["cross_check_status"].startswith("unavailable"))
+
+    def test_matching_identity_is_not_flagged(self):
+        b = {"t_samples_sha256": xcheck.sha256(self.SHIPPED),
+             "t_samples_file": "x"}
+        with mock.patch.object(xcheck, "T_RECORDS", {
+                False: REPO / "sim/modulator-tran/record-c0p3-netlist430e.json"}):
+            self.assertIsNone(xcheck.t_identity_mismatch(b, self.SHIPPED))
 
 
 if __name__ == "__main__":
