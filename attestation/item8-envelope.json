@@ -3,10 +3,10 @@
   "kind": "generic",
   "status": "fail",
   "t1_item": 8,
-  "summary": "T1 item 8 (Characterization report): spec rows 6 evidenced, 7 partial, 1 pending; decimator Fmax/area/power 3/5 evidenced, 1 declared gap",
+  "summary": "T1 item 8 (Characterization report): spec rows 6 evidenced, 8 partial, 0 pending; decimator Fmax/area/power 3/5 evidenced, 1 declared gap",
   "source": "measurements/characterization.md",
   "metrics": {
-    "report_sha256": "sha256:bd6084c88d3f5c9a4a85981087ed67af752fada1cdd6d3a6111a96f6ed47f2d1",
+    "report_sha256": "sha256:17cb918b0ede44f81fadf14a64d99ab3900e57855c66672ce7d6ab24a097a989",
     "spec_rows": [
       {
         "row": 1,
@@ -56,7 +56,8 @@
         "row": 5,
         "verdict": "partial",
         "evidence": [
-          "sim/modulator-tran/record.json"
+          "sim/modulator-tran/record.json",
+          "sim/modulator-pex/report.json"
         ],
         "issues": [
           "148"
@@ -106,7 +107,8 @@
         "row": 11,
         "verdict": "partial",
         "evidence": [
-          "sim/modulator-tran/record.json"
+          "sim/modulator-tran/record.json",
+          "sim/modulator-pex/report.json"
         ],
         "issues": [
           "148"
@@ -126,7 +128,8 @@
         "row": 13,
         "verdict": "partial",
         "evidence": [
-          "sim/modulator-tran/record.json"
+          "sim/modulator-tran/record.json",
+          "sim/modulator-pex/report.json"
         ],
         "issues": [
           "35",
@@ -135,11 +138,15 @@
       },
       {
         "row": 14,
-        "verdict": "pending",
-        "evidence": [],
+        "verdict": "partial",
+        "evidence": [
+          "sim/modulator-pex/report.json",
+          "layout/analog/modulator.gds"
+        ],
         "issues": [
           "31",
-          "35"
+          "35",
+          "122"
         ]
       }
     ],
@@ -197,13 +204,15 @@
       }
     ],
     "evidence_sha256": {
-      "layout/README.md": "sha256:a718148329a4e62fce6aa99e9d963755c6552fefb2fe66789fea36ab3baf5682",
+      "layout/README.md": "sha256:d8244b6fd4a90f641abfc2912d88d4bd1963aaf2ce3289559e6f78fe3fb723a3",
+      "layout/analog/modulator.gds": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
       "layout/digital/decimator.gds": "sha256:211d42ef71f676bb26b16fb0feef6ed3db8fc9ec7c99033ce074e8a66458d676",
       "layout/digital/sta-decimator.report.json": "sha256:f39a9fcbc1220744fd0496aba1a68f366bcbe20aad736b8172032f05d06c57e2",
       "rtl/decimator.v": "sha256:2a77b51270910bdee6cfa421af221768bbd1dc0d9ca1afd69580b2f9c69b7376",
       "sim/bmodel/item5-model-run.json": "sha256:85a735f0eebc7997f912f00273ce76096300e9334b4787b6ebb1e62edc0b4646",
       "sim/bmodel/model.py": "sha256:fa93b8b16a8e04aa1256efefadf50480c786ef62f2fd7d4d6babbf52a3099299",
       "sim/bmodel/xcheck-record.json": "sha256:443684806398ac5a1a8e02e5044792c63584187979f669c16d289fee9870d236",
+      "sim/modulator-pex/report.json": "sha256:8fb8afa8e6fd71fda5f49264dbac4fbe4ead42050fbc99b08065037407d51c48",
       "sim/modulator-tran/record.json": "sha256:0c9675afaf63d0ade7e53be629ca04944c386d859c692ee53d04a8e74030c278",
       "spec/decisions/DR-008-digital-timing-corners.md": "sha256:9fe14c8771e8d077bc477ca63832ca995a5ce635e891779f2c7ced387a5acd2d",
       "verification/decimator/record.json": "sha256:6a772739a0020e2fede4a90d801de3113de559ccdb6b8e93f9fe6495eb42e1bd"
@@ -211,6 +220,7 @@
     "pending_issues": [
       "31",
       "35",
+      "122",
       "138",
       "148"
     ]

@@ -68,6 +68,10 @@
         }
       }
     },
+    "7.analog": {
+      "file": "sim/modulator-pex/report.json",
+      "content_hash": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109"
+    },
     "7.digital": [
       {
         "file": "verification/decimator/fv-sdf-decimator.report.json"
