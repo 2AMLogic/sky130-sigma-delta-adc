@@ -26,9 +26,10 @@ Recorded choices (`pnr_request.json`):
   tap cells; separate from `VDDA`/`VSSA` per DR-004. 1625 tap cells; the tool's own
   power-delivery audit reads `complete`.
 - **Die / core**: 360.22 x 360.22 um die (129,758 um^2), core 121,877 um^2, 40 % utilization
-  target (42.4 % achieved), 5 um core margin. DR-004 gives no coordinates and the analog
-  floorplan (#29) has not landed, so this is a standalone block outline; placing it opposite
-  the first integrator is left to the assembly step.
+  target (42.4 % achieved), 5 um core margin. DR-004 gives no coordinates and the decimator
+  is not placed against the analog block here (#29 reserves the strip south of the
+  modulator's guard ring; #122 assembles the two), so this is a standalone block outline;
+  placing it opposite the first integrator is left to the assembly step.
 - **Clock**: `clk`, 195.3125 ns (fs = 5.12 MHz, spec row 5). Timing is graded by the STA below.
 
 Reproducibility: three independent runs of the driver (same pinned PDK, OpenROAD
@@ -397,15 +398,18 @@ receipt quoted above.
 
 ## Analog partition: `layout/analog/`
 
-Generated GDS of the modulator's analog cells, one directory per cell. #29 assembles
-them; until it lands these are standalone cells with no shared floorplan, no top-level
-supply plan and no inter-cell abutment.
+Generated GDS of the modulator's analog cells, one directory per cell, and
+`analog/modulator.gds`, the assembled analog block that places and wires them
+(#29). Each cell was generated standalone first (its own directory, below);
+the assembly adds the top-level floorplan, the supply plan and the wiring
+between cells, and is the stream #31/#32/#35/#39 read.
 
 | Cell | Directory | Status |
 |---|---|---|
 | `ota_fd` — fully-differential folded-cascode OTA | `analog/ota_fd/` | generated, DRC `clean`, device count matches the netlist (#118) |
 | `integrator` — switched-capacitor integrator + 1-bit feedback DAC | `analog/integrator/` | generated, DRC `clean`, device count matches the netlist per model including the low-Vth split (#119) |
 | `clkgen` — non-overlapping two-phase clock generator | `analog/clkgen/` | generated, DRC `clean`, device count matches the netlist on both the line and the `m`-expanded basis (#121) |
+| `modulator` — the two integrators, `clkgen`, the vendored comparator and the SR latch in one guard ring | `analog/` | generated; 0 DRC violations of the assembly's own (the vendored comparator brings 158 under this deck); extracted devices, nets and pins match the schematic; ring closed and tied (#29) |
 
 ### `ota_fd` (#118)
 
@@ -565,3 +569,309 @@ Floorplan (one nFET row, one pFET row shifted 3.5 um east so the rows own
 disjoint trunk columns, three routing channels), the column plan, the
 `m=`/42-vs-56 correction, and the unit tests:
 `analog/clkgen/README.md`.
+
+### `modulator` (#29)
+
+`analog/modulator.gds`, top cell `modulator`, **529.36 x 746.89 um** to the
+outside of its guard ring (395,374 um^2; 498 cells, 23 layers, 12,630
+flattened shapes, nothing above met4). Produced by `analog/gen_modulator.py`
+from the three netlists a deck includes (`design/modulator/modulator.spice`,
+`design/ota/ota_fd.spice`, `design/modulator/comparator/comparator.spice`),
+each pinned by sha256 together with every cell stream it places: the two
+integrator instances (#119), the clock generator (#121) and the vendored
+comparator (DR-003: `analog/comparator/comparator.gds` is the sibling's
+`layout/comparator.gds` at the `reuse.lock.json` pin, byte for byte, never
+edited here — `analog/comparator/PROVENANCE.md`). The 20 top-level devices —
+the cross-coupled-NAND SR latch (`XNq_*`) and its six-inverter buffering
+(`XId*_*`, `XIbs*_*`) — are laid out as a `latch` cell on the clock
+generator's own floorplan and router: one `klt gen mos_array` per netlist
+device line, two body-tie rings, met1/met2, the gates (2 NAND2, 6 inverters)
+recognised structurally from the netlist. The top level then places the five
+cells and the ring with `klt gen-compose` (explicit origins) and wires them
+on met3/met4. Nothing hand-drawn.
+
+| File | Role |
+|---|---|
+| `analog/gen_modulator.py` | driver; `python3 layout/analog/gen_modulator.py` regenerates + verifies + emits, `--check` byte-compares |
+| `analog/modulator.gds` | the assembled analog block (T1 item 2, analog); hash-pinned by `design/attest/item2-analog-envelope.json` |
+| `analog/gds_shapes.py` | the stream reader: shapes, labels and instance transforms of a placed cell, without `klayout.db` (the met3/met4 obstacles and the label sets are read from the pinned streams, never transcribed) |
+| `analog/comparator/comparator.gds`, `PROVENANCE.md` | the vendored comparator stream and its pin, sha256 and fetch command |
+| `analog/extract-device-count.json` | `klt extract` evidence: device count per model, net count, the ten pins, label groups, the landing probes |
+| `analog/ring-check.report.json` | `klt ring-check` on the tap and li1 loops, its negative control, and the vssa tie probe |
+| `analog/drc.report.json` | `klt drc` over the assembly and over the comparator alone (the vendored stream's own violations, at the same rule and place) |
+| `analog/route-summary.json` | the floorplan with coordinates, every cell's landings, every net's wire, the pins, the latch cell and the ring |
+
+#### Floorplan (DR-004)
+
+DR-004 gives no coordinates; this is where they are first written down. All
+coordinates are in the top cell's frame, in um, and are the committed values
+(`analog/route-summary.json` → `floorplan_um`, `cells`, `pins`,
+`guard_ring`).
+
+```
+  y = 760.145  +=========================================================+  ring, north bar
+              |                                                         |
+              |   xi1  (integrator, mirror_y)                           |  first integrator:
+              |   x 18.33 .. 516.44   y 436.70 .. 750.02                |  farthest from the decimator
+              |                                                         |
+  y = 436.70  +---------------------------------------------------------+  channel, 100 um
+              |  xclk        |    xcmp      |   latch      |             |
+              |  clkgen      |  comparator  |  SR latch    |             |
+  y = 336.70  +---------------------------------------------------------+
+              |   xi2  (integrator)                                     |
+              |   x 18.33 .. 516.44   y 23.38 .. 336.70                 |
+              |   west pins                       bs    clk  <- y 18.88  |  south edge:
+  y =  13.255 +=========================================================+  decimator side
+                x = 2.705                                        532.065
+```
+
+- **Decimator side: south.** The digital block is reserved the strip south
+  of this ring's outer edge (y < 13.255). **Intended separation: 20 um** of
+  untouched substrate between that edge and the digital region's own
+  boundary — a first reservation, chosen here because DR-004 grades the
+  separation rather than deriving it (#35, with the digital block placed);
+  #122 assembles the top and may move the decimator within it, but not onto
+  another side of this block without a new decision record. The decimator
+  is **not** placed here and nothing of it is in this stream.
+- **Cells and origins** (`route-summary.json` → `cells`):
+
+  | Instance | Cell (stream) | Orientation | Origin (x, y) | Placed extent x | y |
+  |---|---|---|---|---|---|
+  | `xi2` | `integrator` (`analog/integrator/integrator.gds`) | none | (20.00, 20.00) | 18.33 – 516.44 | 23.38 – 336.70 |
+  | `xi1` | `integrator` (same stream) | `mirror_y` | (20.00, 753.40) | 18.33 – 516.44 | 436.70 – 750.02 |
+  | `xclk` | `clkgen` (`analog/clkgen/clkgen.gds`) | none | (30.00, 384.86) | 29.87 – 176.15 | 382.32 – 430.70 |
+  | `xcmp` | `gen_compose_0` (`analog/comparator/comparator.gds`) | none | (185.00, 338.31) | 185.00 – 225.59 | 342.70 – 424.74 |
+  | `latch` | `latch` (generated by this flow, not committed on its own) | none | (235.00, 390.86) | 234.87 – 301.40 | 388.32 – 430.70 |
+  | `guardring` | `GUARDRING` (`klt gen guard_ring`, p+ tap, no well) | none | (2.83, 13.38) | 2.705 – 532.065 | 13.255 – 760.145 |
+
+  `mirror_y` flips top to bottom (`y -> -y` about the origin), so the block
+  is symmetric about the channel's mid-line and both integrators face the
+  channel with the same edge.
+- **Channel**: y 336.70 – 436.70, 100 um between the two integrators, holding
+  the clock generator, the comparator and the latch, each 6 um from the
+  nearer integrator. **DR-004 item 4**: the clock generator sits in its
+  upper band on `vdda`/`vssa`, 6 um below the first integrator — at
+  the edge its `phi1e`/`phi2` port landings on that cell sit (3.15 um inside
+  it) — and 45.615 um above the second, which it reaches across the
+  channel on a trunk; its `phi1`/`phi1b` land deeper in each cell, on trunks
+  the length of both integrators.
+- **DR-004 item 3**: `xi1` is the north cell; `xi2` (313 um) and the channel
+  (100 um) lie between it and the south edge (418 um from edge to edge,
+  against 5 um for `xi2`).
+- **Outline**: the ring's outer edge, x 2.705 – 532.065, y 13.255 – 760.145.
+  The core it encloses (cells plus a 5 um edge margin and the 10 um pin
+  margin west/east): x 7.83 – 526.94, y 18.38 – 755.02 (382,397 um^2); the
+  ring stands 3 um outside it, 2 um wide.
+- **Supplies (DR-004 item 1)**: the block is on `vdda`/`vssa` only; no
+  `VDDD`/`VSSD` label or net exists in the stream (the unit tests assert it
+  on the stream and on the summary). The comparator's `VDD`/`GND` labels sit
+  on `vdda`/`vssa` (`extract-device-count.json` → `label_groups`).
+- **Guard ring (DR-004 item 2)**: one `klt gen guard_ring` — p+ tap in the
+  p-substrate, `add_well` false, no deep n-well (DR-004 defers that to a new
+  record after grading) — tied to `vssa` at its west, north and south taps
+  (west: the `vssa` port pad itself at (3.83, 386.70); north (267.385,
+  759.02) and south (267.385, 14.38): unlabelled pads on a `vssa` spine each,
+  from the `vssa` trunk column). The east tap (530.94, 386.70) is **not**
+  tied: its spine would have to cross the comparator and the latch. Three
+  ties is what this first assembly draws; the fourth is left to #39.
+- **Pins** (`route-summary.json` → `pins`; one `met1.pin` label per
+  `.subckt modulator` port, `vdda vssa vinp vinn vrefp vrefn vcm ibias clk bs`):
+
+  | Port | Edge | x | y |
+  |---|---|---|---|
+  | `vdda` | west | 8.33 | 348.70 |
+  | `vrefp` | west | 8.33 | 353.60 |
+  | `vrefn` | west | 8.33 | 357.60 |
+  | `vcm` | west | 8.33 | 361.60 |
+  | `ibias` | west | 8.33 | 365.60 |
+  | `vssa` | west, on the ring's west tap | 3.83 | 386.70 |
+  | `vinp` | west | 8.33 | 520.20 |
+  | `vinn` | west | 8.33 | 696.25 |
+  | `bs` | **south** (decimator-facing) | 524.64 | 18.88 |
+  | `clk` | **south** (decimator-facing) | 526.44 | 18.88 |
+
+  **DR-004 items 3 and 4**: the bitstream and the clock are pinned on the
+  south edge, the side the decimator faces. Both run east along the
+  channel's top band and then south down the 10 um strip between the
+  integrators' east edge (516.44) and the pin column (526.44) — no cell
+  draws met3/met4 there — so neither crosses an integrator, and the clock
+  does not enter the digital block. The bitstream crosses the boundary
+  through this one pad; **it is not shielded here** (the shielded crossing
+  and the `VDDD` clock buffer are #122's).
+- **Wiring**: met3 horizontal, met4 vertical, 0.49 um wide throughout
+  (the landing pad side klt's access search certifies), 11,480 um of wire in
+  22 nets, 544 top-level shapes and 111 via3 cuts. Every macro pin is landed
+  where `klt gen-compose`'s `ports_from_labels` + `access` search certifies
+  a via1/via2/via3 ladder (37 landings), and the ladder is drawn exactly
+  there; the integrators' capacitor plates and OTA escapes are the only
+  met3/met4 any cell draws, and are read from the streams as obstacles. The
+  two exceptions are `xi1.voutp`/`voutn`, whose labels sit on pads that
+  already carry a via1: they are landed on the OTA escape's own met3 run
+  under the label (via3 and met4 pad only, `RUN_LANDINGS` in the driver,
+  and the first klt gap noted below); the extraction's label groups and
+  landing probes prove those two nets.
+- **The latch cell**: 66.53 x 42.38 um, 20 `mos_array` blocks in a nFET row
+  and a pFET row, two body-tie rings, DRC `clean`; 14 nets, 7 pads — `dp`,
+  `dn`, `bs` north on their pFET-drain trunks, `outn`, `outp` south on their
+  nFET-gate trunks, `vssa`, `vdda` west — the clock generator's own pin-edge
+  contract. `LATCH_GATE_ORDER` and `LATCH_NET_ORDER` are checked against what
+  the netlist reader derived before anything is drawn.
+
+#### Evidence
+
+- **Reproducing**: `python3 layout/analog/gen_modulator.py --check`
+  regenerates into a temp dir and **byte-compares** against the committed
+  stream. It passes: on one host (its own klt a newer dev build, so the
+  recorded one was resolved from the pin through `uvx` with the recorded
+  klayout), two full regenerations and two `--check` runs each reproduced
+  the 854,750-byte stream, sha256 `64c4af36…c109`, and the three cell
+  generators' own `--check` passed on the same shared code. The script has
+  no randomness and every iteration order is sorted or table-driven.
+  **Local-only** like the cells: CI installs the pinned klt but no PDK, so
+  it does not re-run the flow. It re-grades the manifest, which re-hashes
+  the committed stream against the envelope's pins, and
+  `manifests/check_content_hashes.py` checks the manifest's pin against the
+  envelope's `provenance.input.content_hash`. The envelope itself
+  re-attests without a PDK — `klt signoff --attest 2 --input
+  layout/analog/modulator.gds --check design/attest/item2-analog-envelope.json`
+  (exit 0; against another stream it exits 3 `drifted`, naming the moved
+  fields) — but that is not a gate step: it would mean editing
+  `scripts/check-ci.sh`, which is in item 10's attested hygiene set.
+- **Build that produced it**: klt `0.10.0` (the `.github/klt-version` pin),
+  klayout `0.30.13`, `sky130A` / open_pdks `f6eeac7` — the build that produced
+  the three cell streams. `--check` byte-compares only at that build: a host
+  klt that is not the one `drc.report.json` records is resolved through `uvx`
+  from the recorded `reinstall_spec` with the recorded klayout, and one that
+  cannot be resolved exits 2 (`CANNOT VERIFY`) instead of comparing.
+- **DRC**: `klt drc` (sky130 curated deck, content hash `sha256:325e3e39…`,
+  `released: true`) over the assembly: **158 violations, 0 of them this
+  assembly's own.** All 158 are the vendored comparator's, present at the
+  same rule and place when the comparator is checked alone under this deck:
+  `met1.enclosing_adjacent.via.1` 61, `met2.enclosing_adjacent.via.1` 46,
+  `poly.endcap.diff.1` 45, `psdm.width.1` 3, `rpm.width.1` 3. The sibling
+  signed that stream off `clean` under klt 0.7.0 and the deck of that day
+  (`layout/drc-report.json` at the pin); this deck models rules it does not
+  meet. It is imported by pin and never edited (DR-003), so the violations
+  are **recorded, not fixed** (`drc.report.json` → `vendored_comparator`),
+  and they are #31's to carry. The `latch` cell alone is `clean`, 0
+  violations. 102 rules checked over 22 layers, 51 inapplicable (no met5,
+  via4, capm2, deep n-well, high-voltage or pad geometry);
+  `layers_in_stream_without_rules`: `68/5` (`met1.pin`). **Not** a DRC-clean
+  signoff claim — that stays with #31.
+- **Device count** (`analog/extract-device-count.json`): `klt extract` over
+  the flattened assembly gives, merged on model and all terminals, **18
+  `cap_mim_m3_1`, 83 `nfet_01v8`, 28 `nfet_01v8_lvt`, 69 `pfet_01v8`, 28
+  `pfet_01v8_lvt`, 5 `res_high_po`, 4 `res_xhigh_po`**, equal to the 236 `X`
+  lines of the three netlists flattened and combined the same way. Exactly
+  one pair folds on both sides: the two OTAs' diode-connected `XMB1`
+  (`xi1.xota.XMB1`, `xi2.xota.XMB1`, both `ibias ibias vssa vssa`), so the
+  schematic's 84 `nfet_01v8` lines count as 83. The raw counts — one entry
+  per drawn transistor, 396 in all — are recorded beside them and not
+  compared, because each cell's own finger and split choice decides them.
+- **Nets, pins, labels**: 105 extracted device-terminal nets for the
+  schematic's 105; the ten `.subckt` ports come back as exactly the ten pins
+  (`--pins` + `--rename-declared-pins` + `--pin-source-cells` on the top's
+  ROUTE cell, the positional filter `klt extract` documents for a composed
+  assembly — the second integrator's `vinp` label sits on the first
+  integrator's output, which a per-name match cannot tell from the `vinp`
+  port); every port is a device-terminal net. The 79 `met1.pin` labels in the
+  stream (69 carried by the cells and the top's 10 port labels) group exactly
+  as the schematic says: 9 nets join differently named labels (`VDD|vdda`,
+  `GND|vssa`, `CLK|phi1`, the OTA output and the next stage's input on
+  `o1p`/`o1n`/`o2p`/`o2n`, the comparator's and latch's `outp`/`outn`), 8
+  label texts sit on 2–3 separate nets as they should (the two OTAs'
+  `inn`/`inp`, each integrator's own ports), 79 nets are anonymous.
+  `95/20` (`lvtn`, 286 shapes) is outside the deck's connectivity graph; it is
+  the low-Vth marker, not a conductor, and the driver fails on any other
+  ignored layer. No dead metal: every met3/met4 shape of the top wiring joins
+  a net (`dead_metal_summary`: 0 clusters).
+- **Landing probes**: `klt extract --probe` at all 53 landing points (both
+  integrators', the clock generator's, the comparator's and the latch's —
+  `xi2` shares `xi1`'s frame). The extractor's connectivity has the MiM
+  device, which klt's landing search lacks (the first gap below), so each
+  landing is asked which net lies under it, and that net must carry exactly
+  the label texts the schematic puts on the port's net. All 53 do
+  (`extract-device-count.json` → `landing_probes`); the flow fails on any
+  that does not, on a point on no net and on a probe the extractor did not
+  answer.
+- **Guard ring**: `klt ring-check` scoped to the ring's cell is `continuous`
+  on the tap loop (65/44) and on the li1 loop (67/20), 0 violations each,
+  and the negative control — the same ring with its east bar clipped out of
+  the window — comes back `broken`, so the check discriminates on these layer
+  sets. The tie is asserted with klt's own connectivity: a `vssa` label on
+  `li1.pin` at each of the three tied taps, offered to `ports_from_labels`,
+  resolves to the one net (it refuses a name on more than one).
+- **The latch's own evidence** is in `extract-device-count.json` → `latch`:
+  10 + 10 merged devices for 10 + 10 netlist lines, 14 nets, 7 pins, DRC
+  `clean`.
+- **T1 item 2 envelope and verdict**: `design/attest/item2-analog-envelope.json`
+  is `klt signoff --attest 2 --input layout/analog/modulator.gds` under the
+  pinned klt, with `--generator` and `--regenerated-hash` taken from the
+  `--check` run above: `provenance.input` pins the stream by path and
+  sha256, and `provenance.regeneration` records the generator and the hash
+  the re-run produced (equal to the committed stream's). The manifest cites
+  it as `2.analog` with that same `content_hash`, and the regenerated verdict
+  of record grades item 2 / analog `met` with `input_verified: true` on the
+  citation and on its artifact binding (the grader re-hashed the committed
+  GDS). Regenerate after any change to the stream, in one PR:
+
+  ```
+  # the generate path takes its klt from PATH or --klt: use the recorded
+  # build, or another klt/klayout writes the stream
+  uvx --from "klayout-tools==$(cat .github/klt-version)" --with "klayout==0.30.13" \
+      klt --version
+  python3 layout/analog/gen_modulator.py --klt <that build's klt>
+  python3 layout/analog/gen_modulator.py --check    # must PASS
+  uvx --from "klayout-tools==$(cat .github/klt-version)" klt signoff --attest 2 \
+      --input layout/analog/modulator.gds \
+      --generator "python3 layout/analog/gen_modulator.py --check" \
+      --regenerated-hash sha256:<sha256 of layout/analog/modulator.gds> \
+      -o design/attest/item2-analog-envelope.json
+  # then set 2.analog's content_hash in manifests/sky130-sigma-delta-adc.json
+  # to the envelope's provenance.input.content_hash, and regenerate the
+  # verdict of record as README.md (T1 evidence) describes
+  ```
+- LVS (#32), parasitic extraction (#35), ERC (#39) and the post-layout grade
+  (DR-004 item 5) are not claimed. Nothing here is shielded, and the
+  capacitor arrays' common-centroid layout is the integrator cell's (#119).
+
+#### klayout-tools gaps hit along the way
+
+Filed at `2AMLogic/klayout-tools` under the friction protocol, none of them
+design-specific:
+
+- [klayout-tools#9528](https://github.com/2AMLogic/klayout-tools/issues/9528):
+  `ports_from_labels` cannot land the integrator's `voutp`/`voutn`. Its
+  label-to-net model is the deck's `metals`/`vias` stack, which has no MiM
+  device and so cannot keep a capacitor's plates apart where the routing
+  stack brings them together. Measured with `klt extract --probe`, which
+  has the device: each label sits on its own net, and both landings the
+  `access` search certified lie on a third net, the summing node's met1
+  strap — 3.75 and 5.05 um from the labels — reported as a success. The
+  driver lands those two on the met3 run the label sits over instead and
+  lets the extraction prove the net (the label groups and the landing probes
+  above), not klt's model.
+- [klayout-tools#9529](https://github.com/2AMLogic/klayout-tools/issues/9529):
+  no verb lists the individual shapes, labels or instance transforms of a
+  stream (`klt cells` and `klt layers` count per cell and per layer), and
+  the generators run under a `python3` without `klayout.db`;
+  `analog/gds_shapes.py` is the reader that fills the gap for the record set
+  klt itself writes.
+
+#### Unit tests
+
+`analog/test_gen_modulator.py` (47 tests, fixtures only — the committed
+netlists, streams and evidence; no klt, no PDK), run with the rest of the
+analog suites:
+
+```
+python3 -I -m unittest discover -s layout/analog -p 'test_*.py'
+```
+
+They pin the flattened schematic and its sha256 pins, the latch recognised
+from the netlist, the label grade on a faithful extraction and on a short
+and an open, the landing grade on a faithful probe report and on a wrong
+net, the stream reader, the met3/met4 router's obstacle and cut rules, and
+the committed stream, evidence, envelope and manifest citation against
+DR-004 and against each other. The clkgen suites (`analog/clkgen/`) gained
+the NAND2 shape and a caller-supplied gate order.

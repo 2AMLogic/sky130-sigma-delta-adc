@@ -23,8 +23,10 @@ silent drift would corrupt:
 - ``TopRouter``, the met3/met4 router's obstacle, search and cut rules;
 - the committed evidence and stream against DR-004: which cell is farthest
   from the decimator edge, where the bitstream and clock leave, that nothing
-  is on the digital rails, that the ring is closed and tied, and that every
-  cell sits in the stream where the summary says.
+  is on the digital rails, that the ring is closed and tied, that every
+  cell sits in the stream where the summary says, and that the item-2
+  envelope, the manifest citation and the verdict of record all pin that
+  same stream.
 
 The committed streams and evidence are read, never written.
 """
@@ -789,3 +791,38 @@ class CommittedFloorplan(unittest.TestCase):
         self.assertEqual(DRC["violation_count"], vendored["violations_alone_under_this_deck"])
         self.assertEqual(sum(vendored["rule_counts_alone"].values()), DRC["violation_count"])
         self.assertEqual(EXTRACT["latch"]["drc"]["violation_count"], 0)
+
+    def test_the_item2_envelope_pins_the_committed_stream_and_the_manifest_cites_it(self):
+        """T1 item 2 (analog): the envelope pins the stream by path and
+        sha256, names the regeneration check and the hash a re-run produced,
+        and the manifest and the verdict of record cite it by that hash."""
+        digest = "sha256:" + sha256_of(HERE / "modulator.gds")
+        env = json.loads((REPO / "design/attest/item2-analog-envelope.json").read_text())
+        self.assertEqual(env["t1_item"], 2)
+        self.assertEqual(env["status"], "pass")
+        self.assertEqual(env["source"], "layout/analog/modulator.gds")
+        self.assertEqual(env["provenance"]["input"],
+                         {"path": {"path": "layout/analog/modulator.gds", "scope": "repo"},
+                          "content_hash": digest})
+        self.assertEqual(env["provenance"]["regeneration"],
+                         {"generator": "python3 layout/analog/gen_modulator.py --check",
+                          "regenerated_hash": digest})
+        self.assertTrue(all(check["passed"] for check in env["attestation"]["checks"]))
+        top = next(c for c in env["attestation"]["checks"] if c["check"] == "top_cell_non_empty")
+        self.assertEqual(top["top_cells"], [gm.TOP_CELL])
+        self.assertEqual(env["provenance"]["klt_version"],
+                         (REPO / ".github" / "klt-version").read_text().strip())
+        manifest = json.loads((REPO / "manifests/sky130-sigma-delta-adc.json").read_text())
+        self.assertEqual(manifest["evidence"]["2.analog"],
+                         {"file": "design/attest/item2-analog-envelope.json", "content_hash": digest})
+        verdict = json.loads((REPO / "manifests/sky130-sigma-delta-adc.signoff.json").read_text())
+        row = next(i for i in verdict["items"] if i["id"] == 2 and i["partition"] == "analog")
+        self.assertEqual((row["status"], row["reason"]), ("met", None))
+        binding = row["citation"]["artifact_binding"]
+        self.assertEqual(binding["path"], {"path": "layout/analog/modulator.gds", "scope": "repo"})
+        self.assertEqual(binding["content_hash"], digest)
+        self.assertTrue(binding["input_verified"])
+        self.assertTrue(row["citation"]["input_verified"])
+        self.assertEqual(binding["regeneration"]["executed_by_klt"], False)
+        # the stream the DRC evidence hashed is the stream the envelope pins
+        self.assertEqual(DRC["provenance"]["input"]["content_hash"], digest)
