@@ -892,6 +892,13 @@
           "reason": null,
           "content_hash": null,
           "input_verified": null
+        },
+        {
+          "citation": "layout/digital/sta-spef-decimator.report.json",
+          "status": "met",
+          "reason": null,
+          "content_hash": "sha256:4b5debdec2dfa7f4420e36bbeb1568963e0f0d4cc764183400563cee5e4ad890",
+          "input_verified": true
         }
       ],
       "citations": [
@@ -915,6 +922,18 @@
           "content_hash": null,
           "input_verified": null,
           "exit_status": 0
+        },
+        {
+          "file": "layout/digital/sta-spef-decimator.report.json",
+          "command": null,
+          "kind": "sta",
+          "check_status": "ok",
+          "content_hash": "sha256:4b5debdec2dfa7f4420e36bbeb1568963e0f0d4cc764183400563cee5e4ad890",
+          "input_verified": true,
+          "exit_status": 0,
+          "detail": {
+            "geometry_source": "routed"
+          }
         }
       ]
     },

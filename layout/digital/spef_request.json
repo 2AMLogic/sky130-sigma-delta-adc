@@ -1,0 +1,16 @@
+{
+  "schema": "klt.extract.request/1",
+  "file": "decimator.gds",
+  "deck": "sky130",
+  "top": "decimator",
+  "pdk": "sky130A",
+  "abstract_cells": ["sky130_fd_sc_hd__*"],
+  "no_netlist": true,
+  "parasitics": true,
+  "spef": "decimator.spef",
+  "report_parasitics": "slim",
+  "omit_dead_metal": true,
+  "def_net_names": true,
+  "def_net_connections": "decimator.def",
+  "def_pins": "decimator.def"
+}

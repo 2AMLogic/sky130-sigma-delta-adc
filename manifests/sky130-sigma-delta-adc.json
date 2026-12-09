@@ -327,6 +327,10 @@
       },
       {
         "file": "verification/decimator/fv-decimator.report.json"
+      },
+      {
+        "file": "layout/digital/sta-spef-decimator.report.json",
+        "content_hash": "sha256:4b5debdec2dfa7f4420e36bbeb1568963e0f0d4cc764183400563cee5e4ad890"
       }
     ],
     "6.digital": {

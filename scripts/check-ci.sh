@@ -156,12 +156,24 @@ CHECKS=(
   # is checked against a mutated copy of the committed report). Fixtures
   # only: no fleet, no ngspice, no klt.
   ".|python3 -I -m unittest discover -s sim/modulator-pex -p 'test_*.py'"
-  # The digital-partition P&R runner's PDK-pin refusal (issue #158): the gate
-  # reads the stamp klt records at provenance.pdk.version, so a report whose
-  # PDK differs from sim/pdk.json -- or that records no PDK at all -- refuses
-  # with exit 2 instead of admitting an unpinned route as pinned evidence.
-  # Fixtures only: subprocess.run is patched, no klt, no openroad, no PDK.
+  # The digital-partition runners' gates and derivations. The P&R runner's
+  # PDK-pin refusal (issue #158): the gate reads the stamp klt records at
+  # provenance.pdk.version, so a report whose PDK differs from sim/pdk.json --
+  # or that records no PDK at all -- refuses with exit 2 instead of admitting
+  # an unpinned route as pinned evidence. The parasitic-annotated STA's
+  # evidence (T1 item 5, digital; issue #35): the committed extract report,
+  # SPEF and sta report admit, each gate refuses one mutated copy, the SPEF's
+  # ports are the DEF's pins and its nets the report's, and layout/README.md's
+  # figures are the records'. Fixtures and committed JSON only: no klt, no
+  # openroad, no PDK.
   ".|python3 -I -m unittest discover -s layout/digital -p 'test_*.py'"
+  # The decimator power bench (spec row 13; issue #35, DR-016): the trace
+  # reduction on written VCDs, the generated vectors against their sources,
+  # the stand-in map against layout/README.md's DR-008 table, the 45-point
+  # record with its 35 recorded misses, and every admission gate against a
+  # mutated copy of the committed evidence. Fixtures only: no simulator, no
+  # klt.
+  ".|python3 -I -m unittest discover -s layout/digital/power -p 'test_*.py'"
   # All layout/analog suites in one directory-scoped run (issue #211
   # collapsed the two per-suite steps that overlapped here):
   # - the analog generators' DRC-verdict guard (issue #164): `klt drc` exits

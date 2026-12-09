@@ -71,6 +71,9 @@ delta-sigma ADC.
     from `VDDA` to `VDDD` at the assembled top: no level shifter where both rails
     are one supply, the decimator's own root clock buffer is DR-004's buffer on
     `VDDD`, and the bitstream crosses once on a shield tied to `vssa` only
+  - [DR-016](decisions/DR-016-decimator-power-corner-set.md) — the decimator's
+    power row is reported on the DR-008 corner set with its activity basis
+    named; the other 35 DR-002 points are a declared gap for it too
 
 Pinned sibling references live in [`../reuse.lock.json`](../reuse.lock.json).
 
