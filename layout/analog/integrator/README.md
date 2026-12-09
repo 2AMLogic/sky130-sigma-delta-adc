@@ -536,8 +536,9 @@ cell owes is the list, and the list is above.
   but no `klt lvs` compare was run and no reference-vs-layout envelope is
   committed.
 - **Parasitic extraction** (#35) — including any statement about how much the
-  clock crossings listed above actually couple — and **power-delivery
-  checks** (#39).
+  clock crossings listed above actually couple.
+- **Power delivery** on this cell alone: it is checked only inside the
+  assembly, by the modulator-level ERC (#39).
 - That `c0` is the sky130 model's physical top plate: #146.
 - Any **simulated or measured** result. Nothing here was simulated; no number on
   this page comes from ngspice.
