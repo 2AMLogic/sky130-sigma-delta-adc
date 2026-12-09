@@ -56,8 +56,11 @@ grade is evidenced or a declared gap. Read on 2026-12-09 at `c995214`:
    current waveform at the analog block's boundary. Substituting either for the
    grade would read a different quantity as this one.
 3. **Characterization says so.** `measurements/characterization.md` row 14
-   names this record for the digital-in-place part, so the item-8 envelope
-   binds it by sha256. Row 14 stays `partial`; it is not promoted.
+   names this record's path for the digital-in-place part, and the item-8
+   envelope binds `measurements/characterization.md` by `report_sha256`, so
+   the reference is tamper-evident; this record's own bytes are not bound by
+   the envelope (its generator harvests no path from a row's Remaining cell).
+   Row 14 stays `partial`; it is not promoted.
 4. **The manifest declaration waits for the pin.** When `.github/klt-version`
    moves to a release that grades `spec_rows."7"`, the same change declares
    the row (the justified form, citing this record as the rationale artifact
