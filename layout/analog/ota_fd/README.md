@@ -418,6 +418,8 @@ where that envelope belongs.
   instances, inside the modulator-level LVS (#32, `match`); no report of its
   own is committed. The #146 plate probe above stays a cell-level diagnostic
   whose own report is `mismatch`, and it does not compare capacitor values.
-- **Parasitic extraction** (#35) and **power-delivery checks** (#39).
+- **Parasitic extraction** (#35). **Power delivery** is checked only inside
+  the assembly: the modulator-level ERC (#39) covers this cell's tap rings; no
+  report of its own is committed.
 - Any **simulated or measured** result. Nothing here was simulated; no number on
   this page comes from ngspice.

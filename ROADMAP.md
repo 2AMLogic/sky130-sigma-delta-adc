@@ -11,7 +11,7 @@ and wins over this file. Tracking issue: #3 (its hand-kept checklist is stale).
 ## Where it stands
 
 `klt signoff` (pinned klt 0.10.0) grades 22 rows, 11 items by two partitions:
-**14 met, 1 not applicable, 7 unmet.**
+**15 met, 1 not applicable, 6 unmet.**
 
 | T1 item | Analog (modulator) | Digital (decimator) |
 |---|---|---|
@@ -25,7 +25,7 @@ and wins over this file. Tracking issue: #3 (its hand-kept checklist is stale).
 | 8 Characterization report | unmet (`check_failed`): rows still `partial`/`pending` in `measurements/characterization.md` | same envelope |
 | 9 Testbenches shipped | met | met |
 | 10 Repo hygiene | met | met |
-| 11 Power delivery | unmet: #39 | met: `layout/digital/erc-decimator.report.json` with the LVS report and P&R response (#333) |
+| 11 Power delivery | met: `layout/analog/erc-modulator.report.json` with the LVS report (#39) | met: `layout/digital/erc-decimator.report.json` with the LVS report and P&R response (#333) |
 
 Evidence on `main` that does not yet move a row:
 
@@ -61,7 +61,9 @@ Evidence on `main` that does not yet move a row:
   probe of the `Sci` top plate (#147), after #106; integrator swing against spec
   5.4 (#148), after #125.
 - **After the modulator layout** (#29): DRC of the analog partition and the top
-  (#31), the assembled ADC stream (#122), power delivery (#39), post-layout `klt pex` (#35).
+  (#31), the assembled ADC stream (#122), post-layout `klt pex` (#35). Power
+  delivery (#39) is met in both partitions; the assembled top's own supply
+  check follows #122.
 - **Decimator electrical rules** (no issue yet; file after #136 so the STA report
   is regenerated once): `layout/README.md` records 660 max-transition and 7
   max-capacitance violations at `ss_n40C_1v60`. Done when the committed STA report

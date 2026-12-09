@@ -96,7 +96,8 @@ DRC/LVS-clean → post-layout re-verification → shuttle seat → measured
 silicon. **Current position: spec ratified; behavioural modulator model and
 decimation filter verified; transistor-level sub-blocks designed and recorded
 across the DR-002 grid, with the analog modulator layout and the routed
-decimator committed and both partitions LVS-clean against their netlists. The
+decimator committed and both partitions LVS-clean against their netlists and
+checked for supply structure by `klt erc`. The
 full-modulator SNDR cross-check is recorded at seven anchors.
 Analog layout DRC signoff and silicon measurements are still pending.**
 
@@ -111,7 +112,7 @@ CI re-grades the manifest with the `klayout-tools` version pinned in
 record no longer reproduces (`klt signoff --check`, which names the drifted
 fields) or when the record's `build.version` is not that pin.
 The committed verdict grades 22 T1 rows — 11 items across the analog and
-digital partitions — as 14 met, 1 not applicable and 7 unmet; the per-item
+digital partitions — as 15 met, 1 not applicable and 6 unmet; the per-item
 state is in the record.
 Regenerate it with:
 
