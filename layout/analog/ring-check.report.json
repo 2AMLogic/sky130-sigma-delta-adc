@@ -1,0 +1,227 @@
+{
+  "scope": {
+    "top": "modulator",
+    "cells": [
+      "guardring__GUARDRING"
+    ]
+  },
+  "layer_sets": {
+    "tap": [
+      [
+        65,
+        44
+      ]
+    ],
+    "li1": [
+      [
+        67,
+        20
+      ]
+    ]
+  },
+  "checks": {
+    "tap": {
+      "schema_version": 2,
+      "file": {
+        "path": "layout/analog/modulator.gds",
+        "scope": "repo"
+      },
+      "layers": [
+        [
+          65,
+          44
+        ]
+      ],
+      "region_um": null,
+      "cells": [
+        "guardring__GUARDRING"
+      ],
+      "dbu_um": 0.001,
+      "status": "continuous",
+      "violation_count": 0,
+      "violations": [],
+      "provenance": {
+        "klt_version": "0.10.0",
+        "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+        "klt_reinstall_spec": "klayout-tools==0.10.0",
+        "klayout_version": "0.30.13",
+        "pdk": null,
+        "deck": null,
+        "input": {
+          "content_hash": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
+          "role": "layout"
+        }
+      }
+    },
+    "li1": {
+      "schema_version": 2,
+      "file": {
+        "path": "layout/analog/modulator.gds",
+        "scope": "repo"
+      },
+      "layers": [
+        [
+          67,
+          20
+        ]
+      ],
+      "region_um": null,
+      "cells": [
+        "guardring__GUARDRING"
+      ],
+      "dbu_um": 0.001,
+      "status": "continuous",
+      "violation_count": 0,
+      "violations": [],
+      "provenance": {
+        "klt_version": "0.10.0",
+        "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+        "klt_reinstall_spec": "klayout-tools==0.10.0",
+        "klayout_version": "0.30.13",
+        "pdk": null,
+        "deck": null,
+        "input": {
+          "content_hash": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
+          "role": "layout"
+        }
+      }
+    }
+  },
+  "negative_control": {
+    "purpose": "the same ring with its east bar clipped out of the window must not be continuous",
+    "region_um": [
+      1.705,
+      12.255,
+      267.385,
+      761.145
+    ],
+    "status": "broken",
+    "violation_count": 1,
+    "violations": [
+      {
+        "rule": "ring.continuity",
+        "description": "ring layer set is a solid, hole-less region, not an annulus: no closed loop encloses an interior",
+        "check": "ring_continuity",
+        "kind": "no_hole",
+        "layer": "65/44",
+        "cell": "modulator",
+        "polygon_count": 1,
+        "hole_count": 0,
+        "bbox": {
+          "left": 2830,
+          "bottom": 13380,
+          "right": 267385,
+          "top": 760020
+        },
+        "polygon": [
+          [
+            2830,
+            13380
+          ],
+          [
+            2830,
+            760020
+          ],
+          [
+            267385,
+            760020
+          ],
+          [
+            267385,
+            758020
+          ],
+          [
+            4830,
+            758020
+          ],
+          [
+            4830,
+            15380
+          ],
+          [
+            267385,
+            15380
+          ],
+          [
+            267385,
+            13380
+          ]
+        ]
+      }
+    ]
+  },
+  "pass": true,
+  "tie": {
+    "method": "ports_from_labels over the finished stream with a scratch label 'vssa' on li1.pin at each tied tap: klt refuses a name that sits on more than one distinct net",
+    "labels_at_um": [
+      [
+        3.83,
+        386.7
+      ],
+      [
+        267.385,
+        759.02
+      ],
+      [
+        267.385,
+        14.38
+      ]
+    ],
+    "status": "tied"
+  },
+  "guard_ring": {
+    "generator": "klt gen guard_ring (add_well false: p+ tap in the p-substrate)",
+    "params": {
+      "inner_width_um": 525.11,
+      "inner_height_um": 742.64,
+      "ring_width_um": 2.0,
+      "contacts_per_side_ns": 131,
+      "contacts_per_side_ew": 185,
+      "add_well": false
+    },
+    "origin_um": {
+      "x": 2.83,
+      "y": 13.38
+    },
+    "bbox_um": {
+      "x0": 2.705,
+      "y0": 13.255,
+      "x1": 532.065,
+      "y1": 760.145
+    },
+    "inner_um": [
+      4.83,
+      15.38,
+      529.94,
+      758.02
+    ],
+    "taps_um": {
+      "TAP_N": [
+        267.385,
+        759.02
+      ],
+      "TAP_S": [
+        267.385,
+        14.38
+      ],
+      "TAP_E": [
+        530.94,
+        386.7
+      ],
+      "TAP_W": [
+        3.83,
+        386.7
+      ]
+    },
+    "tied_to": "vssa",
+    "ties": [
+      "TAP_W",
+      "TAP_N",
+      "TAP_S"
+    ],
+    "not_tied": [
+      "TAP_E"
+    ],
+    "tie_note": "the east tap is not tied: its spine west to the vssa column would have to cross the comparator and the latch; three ties is what this first assembly draws"
+  }
+}

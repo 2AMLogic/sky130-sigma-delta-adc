@@ -337,7 +337,7 @@ def run_cli(prog: str, cell_dir: Path, top_cell: str, flow_fn,
 
 
 # --- extracted-netlist parsing ------------------------------------------------
-def _symmetric_terminals(terminals: tuple[str, ...]) -> tuple[str, ...]:
+def symmetric_terminals(terminals: tuple[str, ...]) -> tuple[str, ...]:
     """Normalise a device's terminal order over the terminals it is symmetric in.
 
     A MOSFET's source and drain are interchangeable, and a multi-finger device
@@ -416,24 +416,44 @@ def _x_devices(netlist_text: str):
         yield model, tuple(tok[1:tok.index(model)])
 
 
-def parse_extract_devices(netlist_text: str) -> tuple[Counter, Counter]:
-    """Count extracted devices by model, merging parallel same-net devices.
+def combine_parallel_devices(pairs) -> tuple[Counter, Counter, dict[tuple[str, tuple[str, ...]], int]]:
+    """Count ``(model, terminals)`` devices raw, then merged like an LVS pass.
 
-    One drawn transistor is one line, so a ``splits=8`` leg appears as eight
+    One drawn transistor is one entry, so a ``splits=8`` leg appears as eight
     W=10 devices where the schematic declares one ``mult=8`` device, and a
     16-finger ``mos_array`` appears as 16.  Counting therefore merges devices
     sharing a model and all terminals -- what an LVS "combine parallel
-    devices" pass does -- and reports the raw counts beside the merged ones so
-    the merge is visible rather than silent.
+    devices" pass does -- over the terminals a device is symmetric in, and
+    reports the raw counts beside the merged ones so the merge is visible
+    rather than silent.
+
+    Returns ``(raw, combined, groups)``: the per-model entry count, the
+    per-model count after the merge, and ``groups`` with the entry count of
+    every ``(model, normalised terminals)`` group, so a caller can name the
+    groups the merge folded.  The top-level assembly (issue #29) runs this
+    one function over the flattened schematic as well as over the extracted
+    netlist, so both sides of its device-count comparison get the same
+    combine pass: flattened, the two integrators' OTAs each hold a
+    diode-connected ``ibias`` device with identical terminals, and a
+    combine pass folds that pair on the layout side too.
     """
     raw: Counter = Counter()
-    groups: set[tuple[str, tuple[str, ...]]] = set()
-    for model, terminals in _x_devices(netlist_text):
+    groups: dict[tuple[str, tuple[str, ...]], int] = {}
+    for model, terminals in pairs:
         raw[model] += 1
-        groups.add((model, _symmetric_terminals(terminals)))
+        key = (model, symmetric_terminals(tuple(terminals)))
+        groups[key] = groups.get(key, 0) + 1
     combined: Counter = Counter()
     for model, _terminals in groups:
         combined[model] += 1
+    return raw, combined, groups
+
+
+def parse_extract_devices(netlist_text: str) -> tuple[Counter, Counter]:
+    """Count extracted devices by model, merging parallel same-net devices
+    (see :func:`combine_parallel_devices`, which this runs over the
+    netlist's X-devices)."""
+    raw, combined, _groups = combine_parallel_devices(_x_devices(netlist_text))
     return raw, combined
 
 

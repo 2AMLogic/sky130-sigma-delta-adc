@@ -1,0 +1,3870 @@
+{
+  "floorplan_um": {
+    "xi_frame_origin_x": 20.0,
+    "xi2_origin_y": 20.0,
+    "channel_height": 100.0,
+    "channel_y_um": [
+      336.7,
+      436.7
+    ],
+    "cell_margin": 6.0,
+    "pin_margin": 10.0,
+    "decimator_side": "south",
+    "pin_columns_um": {
+      "west": 8.33,
+      "east": 526.44
+    },
+    "pin_rows_um": {
+      "south": 18.88
+    },
+    "core_um": {
+      "x0": 7.83,
+      "x1": 526.94,
+      "y0": 18.38,
+      "y1": 755.02
+    }
+  },
+  "cells": {
+    "xi1": {
+      "gds": "layout/analog/integrator/integrator.gds",
+      "cell": "integrator",
+      "orientation": "mirror_y",
+      "origin_um": {
+        "x": 20.0,
+        "y": 753.4
+      },
+      "bbox_um": {
+        "x0": 18.33,
+        "y0": 436.7,
+        "x1": 516.44,
+        "y1": 750.02
+      },
+      "source_digest": "sha256:a3d48e3831858af283edf3285a95309cd94cc86a34803fa934f6ed3686312d27",
+      "ports": {
+        "dn": {
+          "net": "dn",
+          "label_um": [
+            22.0,
+            700.77
+          ],
+          "landing_um": [
+            22.35,
+            700.75
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        },
+        "dp": {
+          "net": "dp",
+          "label_um": [
+            22.5,
+            489.05
+          ],
+          "landing_um": [
+            22.85,
+            489.05
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        },
+        "ibias": {
+          "net": "ibias",
+          "label_um": [
+            152.32,
+            638.35
+          ],
+          "landing_um": [
+            164.45,
+            639.2
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 202
+        },
+        "phi1": {
+          "net": "phi1",
+          "label_um": [
+            54.0,
+            519.17
+          ],
+          "landing_um": [
+            54.35,
+            519.15
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        },
+        "phi1b": {
+          "net": "phi1b",
+          "label_um": [
+            57.0,
+            730.89
+          ],
+          "landing_um": [
+            56.65,
+            730.9
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        },
+        "phi1e": {
+          "net": "phi1e",
+          "label_um": [
+            25.5,
+            455.29
+          ],
+          "landing_um": [
+            25.65,
+            439.85
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 192
+        },
+        "phi2": {
+          "net": "phi2",
+          "label_um": [
+            43.0,
+            455.29
+          ],
+          "landing_um": [
+            42.95,
+            439.85
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 170
+        },
+        "vcm": {
+          "net": "vcm",
+          "label_um": [
+            81.5,
+            517.68
+          ],
+          "landing_um": [
+            81.85,
+            517.7
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        },
+        "vdda": {
+          "net": "vdda",
+          "label_um": [
+            18.5,
+            734.69
+          ],
+          "landing_um": [
+            18.85,
+            734.7
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        },
+        "vinn": {
+          "net": "vinn",
+          "label_um": [
+            53.0,
+            697.76
+          ],
+          "landing_um": [
+            53.35,
+            697.75
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        },
+        "vinp": {
+          "net": "vinp",
+          "label_um": [
+            53.5,
+            521.68
+          ],
+          "landing_um": [
+            55.55,
+            521.7
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 309
+        },
+        "voutn": {
+          "net": "o1n",
+          "label_um": [
+            155.32,
+            620.8
+          ],
+          "landing_um": [
+            156.5,
+            620.8
+          ],
+          "pad_sides_um": {
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 1,
+          "candidates_evaluated": 1
+        },
+        "voutp": {
+          "net": "o1p",
+          "label_um": [
+            157.32,
+            611.7
+          ],
+          "landing_um": [
+            158.5,
+            611.7
+          ],
+          "pad_sides_um": {
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 1,
+          "candidates_evaluated": 1
+        },
+        "vrefn": {
+          "net": "vrefn",
+          "label_um": [
+            21.5,
+            697.76
+          ],
+          "landing_um": [
+            22.55,
+            697.75
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 169
+        },
+        "vrefp": {
+          "net": "vrefp",
+          "label_um": [
+            28.0,
+            521.68
+          ],
+          "landing_um": [
+            26.95,
+            521.7
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 169
+        },
+        "vssa": {
+          "net": "vssa",
+          "label_um": [
+            19.5,
+            517.52
+          ],
+          "landing_um": [
+            19.85,
+            517.5
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        }
+      },
+      "labels_carried_in": 24,
+      "obstacles": {
+        "70/20": 69,
+        "71/20": 45
+      }
+    },
+    "xi2": {
+      "gds": "layout/analog/integrator/integrator.gds",
+      "cell": "integrator",
+      "orientation": "none",
+      "origin_um": {
+        "x": 20.0,
+        "y": 20.0
+      },
+      "bbox_um": {
+        "x0": 18.33,
+        "y0": 23.38,
+        "x1": 516.44,
+        "y1": 336.7
+      },
+      "source_digest": "sha256:a3d48e3831858af283edf3285a95309cd94cc86a34803fa934f6ed3686312d27",
+      "ports": {
+        "dn": {
+          "net": "dn",
+          "label_um": [
+            22.0,
+            72.63
+          ],
+          "landing_um": [
+            22.35,
+            72.65
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        },
+        "dp": {
+          "net": "dp",
+          "label_um": [
+            22.5,
+            284.35
+          ],
+          "landing_um": [
+            22.85,
+            284.35
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        },
+        "ibias": {
+          "net": "ibias",
+          "label_um": [
+            152.32,
+            135.05
+          ],
+          "landing_um": [
+            164.45,
+            134.2
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 202
+        },
+        "phi1": {
+          "net": "phi1",
+          "label_um": [
+            54.0,
+            254.23
+          ],
+          "landing_um": [
+            54.35,
+            254.25
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        },
+        "phi1b": {
+          "net": "phi1b",
+          "label_um": [
+            57.0,
+            42.51
+          ],
+          "landing_um": [
+            56.65,
+            42.5
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        },
+        "phi1e": {
+          "net": "phi1e",
+          "label_um": [
+            25.5,
+            318.11
+          ],
+          "landing_um": [
+            25.65,
+            333.55
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 192
+        },
+        "phi2": {
+          "net": "phi2",
+          "label_um": [
+            43.0,
+            318.11
+          ],
+          "landing_um": [
+            42.95,
+            333.55
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 170
+        },
+        "vcm": {
+          "net": "vcm",
+          "label_um": [
+            81.5,
+            255.72
+          ],
+          "landing_um": [
+            81.85,
+            255.7
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        },
+        "vdda": {
+          "net": "vdda",
+          "label_um": [
+            18.5,
+            38.71
+          ],
+          "landing_um": [
+            18.85,
+            38.7
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        },
+        "vinn": {
+          "net": "o1n",
+          "label_um": [
+            53.0,
+            75.64
+          ],
+          "landing_um": [
+            53.35,
+            75.65
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        },
+        "vinp": {
+          "net": "o1p",
+          "label_um": [
+            53.5,
+            251.72
+          ],
+          "landing_um": [
+            55.55,
+            251.7
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 309
+        },
+        "voutn": {
+          "net": "o2n",
+          "label_um": [
+            155.32,
+            152.6
+          ],
+          "landing_um": [
+            156.5,
+            152.6
+          ],
+          "pad_sides_um": {
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 1,
+          "candidates_evaluated": 1
+        },
+        "voutp": {
+          "net": "o2p",
+          "label_um": [
+            157.32,
+            161.7
+          ],
+          "landing_um": [
+            158.5,
+            161.7
+          ],
+          "pad_sides_um": {
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 1,
+          "candidates_evaluated": 1
+        },
+        "vrefn": {
+          "net": "vrefn",
+          "label_um": [
+            21.5,
+            75.64
+          ],
+          "landing_um": [
+            22.55,
+            75.65
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 169
+        },
+        "vrefp": {
+          "net": "vrefp",
+          "label_um": [
+            28.0,
+            251.72
+          ],
+          "landing_um": [
+            26.95,
+            251.7
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 169
+        },
+        "vssa": {
+          "net": "vssa",
+          "label_um": [
+            19.5,
+            255.88
+          ],
+          "landing_um": [
+            19.85,
+            255.9
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        }
+      },
+      "labels_carried_in": 24,
+      "obstacles": {
+        "70/20": 69,
+        "71/20": 45
+      }
+    },
+    "xclk": {
+      "gds": "layout/analog/clkgen/clkgen.gds",
+      "cell": "clkgen",
+      "orientation": "none",
+      "origin_um": {
+        "x": 30.0,
+        "y": 384.86
+      },
+      "bbox_um": {
+        "x0": 29.87,
+        "y0": 382.315,
+        "x1": 176.15,
+        "y1": 430.7
+      },
+      "source_digest": "sha256:ae42bef1015f2791bc0d2a2494323e4a3adc967a4a2c9a3fd85cc90d6189460c",
+      "ports": {
+        "clk": {
+          "net": "clk",
+          "label_um": [
+            33.5,
+            382.815
+          ],
+          "landing_um": [
+            33.5,
+            383.16
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 146
+        },
+        "phi1": {
+          "net": "phi1",
+          "label_um": [
+            109.0,
+            430.2
+          ],
+          "landing_um": [
+            109.0,
+            429.86
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 143
+        },
+        "phi1b": {
+          "net": "phi1b",
+          "label_um": [
+            118.0,
+            430.2
+          ],
+          "landing_um": [
+            118.0,
+            429.86
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 143
+        },
+        "phi1e": {
+          "net": "phi1e",
+          "label_um": [
+            61.5,
+            430.2
+          ],
+          "landing_um": [
+            61.5,
+            429.86
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 143
+        },
+        "phi2": {
+          "net": "phi2",
+          "label_um": [
+            158.5,
+            430.2
+          ],
+          "landing_um": [
+            158.5,
+            429.86
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 143
+        },
+        "vdda": {
+          "net": "vdda",
+          "label_um": [
+            30.37,
+            426.36
+          ],
+          "landing_um": [
+            30.35,
+            426.36
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 1
+        },
+        "vssa": {
+          "net": "vssa",
+          "label_um": [
+            30.37,
+            386.36
+          ],
+          "landing_um": [
+            30.15,
+            386.36
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 61
+        }
+      },
+      "labels_carried_in": 7,
+      "obstacles": {}
+    },
+    "xcmp": {
+      "gds": "layout/analog/comparator/comparator.gds",
+      "cell": "gen_compose_0",
+      "orientation": "none",
+      "origin_um": {
+        "x": 185.0,
+        "y": 338.31
+      },
+      "bbox_um": {
+        "x0": 185.0,
+        "y0": 342.7,
+        "x1": 225.59,
+        "y1": 424.74
+      },
+      "source_digest": "sha256:c4492633c9e1482236048e3c1889bf4f3cba87b6164cc3c97477c5f194865e46",
+      "ports": {
+        "clk": {
+          "net": "phi1",
+          "label_um": [
+            222.9,
+            382.81
+          ],
+          "landing_um": [
+            223.25,
+            382.81
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        },
+        "outn": {
+          "net": "outn",
+          "label_um": [
+            199.1,
+            387.81
+          ],
+          "landing_um": [
+            198.75,
+            387.81
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        },
+        "outp": {
+          "net": "outp",
+          "label_um": [
+            198.6,
+            378.81
+          ],
+          "landing_um": [
+            197.5,
+            378.81
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 176
+        },
+        "vdda": {
+          "net": "vdda",
+          "label_um": [
+            188.9,
+            384.31
+          ],
+          "landing_um": [
+            188.55,
+            384.31
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        },
+        "vinn": {
+          "net": "o2n",
+          "label_um": [
+            190.1,
+            383.31
+          ],
+          "landing_um": [
+            190.45,
+            383.31
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        },
+        "vinp": {
+          "net": "o2p",
+          "label_um": [
+            194.1,
+            383.31
+          ],
+          "landing_um": [
+            193.75,
+            383.31
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 71
+        },
+        "vssa": {
+          "net": "vssa",
+          "label_um": [
+            186.3,
+            383.31
+          ],
+          "landing_um": [
+            185.95,
+            383.31
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 92
+        }
+      },
+      "labels_carried_in": 7,
+      "obstacles": {}
+    },
+    "latch": {
+      "gds": "generated by this flow (latch cell, not committed as its own stream)",
+      "cell": "latch",
+      "orientation": "none",
+      "origin_um": {
+        "x": 235.0,
+        "y": 390.86
+      },
+      "bbox_um": {
+        "x0": 234.87,
+        "y0": 388.315,
+        "x1": 301.4,
+        "y1": 430.7
+      },
+      "source_digest": "sha256:1a3bda040eda97b4f4f73a2cb3866853fad68abed7161b3abe969b154525a2fc",
+      "ports": {
+        "bs": {
+          "net": "bs",
+          "label_um": [
+            298.5,
+            430.2
+          ],
+          "landing_um": [
+            298.5,
+            429.86
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 143
+        },
+        "dn": {
+          "net": "dn",
+          "label_um": [
+            284.0,
+            430.2
+          ],
+          "landing_um": [
+            284.0,
+            429.86
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 143
+        },
+        "dp": {
+          "net": "dp",
+          "label_um": [
+            269.0,
+            430.2
+          ],
+          "landing_um": [
+            269.0,
+            429.86
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 143
+        },
+        "outn": {
+          "net": "outn",
+          "label_um": [
+            238.5,
+            388.815
+          ],
+          "landing_um": [
+            238.5,
+            389.16
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 146
+        },
+        "outp": {
+          "net": "outp",
+          "label_um": [
+            248.0,
+            388.815
+          ],
+          "landing_um": [
+            248.0,
+            389.16
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 146
+        },
+        "vdda": {
+          "net": "vdda",
+          "label_um": [
+            235.37,
+            426.36
+          ],
+          "landing_um": [
+            235.35,
+            426.36
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 1
+        },
+        "vssa": {
+          "net": "vssa",
+          "label_um": [
+            235.37,
+            392.36
+          ],
+          "landing_um": [
+            235.15,
+            392.36
+          ],
+          "pad_sides_um": {
+            "68/20": 0.42,
+            "69/20": 0.42,
+            "70/20": 0.4899,
+            "71/20": 0.4899
+          },
+          "via_count": 3,
+          "candidates_evaluated": 61
+        }
+      },
+      "labels_carried_in": 7,
+      "obstacles": {}
+    }
+  },
+  "latch": {
+    "block_origins_um": {
+      "ibsa_n": {
+        "x": 52.04,
+        "y": 6.49
+      },
+      "ibsa_p": {
+        "x": 55.54,
+        "y": 28.73
+      },
+      "ibsb_n": {
+        "x": 59.04,
+        "y": 4.49
+      },
+      "ibsb_p": {
+        "x": 62.54,
+        "y": 32.73
+      },
+      "idna_n": {
+        "x": 37.04,
+        "y": 6.49
+      },
+      "idna_p": {
+        "x": 40.54,
+        "y": 28.73
+      },
+      "idnb_n": {
+        "x": 44.04,
+        "y": 3.0
+      },
+      "idnb_p": {
+        "x": 47.54,
+        "y": 34.07
+      },
+      "idpa_n": {
+        "x": 22.04,
+        "y": 6.49
+      },
+      "idpa_p": {
+        "x": 25.54,
+        "y": 28.73
+      },
+      "idpb_n": {
+        "x": 29.04,
+        "y": 3.0
+      },
+      "idpb_p": {
+        "x": 32.54,
+        "y": 34.07
+      },
+      "nq_na": {
+        "x": 3.04,
+        "y": 7.49
+      },
+      "nq_nb": {
+        "x": 5.54,
+        "y": 7.49
+      },
+      "nq_pa": {
+        "x": 6.54,
+        "y": 26.23
+      },
+      "nq_pb": {
+        "x": 9.04,
+        "y": 26.23
+      },
+      "nqb_na": {
+        "x": 12.54,
+        "y": 7.49
+      },
+      "nqb_nb": {
+        "x": 15.04,
+        "y": 7.49
+      },
+      "nqb_pa": {
+        "x": 16.04,
+        "y": 26.23
+      },
+      "nqb_pb": {
+        "x": 18.54,
+        "y": 26.23
+      },
+      "ntapring": {
+        "x": 3.97,
+        "y": 21.04
+      },
+      "ptapring": {
+        "x": 0.495,
+        "y": -2.42
+      }
+    },
+    "block_orientation": {
+      "ibsa_n": "none",
+      "ibsa_p": "mirror_y",
+      "ibsb_n": "none",
+      "ibsb_p": "mirror_y",
+      "idna_n": "none",
+      "idna_p": "mirror_y",
+      "idnb_n": "none",
+      "idnb_p": "mirror_y",
+      "idpa_n": "none",
+      "idpa_p": "mirror_y",
+      "idpb_n": "none",
+      "idpb_p": "mirror_y",
+      "nq_na": "none",
+      "nq_nb": "none",
+      "nq_pa": "mirror_y",
+      "nq_pb": "mirror_y",
+      "nqb_na": "none",
+      "nqb_nb": "none",
+      "nqb_pa": "mirror_y",
+      "nqb_pb": "mirror_y",
+      "ntapring": "none",
+      "ptapring": "none"
+    },
+    "floorplan_um": {
+      "nfet_row": [
+        2.915,
+        0.0,
+        60.255,
+        9.46
+      ],
+      "pfet_row": [
+        6.39,
+        23.46,
+        63.78,
+        37.22
+      ]
+    },
+    "channels_um": {
+      "vssa": [
+        0.0,
+        3.0
+      ],
+      "signal": [
+        9.46,
+        23.46
+      ],
+      "vdda": [
+        34.22,
+        37.22
+      ]
+    },
+    "gate_order": [
+      "q",
+      "qb",
+      "dpn",
+      "dp",
+      "dnn",
+      "dn",
+      "bsn",
+      "bs"
+    ],
+    "gates": {
+      "q": {
+        "kind": "nand2",
+        "nfet": [
+          "XNq_na",
+          "XNq_nb"
+        ],
+        "pfet": [
+          "XNq_pa",
+          "XNq_pb"
+        ],
+        "inputs": [
+          "outn",
+          "qb"
+        ]
+      },
+      "qb": {
+        "kind": "nand2",
+        "nfet": [
+          "XNqb_na",
+          "XNqb_nb"
+        ],
+        "pfet": [
+          "XNqb_pa",
+          "XNqb_pb"
+        ],
+        "inputs": [
+          "outp",
+          "q"
+        ]
+      },
+      "dpn": {
+        "kind": "inv",
+        "nfet": [
+          "XIdpa_n"
+        ],
+        "pfet": [
+          "XIdpa_p"
+        ],
+        "inputs": [
+          "q"
+        ]
+      },
+      "dp": {
+        "kind": "inv",
+        "nfet": [
+          "XIdpb_n"
+        ],
+        "pfet": [
+          "XIdpb_p"
+        ],
+        "inputs": [
+          "dpn"
+        ]
+      },
+      "dnn": {
+        "kind": "inv",
+        "nfet": [
+          "XIdna_n"
+        ],
+        "pfet": [
+          "XIdna_p"
+        ],
+        "inputs": [
+          "qb"
+        ]
+      },
+      "dn": {
+        "kind": "inv",
+        "nfet": [
+          "XIdnb_n"
+        ],
+        "pfet": [
+          "XIdnb_p"
+        ],
+        "inputs": [
+          "dnn"
+        ]
+      },
+      "bsn": {
+        "kind": "inv",
+        "nfet": [
+          "XIbsa_n"
+        ],
+        "pfet": [
+          "XIbsa_p"
+        ],
+        "inputs": [
+          "q"
+        ]
+      },
+      "bs": {
+        "kind": "inv",
+        "nfet": [
+          "XIbsb_n"
+        ],
+        "pfet": [
+          "XIbsb_p"
+        ],
+        "inputs": [
+          "bsn"
+        ]
+      }
+    },
+    "pins": {
+      "dp": {
+        "edge": "north",
+        "x_um": 34.0,
+        "y_um": 39.34
+      },
+      "dn": {
+        "edge": "north",
+        "x_um": 49.0,
+        "y_um": 39.34
+      },
+      "bs": {
+        "edge": "north",
+        "x_um": 63.5,
+        "y_um": 39.34
+      },
+      "outn": {
+        "edge": "south",
+        "x_um": 3.5,
+        "y_um": -2.045
+      },
+      "outp": {
+        "edge": "south",
+        "x_um": 13.0,
+        "y_um": -2.045
+      },
+      "vssa": {
+        "edge": "west",
+        "x_um": 0.37,
+        "y_um": 1.5
+      },
+      "vdda": {
+        "edge": "west",
+        "x_um": 0.37,
+        "y_um": 35.5
+      }
+    },
+    "met2_columns_reserved": 62,
+    "nets": {
+      "Nq_m": {
+        "channel": "signal",
+        "anchors": [
+          {
+            "block": "nq_na",
+            "plane": "met1",
+            "ports": [
+              "U0_D"
+            ],
+            "column_x_um": 4.0,
+            "y_um": 7.99
+          },
+          {
+            "block": "nq_nb",
+            "plane": "met1",
+            "ports": [
+              "U0_S"
+            ],
+            "column_x_um": 5.5,
+            "y_um": 7.99
+          }
+        ],
+        "spine_y_um": 16.5,
+        "spine_x_um": [
+          4.0,
+          5.5
+        ],
+        "wire_length_um": 20.55
+      },
+      "Nqb_m": {
+        "channel": "signal",
+        "anchors": [
+          {
+            "block": "nqb_na",
+            "plane": "met1",
+            "ports": [
+              "U0_D"
+            ],
+            "column_x_um": 13.5,
+            "y_um": 7.99
+          },
+          {
+            "block": "nqb_nb",
+            "plane": "met1",
+            "ports": [
+              "U0_S"
+            ],
+            "column_x_um": 15.0,
+            "y_um": 7.99
+          }
+        ],
+        "spine_y_um": 16.5,
+        "spine_x_um": [
+          13.5,
+          15.0
+        ],
+        "wire_length_um": 20.55
+      },
+      "q": {
+        "channel": "signal",
+        "anchors": [
+          {
+            "block": "nq_nb",
+            "plane": "met1",
+            "ports": [
+              "U0_D"
+            ],
+            "column_x_um": 6.5,
+            "y_um": 7.99
+          },
+          {
+            "block": "nq_pa",
+            "plane": "met1",
+            "ports": [
+              "U0_D"
+            ],
+            "column_x_um": 7.5,
+            "y_um": 25.23
+          },
+          {
+            "block": "nq_pb",
+            "plane": "met1",
+            "ports": [
+              "U0_D"
+            ],
+            "column_x_um": 10.0,
+            "y_um": 25.23
+          },
+          {
+            "block": "nqb_nb",
+            "plane": "met1",
+            "ports": [
+              "U0_G"
+            ],
+            "column_x_um": 15.5,
+            "y_um": 9.25
+          },
+          {
+            "block": "nqb_pb",
+            "plane": "met1",
+            "ports": [
+              "U0_G"
+            ],
+            "column_x_um": 19.0,
+            "y_um": 23.97
+          },
+          {
+            "block": "idpa_n",
+            "plane": "met1",
+            "ports": [
+              "U0_G"
+            ],
+            "column_x_um": 22.5,
+            "y_um": 9.25
+          },
+          {
+            "block": "idpa_p",
+            "plane": "met1",
+            "ports": [
+              "U0_G"
+            ],
+            "column_x_um": 26.0,
+            "y_um": 23.97
+          },
+          {
+            "block": "ibsa_n",
+            "plane": "met1",
+            "ports": [
+              "U0_G"
+            ],
+            "column_x_um": 52.5,
+            "y_um": 9.25
+          },
+          {
+            "block": "ibsa_p",
+            "plane": "met1",
+            "ports": [
+              "U0_G"
+            ],
+            "column_x_um": 56.0,
+            "y_um": 23.97
+          }
+        ],
+        "spine_y_um": 16.0,
+        "spine_x_um": [
+          6.5,
+          56.0
+        ],
+        "wire_length_um": 127.34
+      },
+      "qb": {
+        "channel": "signal",
+        "anchors": [
+          {
+            "block": "nq_nb",
+            "plane": "met1",
+            "ports": [
+              "U0_G"
+            ],
+            "column_x_um": 6.0,
+            "y_um": 9.25
+          },
+          {
+            "block": "nq_pb",
+            "plane": "met1",
+            "ports": [
+              "U0_G"
+            ],
+            "column_x_um": 9.5,
+            "y_um": 23.97
+          },
+          {
+            "block": "nqb_nb",
+            "plane": "met1",
+            "ports": [
+              "U0_D"
+            ],
+            "column_x_um": 16.0,
+            "y_um": 7.99
+          },
+          {
+            "block": "nqb_pa",
+            "plane": "met1",
+            "ports": [
+              "U0_D"
+            ],
+            "column_x_um": 17.0,
+            "y_um": 25.23
+          },
+          {
+            "block": "nqb_pb",
+            "plane": "met1",
+            "ports": [
+              "U0_D"
+            ],
+            "column_x_um": 19.5,
+            "y_um": 25.23
+          },
+          {
+            "block": "idna_n",
+            "plane": "met1",
+            "ports": [
+              "U0_G"
+            ],
+            "column_x_um": 37.5,
+            "y_um": 9.25
+          },
+          {
+            "block": "idna_p",
+            "plane": "met1",
+            "ports": [
+              "U0_G"
+            ],
+            "column_x_um": 41.0,
+            "y_um": 23.97
+          }
+        ],
+        "spine_y_um": 17.0,
+        "spine_x_um": [
+          6.0,
+          41.0
+        ],
+        "wire_length_um": 95.59
+      },
+      "outn": {
+        "channel": "signal",
+        "anchors": [
+          {
+            "block": "nq_na",
+            "plane": "met1",
+            "ports": [
+              "U0_G"
+            ],
+            "column_x_um": 3.5,
+            "y_um": 9.25
+          },
+          {
+            "block": "nq_pa",
+            "plane": "met1",
+            "ports": [
+              "U0_G"
+            ],
+            "column_x_um": 7.0,
+            "y_um": 23.97
+          }
+        ],
+        "spine_y_um": 15.5,
+        "spine_x_um": [
+          3.5,
+          7.0
+        ],
+        "wire_length_um": 32.385
+      },
+      "outp": {
+        "channel": "signal",
+        "anchors": [
+          {
+            "block": "nqb_na",
+            "plane": "met1",
+            "ports": [
+              "U0_G"
+            ],
+            "column_x_um": 13.0,
+            "y_um": 9.25
+          },
+          {
+            "block": "nqb_pa",
+            "plane": "met1",
+            "ports": [
+              "U0_G"
+            ],
+            "column_x_um": 16.5,
+            "y_um": 23.97
+          }
+        ],
+        "spine_y_um": 15.5,
+        "spine_x_um": [
+          13.0,
+          16.5
+        ],
+        "wire_length_um": 32.385
+      },
+      "dpn": {
+        "channel": "signal",
+        "anchors": [
+          {
+            "block": "idpa_n",
+            "plane": "met1",
+            "ports": [
+              "U0_D"
+            ],
+            "column_x_um": 23.0,
+            "y_um": 7.24
+          },
+          {
+            "block": "idpa_p",
+            "plane": "met1",
+            "ports": [
+              "U0_D"
+            ],
+            "column_x_um": 26.5,
+            "y_um": 26.48
+          },
+          {
+            "block": "idpb_n",
+            "plane": "met1",
+            "ports": [
+              "U0_G"
+            ],
+            "column_x_um": 30.0,
+            "y_um": 9.25
+          },
+          {
+            "block": "idpb_p",
+            "plane": "met1",
+            "ports": [
+              "U0_G"
+            ],
+            "column_x_um": 33.5,
+            "y_um": 23.82
+          }
+        ],
+        "spine_y_um": 16.5,
+        "spine_x_um": [
+          23.0,
+          33.5
+        ],
+        "wire_length_um": 47.69
+      },
+      "dp": {
+        "channel": "signal",
+        "anchors": [
+          {
+            "block": "idpb_n",
+            "plane": "met1",
+            "ports": [
+              "U0_D"
+            ],
+            "column_x_um": 30.5,
+            "y_um": 8.43
+          },
+          {
+            "block": "idpb_p",
+            "plane": "met1",
+            "ports": [
+              "U0_D"
+            ],
+            "column_x_um": 34.0,
+            "y_um": 24.64
+          }
+        ],
+        "spine_y_um": 15.5,
+        "spine_x_um": [
+          30.5,
+          34.0
+        ],
+        "wire_length_um": 37.29
+      },
+      "dnn": {
+        "channel": "signal",
+        "anchors": [
+          {
+            "block": "idna_n",
+            "plane": "met1",
+            "ports": [
+              "U0_D"
+            ],
+            "column_x_um": 38.0,
+            "y_um": 7.24
+          },
+          {
+            "block": "idna_p",
+            "plane": "met1",
+            "ports": [
+              "U0_D"
+            ],
+            "column_x_um": 41.5,
+            "y_um": 26.48
+          },
+          {
+            "block": "idnb_n",
+            "plane": "met1",
+            "ports": [
+              "U0_G"
+            ],
+            "column_x_um": 45.0,
+            "y_um": 9.25
+          },
+          {
+            "block": "idnb_p",
+            "plane": "met1",
+            "ports": [
+              "U0_G"
+            ],
+            "column_x_um": 48.5,
+            "y_um": 23.82
+          }
+        ],
+        "spine_y_um": 16.5,
+        "spine_x_um": [
+          38.0,
+          48.5
+        ],
+        "wire_length_um": 47.69
+      },
+      "dn": {
+        "channel": "signal",
+        "anchors": [
+          {
+            "block": "idnb_n",
+            "plane": "met1",
+            "ports": [
+              "U0_D"
+            ],
+            "column_x_um": 45.5,
+            "y_um": 8.43
+          },
+          {
+            "block": "idnb_p",
+            "plane": "met1",
+            "ports": [
+              "U0_D"
+            ],
+            "column_x_um": 49.0,
+            "y_um": 24.64
+          }
+        ],
+        "spine_y_um": 17.0,
+        "spine_x_um": [
+          45.5,
+          49.0
+        ],
+        "wire_length_um": 37.29
+      },
+      "bsn": {
+        "channel": "signal",
+        "anchors": [
+          {
+            "block": "ibsa_n",
+            "plane": "met1",
+            "ports": [
+              "U0_D"
+            ],
+            "column_x_um": 53.0,
+            "y_um": 7.24
+          },
+          {
+            "block": "ibsa_p",
+            "plane": "met1",
+            "ports": [
+              "U0_D"
+            ],
+            "column_x_um": 56.5,
+            "y_um": 26.48
+          },
+          {
+            "block": "ibsb_n",
+            "plane": "met1",
+            "ports": [
+              "U0_G"
+            ],
+            "column_x_um": 59.5,
+            "y_um": 9.25
+          },
+          {
+            "block": "ibsb_p",
+            "plane": "met1",
+            "ports": [
+              "U0_G"
+            ],
+            "column_x_um": 63.0,
+            "y_um": 23.97
+          }
+        ],
+        "spine_y_um": 16.5,
+        "spine_x_um": [
+          53.0,
+          63.0
+        ],
+        "wire_length_um": 47.35
+      },
+      "bs": {
+        "channel": "signal",
+        "anchors": [
+          {
+            "block": "ibsb_n",
+            "plane": "met1",
+            "ports": [
+              "U0_D"
+            ],
+            "column_x_um": 60.0,
+            "y_um": 6.24
+          },
+          {
+            "block": "ibsb_p",
+            "plane": "met1",
+            "ports": [
+              "U0_D"
+            ],
+            "column_x_um": 63.5,
+            "y_um": 28.48
+          }
+        ],
+        "spine_y_um": 16.0,
+        "spine_x_um": [
+          60.0,
+          63.5
+        ],
+        "wire_length_um": 39.46
+      },
+      "vssa": {
+        "channel": "vssa",
+        "anchors": [
+          {
+            "block": "ptapring",
+            "plane": "met1",
+            "ports": [
+              "TAP_W"
+            ],
+            "column_x_um": 0.5,
+            "y_um": 4.73
+          },
+          {
+            "block": "nq_na",
+            "plane": "met1",
+            "ports": [
+              "U0_S"
+            ],
+            "column_x_um": 3.0,
+            "y_um": 7.99
+          },
+          {
+            "block": "nqb_na",
+            "plane": "met1",
+            "ports": [
+              "U0_S"
+            ],
+            "column_x_um": 12.5,
+            "y_um": 7.99
+          },
+          {
+            "block": "idpa_n",
+            "plane": "met1",
+            "ports": [
+              "U0_S"
+            ],
+            "column_x_um": 22.0,
+            "y_um": 7.74
+          },
+          {
+            "block": "idpb_n",
+            "plane": "met1",
+            "ports": [
+              "U0_S"
+            ],
+            "column_x_um": 29.0,
+            "y_um": 3.21
+          },
+          {
+            "block": "idna_n",
+            "plane": "met1",
+            "ports": [
+              "U0_S"
+            ],
+            "column_x_um": 37.0,
+            "y_um": 7.74
+          },
+          {
+            "block": "idnb_n",
+            "plane": "met1",
+            "ports": [
+              "U0_S"
+            ],
+            "column_x_um": 44.0,
+            "y_um": 3.21
+          },
+          {
+            "block": "ibsa_n",
+            "plane": "met1",
+            "ports": [
+              "U0_S"
+            ],
+            "column_x_um": 52.0,
+            "y_um": 7.74
+          },
+          {
+            "block": "ibsb_n",
+            "plane": "met1",
+            "ports": [
+              "U0_S"
+            ],
+            "column_x_um": 59.0,
+            "y_um": 6.74
+          }
+        ],
+        "spine_y_um": 1.5,
+        "spine_x_um": [
+          0.5,
+          59.0
+        ],
+        "wire_length_um": 112.225
+      },
+      "vdda": {
+        "channel": "vdda",
+        "anchors": [
+          {
+            "block": "ntapring",
+            "plane": "met1",
+            "ports": [
+              "TAP_W"
+            ],
+            "column_x_um": 4.5,
+            "y_um": 30.34
+          },
+          {
+            "block": "nq_pa",
+            "plane": "met1",
+            "ports": [
+              "U0_S"
+            ],
+            "column_x_um": 8.0,
+            "y_um": 25.73
+          },
+          {
+            "block": "nq_pb",
+            "plane": "met1",
+            "ports": [
+              "U0_S"
+            ],
+            "column_x_um": 9.0,
+            "y_um": 25.73
+          },
+          {
+            "block": "nqb_pa",
+            "plane": "met1",
+            "ports": [
+              "U0_S"
+            ],
+            "column_x_um": 17.5,
+            "y_um": 25.73
+          },
+          {
+            "block": "nqb_pb",
+            "plane": "met1",
+            "ports": [
+              "U0_S"
+            ],
+            "column_x_um": 18.5,
+            "y_um": 25.73
+          },
+          {
+            "block": "idpa_p",
+            "plane": "met1",
+            "ports": [
+              "U0_S"
+            ],
+            "column_x_um": 25.5,
+            "y_um": 26.98
+          },
+          {
+            "block": "idpb_p",
+            "plane": "met1",
+            "ports": [
+              "U0_S"
+            ],
+            "column_x_um": 32.5,
+            "y_um": 33.86
+          },
+          {
+            "block": "idna_p",
+            "plane": "met1",
+            "ports": [
+              "U0_S"
+            ],
+            "column_x_um": 40.5,
+            "y_um": 26.98
+          },
+          {
+            "block": "idnb_p",
+            "plane": "met1",
+            "ports": [
+              "U0_S"
+            ],
+            "column_x_um": 47.5,
+            "y_um": 33.86
+          },
+          {
+            "block": "ibsa_p",
+            "plane": "met1",
+            "ports": [
+              "U0_S"
+            ],
+            "column_x_um": 55.5,
+            "y_um": 26.98
+          },
+          {
+            "block": "ibsb_p",
+            "plane": "met1",
+            "ports": [
+              "U0_S"
+            ],
+            "column_x_um": 62.5,
+            "y_um": 28.98
+          }
+        ],
+        "spine_y_um": 35.5,
+        "spine_x_um": [
+          4.5,
+          62.5
+        ],
+        "wire_length_um": 155.71
+      }
+    }
+  },
+  "guard_ring": {
+    "origin_um": {
+      "x": 2.83,
+      "y": 13.38
+    },
+    "bbox_um": {
+      "x0": 2.705,
+      "y0": 13.255,
+      "x1": 532.065,
+      "y1": 760.145
+    },
+    "taps_um": {
+      "TAP_N": [
+        267.385,
+        759.02
+      ],
+      "TAP_S": [
+        267.385,
+        14.38
+      ],
+      "TAP_E": [
+        530.94,
+        386.7
+      ],
+      "TAP_W": [
+        3.83,
+        386.7
+      ]
+    }
+  },
+  "pins": {
+    "bs": {
+      "edge": "south",
+      "x_um": 524.64,
+      "y_um": 18.88
+    },
+    "clk": {
+      "edge": "south",
+      "x_um": 526.44,
+      "y_um": 18.88
+    },
+    "ibias": {
+      "edge": "west",
+      "x_um": 8.33,
+      "y_um": 365.6
+    },
+    "vcm": {
+      "edge": "west",
+      "x_um": 8.33,
+      "y_um": 361.6
+    },
+    "vdda": {
+      "edge": "west",
+      "x_um": 8.33,
+      "y_um": 348.7
+    },
+    "vinn": {
+      "edge": "west",
+      "x_um": 8.33,
+      "y_um": 696.25
+    },
+    "vinp": {
+      "edge": "west",
+      "x_um": 8.33,
+      "y_um": 520.2
+    },
+    "vrefn": {
+      "edge": "west",
+      "x_um": 8.33,
+      "y_um": 357.6
+    },
+    "vrefp": {
+      "edge": "west",
+      "x_um": 8.33,
+      "y_um": 353.6
+    },
+    "vssa": {
+      "edge": "west",
+      "x_um": 3.83,
+      "y_um": 386.7,
+      "ring_tie": "TAP_W"
+    }
+  },
+  "wire": {
+    "width_um": 0.49,
+    "layers": {
+      "horizontal": "met3 (70/20)",
+      "vertical": "met4 (71/20)"
+    },
+    "landing_ladder": "via1/via2/via3 at the klt-certified point; met1 0.34, met2 0.38, met3/met4 0.49 um pads",
+    "via3_cuts": 111
+  },
+  "nets": {
+    "vssa": {
+      "landings": [
+        {
+          "cell": "xi2",
+          "port": "vssa",
+          "landing_um": [
+            19.85,
+            255.9
+          ]
+        },
+        {
+          "cell": "xi1",
+          "port": "vssa",
+          "landing_um": [
+            19.85,
+            517.5
+          ]
+        },
+        {
+          "cell": "xclk",
+          "port": "vssa",
+          "landing_um": [
+            30.15,
+            386.36
+          ]
+        },
+        {
+          "cell": "latch",
+          "port": "vssa",
+          "landing_um": [
+            235.15,
+            392.36
+          ]
+        },
+        {
+          "cell": "xcmp",
+          "port": "vssa",
+          "landing_um": [
+            185.95,
+            383.31
+          ]
+        }
+      ],
+      "ties_um": [
+        [
+          19.85,
+          386.36
+        ],
+        [
+          19.85,
+          349.6
+        ],
+        [
+          235.15,
+          349.6
+        ],
+        [
+          185.95,
+          383.31
+        ],
+        [
+          185.95,
+          349.6
+        ],
+        [
+          185.95,
+          349.6
+        ],
+        [
+          19.85,
+          386.7
+        ],
+        [
+          19.85,
+          759.02
+        ],
+        [
+          19.85,
+          14.38
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 386.36,
+          "x_um": [
+            19.85,
+            30.15
+          ]
+        },
+        {
+          "y_um": 349.6,
+          "x_um": [
+            19.85,
+            235.15
+          ]
+        },
+        {
+          "y_um": 386.7,
+          "x_um": [
+            3.83,
+            19.85
+          ]
+        },
+        {
+          "y_um": 759.02,
+          "x_um": [
+            19.85,
+            267.385
+          ]
+        },
+        {
+          "y_um": 14.38,
+          "x_um": [
+            19.85,
+            267.385
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 19.85,
+          "y_um": [
+            255.9,
+            517.5
+          ]
+        },
+        {
+          "x_um": 235.15,
+          "y_um": [
+            349.6,
+            392.36
+          ]
+        },
+        {
+          "x_um": 185.95,
+          "y_um": [
+            349.6,
+            383.31
+          ]
+        },
+        {
+          "x_um": 19.85,
+          "y_um": [
+            14.38,
+            759.02
+          ]
+        }
+      ],
+      "wire_length_um": 1831.16,
+      "met3_met4_over_cell_um": {
+        "xi1": 395.345,
+        "xi2": 395.345,
+        "xclk": 1.505,
+        "xcmp": 75.28,
+        "latch": 5.27
+      }
+    },
+    "vdda": {
+      "landings": [
+        {
+          "cell": "xi2",
+          "port": "vdda",
+          "landing_um": [
+            18.85,
+            38.7
+          ]
+        },
+        {
+          "cell": "xi1",
+          "port": "vdda",
+          "landing_um": [
+            18.85,
+            734.7
+          ]
+        },
+        {
+          "cell": "xclk",
+          "port": "vdda",
+          "landing_um": [
+            30.35,
+            426.36
+          ]
+        },
+        {
+          "cell": "latch",
+          "port": "vdda",
+          "landing_um": [
+            235.35,
+            426.36
+          ]
+        },
+        {
+          "cell": "xcmp",
+          "port": "vdda",
+          "landing_um": [
+            188.55,
+            384.31
+          ]
+        }
+      ],
+      "ties_um": [
+        [
+          18.85,
+          426.36
+        ],
+        [
+          18.85,
+          348.7
+        ],
+        [
+          233.55,
+          348.7
+        ],
+        [
+          233.55,
+          426.36
+        ],
+        [
+          188.55,
+          384.31
+        ],
+        [
+          188.55,
+          348.7
+        ],
+        [
+          188.55,
+          348.7
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 426.36,
+          "x_um": [
+            18.85,
+            30.35
+          ]
+        },
+        {
+          "y_um": 348.7,
+          "x_um": [
+            8.33,
+            233.55
+          ]
+        },
+        {
+          "y_um": 426.36,
+          "x_um": [
+            233.55,
+            235.35
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 18.85,
+          "y_um": [
+            38.7,
+            734.7
+          ]
+        },
+        {
+          "x_um": 233.55,
+          "y_um": [
+            348.7,
+            426.36
+          ]
+        },
+        {
+          "x_um": 188.55,
+          "y_um": [
+            348.7,
+            384.31
+          ]
+        }
+      ],
+      "wire_length_um": 1056.12,
+      "met3_met4_over_cell_um": {
+        "xi1": 299.225,
+        "xi2": 299.225,
+        "xclk": 1.705,
+        "xcmp": 77.18,
+        "latch": 1.705
+      }
+    },
+    "vrefp": {
+      "landings": [
+        {
+          "cell": "xi2",
+          "port": "vrefp",
+          "landing_um": [
+            26.95,
+            251.7
+          ]
+        },
+        {
+          "cell": "xi1",
+          "port": "vrefp",
+          "landing_um": [
+            26.95,
+            521.7
+          ]
+        }
+      ],
+      "ties_um": [
+        [
+          26.95,
+          353.6
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 353.6,
+          "x_um": [
+            8.33,
+            26.95
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 26.95,
+          "y_um": [
+            251.7,
+            521.7
+          ]
+        }
+      ],
+      "wire_length_um": 292.54,
+      "met3_met4_over_cell_um": {
+        "xi1": 86.225,
+        "xi2": 86.225
+      }
+    },
+    "vrefn": {
+      "landings": [
+        {
+          "cell": "xi2",
+          "port": "vrefn",
+          "landing_um": [
+            22.55,
+            75.65
+          ],
+          "jog_to_x_um": 21.85
+        },
+        {
+          "cell": "xi1",
+          "port": "vrefn",
+          "landing_um": [
+            22.55,
+            697.75
+          ],
+          "jog_to_x_um": 21.85
+        }
+      ],
+      "ties_um": [
+        [
+          21.85,
+          75.65
+        ],
+        [
+          21.85,
+          697.75
+        ],
+        [
+          21.85,
+          357.6
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 75.65,
+          "x_um": [
+            21.85,
+            22.55
+          ]
+        },
+        {
+          "y_um": 697.75,
+          "x_um": [
+            21.85,
+            22.55
+          ]
+        },
+        {
+          "y_um": 357.6,
+          "x_um": [
+            8.33,
+            21.85
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 21.85,
+          "y_um": [
+            75.65,
+            697.75
+          ]
+        }
+      ],
+      "wire_length_um": 640.94,
+      "met3_met4_over_cell_um": {
+        "xi1": 262.975,
+        "xi2": 262.975
+      }
+    },
+    "vcm": {
+      "landings": [
+        {
+          "cell": "xi2",
+          "port": "vcm",
+          "landing_um": [
+            81.85,
+            255.7
+          ]
+        },
+        {
+          "cell": "xi1",
+          "port": "vcm",
+          "landing_um": [
+            81.85,
+            517.7
+          ]
+        }
+      ],
+      "ties_um": [
+        [
+          81.85,
+          361.6
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 361.6,
+          "x_um": [
+            8.33,
+            81.85
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 81.85,
+          "y_um": [
+            255.7,
+            517.7
+          ]
+        }
+      ],
+      "wire_length_um": 339.44,
+      "met3_met4_over_cell_um": {
+        "xi1": 82.225,
+        "xi2": 82.225,
+        "xclk": 48.385
+      }
+    },
+    "ibias": {
+      "landings": [
+        {
+          "cell": "xi2",
+          "port": "ibias",
+          "landing_um": [
+            164.45,
+            134.2
+          ]
+        },
+        {
+          "cell": "xi1",
+          "port": "ibias",
+          "landing_um": [
+            164.45,
+            639.2
+          ]
+        }
+      ],
+      "ties_um": [
+        [
+          164.45,
+          365.6
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 365.6,
+          "x_um": [
+            8.33,
+            164.45
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 164.45,
+          "y_um": [
+            134.2,
+            639.2
+          ]
+        }
+      ],
+      "wire_length_um": 665.04,
+      "met3_met4_over_cell_um": {
+        "xi1": 203.725,
+        "xi2": 203.725,
+        "xclk": 48.385
+      }
+    },
+    "dp": {
+      "landings": [
+        {
+          "cell": "xi2",
+          "port": "dp",
+          "landing_um": [
+            22.85,
+            284.35
+          ]
+        },
+        {
+          "cell": "xi1",
+          "port": "dp",
+          "landing_um": [
+            22.85,
+            489.05
+          ]
+        },
+        {
+          "cell": "latch",
+          "port": "dp",
+          "landing_um": [
+            269.0,
+            429.86
+          ]
+        }
+      ],
+      "ties_um": [
+        [
+          269.0,
+          429.86
+        ],
+        [
+          269.0,
+          431.5
+        ],
+        [
+          22.85,
+          431.5
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 431.5,
+          "x_um": [
+            22.85,
+            269.0
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 22.85,
+          "y_um": [
+            284.35,
+            489.05
+          ]
+        },
+        {
+          "x_um": 269.0,
+          "y_um": [
+            431.5,
+            429.86
+          ]
+        }
+      ],
+      "wire_length_um": 456.41,
+      "met3_met4_over_cell_um": {
+        "xi1": 53.575,
+        "xi2": 53.575,
+        "latch": 1.575
+      }
+    },
+    "dn": {
+      "landings": [
+        {
+          "cell": "xi2",
+          "port": "dn",
+          "landing_um": [
+            22.35,
+            72.65
+          ],
+          "jog_to_x_um": 20.85
+        },
+        {
+          "cell": "xi1",
+          "port": "dn",
+          "landing_um": [
+            22.35,
+            700.75
+          ],
+          "jog_to_x_um": 20.85
+        },
+        {
+          "cell": "latch",
+          "port": "dn",
+          "landing_um": [
+            284.0,
+            429.86
+          ]
+        }
+      ],
+      "ties_um": [
+        [
+          20.85,
+          72.65
+        ],
+        [
+          20.85,
+          700.75
+        ],
+        [
+          284.0,
+          429.86
+        ],
+        [
+          284.0,
+          432.4
+        ],
+        [
+          20.85,
+          432.4
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 72.65,
+          "x_um": [
+            20.85,
+            22.35
+          ]
+        },
+        {
+          "y_um": 700.75,
+          "x_um": [
+            20.85,
+            22.35
+          ]
+        },
+        {
+          "y_um": 432.4,
+          "x_um": [
+            20.85,
+            284.0
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 20.85,
+          "y_um": [
+            72.65,
+            700.75
+          ]
+        },
+        {
+          "x_um": 284.0,
+          "y_um": [
+            432.4,
+            429.86
+          ]
+        }
+      ],
+      "wire_length_um": 900.71,
+      "met3_met4_over_cell_um": {
+        "xi1": 266.775,
+        "xi2": 266.775,
+        "latch": 1.575
+      }
+    },
+    "phi1e": {
+      "landings": [
+        {
+          "cell": "xi2",
+          "port": "phi1e",
+          "landing_um": [
+            25.65,
+            333.55
+          ]
+        },
+        {
+          "cell": "xi1",
+          "port": "phi1e",
+          "landing_um": [
+            25.65,
+            439.85
+          ]
+        },
+        {
+          "cell": "xclk",
+          "port": "phi1e",
+          "landing_um": [
+            61.5,
+            429.86
+          ]
+        }
+      ],
+      "ties_um": [
+        [
+          61.5,
+          429.86
+        ],
+        [
+          61.5,
+          378.2
+        ],
+        [
+          25.65,
+          378.2
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 378.2,
+          "x_um": [
+            25.65,
+            61.5
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 25.65,
+          "y_um": [
+            333.55,
+            439.85
+          ]
+        },
+        {
+          "x_um": 61.5,
+          "y_um": [
+            378.2,
+            429.86
+          ]
+        }
+      ],
+      "wire_length_um": 197.73,
+      "met3_met4_over_cell_um": {
+        "xi1": 4.375,
+        "xi2": 4.375,
+        "xclk": 48.28
+      }
+    },
+    "phi1": {
+      "landings": [
+        {
+          "cell": "xi2",
+          "port": "phi1",
+          "landing_um": [
+            54.35,
+            254.25
+          ]
+        },
+        {
+          "cell": "xi1",
+          "port": "phi1",
+          "landing_um": [
+            54.35,
+            519.15
+          ]
+        },
+        {
+          "cell": "xclk",
+          "port": "phi1",
+          "landing_um": [
+            109.0,
+            429.86
+          ]
+        },
+        {
+          "cell": "xcmp",
+          "port": "clk",
+          "landing_um": [
+            223.25,
+            382.81
+          ]
+        }
+      ],
+      "ties_um": [
+        [
+          109.0,
+          429.86
+        ],
+        [
+          109.0,
+          379.1
+        ],
+        [
+          54.35,
+          379.1
+        ],
+        [
+          223.25,
+          382.81
+        ],
+        [
+          223.25,
+          392.0
+        ],
+        [
+          54.35,
+          392.0
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 379.1,
+          "x_um": [
+            54.35,
+            109.0
+          ]
+        },
+        {
+          "y_um": 392.0,
+          "x_um": [
+            54.35,
+            223.25
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 54.35,
+          "y_um": [
+            254.25,
+            519.15
+          ]
+        },
+        {
+          "x_um": 109.0,
+          "y_um": [
+            379.1,
+            429.86
+          ]
+        },
+        {
+          "x_um": 223.25,
+          "y_um": [
+            392.0,
+            382.81
+          ]
+        }
+      ],
+      "wire_length_um": 553.79,
+      "met3_met4_over_cell_um": {
+        "xi1": 83.675,
+        "xi2": 83.675,
+        "xclk": 218.71,
+        "xcmp": 48.665
+      }
+    },
+    "phi1b": {
+      "landings": [
+        {
+          "cell": "xi2",
+          "port": "phi1b",
+          "landing_um": [
+            56.65,
+            42.5
+          ]
+        },
+        {
+          "cell": "xi1",
+          "port": "phi1b",
+          "landing_um": [
+            56.65,
+            730.9
+          ]
+        },
+        {
+          "cell": "xclk",
+          "port": "phi1b",
+          "landing_um": [
+            118.0,
+            429.86
+          ]
+        }
+      ],
+      "ties_um": [
+        [
+          118.0,
+          429.86
+        ],
+        [
+          118.0,
+          380.0
+        ],
+        [
+          56.65,
+          380.0
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 380.0,
+          "x_um": [
+            56.65,
+            118.0
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 56.65,
+          "y_um": [
+            42.5,
+            730.9
+          ]
+        },
+        {
+          "x_um": 118.0,
+          "y_um": [
+            380.0,
+            429.86
+          ]
+        }
+      ],
+      "wire_length_um": 803.53,
+      "met3_met4_over_cell_um": {
+        "xi1": 295.425,
+        "xi2": 295.425,
+        "xclk": 96.665
+      }
+    },
+    "phi2": {
+      "landings": [
+        {
+          "cell": "xi2",
+          "port": "phi2",
+          "landing_um": [
+            42.95,
+            333.55
+          ]
+        },
+        {
+          "cell": "xi1",
+          "port": "phi2",
+          "landing_um": [
+            42.95,
+            439.85
+          ]
+        },
+        {
+          "cell": "xclk",
+          "port": "phi2",
+          "landing_um": [
+            158.5,
+            429.86
+          ]
+        }
+      ],
+      "ties_um": [
+        [
+          158.5,
+          429.86
+        ],
+        [
+          158.5,
+          380.9
+        ],
+        [
+          42.95,
+          380.9
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 380.9,
+          "x_um": [
+            42.95,
+            158.5
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 42.95,
+          "y_um": [
+            333.55,
+            439.85
+          ]
+        },
+        {
+          "x_um": 158.5,
+          "y_um": [
+            380.9,
+            429.86
+          ]
+        }
+      ],
+      "wire_length_um": 274.73,
+      "met3_met4_over_cell_um": {
+        "xi1": 4.375,
+        "xi2": 4.375,
+        "xclk": 96.665
+      }
+    },
+    "clk": {
+      "landings": [
+        {
+          "cell": "xclk",
+          "port": "clk",
+          "landing_um": [
+            33.5,
+            383.16
+          ]
+        }
+      ],
+      "ties_um": [
+        [
+          33.5,
+          383.16
+        ],
+        [
+          33.5,
+          433.3
+        ],
+        [
+          526.44,
+          433.3
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 433.3,
+          "x_um": [
+            33.5,
+            526.44
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 33.5,
+          "y_um": [
+            433.3,
+            383.16
+          ]
+        },
+        {
+          "x_um": 526.44,
+          "y_um": [
+            18.88,
+            433.3
+          ]
+        }
+      ],
+      "wire_length_um": 960.44,
+      "met3_met4_over_cell_um": {
+        "xclk": 48.275
+      }
+    },
+    "o2n": {
+      "landings": [
+        {
+          "cell": "xi2",
+          "port": "voutn",
+          "landing_um": [
+            156.5,
+            152.6
+          ],
+          "base": "the cell's own met3 run, an OTA escape: via3 and met4 pad only (RUN_LANDINGS)"
+        },
+        {
+          "cell": "xcmp",
+          "port": "vinn",
+          "landing_um": [
+            190.45,
+            383.31
+          ]
+        }
+      ],
+      "ties_um": [
+        [
+          156.5,
+          152.6
+        ],
+        [
+          156.5,
+          376.0
+        ],
+        [
+          190.45,
+          383.31
+        ],
+        [
+          190.45,
+          376.0
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 376.0,
+          "x_um": [
+            156.5,
+            190.45
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 156.5,
+          "y_um": [
+            376.0,
+            152.6
+          ]
+        },
+        {
+          "x_um": 190.45,
+          "y_um": [
+            376.0,
+            383.31
+          ]
+        }
+      ],
+      "wire_length_um": 266.62,
+      "met3_met4_over_cell_um": {
+        "xi2": 184.345,
+        "xcmp": 13.985
+      }
+    },
+    "o2p": {
+      "landings": [
+        {
+          "cell": "xi2",
+          "port": "voutp",
+          "landing_um": [
+            158.5,
+            161.7
+          ],
+          "base": "the cell's own met3 run, an OTA escape: via3 and met4 pad only (RUN_LANDINGS)"
+        },
+        {
+          "cell": "xcmp",
+          "port": "vinp",
+          "landing_um": [
+            193.75,
+            383.31
+          ]
+        }
+      ],
+      "ties_um": [
+        [
+          158.5,
+          161.7
+        ],
+        [
+          158.5,
+          375.1
+        ],
+        [
+          193.75,
+          383.31
+        ],
+        [
+          193.75,
+          375.1
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 375.1,
+          "x_um": [
+            158.5,
+            193.75
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 158.5,
+          "y_um": [
+            375.1,
+            161.7
+          ]
+        },
+        {
+          "x_um": 193.75,
+          "y_um": [
+            375.1,
+            383.31
+          ]
+        }
+      ],
+      "wire_length_um": 258.82,
+      "met3_met4_over_cell_um": {
+        "xi2": 175.245,
+        "xcmp": 18.185
+      }
+    },
+    "outp": {
+      "landings": [
+        {
+          "cell": "xcmp",
+          "port": "outp",
+          "landing_um": [
+            197.5,
+            378.81
+          ]
+        },
+        {
+          "cell": "latch",
+          "port": "outp",
+          "landing_um": [
+            248.0,
+            389.16
+          ]
+        }
+      ],
+      "ties_um": [
+        [
+          197.5,
+          378.81
+        ],
+        [
+          197.5,
+          390.06
+        ],
+        [
+          248.0,
+          389.16
+        ],
+        [
+          248.0,
+          390.06
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 390.06,
+          "x_um": [
+            197.5,
+            248.0
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 197.5,
+          "y_um": [
+            390.06,
+            378.81
+          ]
+        },
+        {
+          "x_um": 248.0,
+          "y_um": [
+            390.06,
+            389.16
+          ]
+        }
+      ],
+      "wire_length_um": 65.1,
+      "met3_met4_over_cell_um": {
+        "xcmp": 40.565,
+        "latch": 15.255
+      }
+    },
+    "outn": {
+      "landings": [
+        {
+          "cell": "xcmp",
+          "port": "outn",
+          "landing_um": [
+            198.75,
+            387.81
+          ]
+        },
+        {
+          "cell": "latch",
+          "port": "outn",
+          "landing_um": [
+            238.5,
+            389.16
+          ]
+        }
+      ],
+      "ties_um": [
+        [
+          198.75,
+          387.81
+        ],
+        [
+          198.75,
+          389.16
+        ],
+        [
+          238.5,
+          389.16
+        ],
+        [
+          238.5,
+          389.16
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 389.16,
+          "x_um": [
+            198.75,
+            238.5
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 198.75,
+          "y_um": [
+            389.16,
+            387.81
+          ]
+        },
+        {
+          "x_um": 238.5,
+          "y_um": [
+            389.16,
+            389.16
+          ]
+        }
+      ],
+      "wire_length_um": 43.55,
+      "met3_met4_over_cell_um": {
+        "xcmp": 29.415,
+        "latch": 4.855
+      }
+    },
+    "o1p": {
+      "landings": [
+        {
+          "cell": "xi1",
+          "port": "voutp",
+          "landing_um": [
+            158.5,
+            611.7
+          ],
+          "base": "the cell's own met3 run, an OTA escape: via3 and met4 pad only (RUN_LANDINGS)",
+          "jog_to_x_um": 157.6
+        },
+        {
+          "cell": "xi2",
+          "port": "vinp",
+          "landing_um": [
+            55.55,
+            251.7
+          ]
+        }
+      ],
+      "ties_um": [
+        [
+          157.6,
+          611.7
+        ],
+        [
+          157.6,
+          410.0
+        ],
+        [
+          55.55,
+          251.7
+        ],
+        [
+          55.55,
+          410.0
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 611.7,
+          "x_um": [
+            157.6,
+            158.5
+          ]
+        },
+        {
+          "y_um": 410.0,
+          "x_um": [
+            55.55,
+            157.6
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 157.6,
+          "y_um": [
+            410.0,
+            611.7
+          ]
+        },
+        {
+          "x_um": 55.55,
+          "y_um": [
+            410.0,
+            251.7
+          ]
+        }
+      ],
+      "wire_length_um": 465.4,
+      "met3_met4_over_cell_um": {
+        "xi1": 176.635,
+        "xi2": 85.735,
+        "xclk": 151.415
+      }
+    },
+    "o1n": {
+      "landings": [
+        {
+          "cell": "xi1",
+          "port": "voutn",
+          "landing_um": [
+            156.5,
+            620.8
+          ],
+          "base": "the cell's own met3 run, an OTA escape: via3 and met4 pad only (RUN_LANDINGS)"
+        },
+        {
+          "cell": "xi2",
+          "port": "vinn",
+          "landing_um": [
+            53.35,
+            75.65
+          ],
+          "jog_to_x_um": 50.65
+        }
+      ],
+      "ties_um": [
+        [
+          156.5,
+          620.8
+        ],
+        [
+          156.5,
+          409.1
+        ],
+        [
+          50.65,
+          75.65
+        ],
+        [
+          50.65,
+          409.1
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 75.65,
+          "x_um": [
+            50.65,
+            53.35
+          ]
+        },
+        {
+          "y_um": 409.1,
+          "x_um": [
+            50.65,
+            156.5
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 156.5,
+          "y_um": [
+            409.1,
+            620.8
+          ]
+        },
+        {
+          "x_um": 50.65,
+          "y_um": [
+            409.1,
+            75.65
+          ]
+        }
+      ],
+      "wire_length_um": 656.15,
+      "met3_met4_over_cell_um": {
+        "xi1": 184.345,
+        "xi2": 264.975,
+        "xclk": 155.215
+      }
+    },
+    "bs": {
+      "landings": [
+        {
+          "cell": "latch",
+          "port": "bs",
+          "landing_um": [
+            298.5,
+            429.86
+          ]
+        }
+      ],
+      "ties_um": [
+        [
+          298.5,
+          429.86
+        ],
+        [
+          298.5,
+          435.6
+        ],
+        [
+          524.64,
+          435.6
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 435.6,
+          "x_um": [
+            298.5,
+            524.64
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 298.5,
+          "y_um": [
+            435.6,
+            429.86
+          ]
+        },
+        {
+          "x_um": 524.64,
+          "y_um": [
+            18.88,
+            435.6
+          ]
+        }
+      ],
+      "wire_length_um": 651.54,
+      "met3_met4_over_cell_um": {
+        "latch": 1.575
+      }
+    },
+    "vinp": {
+      "landings": [
+        {
+          "cell": "xi1",
+          "port": "vinp",
+          "landing_um": [
+            55.55,
+            521.7
+          ]
+        }
+      ],
+      "ties_um": [
+        [
+          55.55,
+          520.2
+        ],
+        [
+          55.55,
+          521.7
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 520.2,
+          "x_um": [
+            8.33,
+            55.55
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 55.55,
+          "y_um": [
+            520.2,
+            521.7
+          ]
+        }
+      ],
+      "wire_length_um": 51.17,
+      "met3_met4_over_cell_um": {
+        "xi1": 39.945
+      }
+    },
+    "vinn": {
+      "landings": [
+        {
+          "cell": "xi1",
+          "port": "vinn",
+          "landing_um": [
+            53.35,
+            697.75
+          ]
+        }
+      ],
+      "ties_um": [
+        [
+          53.35,
+          696.25
+        ],
+        [
+          53.35,
+          697.75
+        ]
+      ],
+      "spines": [
+        {
+          "y_um": 696.25,
+          "x_um": [
+            8.33,
+            53.35
+          ]
+        }
+      ],
+      "trunks": [
+        {
+          "x_um": 53.35,
+          "y_um": [
+            696.25,
+            697.75
+          ]
+        }
+      ],
+      "wire_length_um": 48.97,
+      "met3_met4_over_cell_um": {
+        "xi1": 37.745
+      }
+    }
+  }
+}

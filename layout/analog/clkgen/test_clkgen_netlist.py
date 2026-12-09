@@ -229,5 +229,94 @@ class GateRecognition(unittest.TestCase):
             build_gates(parse_netlist(text))
 
 
+def nand2(m=1, pull_up="parallel"):
+    """A NAND2 (issue #29's latch shape): a series nFET stack under a
+    parallel pull-up; ``pull_up="series"`` makes it a AND-NAND hybrid the
+    floorplan cannot draw."""
+    up = ("Xp0 vdda a y vdda sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 m=1\n"
+          "Xp1 vdda b y vdda sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 m=1\n" if pull_up == "parallel"
+          else "Xp0 vdda a pmid vdda sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 m=1\n"
+               "Xp1 pmid b y vdda sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 m=1\n")
+    return (
+        ".subckt t vdda vssa a b y\n"
+        f"Xn0 vssa a mid vssa sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1 m={m}\n"
+        f"Xn1 mid b y vssa sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1 m={m}\n"
+        + up +
+        ".ends\n"
+    )
+
+
+class NandShape(unittest.TestCase):
+    """``build_gates(..., allow_nand=True)`` (issue #29): the latch's NAND2."""
+
+    def test_a_nand_is_admitted_only_when_the_caller_asks(self):
+        with self.assertRaisesRegex(NetlistError, "series stack"):
+            build_gates(parse_netlist(nand2()))
+        gates = build_gates(parse_netlist(nand2()), allow_nand=True)
+        self.assertEqual([g.out for g in gates], ["y"])
+
+    def test_the_nand_is_recognised_by_its_shape_not_its_name(self):
+        gate = build_gates(parse_netlist(nand2()), allow_nand=True)[0]
+        self.assertEqual(gate.kind, "nand2")
+        self.assertEqual([d.name for d in gate.pull_down], ["Xn0", "Xn1"])
+        self.assertEqual([d.name for d in gate.pull_up], ["Xp0", "Xp1"])
+        self.assertEqual(gate.inputs, ["a", "b"])
+        # the stack reads from the rail outward: the series node is the
+        # rail-side device's other terminal
+        self.assertEqual(gate.pull_down[0].other(VSS), "mid")
+        self.assertEqual(gate.pull_down[1].other(gate.out), "mid")
+        self.assertEqual(gate.m, 1)
+
+    def test_the_nand_still_wants_every_device_balanced_and_sized_alike(self):
+        with self.assertRaisesRegex(NetlistError, "mixed pull-down sizes"):
+            text = nand2().replace("Xn1 mid b y vssa sky130_fd_pr__nfet_01v8 L=0.15 W=1",
+                                   "Xn1 mid b y vssa sky130_fd_pr__nfet_01v8 L=0.15 W=4")
+            build_gates(parse_netlist(text), allow_nand=True)
+        with self.assertRaisesRegex(NetlistError, "bulk 'vdda', expected 'vssa'"):
+            text = nand2().replace("Xn1 mid b y vssa", "Xn1 mid b y vdda")
+            build_gates(parse_netlist(text), allow_nand=True)
+
+    def test_a_series_pull_down_under_a_series_pull_up_is_refused(self):
+        with self.assertRaisesRegex(NetlistError, "does not span"):
+            build_gates(parse_netlist(nand2(pull_up="series")), allow_nand=True)
+
+    def test_a_deeper_stack_is_refused_even_with_allow_nand(self):
+        """``gen_clkgen.device_nets`` maps two links (rail | mid, mid | out);
+        a third link has no floorplan to land in."""
+        text = (
+            ".subckt t vdda vssa a b c y\n"
+            "Xn0 vssa a n1 vssa sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1 m=1\n"
+            "Xn1 n1 b n2 vssa sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1 m=1\n"
+            "Xn2 n2 c y vssa sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1 m=1\n"
+            "Xp0 vdda a y vdda sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 m=1\n"
+            "Xp1 vdda b y vdda sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 m=1\n"
+            "Xp2 vdda c y vdda sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 m=1\n"
+            ".ends\n"
+        )
+        with self.assertRaisesRegex(NetlistError, "series stack"):
+            build_gates(parse_netlist(text), allow_nand=True)
+
+    def test_a_broken_stack_is_refused_even_with_allow_nand(self):
+        """Two nFETs that do not chain rail-to-output are not a NAND: here
+        the output-side link hangs off an unrelated net."""
+        text = nand2().replace("Xn1 mid b y vssa", "Xn1 elsewhere b y vssa")
+        with self.assertRaisesRegex(NetlistError, "do not connect back"):
+            build_gates(parse_netlist(text), allow_nand=True)
+
+    def test_a_multiplied_nand_is_refused(self):
+        """``m=N`` is a parallel stack, which the two-link series node cannot
+        join: refused as a series stack before the multiplicity is read."""
+        with self.assertRaisesRegex(NetlistError, "series stack"):
+            build_gates(parse_netlist(nand2(m=2)), allow_nand=True)
+
+    def test_the_clkgen_netlist_has_no_nand_and_its_verdict_is_unchanged(self):
+        """``allow_nand`` off is the clock generator's own contract, and the
+        flag on must not change what that netlist reads as."""
+        plain = build_gates(parse_netlist(netlist_text()))
+        allowing = build_gates(parse_netlist(netlist_text()), allow_nand=True)
+        self.assertEqual([g.kind for g in plain], [g.kind for g in allowing])
+        self.assertNotIn("nand2", {g.kind for g in allowing})
+
+
 if __name__ == "__main__":
     unittest.main()

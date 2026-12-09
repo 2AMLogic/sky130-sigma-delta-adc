@@ -12,7 +12,10 @@ Two stages:
    gate, bulk, model, `L`, `W`, and the parallel multiplicity `m`).
 2. :func:`build_gates` -- recognise static CMOS gates structurally, by walking
    the channel graph from each output net to the rails. Nothing is matched by
-   instance name, so a renamed device still lands in the right gate.
+   instance name, so a renamed device still lands in the right gate.  This
+   netlist holds inverters and NOR2 gates; the modulator's top level (issue
+   #29) reads its own latch through the same two functions with
+   ``allow_nand=True``, which also admits the NAND2 shape.
 
 `m` matters: eight of the 42 device lines carry `m=2`/`m=3`/`m=4` (the four
 phase-output inverters), which SPICE reads as that many devices in parallel.
@@ -84,7 +87,15 @@ class Gate:
 
     @property
     def kind(self) -> str:
-        return {1: "inv", 2: "nor2"}.get(len(self.pull_down), f"nor{len(self.pull_down)}")
+        """``inv``, ``norN`` (a parallel pull-down under a series pull-up)
+        or ``nandN`` (a series pull-down under a parallel pull-up) -- the
+        dual shapes a static CMOS gate takes here, told apart by which
+        side carries the series stack."""
+        if len(self.pull_down) == 1 and len(self.pull_up) == 1:
+            return "inv"
+        if any(self.out not in (d.ta, d.tb) for d in self.pull_down):
+            return f"nand{len(self.pull_down)}"
+        return f"nor{len(self.pull_down)}"
 
     @property
     def m(self) -> int:
@@ -230,7 +241,7 @@ def _walk(out: str, pool: list[Device], rail: str) -> list[Device]:
     return ordered
 
 
-def build_gates(devices: list[Device]) -> list[Gate]:
+def build_gates(devices: list[Device], allow_nand: bool = False) -> list[Gate]:
     """Recognise the netlist's static CMOS gates, one per driven net.
 
     A gate's output is any non-rail net that is a channel terminal of at least
@@ -238,6 +249,12 @@ def build_gates(devices: list[Device]) -> list[Gate]:
     node from an internal series node (a NOR2's `*_m`, which only ever touches
     pfets). Raises :class:`NetlistError` unless every device lands in exactly
     one gate.
+
+    ``allow_nand`` (issue #29) also admits the NAND shape -- a series nfet
+    stack under a parallel pull-up, the dual of the NOR2 this reader was
+    written for -- which the modulator's top level needs for its SR latch.
+    Off, a series pull-down is still refused, so the clock generator's own
+    gate acceptance is unchanged.
     """
     nfets = [d for d in devices if d.model == "nfet"]
     pfets = [d for d in devices if d.model == "pfet"]
@@ -253,7 +270,7 @@ def build_gates(devices: list[Device]) -> list[Gate]:
             raise NetlistError(f"net {out!r}: incomplete CMOS gate")
         gate = Gate(out=out, pull_down=pull_down, pull_up=pull_up)
         gate.inputs = _gate_inputs(gate)
-        _validate(gate)
+        _validate(gate, allow_nand)
         gates.append(gate)
 
     assigned = [d.name for g in gates for d in (*g.pull_down, *g.pull_up)]
@@ -275,19 +292,63 @@ def _gate_inputs(gate: Gate) -> list[str]:
     return inputs
 
 
-def _validate(gate: Gate) -> None:
-    """Reject any gate shape the layout builder cannot draw."""
-    for device in gate.pull_down:
-        # A parallel pull-down device touches the output on one channel
-        # terminal and the rail on the other. A device that touches neither --
-        # or touches the output but not the rail -- is one link of a series
-        # stack (a NAND), which this generator does not lay out.
-        touches_output = gate.out in (device.ta, device.tb)
-        if not touches_output or device.other(gate.out) != VSS:
-            raise NetlistError(
-                f"gate {gate.out!r}: nfet {device.name} is in a series stack -- "
-                "only parallel pull-downs are laid out"
-            )
+def _is_series_stack(devices: list[Device], rail: str, out: str) -> bool:
+    """Whether ``devices`` (in :func:`_walk`'s rail-outward order) form one
+    chain ``rail - d0 - mid - d1 - ... - out``: the first touches the rail,
+    each consecutive pair shares exactly one net, the last touches ``out``,
+    and no interior net is an endpoint."""
+    if len(devices) < 2 or any(d.m != 1 for d in devices):
+        return False
+    if rail not in (devices[0].ta, devices[0].tb) or out not in (devices[-1].ta, devices[-1].tb):
+        return False
+    reached = {rail}
+    for device in devices:
+        shared = {device.ta, device.tb} & reached
+        if len(shared) != 1:
+            return False
+        fresh = device.other(next(iter(shared)))
+        if fresh in (rail, out) and device is not devices[-1]:
+            return False
+        reached.add(fresh)
+    return reached >= {rail, out} and len(reached) == len(devices) + 1
+
+
+def _validate(gate: Gate, allow_nand: bool = False) -> None:
+    """Reject any gate shape the layout builder cannot draw.
+
+    ``allow_nand`` admits one more shape (issue #29): a two-deep series
+    pull-down at ``m=1`` under a parallel pull-up, laid out as the mirror
+    image of the NOR2 stack -- the series node joins the rail-side device's
+    drain to the output-side one's source across the inter-block gap.
+    """
+    series_down = any(
+        gate.out not in (device.ta, device.tb) or device.other(gate.out) != VSS
+        for device in gate.pull_down
+    )
+    # gen_clkgen.device_nets maps exactly two links (rail | mid, mid | out),
+    # so a deeper stack is refused even with allow_nand: the floorplan has
+    # no middle link to draw.
+    if series_down and not (allow_nand and len(gate.pull_down) == 2
+                            and _is_series_stack(gate.pull_down, VSS, gate.out)):
+        for device in gate.pull_down:
+            # A parallel pull-down device touches the output on one channel
+            # terminal and the rail on the other. A device that touches neither --
+            # or touches the output but not the rail -- is one link of a series
+            # stack (a NAND), which this generator does not lay out.
+            touches_output = gate.out in (device.ta, device.tb)
+            if not touches_output or device.other(gate.out) != VSS:
+                raise NetlistError(
+                    f"gate {gate.out!r}: nfet {device.name} is in a series stack -- "
+                    "only parallel pull-downs are laid out"
+                )
+    if series_down:
+        # the NAND's pull-up is parallel: every pfet spans rail to output
+        for device in gate.pull_up:
+            if VDD not in (device.ta, device.tb) or device.other(VDD) != gate.out:
+                raise NetlistError(
+                    f"gate {gate.out!r}: pfet {device.name} does not span {VDD!r} to the "
+                    f"output -- a series pull-down is only laid out under a parallel pull-up"
+                )
     sizes = {d.size for d in gate.pull_down}
     if len(sizes) != 1:
         raise NetlistError(f"gate {gate.out!r}: mixed pull-down sizes {sorted(sizes)}")

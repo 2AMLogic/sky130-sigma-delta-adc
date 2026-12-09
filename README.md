@@ -12,8 +12,9 @@ the digital side.
 The behavioural modulator model (B)
 and the decimation filter RTL are verified and recorded. The transistor-level
 schematics and netlists of the OTA, integrator, clock generator and modulator
-top are in `design/`; two analog layout cells and the routed decimator GDS are
-committed under `layout/`; and the sub-blocks carry 45-corner transistor-level
+top are in `design/`; the three analog layout cells, the assembled
+`modulator` layout and the routed decimator GDS are committed under
+`layout/`; and the sub-blocks carry 45-corner transistor-level
 records under `sim/`. The 4096-clock full-modulator simulation gives an
 in-band SNDR at each of the seven DR-002 anchor corners. The behavioural
 and transistor-level results differ by more than the 3 dB tolerance at
@@ -94,8 +95,9 @@ verified → transistor-level modulator simulated across PVT → layout
 DRC/LVS-clean → post-layout re-verification → shuttle seat → measured
 silicon. **Current position: spec ratified; behavioural modulator model and
 decimation filter verified; transistor-level sub-blocks designed and recorded
-across the DR-002 grid, with two analog layout cells and the routed decimator
-committed. The full-modulator SNDR cross-check is recorded at seven anchors.
+across the DR-002 grid, with the analog modulator layout and the routed
+decimator committed. The full-modulator SNDR cross-check is recorded at
+seven anchors.
 Analog layout DRC/LVS signoff and silicon measurements are still pending.**
 
 ## T1 evidence
@@ -109,7 +111,7 @@ CI re-grades the manifest with the `klayout-tools` version pinned in
 record no longer reproduces (`klt signoff --check`, which names the drifted
 fields) or when the record's `build.version` is not that pin.
 The committed verdict grades 22 T1 rows — 11 items across the analog and
-digital partitions — as 12 met, 1 not applicable and 9 unmet; the per-item
+digital partitions — as 13 met, 1 not applicable and 8 unmet; the per-item
 state is in the record.
 Regenerate it with:
 

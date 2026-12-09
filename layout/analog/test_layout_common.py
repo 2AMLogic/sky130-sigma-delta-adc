@@ -178,7 +178,7 @@ class FixtureDrivenParserTests(unittest.TestCase):
                     (t for t in tok if t.startswith("sky130_fd_pr__")), None)
                 if model is None:
                     continue
-                groups.add((model, layout_common._symmetric_terminals(
+                groups.add((model, layout_common.symmetric_terminals(
                     tuple(tok[1:tok.index(model)]))))
             per_model = Counter(m for m, _terminals in groups)
             with self.subTest(cell=cell):
@@ -328,44 +328,44 @@ class ParserEdgeCaseTests(unittest.TestCase):
 
 
 class SymmetricTerminalTests(unittest.TestCase):
-    """_symmetric_terminals over literal terminal tuples: all four branches."""
+    """symmetric_terminals over literal terminal tuples: all four branches."""
 
     def test_four_terminal_mosfet_normalises_drain_source_swap(self):
         # D-G-S-B: the drain/source swap must produce one key -- this is what
         # makes a multi-finger device, whose fingers extract with the two
         # orders alternating, count once rather than twice.
-        forward = layout_common._symmetric_terminals(("d1", "g", "s1", "vb"))
-        backward = layout_common._symmetric_terminals(("s1", "g", "d1", "vb"))
+        forward = layout_common.symmetric_terminals(("d1", "g", "s1", "vb"))
+        backward = layout_common.symmetric_terminals(("s1", "g", "d1", "vb"))
         self.assertEqual(forward, backward)
         self.assertEqual(forward, ("d1", "g", "s1", "vb"))
 
     def test_four_terminal_gate_and_bulk_are_not_swappable(self):
         # Only D/S are symmetric: swapping gate or bulk must change the key.
         self.assertNotEqual(
-            layout_common._symmetric_terminals(("d1", "g1", "s1", "vb1")),
-            layout_common._symmetric_terminals(("d1", "s1", "g1", "vb1")))
+            layout_common.symmetric_terminals(("d1", "g1", "s1", "vb1")),
+            layout_common.symmetric_terminals(("d1", "s1", "g1", "vb1")))
         self.assertNotEqual(
-            layout_common._symmetric_terminals(("d1", "g1", "s1", "vb1")),
-            layout_common._symmetric_terminals(("d1", "g1", "vb1", "s1")))
+            layout_common.symmetric_terminals(("d1", "g1", "s1", "vb1")),
+            layout_common.symmetric_terminals(("d1", "g1", "vb1", "s1")))
 
     def test_three_terminal_resistor_normalises(self):
         # A B bulk: both terminal orders are one resistor, bulk stays third.
-        forward = layout_common._symmetric_terminals(("a", "b", "vssa"))
-        backward = layout_common._symmetric_terminals(("b", "a", "vssa"))
+        forward = layout_common.symmetric_terminals(("a", "b", "vssa"))
+        backward = layout_common.symmetric_terminals(("b", "a", "vssa"))
         self.assertEqual(forward, backward)
         self.assertEqual(forward, ("a", "b", "vssa"))
 
     def test_two_terminal_capacitor_normalises(self):
-        forward = layout_common._symmetric_terminals(("p", "n"))
-        backward = layout_common._symmetric_terminals(("n", "p"))
+        forward = layout_common.symmetric_terminals(("p", "n"))
+        backward = layout_common.symmetric_terminals(("n", "p"))
         self.assertEqual(forward, backward)
         self.assertEqual(forward, ("n", "p"))
 
     def test_other_arities_fall_back_to_sorted(self):
         self.assertEqual(
-            layout_common._symmetric_terminals(("z", "y", "x", "w", "v")),
+            layout_common.symmetric_terminals(("z", "y", "x", "w", "v")),
             ("v", "w", "x", "y", "z"))
-        self.assertEqual(layout_common._symmetric_terminals(("only",)), ("only",))
+        self.assertEqual(layout_common.symmetric_terminals(("only",)), ("only",))
 
 
 class ModelTokenTests(unittest.TestCase):

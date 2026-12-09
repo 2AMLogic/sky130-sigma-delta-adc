@@ -169,6 +169,78 @@ class BlocksFromTheNetlist(unittest.TestCase):
             g.block_of(self.blocks, "core1", "nfet")
 
 
+#: The latch row the modulator's top level lays out through this generator
+#: (issue #29): a NAND2 the reader admits only on request, and an inverter
+#: fed from it.  Both ports of the row are non-rail nets, as in the latch.
+LATCH_TEXT = (
+    ".subckt t vdda vssa a b y z\n"
+    "XNq_na vssa a nq_m vssa sky130_fd_pr__nfet_01v8 L=0.15 W=2 nf=1 m=1\n"
+    "XNq_nb nq_m b y vssa sky130_fd_pr__nfet_01v8 L=0.15 W=2 nf=1 m=1\n"
+    "XNq_pa vdda a y vdda sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 m=1\n"
+    "XNq_pb vdda b y vdda sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 m=1\n"
+    "XIz_n z y vssa vssa sky130_fd_pr__nfet_01v8 L=0.15 W=2 nf=1 m=1\n"
+    "XIz_p vdda y z vdda sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 m=1\n"
+    ".ends\n"
+)
+
+
+def latch_row(gate_order=("y", "z")):
+    """The latch row's gates, blocks (with fake reports) and placed origins,
+    in ``gate_order`` (a row that is not this cell's names its own order)."""
+    from clkgen_netlist import build_gates, parse_netlist
+    gates = {gate.out: gate for gate in build_gates(parse_netlist(LATCH_TEXT), allow_nand=True)}
+    blocks = g.layout_blocks(gates, gate_order)
+    for block in blocks.values():
+        block.report = fake_report(block.device)
+    return gates, blocks, g.place(blocks, gate_order)
+
+
+class LatchRow(unittest.TestCase):
+    """What the modulator's latch asks of this generator (issue #29)."""
+
+    def test_a_nand2_pull_down_reads_rail_mid_out_west_to_east(self):
+        """The mirror image of the NOR2 stack: the rail-side nFET's drain
+        and the output-side one's source are both the series node."""
+        gates, blocks, _extents = latch_row()
+        self.assertEqual(gates["y"].kind, "nand2")
+        rail_dev, load_dev = gates["y"].pull_down
+        rail, load = blocks[g.block_id_of(rail_dev)], blocks[g.block_id_of(load_dev)]
+        self.assertEqual(rail.nets["U0_S"], VSS)
+        self.assertEqual(rail.nets["U0_D"], "nq_m")
+        self.assertEqual(load.nets["U0_S"], "nq_m")
+        self.assertEqual(load.nets["U0_D"], "y")
+        self.assertEqual({rail.nets["U0_G"], load.nets["U0_G"]}, {"a", "b"})
+        self.assertEqual(rail_dev.other(VSS), "nq_m")
+        self.assertEqual(load_dev.other("y"), "nq_m")
+        for device in gates["y"].pull_up:
+            self.assertEqual(blocks[g.block_id_of(device)].nets,
+                             {"U0_S": VDD, "U0_D": "y", "U0_G": device.gate})
+        # the inverter beside it is untouched by the NAND path
+        self.assertEqual(blocks[g.block_id_of(gates["z"].pull_down[0])].nets,
+                         {"U0_S": VSS, "U0_D": "z", "U0_G": "y"})
+
+    def test_a_callers_gate_order_drives_left_to_right_placement(self):
+        """``layout_blocks``/``place`` take the row's gate order from the
+        caller; the default stays this cell's own."""
+        gates, blocks, extents = latch_row(["y", "z"])
+        self.assertEqual(sorted(blocks), ["iz_n", "iz_p", "nq_na", "nq_nb", "nq_pa", "nq_pb"])
+        y_x = min(blocks[g.block_id_of(d)].origin["x"] for d in gates["y"].pull_down)
+        z_x = min(blocks[g.block_id_of(d)].origin["x"] for d in gates["z"].pull_down)
+        self.assertLess(y_x, z_x)
+        _gates, blocks, _extents = latch_row(["z", "y"])
+        y_x = min(blocks[g.block_id_of(d)].origin["x"] for d in gates["y"].pull_down)
+        z_x = min(blocks[g.block_id_of(d)].origin["x"] for d in gates["z"].pull_down)
+        self.assertLess(z_x, y_x)
+        # an order that is not the netlist's gates is refused by lookup
+        with self.assertRaises(KeyError):
+            g.layout_blocks(gates, ["y", "elsewhere"])
+
+    def test_a_row_with_a_nand_needs_the_reader_to_admit_it(self):
+        from clkgen_netlist import NetlistError, build_gates, parse_netlist
+        with self.assertRaisesRegex(NetlistError, "series stack"):
+            build_gates(parse_netlist(LATCH_TEXT))
+
+
 class Orientation(unittest.TestCase):
     def test_mirror_y_flips_top_to_bottom_only(self):
         self.assertEqual(g.orient_xy(1.5, -2.0, g.NONE), (1.5, -2.0))
