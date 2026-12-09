@@ -407,7 +407,7 @@ between cells, and is the stream the LVS below and #31/#35/#39 read.
 | `ota_fd` — fully-differential folded-cascode OTA | `analog/ota_fd/` | generated, DRC `clean`, device count matches the netlist (#118) |
 | `integrator` — switched-capacitor integrator + 1-bit feedback DAC | `analog/integrator/` | generated, DRC `clean`, device count matches the netlist per model including the low-Vth split (#119) |
 | `clkgen` — non-overlapping two-phase clock generator | `analog/clkgen/` | generated, DRC `clean`, device count matches the netlist on both the line and the `m`-expanded basis (#121) |
-| `modulator` — the two integrators, `clkgen`, the vendored comparator and the SR latch in one guard ring | `analog/` | generated; 0 DRC violations of the assembly's own (the vendored comparator brings 158 under this deck); extracted devices, nets and pins match the schematic; LVS `match` against the schematic (#32); ring closed and tied (#29) |
+| `modulator` — the two integrators, `clkgen`, the vendored comparator and the SR latch in one guard ring | `analog/` | generated; 0 DRC violations of the assembly's own (the vendored comparator brings 158 under this deck); extracted devices, nets and pins match the schematic; LVS `match` against the schematic (#32); ring closed and tied (#29); ERC supply check `clean` (#39) |
 
 ### `ota_fd` (#118)
 
@@ -446,8 +446,8 @@ a placer only. Nothing hand-drawn.
   rings.
 - LVS: no standalone report — the cell is compared, twice through the two
   integrator instances, inside the modulator-level LVS
-  (`analog/lvs-modulator.report.json`, below). Parasitic extraction (#35) and
-  power-delivery checks (#39) are not claimed.
+  (`analog/lvs-modulator.report.json`, below). Parasitic extraction (#35) is
+  not claimed; power delivery is checked inside the assembly only (ERC, below).
 
 Full floorplan, per-pair matching rationale, routing discipline and the klayout-tools
 gaps hit along the way: `analog/ota_fd/README.md`.
@@ -515,8 +515,8 @@ not redrawn**: a `blocks[].cell` entry naming the committed
   on the same layer.
 - LVS: no standalone report — the cell is compared, twice through its two
   instances, inside the modulator-level LVS (`analog/lvs-modulator.report.json`,
-  below). Parasitic extraction (#35) and power-delivery checks (#39) are not
-  claimed.
+  below). Parasitic extraction (#35) is not claimed; power delivery is checked
+  inside the assembly only (ERC, below).
 
 Full floorplan, plate-binding rationale, the OTA pin-access scheme, and the
 klayout-tools gaps hit along the way (#5607, #5608, #5609):
@@ -568,8 +568,8 @@ moves under its floorplan (`GATE_ORDER`) or routing (`NET_ORDER`) tables.
 - LVS: no standalone report — the cell is compared inside the modulator-level
   LVS (`analog/lvs-modulator.report.json`, below) against the `clkgen`
   subcircuit `modulator.spice` embeds, which is this netlist statement for
-  statement. Parasitic extraction (#35) and power-delivery checks (#39) are
-  not claimed.
+  statement. Parasitic extraction (#35) is not claimed; power delivery is
+  checked inside the assembly only (ERC, below).
 
 Floorplan (one nFET row, one pFET row shifted 3.5 um east so the rows own
 disjoint trunk columns, three routing channels), the column plan, the
@@ -609,6 +609,8 @@ on met3/met4. Nothing hand-drawn.
 | `analog/lvs_request.json`, `analog/lvs_reference.spice` | the `klt lvs` request and its reference: the T1 item-1 netlists one after another, generated (LVS, below) |
 | `analog/lvs-modulator.report.json` | the committed `klt lvs` report (T1 item 4, analog) |
 | `analog/run_lvs.py` | LVS driver; `python3 layout/analog/run_lvs.py` regenerates, `--check` re-hashes, `--rerun` re-compares, `--negative-controls` proves the compare discriminates |
+| `analog/erc_request.json`, `analog/run_erc.sh` | the `klt erc` supply spec and the entry point of its driver (`run_erc.py`); T1 item 11, analog (ERC, below) |
+| `analog/erc-modulator.report.json` | the committed `klt erc` supply report (T1 item 11, analog) |
 
 #### Floorplan (DR-004)
 
@@ -680,9 +682,12 @@ coordinates are in the top cell's frame, in um, and are the committed values
   record after grading) — tied to `vssa` at its west, north and south taps
   (west: the `vssa` port pad itself at (3.83, 386.70); north (267.385,
   759.02) and south (267.385, 14.38): unlabelled pads on a `vssa` spine each,
-  from the `vssa` trunk column). The east tap (530.94, 386.70) is **not**
-  tied: its spine would have to cross the comparator and the latch. Three
-  ties is what this first assembly draws; the fourth is left to #39.
+  from the `vssa` trunk column). The east tap (530.94, 386.70) has **no
+  spine of its own**: one would have to cross the comparator and the latch.
+  Three spine ties are what this assembly draws. The east tap is on `vssa`
+  all the same, through the ring's own tap and li1 loops, which is what the
+  ERC below checks (the ring is one of its substrate regions); #39 found no
+  connectivity defect in it and left the geometry as #29 drew it.
 - **Pins** (`route-summary.json` → `pins`; one `met1.pin` label per
   `.subckt modulator` port, `vdda vssa vinp vinn vrefp vrefn vcm ibias clk bs`):
 
@@ -844,10 +849,10 @@ coordinates are in the top cell's frame, in um, and are the committed values
 - Parasitic extraction of this stream is T1 item 7 (analog): `klt pex` over
   `analog/modulator.gds` re-runs the short modulator transient on the
   extracted netlist at the DR-002 anchors, beside the schematic leg
-  (`sim/modulator-pex/`, #35). ERC (#39) and the post-layout grade with the
-  decimator in place (DR-004 item 5) are not claimed. Nothing here is
-  shielded, and the capacitor arrays'
-  common-centroid layout is the integrator cell's (#119).
+  (`sim/modulator-pex/`, #35). The ERC supply check is claimed (ERC, below);
+  the post-layout grade with the decimator in place (DR-004 item 5) is not.
+  Nothing here is shielded, and the capacitor arrays' common-centroid layout
+  is the integrator cell's (#119).
 
 #### LVS (T1 item 4, analog)
 
@@ -912,7 +917,7 @@ check (which exists for the signal-only gate-level form) does not apply. The
 item and `klt signoff` read that as "does not apply", never as "verified".
 `supply_nets: [vdda, vssa]` scopes the `net.supply_fragmented` finding to the
 block's own rails: none is reported. This is not a rail or grid continuity
-check — that is #39.
+check — that is the ERC below (#39), which cites this report as its LVS half.
 
 **Warnings-only disclosures** (all 11 entries, none an error; the verdict is
 `match` with these listed): `device.placeholder_value` x3 — `R` and `C` of the
@@ -970,8 +975,126 @@ bind the port names at no cost.
 inside this one, against the subcircuit `modulator.spice` embeds, which is the
 standalone netlist statement for statement); the assembled top (#122); R and C
 values, MOS junction areas and capacitor plate order; post-layout extraction
-(#35) and power delivery (#39). A second engine's concurring verdict was not
-run.
+(#35) and power delivery (the ERC below). A second engine's concurring verdict
+was not run.
+
+#### ERC supply continuity (T1 item 11, analog — #39)
+
+`klt erc` (pinned klt 0.10.0, klayout 0.30.14, `sky130` device deck, content
+hash `sha256:325e3e39…`, `released: true` — the deck build of this
+partition's DRC and LVS evidence) on `analog/modulator.gds`, top
+`modulator`, with the supply spec `analog/erc_request.json` (content-pinned
+by the report) reports `erc_status: clean` — 0 findings — with `vdda` and
+`vssa` resolving to exactly one island each. Report
+`analog/erc-modulator.report.json`; driver `analog/run_erc.sh`. The manifest
+cites that report and the LVS report above as `11.analog`, and the verdict of
+record grades item 11 / analog `met`. What the spec asks, and why it is
+evidence rather than a formality:
+
+- **One node per rail.** `vdda` and `vssa` are the block's only supplies
+  (DR-004 item 1); each resolves to one electrical island across every placed
+  cell, and no short is reported between them, in metal or through the
+  substrate (`erc.supply_short.substrate` is in `checked`). The vendored
+  comparator's own port names for the two rails, `VDD` and `GND`, are
+  **not** declared: item 11's no-PDN branch wants every `kind: supply` name
+  paired under its own name in the LVS report, and the rails' pin rows carry
+  only `vdda` and `vssa`, so the alias form grades `lvs_supply_unproven`
+  (2AMLogic/klayout-tools#9563). Their join is still checked: the first
+  control below declares them `same_net_as` and must come out clean, and the
+  LVS compare puts their terminals on the nets it pairs as `VDDA` and
+  `VSSA`.
+- **The stackup is the stream's own conductor stack.** li1 to met4, poly as
+  the gate role: nothing above met4 is drawn. Under the deck the report's
+  `erc_coverage.layers_in_stream_without_declaration` is empty — the
+  measurement that no drawn conducting layer lies outside the declaration.
+- **Every n-well is tied to `vdda`, each on its own.** The 15 merged n-well
+  polygons (`64/20`) are checked one by one; each holds exactly one n+ tap,
+  which must reach a `vdda` island through a drawn `licon1` cut
+  (`through: licon1`). `65/44` is tap-only, hence `tap_is_dedicated`; the
+  `bare-tap` control shows what withholding it costs.
+- **Every substrate region is tied to `vssa`.** The p-substrate is asserted
+  as the five placed cells' extents and the four bars of the guard ring's tap
+  loop (`well_boxes`, from `route-summary.json`): six merged polygons, each of
+  which must hold a p+ tap that reaches `vssa`. The complement of nwell, the
+  digital spec's form, is one polygon here and passes as soon as any one tap
+  anywhere reaches the rail. Quoted from `erc_coverage.well_assertion_coverage`
+  because the region is the caller's assertion: `drawn_tap_area_um2` 7099.28,
+  `uncovered_tap_area_um2` 0.0, `uncovered_tap_fraction` 0.0 — the assertion
+  spans every tap the stream draws.
+- **No deep n-well.** The stream draws no `64/18` (DR-004 item 2 defers it to
+  a new record), so there is no isolation layer and no dnwell tie to declare.
+- **Device bodies are not wires.** `--deck sky130` carves the poly resistors
+  (509.16 um² of `res_high_po` and `res_xhigh_po`) and 0.72 um² of `via3` at
+  the MiM caps out of the wire graph (`provenance.devices`). Without the deck
+  the substrate short is not evaluated but disclosed (`inapplicable:
+  substrate_isolation_undecidable`, the `no-deck` control), which leaves
+  item 11 `unmet`.
+
+**Reproduce** (the curated deck needs no PDK; the spec's path is recorded
+request-relative, so the driver runs from `layout/analog/`):
+
+```
+layout/analog/run_erc.sh                      # regenerate, about a second
+layout/analog/run_erc.sh --check              # exit 0 consistent, 3 drifted
+layout/analog/run_erc.sh --rerun              # --check plus a full re-run, no drift
+layout/analog/run_erc.sh --negative-controls  # about 7 seconds
+```
+
+`--check` also refuses a spec that no longer describes the layout: a layer it
+names that the stream does not draw, a net it declares that the stream does
+not label, or substrate regions that are not the floorplan record's. The
+report is byte-identical across six consecutive regenerations. Antenna ratios
+are not graded (no `--pdk`), so `status` is `not_checked` and klt exits 4 by
+design; the script gates on `erc_status`.
+
+**Controls** (`--negative-controls`): the committed stream against a
+corrupted spec, each judged under everything the committed spec says except
+the corruption named.
+
+| Control | Spec corruption | Comes out |
+|---|---|---|
+| `comparator-rails-joined` | `VDD`, `GND` declared `same_net_as` `vdda`, `vssa` | `clean`: each of the four names one island |
+| `comparator-rails-crossed` | `VDD` declared `same_net_as` `vssa` | `erc.expected_short_missing` (VDD, vssa), `erc.supply_short` (VDD, vdda) |
+| `comparator-rails-undeclared` | `VDD`, `GND` declared as supplies of their own | 2 `erc.supply_short` |
+| `phantom-digital-rail` | `VDDD` declared as a supply | `erc.unconnected_net`: no labelled geometry |
+| `island-count` | `vdda` declared as two islands | `erc.unconnected_net`: 1 island, expected 2 |
+| `nwell-on-vssa` | the n-well tie asked for `vssa` | 15 `erc.missing_tie`, one per well |
+| `substrate-on-vdda` | the substrate tie asked for `vdda` | 6 `erc.missing_tie`, one per region |
+| `empty-substrate-region` | a substrate region asserted east of the ring | 1 `erc.missing_tie`: no tap drawn inside it |
+| `trunk-cut` | `via3` left out of the stackup | `erc.unconnected_net` on both rails (5 and 4 islands), 2 `erc.missing_tie` |
+| `rail-cut` | `mcon` left out | 15 + 6 `erc.missing_tie` |
+| `roles-claimed` | `vdda`, `vssa` made to own every routing layer, li1 to met4 | 2 `erc.unlabelled_conductor`, 79 unlabelled islands each |
+| `bare-tap` | `tap_is_dedicated` withheld | `clean_partial`, the n-well tie skipped as `degenerate_tap_declaration` |
+| `no-deck` | run without `--deck sky130` | `erc.supply_short` `inapplicable`: `substrate_isolation_undecidable` |
+
+The first is a positive control: it is the only committed way to show the
+comparator's rails are one node with `vdda`/`vssa` in the ERC's own
+connectivity model.
+
+**What this does not say.**
+
+- **The unlabelled remainder was not measured.** `nets[].roles` is not
+  declared: the routing layers carry the block's 79 internal nets that have
+  no label (the `roles-claimed` control: made to own li1 to met4, each rail
+  measures 79 unlabelled conductor islands), so no layer is a supply's own,
+  and `erc.unconnected_net` counts islands that carry the declared label. The
+  verdict of record says so: `power_delivery.supply_unlabelled_islands` is
+  `{}`. What covers a severed rail instead: every cell's supply pin is
+  labelled and every top-level trunk lands on one, so a cut leaves a labelled
+  piece behind and reports as extra islands (`trunk-cut`), and every tap must
+  reach a labelled island of its rail.
+- **The guard ring is checked as a whole.** Its tap loop must reach a
+  labelled `vssa` island, which it does through the li1 loop and the west pad
+  that carries the `vssa` port. That says nothing about which tap site ties
+  it: the east tap, which has no spine of its own, is on `vssa` because both
+  loops are continuous (`ring-check.report.json`). Whether it also needs a
+  local spine for IR drop or EM is `klt power`'s question, which item 11
+  excludes.
+- **Diffusion and well continuity are not modelled** (klt's #2180): the graph
+  is the declared conductor stack, so a rail joined only through diffusion
+  would read as split. The device-aware LVS report above, which matches, is
+  the cross-check for that case.
+- **Antenna** ratios, **IR drop** and **EM** are not graded here.
 
 #### klayout-tools gaps hit along the way
 
@@ -1006,6 +1129,18 @@ design-specific:
   `gate-level-verilog` report writes for its pin-order library on a ciel
   store, so a fresh report checks `unverifiable` on its own host;
   `layout/digital/run_lvs.sh` exports the root `klt pdk find` resolves.
+- [klayout-tools#9563](https://github.com/2AMLogic/klayout-tools/issues/9563):
+  `klt signoff`'s item 11, no-PDN branch, requires every `kind: supply` name
+  of the ERC spec to be paired under its own name in the LVS report's
+  `net_correspondence`; a name declared `same_net_as` a paired supply is not
+  resolved, and a pin row carries only the pin name. The analog supply spec
+  therefore declares the two rails only, and the comparator's `VDD`/`GND`
+  join is shown by a control (ERC, above).
+- [klayout-tools#9567](https://github.com/2AMLogic/klayout-tools/issues/9567):
+  no verb writes a copy of a stream with selected shapes removed, so a
+  layout-level negative control (a trunk cut out of a copy) needs
+  `klayout.db` scripting. The ERC driver's controls therefore corrupt the
+  spec, not the layout.
 
 #### Unit tests
 
@@ -1036,6 +1171,17 @@ host path; that the manifest and the verdict of record cite it for item 4 in
 both partitions; and that the digital report is fresh against its own
 committed layout and netlist. The driver's gates (reference drift, a control's
 one-card rewrite, the pinned-klt resolution) are exercised on fixtures.
+
+`analog/test_run_erc.py` (32 tests, same fixtures-only shape) pins the ERC
+supply evidence: that the spec declares the two rails on the conductor stack
+the stream draws, with the n-well tie and the substrate regions equal to the
+floorplan record's; that the committed report is `clean`, one island per
+rail, every tie checked with nothing skipped or inapplicable, hashing the
+committed stream, the spec and the partition's deck, with the deck's device
+carve-outs applied and naming no host path; that the manifest and the verdict
+of record cite it beside the LVS report for item 11, whose analog row reads
+`met`; and the driver's gates on fixtures (report problems, each control's
+corruption and expectations, spec drift, the entry point).
 
 ## DRC (T1 item 3, #31)
 
