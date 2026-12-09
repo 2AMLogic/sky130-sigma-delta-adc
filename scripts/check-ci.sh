@@ -6,7 +6,9 @@
 # .github/workflows/signoff.yml calls this script for its no-EDA steps, so
 # a green local gate and a green `signoff` job are the same checks (see the
 # "One source for a gate" ruling: the workflow never holds a second copy of
-# the list, and nothing compares the two).
+# the list, and nothing compares the two). The same script runs `klt drc
+# --check` on every T1 item-3 report (issue #31): a DRC citation is stale
+# when its deck hash has moved, and `klt signoff` does not see that.
 #
 # This is what `npm run check:ci` / `npm test` resolve to, and it is the test
 # command a Builder records locally.
@@ -195,6 +197,15 @@ CHECKS=(
   #   synthesised from the geometry the generator was built against.
   # Fixtures only: no klt, no PDK, no network.
   ".|python3 -I -m unittest discover -s layout/analog/clkgen -p 'test_*.py'"
+  # The T1 item-3 DRC evidence and its driver (issue #31). The analog report
+  # is clean only by waiver, so `layout/test_run_drc.py` pins -- fixtures
+  # only: no klt, no PDK -- that every waived marker is the vendored
+  # comparator's own, at the same rule and place as in the bare-cell report;
+  # that the waiver file reaches nothing else; that the manifest's coverage
+  # quote is each envelope's own block; and that the verdict of record grades
+  # item 3 `met` in both partitions. `-s layout` collects `layout/test_*.py`
+  # alone; the partition directories have their own entries above and below.
+  ".|python3 -I -m unittest discover -s layout -p 'test_*.py'"
   # The switch probes' pure parts: that the issue #106 pass-gate sweep still
   # covers the spec row 11 input range at the resolution it claims, and that
   # the probed device pair still matches design/integrator/integrator.spice.
@@ -215,8 +226,9 @@ CHECKS=(
 # The klt --check steps, as bare commands: the item-9/item-10 attestation
 # re-hashes, then the verdict-of-record check (#483). Each is run through
 # the pinned klt resolved below, so a pass uses exactly the klayout-tools
-# version CI installs (.github/klt-version). Nothing else here may call klt:
-# a full re-attest executes the bench and stays out of this gate.
+# version CI installs (.github/klt-version). Nothing else here may call klt
+# for a signoff: a full re-attest executes the bench and stays out of this
+# gate. The one other klt caller is the DRC freshness loop below.
 #
 # The verdict-of-record entry re-grades manifests/sky130-sigma-delta-adc.json
 # and compares the result with the committed record field by field (0 match,
@@ -328,7 +340,14 @@ fi
 # The tool-free checks, in order, stopping at the first failure. Plus the
 # committed-JSON parse the gate has always done.
 # ---------------------------------------------------------------------------
-total=$(( ${#CHECKS[@]} + ${#KLT_CHECKS[@]} + 1 ))
+# The T1 item-3 DRC reports the freshness loop below checks (issue #31).
+mapfile -t DRC_REPORTS < <("$PY" -I layout/run_drc.py --list-reports)
+if [ "${#DRC_REPORTS[@]}" -eq 0 ]; then
+  echo "check:ci: FAIL - layout/run_drc.py --list-reports named no T1 item-3 DRC report" >&2
+  exit 1
+fi
+
+total=$(( ${#CHECKS[@]} + ${#KLT_CHECKS[@]} + ${#DRC_REPORTS[@]} + 1 ))
 step=0
 
 run_step() {
@@ -359,6 +378,21 @@ run_step "committed JSON parses" "." \
 # and re-prefixed with the resolved runner.
 for entry in "${KLT_CHECKS[@]}"; do
   run_step "pinned-klt step: $entry" "." "$KLT_CMD ${entry#klt }"
+done
+
+# DRC freshness (issue #31): T1 item 3 needs *fresh* `klt drc` reports, and
+# `klt signoff` re-hashes a citation's layout but never its deck -- a report
+# produced by another klt build graded `met` while `klt drc --check` on it
+# exited 3 (2AMLogic/klayout-tools#9550). So every report the item-3
+# citations lead to, the bare-cell report beside the analog one included,
+# gets `klt drc --check` under the pin: a re-hash of the layout, the deck and
+# the waiver file, no PDK and no deck run (exit 0 match, 3 drifted).
+# `layout/run_drc.py --list-reports` reads the paths from the manifest, so
+# this list does not move when the reports are regenerated; a driver that
+# names none is an error, never an empty loop that passes (it is resolved
+# above, beside the step total).
+for report in "${DRC_REPORTS[@]}"; do
+  run_step "pinned-klt step: klt drc --check $report" "." "$KLT_CMD drc --check $report"
 done
 
 for entry in "${CHECKS[@]}"; do
