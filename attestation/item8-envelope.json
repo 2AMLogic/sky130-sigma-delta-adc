@@ -6,7 +6,7 @@
   "summary": "T1 item 8 (Characterization report): spec rows 6 evidenced, 8 partial, 0 pending; decimator Fmax/area/power 5/7 evidenced, 2 declared gap",
   "source": "measurements/characterization.md",
   "metrics": {
-    "report_sha256": "sha256:7102bcd6786069d660525900435bedbed4605c5cbe899e216d56d3e9b0fd71dc",
+    "report_sha256": "sha256:39c1bd00a4b28d41c2a503f23c9506d6ca6fddc9941080c7265d358d27c2f8a7",
     "spec_rows": [
       {
         "row": 1,
@@ -142,7 +142,11 @@
         "evidence": [
           "sim/modulator-pex/report.json",
           "layout/analog/modulator.gds",
-          "layout/digital/sta-spef-decimator.report.json"
+          "layout/digital/sta-spef-decimator.report.json",
+          "layout/analog/drc-modulator-20261209T030003Z.report.json",
+          "layout/digital/drc-decimator-20261209T030003Z.report.json",
+          "layout/top/drc-adc_top-20261209T154945Z.report.json",
+          "spec/decisions/DR-014-vendored-comparator-drc-waiver.md"
         ],
         "issues": [
           "35"
@@ -224,11 +228,14 @@
     ],
     "evidence_sha256": {
       "layout/README.md": "sha256:a46edbbdf7f2a4e98cec053a06dbcd12d6bee00f59609447d6115103b50bb8b6",
+      "layout/analog/drc-modulator-20261209T030003Z.report.json": "sha256:81abce0d4a08a6e1869195ccc3e1d4c9f70080e061a710c845396dd7d52610a7",
       "layout/analog/modulator.gds": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
       "layout/digital/decimator.gds": "sha256:211d42ef71f676bb26b16fb0feef6ed3db8fc9ec7c99033ce074e8a66458d676",
+      "layout/digital/drc-decimator-20261209T030003Z.report.json": "sha256:0c0b4cdef93ca3bca49564f0e633700612a3d96e53e5da533c006fc55c5ea13c",
       "layout/digital/power/power-decimator.json": "sha256:f2dbb7138eb92945e513bac20a7de304158a58c63c0593895d76af61c64ad4d2",
       "layout/digital/sta-decimator.report.json": "sha256:f39a9fcbc1220744fd0496aba1a68f366bcbe20aad736b8172032f05d06c57e2",
       "layout/digital/sta-spef-decimator.report.json": "sha256:7a1752072aa4219cd02bed4a48455c245650a42012d8d279dbc0e1d0147a56b0",
+      "layout/top/drc-adc_top-20261209T154945Z.report.json": "sha256:95cff280f83f2c7763be18abc9cec42e22fb5eb43bddd4903d6e7ee755b5b538",
       "rtl/decimator.v": "sha256:2a77b51270910bdee6cfa421af221768bbd1dc0d9ca1afd69580b2f9c69b7376",
       "sim/bmodel/item5-model-run.json": "sha256:85a735f0eebc7997f912f00273ce76096300e9334b4787b6ebb1e62edc0b4646",
       "sim/bmodel/model.py": "sha256:fa93b8b16a8e04aa1256efefadf50480c786ef62f2fd7d4d6babbf52a3099299",
@@ -236,6 +243,7 @@
       "sim/modulator-pex/report.json": "sha256:8fb8afa8e6fd71fda5f49264dbac4fbe4ead42050fbc99b08065037407d51c48",
       "sim/modulator-tran/record.json": "sha256:0c9675afaf63d0ade7e53be629ca04944c386d859c692ee53d04a8e74030c278",
       "spec/decisions/DR-008-digital-timing-corners.md": "sha256:9fe14c8771e8d077bc477ca63832ca995a5ce635e891779f2c7ced387a5acd2d",
+      "spec/decisions/DR-014-vendored-comparator-drc-waiver.md": "sha256:4dcb3b87fa64e0be866e0920f1e55abb3c0d1ac4979389b05034256edbfa687e",
       "spec/decisions/DR-016-decimator-power-corner-set.md": "sha256:d2fa3c95d0007ba0dd0348bf4f3f8a00c18f79948dbb3dbd907a0c8aa56beeb2",
       "verification/decimator/record.json": "sha256:6a772739a0020e2fede4a90d801de3113de559ccdb6b8e93f9fe6495eb42e1bd"
     },
