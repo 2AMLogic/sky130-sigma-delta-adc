@@ -1,0 +1,31 @@
+{
+  "schema": "klt.lvs.request/1",
+  "engine": "klayout",
+  "layout": {
+    "file": "modulator.gds",
+    "deck": "sky130",
+    "top": "modulator",
+    "declared_pins": ["vdda", "vssa", "vinp", "vinn", "vrefp", "vrefn", "vcm", "ibias", "clk", "bs"],
+    "pin_source_cells": ["route__ROUTE$6"],
+    "rename_declared_pins": true
+  },
+  "reference": {
+    "netlist": "lvs_reference.spice",
+    "top": "modulator",
+    "form": "subckt-call",
+    "deck": "sky130"
+  },
+  "options": {
+    "combine_devices": true,
+    "flatten_reference": true,
+    "anchor_top_level_pins": true,
+    "strict_top_level_pin_count": true,
+    "supply_nets": ["vdda", "vssa"],
+    "compare_mos_flavour": true,
+    "compare_parameters": {
+      "res_high_po": ["L", "W"],
+      "res_xhigh_po": ["L", "W"],
+      "sky130_fd_pr__model__cap_mim": ["A", "P"]
+    }
+  }
+}
