@@ -4,13 +4,20 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-09
+
+- **PR #508**: feat(layout): assemble the modulator layout per DR-004 and attest it as T1 item 2 (analog)
+- **Issue #29** (closed): T1 item 2 (layout, analog partition): modulator layout per the DR-004 floorplan, generated GDS
+
 ### 2026-12-08
 
+- **PR #507**: refactor(analog): share pin-header parsing and family bucketing in layout_common
 - **PR #505**: fix(ci): run the layout/analog/clkgen test suites in check-ci.sh
 - **PR #502**: refactor(layout): share orientation helpers between clkgen and integrator generators
 - **PR #501**: chore(loom): resync installed Loom to v0.20.112
 - **PR #498**: feat: generate the clkgen cell layout on the shared router
 - **PR #497**: chore(loom): resync installed Loom to v0.20.108
+- **Issue #504** (closed): Share extract pin-header parsing and family bucketing across the analog generators
 - **Issue #503** (closed): layout/analog/clkgen tests are never run by CI: unittest discover -s layout/analog does not recurse into the cell directory
 - **Issue #499** (closed): Consolidate duplicated orientation helpers between gen_clkgen and gen_integrator
 - **Issue #121** (closed): Analog layout 3/3: generated GDS of the non-overlapping clock generator cell (clkgen)
