@@ -16,7 +16,7 @@ envelope that item 8 is graded on; see the CI step for what `--check` covers.
 **State as of this report: item 8 is not met.** Rows listed `pending` wait on
 the loop-scaling and noise work (#148, #138), Monte Carlo and post-layout
 (#34, #35), the uncovered STA corners (a declared gap under DR-008,
-`spec/decisions/DR-008-digital-timing-corners.md`) and DRC/LVS (#31, #32).
+`spec/decisions/DR-008-digital-timing-corners.md`) and analog DRC (#31).
 The item-5 tracker #33 closed 2026-11-17 on a Curator verdict of record
 (item 5 analog `unmet`, digital `met`); its remaining work is owned by #148
 and #138,
@@ -47,7 +47,7 @@ corner in the cited record, or the only one it has.
 | 11 | Differential input <= 0.5 VREF | partial | all seven DR-002 anchors (swing measured and failing) | `sim/modulator-tran/record.json` (o1/o2_swing_pp fail the 1.39 Vpp section 5.4 bound at every anchor, worst 3.500 Vpp; #148) | swing failure recorded, not fixed (#148); raw klt sim report not retained, so no envelope cites it; envelope credit also waits on #148 (klayout-tools issue 6027 upstream) |
 | 12 | Supply 1.62-1.98 V | partial | 1.62 V and 1.98 V anchors (transient ran) | `sim/modulator-tran/record.json` (seven anchors spanning the supply range; no row-12-tagged limit) | no row-12-tagged measurement in any committed envelope; the spec_row 12 tagging is deferred to the next justified re-run, owned by #148 |
 | 13 | P_ana <= 1 mW, P_dig reported | partial | ff/1.980V/125C (0.5804 mW, pass) | `sim/modulator-tran/record.json` (p_ana tagged row 13, pass at all seven anchors) | raw klt sim report not retained, so no envelope cites it; envelope credit waits on #148 (klayout-tools issue 6027 upstream); P_dig and post-layout power: pending (#35) |
-| 14 | DRC + LVS clean, post-layout | pending | none | none | DRC pending (#31), LVS pending (#32), post-layout pending (#35) |
+| 14 | DRC + LVS clean, post-layout | pending | none | none | DRC pending (#31), post-layout pending (#35); LVS is met in both partitions (T1 item 4 in the verdict of record) and the row stays pending until DRC and post-layout land |
 
 ### Notes on the cited records
 

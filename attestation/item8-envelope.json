@@ -6,7 +6,7 @@
   "summary": "T1 item 8 (Characterization report): spec rows 6 evidenced, 7 partial, 1 pending; decimator Fmax/area/power 3/5 evidenced, 1 declared gap",
   "source": "measurements/characterization.md",
   "metrics": {
-    "report_sha256": "sha256:5b93a50fcf12e2889ecc4e821614b001b1f677dd2e81fc35f6fe4a9c61101b6c",
+    "report_sha256": "sha256:bd6084c88d3f5c9a4a85981087ed67af752fada1cdd6d3a6111a96f6ed47f2d1",
     "spec_rows": [
       {
         "row": 1,
@@ -139,7 +139,6 @@
         "evidence": [],
         "issues": [
           "31",
-          "32",
           "35"
         ]
       }
@@ -198,7 +197,7 @@
       }
     ],
     "evidence_sha256": {
-      "layout/README.md": "sha256:ad776ace2887139cb6f32448c76592b51056e0814bc86b868a208f46b1806939",
+      "layout/README.md": "sha256:51f0974b66863cbfac5b73d71b80cabf4c3891df152c675db10a37aa1857e4ce",
       "layout/digital/decimator.gds": "sha256:211d42ef71f676bb26b16fb0feef6ed3db8fc9ec7c99033ce074e8a66458d676",
       "layout/digital/sta-decimator.report.json": "sha256:f39a9fcbc1220744fd0496aba1a68f366bcbe20aad736b8172032f05d06c57e2",
       "rtl/decimator.v": "sha256:2a77b51270910bdee6cfa421af221768bbd1dc0d9ca1afd69580b2f9c69b7376",
@@ -211,7 +210,6 @@
     },
     "pending_issues": [
       "31",
-      "32",
       "35",
       "138",
       "148"

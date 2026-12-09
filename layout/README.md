@@ -11,7 +11,7 @@ gate-level netlist `rtl/netlist/decimator_synth.v`. Not hand-edited.
 | `pnr_request.json` | the P&R request: cell library, floorplan, PDN, clock |
 | `run_pnr.py` | driver; `python3 layout/digital/run_pnr.py` regenerates, `--check` compares |
 | `decimator.gds` | routed layout (T1 item 2, digital); hash-pinned by `design/attest/item2-digital-envelope.json` |
-| `decimator.def`, `decimator_pnr.v` | routed DEF and as-built netlist (CTS buffers included): the LVS reference for the digital partition (item 4, below); analog-partition and assembled-top LVS stay with #32 |
+| `decimator.def`, `decimator_pnr.v` | routed DEF and as-built netlist (CTS buffers included): the LVS reference for the digital partition (item 4, below); the analog partition's LVS is under `analog/`, below |
 | `decimator.sdf` | post-route SDF (SDF 3.0, written at the request's `tt_025C_1v80` corner) for the SDF-annotated functional-verification run (#162); regenerated, not hand-edited |
 | `pnr-decimator.response.json` | the `klt place-and-route` response envelope, written by the driver with the producing checkout's absolute paths rewritten to repo-relative (`scrub_paths`, #333); T1 item 11 digital (#333) reads `power.pdn`/`power.tapcell_master`/`power.straps` from it |
 | `sta_request.json` | the multi-corner `klt sta` request on the routed DEF |
@@ -81,16 +81,18 @@ only corners at or above 1.60 V and sees those electrical violations at one corn
 
 ## LVS (T1 item 4, digital)
 
-`klt lvs` (pinned klt 0.8.0, klayout 0.30.13, `sky130` extraction deck, content hash
-`sha256:ba0f97887e3d231aec8b54f1f52f2941ded0228f0234b6759712bcaca0e942e6`) on
+`klt lvs` (pinned klt 0.10.0, klayout 0.30.14, `sky130` extraction deck, content hash
+`sha256:325e3e3961a67f0ea98be5aa5157fff686d63cad5943c2c18bcc8ac5d0f2f1fc`) on
 `decimator.gds`, top `decimator`, against the as-built gate-level netlist
 `decimator_pnr.v` (`form: "gate-level-verilog"`, `library: sky130_fd_sc_hd`) is
 `match` with 0 errors; report `digital/lvs-decimator.report.json`, request
-`digital/lvs_request.json`. Reproduce with `digital/run_lvs.sh --check` (cheap
-re-hash of the committed inputs; exit 0 consistent, 3 drifted), or
-`digital/run_lvs.sh` to regenerate (about 30 minutes; the layout extraction of
-19688 abstracted cell instances dominates), or `--rerun` for the full compare
-re-run. Standard cells are compared at cell-instance level
+`digital/lvs_request.json`. Reproduce with `digital/run_lvs.sh --check` (re-hash
+of the committed layout, netlist, cell library and deck, about 2 seconds; exit 0
+consistent, 3 drifted, 4 a recorded input unavailable), or `digital/run_lvs.sh`
+to regenerate (about 25 seconds at the 0.10.0 pin; the layout extraction of the
+19688 abstracted cell instances dominates), or `digital/run_lvs.sh --rerun` for
+the full compare re-run, which re-diffs the verdict-bearing fields against the
+committed report. Standard cells are compared at cell-instance level
 (`abstract_cells: sky130_fd_sc_hd__*`, pins resolved from the cells' own
 in-layout labels; every abstracted black box carries its signal pins plus
 `VGND`/`VPB`/`VPWR` — `VNB` has no in-cell substrate-tie label and is dropped,
@@ -119,15 +121,22 @@ comparing, since the Verilog reference structurally cannot carry them;
 (`options.anchor_top_level_pins` defaults on for this reference form), which is
 what stops a bit-reversed `dout[15:0]` from comparing clean.
 
-Analog-partition and assembled-top LVS stay with #32.
+The analog partition's LVS is under `analog/`, below; the assembled top has no
+LVS until #122 assembles it.
 
-One provenance blemish, recorded as the tool wrote it: the report's
-`provenance.pin_order_sources[].path` embeds the resolved library file as an
-absolute home path, which `klt env-provenance scan` itself flags as a leak
-(klt's own hygiene rule says such paths are never emitted — pin by identity
-instead). Not hand-edited out; filed generically as
-`2AMLogic/klayout-tools#5812`. Every other path in the report and the signoff
-record is repo-relative or tilde-rooted.
+The report pins the standard-cell library its pin orders came from
+(`provenance.pin_order_sources`: a `$PDK_ROOT/<relative>` path and the
+library's sha256), which replaces the absolute home path the klt 0.8.0 report
+embedded (2AMLogic/klayout-tools#5812), and it is the same deck build
+(`sha256:325e3e39…`) as the analog partition's evidence. `klt lvs --check`
+re-hashes that library through `$PDK_ROOT`, and klt's own token resolution
+misses it on a ciel store — whose layout is
+`<root>/ciel/<family>/versions/<rev>/<variant>`, not `<root>/<variant>` — so
+`run_lvs.sh` exports the root `klt pdk find` resolves (filed generically as
+2AMLogic/klayout-tools#9543; without it the committed report checks
+`unverifiable`, exit 4, on the host that produced it). The run resolved klayout
+0.30.14 against the 0.30.13 klt 0.10.0 was tested with
+(`klayout_version_mismatch: true`); the flag is provenance only.
 
 ## ERC supply continuity (T1 item 11, digital — #333)
 
@@ -391,14 +400,14 @@ Generated GDS of the modulator's analog cells, one directory per cell, and
 `analog/modulator.gds`, the assembled analog block that places and wires them
 (#29). Each cell was generated standalone first (its own directory, below);
 the assembly adds the top-level floorplan, the supply plan and the wiring
-between cells, and is the stream #31/#32/#35/#39 read.
+between cells, and is the stream the LVS below and #31/#35/#39 read.
 
 | Cell | Directory | Status |
 |---|---|---|
 | `ota_fd` — fully-differential folded-cascode OTA | `analog/ota_fd/` | generated, DRC `clean`, device count matches the netlist (#118) |
 | `integrator` — switched-capacitor integrator + 1-bit feedback DAC | `analog/integrator/` | generated, DRC `clean`, device count matches the netlist per model including the low-Vth split (#119) |
 | `clkgen` — non-overlapping two-phase clock generator | `analog/clkgen/` | generated, DRC `clean`, device count matches the netlist on both the line and the `m`-expanded basis (#121) |
-| `modulator` — the two integrators, `clkgen`, the vendored comparator and the SR latch in one guard ring | `analog/` | generated; 0 DRC violations of the assembly's own (the vendored comparator brings 158 under this deck); extracted devices, nets and pins match the schematic; ring closed and tied (#29) |
+| `modulator` — the two integrators, `clkgen`, the vendored comparator and the SR latch in one guard ring | `analog/` | generated; 0 DRC violations of the assembly's own (the vendored comparator brings 158 under this deck); extracted devices, nets and pins match the schematic; LVS `match` against the schematic (#32); ring closed and tied (#29) |
 
 ### `ota_fd` (#118)
 
@@ -425,8 +434,8 @@ a placer only. Nothing hand-drawn.
   quote; report `analog/ota_fd/drc.report.json`. `layers_in_stream_without_rules`: `68/5`
   (`met1.pin` port labels; the `66/13` resistor-ID marker is checked at 0.10.0);
   `rules_skipped`: 53. This is a
-  different deck build from the one the digital partition quotes above, and it is **not**
-  a DRC-clean signoff claim — that stays with #31.
+  different deck build from the one the digital partition's DRC report quotes
+  above, and it is **not** a DRC-clean signoff claim — that stays with #31.
 - **Device count**: `klt extract` gives 29 merged devices (14 `nfet_01v8`, 9
   `pfet_01v8`, 3 `cap_mim_m3_1`, 1 `res_high_po`, 2 `res_xhigh_po`), matching the
   netlist's 29 `X` lines; `analog/ota_fd/extract-device-count.json` records both the
@@ -435,7 +444,10 @@ a placer only. Nothing hand-drawn.
   ibias`) are labelled on `met1.pin` and come back out of `klt extract` as named pins;
   every nFET bulk extracts to `vssa` and every pFET bulk to `vdda` through the two tap
   rings.
-- LVS (#32), parasitic extraction (#35) and power-delivery checks (#39) are not claimed.
+- LVS: no standalone report — the cell is compared, twice through the two
+  integrator instances, inside the modulator-level LVS
+  (`analog/lvs-modulator.report.json`, below). Parasitic extraction (#35) and
+  power-delivery checks (#39) are not claimed.
 
 Full floorplan, per-pair matching rationale, routing discipline and the klayout-tools
 gaps hit along the way: `analog/ota_fd/README.md`.
@@ -501,7 +513,9 @@ not redrawn**: a `blocks[].cell` entry naming the committed
   in `analog/integrator/route-summary.json` and in the cell's README; the
   matched-pair columns left no clock run within 1.0 um of a summing-node run
   on the same layer.
-- LVS (#32), parasitic extraction (#35) and power-delivery checks (#39) are not
+- LVS: no standalone report — the cell is compared, twice through its two
+  instances, inside the modulator-level LVS (`analog/lvs-modulator.report.json`,
+  below). Parasitic extraction (#35) and power-delivery checks (#39) are not
   claimed.
 
 Full floorplan, plate-binding rationale, the OTA pin-access scheme, and the
@@ -551,7 +565,10 @@ moves under its floorplan (`GATE_ORDER`) or routing (`NET_ORDER`) tables.
   against (positions in `analog/clkgen/route-summary.json` → `pins`). All 28
   nFET bulks extract to `vssa` and all 28 pFET bulks to `vdda` through the
   two tap rings. 24 extracted device-terminal nets for the schematic's 24.
-- LVS (#32), parasitic extraction (#35) and power-delivery checks (#39) are
+- LVS: no standalone report — the cell is compared inside the modulator-level
+  LVS (`analog/lvs-modulator.report.json`, below) against the `clkgen`
+  subcircuit `modulator.spice` embeds, which is this netlist statement for
+  statement. Parasitic extraction (#35) and power-delivery checks (#39) are
   not claimed.
 
 Floorplan (one nFET row, one pFET row shifted 3.5 um east so the rows own
@@ -589,6 +606,9 @@ on met3/met4. Nothing hand-drawn.
 | `analog/ring-check.report.json` | `klt ring-check` on the tap and li1 loops, its negative control, and the vssa tie probe |
 | `analog/drc.report.json` | `klt drc` over the assembly and over the comparator alone (the vendored stream's own violations, at the same rule and place) |
 | `analog/route-summary.json` | the floorplan with coordinates, every cell's landings, every net's wire, the pins, the latch cell and the ring |
+| `analog/lvs_request.json`, `analog/lvs_reference.spice` | the `klt lvs` request and its reference: the T1 item-1 netlists one after another, generated (LVS, below) |
+| `analog/lvs-modulator.report.json` | the committed `klt lvs` report (T1 item 4, analog) |
+| `analog/run_lvs.py` | LVS driver; `python3 layout/analog/run_lvs.py` regenerates, `--check` re-hashes, `--rerun` re-compares, `--negative-controls` proves the compare discriminates |
 
 #### Floorplan (DR-004)
 
@@ -821,9 +841,133 @@ coordinates are in the top cell's frame, in um, and are the committed values
   # to the envelope's provenance.input.content_hash, and regenerate the
   # verdict of record as README.md (T1 evidence) describes
   ```
-- LVS (#32), parasitic extraction (#35), ERC (#39) and the post-layout grade
-  (DR-004 item 5) are not claimed. Nothing here is shielded, and the
-  capacitor arrays' common-centroid layout is the integrator cell's (#119).
+- Parasitic extraction (#35), ERC (#39) and the post-layout grade (DR-004 item
+  5) are not claimed. Nothing here is shielded, and the capacitor arrays'
+  common-centroid layout is the integrator cell's (#119).
+
+#### LVS (T1 item 4, analog)
+
+`klt lvs` (pinned klt 0.10.0, klayout 0.30.14, `sky130` curated deck, content
+hash `sha256:325e3e39…`, `released: true` — the deck build of this partition's
+DRC evidence and of the digital LVS above) on `analog/modulator.gds`, top
+`modulator`, against the T1 item-1 netlists is `match` with 0 errors and 11
+warnings. Report `analog/lvs-modulator.report.json`; request
+`analog/lvs_request.json`; driver `analog/run_lvs.py`. The manifest cites the
+report as `4.analog` and the verdict of record grades item 4 / analog `met`
+with `input_verified: true`.
+
+**The reference** (`analog/lvs_reference.spice`) is the three netlists a deck
+includes — `design/ota/ota_fd.spice`,
+`design/modulator/comparator/comparator.spice`,
+`design/modulator/modulator.spice` — their bytes one after another behind a
+comment header, written by the driver. It is one flat file because `klt lvs`
+converts device cards only in the top-level text of a `reference.form:
+"subckt-call"` reference: reached through `.include` they stay unconverted and
+the reference side has no devices (2AMLogic/klayout-tools#9542). Freshness is
+checked twice: `klt lvs --check` re-hashes the reference the report compared
+against, and the driver's `--check` and `test_run_lvs.py` hold that reference
+equal to the current netlists — the files the item-1 envelope pins and the
+transistor-level bench includes.
+
+**What was compared.** 235 devices, 105 nets and the 10 ports, all matched:
+83 `nfet_01v8`, 28 `nfet_01v8_lvt`, 69 `pfet_01v8`, 28 `pfet_01v8_lvt`, 5
+`res_high_po`, 4 `res_xhigh_po` and 18 `cap_mim_m3_1`, the schematic's lines
+per model after the same combine pass `extract-device-count.json` counts. The
+reference is flattened (`flatten_reference`) because the extracted layout side
+is one flat circuit. Three request options are stricter than klt's defaults,
+and the controls below show each is load-bearing:
+
+- `combine_devices`: the layout's 396 drawn unit devices (every finger and
+  every cross-quad split) fold into the schematic's 235, so an OTA pair drawn
+  2 x W/2 sums to the schematic's `W`. Every MOS is then compared on `L` and
+  `W`.
+- `compare_mos_flavour`: the low-Vth switches are their own classes
+  (`nfet__lvt`, `pfet__lvt`). By default a standard-Vth device in an LVT
+  switch's place compares clean.
+- `compare_parameters`: resistor `L`/`W` and MiM plate area `A` and
+  perimeter `P` are compared. By default nothing about a resistor or a
+  capacitor is.
+
+The ten `.subckt modulator` ports are promoted with the extraction evidence's
+own filter (`declared_pins`, `pin_source_cells: route__ROUTE$6`,
+`rename_declared_pins`) and anchored by name (`anchor_top_level_pins`,
+`strict_top_level_pin_count`): each pairs with its own pin.
+
+**MiM caps**: all 18 are recognised as `sky130_fd_pr__model__cap_mim` and
+compared on plate area and perimeter. What that does not say: the capacitance
+`C` is not compared (the converted reference carries a placeholder value), and
+which plate is top is invisible — the comparer permutes a capacitor's two
+terminals (the #146 probe in `analog/ota_fd/README.md`). The comparator's
+"MOS capacitors" (`XM_CLKCAP`, `XM_C1P/N`) are ordinary `nfet` devices and are
+compared as such.
+
+**Power connectivity.** `power_connectivity.status` is `unchecked` by
+reference form: a schematic reference carries `vdda`/`vssa` as nets and pins,
+so they take part in the ordinary compare and the per-instance pin-to-net
+check (which exists for the signal-only gate-level form) does not apply. The
+item and `klt signoff` read that as "does not apply", never as "verified".
+`supply_nets: [vdda, vssa]` scopes the `net.supply_fragmented` finding to the
+block's own rails: none is reported. This is not a rail or grid continuity
+check — that is #39.
+
+**Warnings-only disclosures** (all 11 entries, none an error; the verdict is
+`match` with these listed): `device.placeholder_value` x3 — `R` and `C` of the
+three passive classes are the converter's literal-0 placeholder on the
+reference side, so the values were excluded on both sides (geometry is
+compared instead); `device.parameter_excluded` x3 — the same exclusion,
+attributed to `compare_parameters`; `device.geometry_not_compared` x2 — the
+resistors' derived `A`/`P` are secondary parameters and took no part;
+`topology` x1 — device class `pnp` has no counterpart and nothing of it was
+extracted; `topology.flattened` x1 — the reference's hierarchy was removed
+before comparing; `topology.top_level_pins_anchored` x1 — ten ports anchored
+by name. MOS junction areas (`AS`/`AD`/`PS`/`PD`) are secondary and not
+compared.
+
+**Reproduce** (the curated deck needs no PDK):
+
+```
+python3 layout/analog/run_lvs.py                     # regenerate, about 2 seconds
+python3 layout/analog/run_lvs.py --check             # exit 0 consistent, 3 drifted
+python3 layout/analog/run_lvs.py --rerun             # full compare re-run, no drift
+python3 layout/analog/run_lvs.py --negative-controls # about 13 seconds
+```
+
+The report is byte-identical across six consecutive regenerations. A run that
+lands `status: inconclusive` with a `device.combine_incomplete` warning is
+KLayout's own combine nondeterminism (klt's `docs/cli/lvs.md`, its #1185): seen
+twice in about 150 runs on this design, both times in a probe with altered
+request options, never on a regeneration — re-run.
+
+**Negative controls** (`--negative-controls`): the committed layout against a
+corrupted reference, judged under the committed request unless the option
+named is changed.
+
+| Reference corruption | Option | Comes out |
+|---|---|---|
+| gate and source of the first input switch exchanged | — | `mismatch` |
+| `vrefp`/`vrefn` exchanged at the first integrator | — | `mismatch` |
+| the same | `anchor_top_level_pins: false` | `mismatch` |
+| `vrefp`/`vrefn` **and** `dp`/`dn` exchanged at the first integrator | — | `match` |
+| OTA input device written at half `W` | — | `mismatch` |
+| intact reference | `combine_devices: false` | `mismatch` |
+| one LVT switch written as standard Vth | — | `mismatch` |
+| the same | `compare_mos_flavour: false` | `match` |
+| integrating capacitor plate 31.43 → 31.0 um | — | `mismatch` |
+| the same | `compare_parameters` absent | `match` |
+| OTA nulling resistor 4.5 → 4.0 um | — | `mismatch` |
+| the same | `compare_parameters` absent | `match` |
+
+The double swap compares clean because it is the same circuit: each reference
+mux steers its output to `dp ? other : own` either way. The port anchors are
+kept although topology already catches the single swap (the third row): they
+bind the port names at no cost.
+
+**Not claimed here.** A standalone LVS report per cell (each is compared
+inside this one, against the subcircuit `modulator.spice` embeds, which is the
+standalone netlist statement for statement); the assembled top (#122); R and C
+values, MOS junction areas and capacitor plate order; post-layout extraction
+(#35) and power delivery (#39). A second engine's concurring verdict was not
+run.
 
 #### klayout-tools gaps hit along the way
 
@@ -847,6 +991,17 @@ design-specific:
   the generators run under a `python3` without `klayout.db`;
   `analog/gds_shapes.py` is the reader that fills the gap for the record set
   klt itself writes.
+- [klayout-tools#9542](https://github.com/2AMLogic/klayout-tools/issues/9542):
+  `reference.form: "subckt-call"` converts device cards only in the top-level
+  text of the reference; reached through `.include` they stay unconverted and
+  the reference side has no devices, and an already-quoted relative `.include`
+  is read against the temp directory. The LVS reference is one flat file
+  because of it.
+- [klayout-tools#9543](https://github.com/2AMLogic/klayout-tools/issues/9543):
+  `klt lvs --check` cannot resolve the `$PDK_ROOT/<relative>` token a
+  `gate-level-verilog` report writes for its pin-order library on a ciel
+  store, so a fresh report checks `unverifiable` on its own host;
+  `layout/digital/run_lvs.sh` exports the root `klt pdk find` resolves.
 
 #### Unit tests
 
@@ -865,6 +1020,18 @@ net, the stream reader, the met3/met4 router's obstacle and cut rules, and
 the committed stream, evidence, envelope and manifest citation against
 DR-004 and against each other. The clkgen suites (`analog/clkgen/`) gained
 the NAND2 shape and a caller-supplied gate order.
+
+`analog/test_run_lvs.py` (23 tests, same fixtures-only shape) pins the LVS
+evidence: that the reference is the item-1 netlists' own bytes (and those are
+the bench's include list, pinned by the item-1 envelope); that the request
+carries the load-bearing options; that the committed report is a warnings-only
+`match` with exactly the disclosed warning categories, hashing the committed
+stream, the reference and the partition's deck, having compared every device
+class on its parameters, pairing each port with its own pin, and naming no
+host path; that the manifest and the verdict of record cite it for item 4 in
+both partitions; and that the digital report is fresh against its own
+committed layout and netlist. The driver's gates (reference drift, a control's
+one-card rewrite, the pinned-klt resolution) are exercised on fixtures.
 
 ## DRC (T1 item 3, #31)
 

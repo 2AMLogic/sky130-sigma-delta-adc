@@ -11,14 +11,14 @@ and wins over this file. Tracking issue: #3 (its hand-kept checklist is stale).
 ## Where it stands
 
 `klt signoff` (pinned klt 0.10.0) grades 22 rows, 11 items by two partitions:
-**14 met, 1 not applicable, 7 unmet.**
+**15 met, 1 not applicable, 6 unmet.**
 
 | T1 item | Analog (modulator) | Digital (decimator) |
 |---|---|---|
 | 1 Design sources | met: `design/attest/item1-analog-envelope.json` (#116) | met |
 | 2 Layout | met: `layout/analog/modulator.gds` (#29; envelope `design/attest/item2-analog-envelope.json`) | met: `layout/digital/decimator.gds` |
 | 3 DRC clean | met: `layout/analog/drc-modulator-20261209T030003Z.report.json` (#31; the vendored comparator's 158 markers waived, DR-014) | met: `layout/digital/drc-decimator-20261209T030003Z.report.json` (#31) |
-| 4 LVS clean | unmet: #32 | met: `layout/digital/lvs-decimator.report.json` (#82) |
+| 4 LVS clean | met: `layout/analog/lvs-modulator.report.json` (#32) | met: `layout/digital/lvs-decimator.report.json` (#82) |
 | 5 Corner verification | unmet (`check_failed`): envelope fails row 11 (integrator swing, #148) | met at ten liberty corners (#132); 35 DR-002 points uncovered, #131 |
 | 6 Monte Carlo | unmet: #34 | not applicable, hash-bound statement (#134) |
 | 7 Post-layout | unmet: #35 | met: `verification/decimator/fv-sdf-decimator.report.json` — SDF-annotated gate-level re-simulation (#162) |
@@ -61,7 +61,6 @@ Evidence on `main` that does not yet move a row:
   probe of the `Sci` top plate (#147), after #106; integrator swing against spec
   5.4 (#148), after #125.
 - **After the modulator layout** (#29): DRC of the assembled top (#31, after #122),
-  analog LVS (#32),
   the assembled ADC stream (#122), power delivery (#39), post-layout `klt pex` (#35).
 - **Comparator pin move** (#511): the sibling's current layout stream is DRC-clean
   under the pinned deck and the pinned one is not, so the move ends the DR-014 DRC
