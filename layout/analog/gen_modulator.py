@@ -1401,8 +1401,8 @@ def draw_compose_drc(klt_cmd: list[str], pdk_args: list[str], out_dir: Path, com
 
     Every cell generator aborts unless ``klt drc`` is clean, because its
     stream is all its own.  This one places a stream it does not own: the
-    vendored comparator was signed off clean by its sibling under klt 0.7.0,
-    and it reports 0 alone under the pinned deck (klt 0.10.0) too (DR-014).
+    vendored comparator was signed off clean by its sibling under klt 0.8.0,
+    and it reports 0 alone under the pinned deck (klt 0.10.0) too (DR-018).
     So the deck is run over the whole assembly, then over the comparator
     alone, and the assembly is held to *no violation of its own*: every
     composed violation must be one of the comparator's (an empty set at this
@@ -1441,9 +1441,9 @@ def draw_compose_drc(klt_cmd: list[str], pdk_args: list[str], out_dir: Path, com
         "violations_in_the_assembly": sum((composed & vendored).values()),
         "violations_alone_under_this_deck": alone["violation_count"],
         "rule_counts_alone": alone["rule_counts"],
-        "note": "signed off clean by its sibling under klt 0.7.0 (layout/drc-report.json at the "
+        "note": "signed off clean by its sibling under klt 0.8.0 (layout/drc-report.json at the "
                 "pin); alone under the pinned deck (klt 0.10.0) it reports 0 violations too "
-                "(DR-014). Imported by pinned reference and never edited here (DR-003).",
+                "(DR-018). Imported by pinned reference and never edited here (DR-003).",
     }
     drc["scope"] = ("klt drc over the whole assembly; every violation that is not one of the "
                     "vendored comparator's own (same rule, same place) fails this flow")

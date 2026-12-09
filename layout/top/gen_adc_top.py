@@ -570,7 +570,7 @@ def grade_drc(drc: dict, plan: dict) -> dict:
     deck marker within ``DRC_GUARD_UM`` of a top-level shape fails, and so
     does one outside both partitions, since nothing but the crossing is drawn
     there.  The partitions' own markers are counted by region (none are left:
-    the vendored comparator reports 0 alone, DR-014)."""
+    the vendored comparator reports 0 alone, DR-018)."""
     own = [{"rule": v["rule"], "bbox_um": [round(v["bbox"][k] / 1000.0, 3)
                                             for k in ("left", "bottom", "right", "top")]}
            for v in drc.get("violations", []) if near_crossing(v, plan)]
@@ -578,7 +578,7 @@ def grade_drc(drc: dict, plan: dict) -> dict:
     return {"method": f"klt drc (sky130 deck) over the whole assembled stream: a marker within "
                       f"{DRC_GUARD_UM} um of any shape the top draws is the crossing's own and fails "
                       "the flow; the rest are the partitions' own and are counted by region (none are "
-                      "left: the vendored comparator reports 0 alone, DR-014)",
+                      "left: the vendored comparator reports 0 alone, DR-018)",
             "guard_um": DRC_GUARD_UM,
             "deck_violations": drc.get("violation_count"),
             "crossing_violation_count": len(own),
