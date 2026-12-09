@@ -18,7 +18,7 @@ Together the two halves are closed:
 
   * the Markdown changes      -> `test_recorded_source_hash_is_current` fails
   * the projection changes    -> the manifest's content hash goes stale and
-                                 the signoff byte-compare step fails
+                                 the signoff `--check` step fails
 
 Run directly:  python3 -I -m unittest discover -s spec -p 'test_*.py'
 """

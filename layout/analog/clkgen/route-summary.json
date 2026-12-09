@@ -1,0 +1,1725 @@
+{
+  "block_origins_um": {
+    "ic2a_n": {
+      "x": 115.04,
+      "y": 8.49
+    },
+    "ic2a_p": {
+      "x": 118.54,
+      "y": 30.73
+    },
+    "ickb_n": {
+      "x": 3.04,
+      "y": 9.49
+    },
+    "ickb_p": {
+      "x": 6.54,
+      "y": 28.73
+    },
+    "id1_0_n": {
+      "x": 34.54,
+      "y": 9.49
+    },
+    "id1_0_p": {
+      "x": 38.04,
+      "y": 28.73
+    },
+    "id1_1_n": {
+      "x": 42.04,
+      "y": 9.49
+    },
+    "id1_1_p": {
+      "x": 45.54,
+      "y": 28.73
+    },
+    "id1_2_n": {
+      "x": 49.54,
+      "y": 9.49
+    },
+    "id1_2_p": {
+      "x": 53.04,
+      "y": 28.73
+    },
+    "id1_3_n": {
+      "x": 57.04,
+      "y": 9.49
+    },
+    "id1_3_p": {
+      "x": 60.54,
+      "y": 28.73
+    },
+    "ie1_n": {
+      "x": 19.54,
+      "y": 8.49
+    },
+    "ie1_p": {
+      "x": 23.04,
+      "y": 30.73
+    },
+    "ip1d_0_n": {
+      "x": 90.54,
+      "y": 9.49
+    },
+    "ip1d_0_p": {
+      "x": 94.04,
+      "y": 28.73
+    },
+    "ip1d_1_n": {
+      "x": 98.04,
+      "y": 9.49
+    },
+    "ip1d_1_p": {
+      "x": 101.54,
+      "y": 28.73
+    },
+    "ip2d_0_n": {
+      "x": 131.04,
+      "y": 9.49
+    },
+    "ip2d_0_p": {
+      "x": 134.54,
+      "y": 28.73
+    },
+    "ip2d_1_n": {
+      "x": 138.54,
+      "y": 9.49
+    },
+    "ip2d_1_p": {
+      "x": 142.04,
+      "y": 28.73
+    },
+    "iphi1_n": {
+      "x": 74.04,
+      "y": 3.0
+    },
+    "iphi1_p": {
+      "x": 77.54,
+      "y": 40.07
+    },
+    "iphi1b_n": {
+      "x": 82.04,
+      "y": 3.0
+    },
+    "iphi1b_p": {
+      "x": 85.54,
+      "y": 40.07
+    },
+    "iphi1e_n": {
+      "x": 26.54,
+      "y": 3.0
+    },
+    "iphi1e_p": {
+      "x": 30.04,
+      "y": 40.07
+    },
+    "iphi2_n": {
+      "x": 122.04,
+      "y": 3.0
+    },
+    "iphi2_p": {
+      "x": 125.54,
+      "y": 40.07
+    },
+    "ncore1_na": {
+      "x": 10.04,
+      "y": 9.49
+    },
+    "ncore1_nb": {
+      "x": 12.54,
+      "y": 9.49
+    },
+    "ncore1_pa": {
+      "x": 13.54,
+      "y": 30.73
+    },
+    "ncore1_pb": {
+      "x": 16.04,
+      "y": 30.73
+    },
+    "ncore2_na": {
+      "x": 105.54,
+      "y": 9.49
+    },
+    "ncore2_nb": {
+      "x": 108.04,
+      "y": 9.49
+    },
+    "ncore2_pa": {
+      "x": 109.04,
+      "y": 30.73
+    },
+    "ncore2_pb": {
+      "x": 111.54,
+      "y": 30.73
+    },
+    "nphi1_na": {
+      "x": 64.54,
+      "y": 8.49
+    },
+    "nphi1_nb": {
+      "x": 67.04,
+      "y": 8.49
+    },
+    "nphi1_pa": {
+      "x": 68.04,
+      "y": 34.73
+    },
+    "nphi1_pb": {
+      "x": 70.54,
+      "y": 34.73
+    },
+    "ntapring": {
+      "x": 3.97,
+      "y": 23.04
+    },
+    "ptapring": {
+      "x": 0.495,
+      "y": -2.42
+    }
+  },
+  "block_orientation": {
+    "ic2a_n": "none",
+    "ic2a_p": "mirror_y",
+    "ickb_n": "none",
+    "ickb_p": "mirror_y",
+    "id1_0_n": "none",
+    "id1_0_p": "mirror_y",
+    "id1_1_n": "none",
+    "id1_1_p": "mirror_y",
+    "id1_2_n": "none",
+    "id1_2_p": "mirror_y",
+    "id1_3_n": "none",
+    "id1_3_p": "mirror_y",
+    "ie1_n": "none",
+    "ie1_p": "mirror_y",
+    "ip1d_0_n": "none",
+    "ip1d_0_p": "mirror_y",
+    "ip1d_1_n": "none",
+    "ip1d_1_p": "mirror_y",
+    "ip2d_0_n": "none",
+    "ip2d_0_p": "mirror_y",
+    "ip2d_1_n": "none",
+    "ip2d_1_p": "mirror_y",
+    "iphi1_n": "none",
+    "iphi1_p": "mirror_y",
+    "iphi1b_n": "none",
+    "iphi1b_p": "mirror_y",
+    "iphi1e_n": "none",
+    "iphi1e_p": "mirror_y",
+    "iphi2_n": "none",
+    "iphi2_p": "mirror_y",
+    "ncore1_na": "none",
+    "ncore1_nb": "none",
+    "ncore1_pa": "mirror_y",
+    "ncore1_pb": "mirror_y",
+    "ncore2_na": "none",
+    "ncore2_nb": "none",
+    "ncore2_pa": "mirror_y",
+    "ncore2_pb": "mirror_y",
+    "nphi1_na": "none",
+    "nphi1_nb": "none",
+    "nphi1_pa": "mirror_y",
+    "nphi1_pb": "mirror_y",
+    "ntapring": "none",
+    "ptapring": "none"
+  },
+  "floorplan_um": {
+    "nfet_row": [
+      2.915,
+      0.0,
+      140.005,
+      11.46
+    ],
+    "pfet_row": [
+      6.39,
+      25.46,
+      143.53,
+      43.22
+    ]
+  },
+  "channels_um": {
+    "vssa": [
+      0.0,
+      3.0
+    ],
+    "signal": [
+      11.46,
+      25.46
+    ],
+    "vdda": [
+      40.22,
+      43.22
+    ]
+  },
+  "pins": {
+    "phi1e": {
+      "edge": "north",
+      "x_um": 31.5,
+      "y_um": 45.34
+    },
+    "phi1": {
+      "edge": "north",
+      "x_um": 79.0,
+      "y_um": 45.34
+    },
+    "phi1b": {
+      "edge": "north",
+      "x_um": 88.0,
+      "y_um": 45.34
+    },
+    "phi2": {
+      "edge": "north",
+      "x_um": 128.5,
+      "y_um": 45.34
+    },
+    "clk": {
+      "edge": "south",
+      "x_um": 3.5,
+      "y_um": -2.045
+    },
+    "vssa": {
+      "edge": "west",
+      "x_um": 0.37,
+      "y_um": 1.5
+    },
+    "vdda": {
+      "edge": "west",
+      "x_um": 0.37,
+      "y_um": 41.5
+    }
+  },
+  "pin_edges": {
+    "north": [
+      "phi1e",
+      "phi1",
+      "phi1b",
+      "phi2"
+    ],
+    "south": [
+      "clk"
+    ],
+    "west": [
+      "vssa",
+      "vdda"
+    ]
+  },
+  "met2_columns_reserved": 128,
+  "nets": {
+    "Ncore1_m": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "ncore1_pa",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 14.5,
+          "y_um": 28.48
+        },
+        {
+          "block": "ncore1_pb",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 16.0,
+          "y_um": 28.48
+        }
+      ],
+      "spine_y_um": 18.5,
+      "spine_x_um": [
+        14.5,
+        16.0
+      ],
+      "wire_length_um": 23.49
+    },
+    "Nphi1_m": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "nphi1_pa",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 69.0,
+          "y_um": 30.48
+        },
+        {
+          "block": "nphi1_pb",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 70.5,
+          "y_um": 30.48
+        }
+      ],
+      "spine_y_um": 18.5,
+      "spine_x_um": [
+        69.0,
+        70.5
+      ],
+      "wire_length_um": 27.49
+    },
+    "Ncore2_m": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "ncore2_pa",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 110.0,
+          "y_um": 28.48
+        },
+        {
+          "block": "ncore2_pb",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 111.5,
+          "y_um": 28.48
+        }
+      ],
+      "spine_y_um": 18.5,
+      "spine_x_um": [
+        110.0,
+        111.5
+      ],
+      "wire_length_um": 23.49
+    },
+    "clkb": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "ickb_n",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 4.0,
+          "y_um": 9.99
+        },
+        {
+          "block": "ickb_p",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 7.5,
+          "y_um": 27.48
+        },
+        {
+          "block": "ncore1_na",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 10.5,
+          "y_um": 11.25
+        },
+        {
+          "block": "ncore1_pa",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 14.0,
+          "y_um": 25.97
+        }
+      ],
+      "spine_y_um": 18.5,
+      "spine_x_um": [
+        4.0,
+        14.0
+      ],
+      "wire_length_um": 45.6
+    },
+    "e1": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "ie1_n",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 20.5,
+          "y_um": 9.24
+        },
+        {
+          "block": "ie1_p",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 24.0,
+          "y_um": 28.48
+        },
+        {
+          "block": "iphi1e_n",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 27.5,
+          "y_um": 11.25
+        },
+        {
+          "block": "iphi1e_p",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 31.0,
+          "y_um": 25.82
+        }
+      ],
+      "spine_y_um": 18.5,
+      "spine_x_um": [
+        20.5,
+        31.0
+      ],
+      "wire_length_um": 47.69
+    },
+    "d1_0": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "id1_0_n",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 35.5,
+          "y_um": 9.99
+        },
+        {
+          "block": "id1_0_p",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 39.0,
+          "y_um": 27.48
+        },
+        {
+          "block": "id1_1_n",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 42.5,
+          "y_um": 11.25
+        },
+        {
+          "block": "id1_1_p",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 46.0,
+          "y_um": 25.97
+        }
+      ],
+      "spine_y_um": 18.5,
+      "spine_x_um": [
+        35.5,
+        46.0
+      ],
+      "wire_length_um": 46.53
+    },
+    "d1_1": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "id1_1_n",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 43.0,
+          "y_um": 9.99
+        },
+        {
+          "block": "id1_1_p",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 46.5,
+          "y_um": 27.48
+        },
+        {
+          "block": "id1_2_n",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 50.0,
+          "y_um": 11.25
+        },
+        {
+          "block": "id1_2_p",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 53.5,
+          "y_um": 25.97
+        }
+      ],
+      "spine_y_um": 18.0,
+      "spine_x_um": [
+        43.0,
+        53.5
+      ],
+      "wire_length_um": 46.53
+    },
+    "d1_2": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "id1_2_n",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 50.5,
+          "y_um": 9.99
+        },
+        {
+          "block": "id1_2_p",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 54.0,
+          "y_um": 27.48
+        },
+        {
+          "block": "id1_3_n",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 57.5,
+          "y_um": 11.25
+        },
+        {
+          "block": "id1_3_p",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 61.0,
+          "y_um": 25.97
+        }
+      ],
+      "spine_y_um": 18.5,
+      "spine_x_um": [
+        50.5,
+        61.0
+      ],
+      "wire_length_um": 46.53
+    },
+    "d1_3": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "id1_3_n",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 58.0,
+          "y_um": 9.99
+        },
+        {
+          "block": "id1_3_p",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 61.5,
+          "y_um": 27.48
+        },
+        {
+          "block": "nphi1_nb",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 67.5,
+          "y_um": 11.25
+        },
+        {
+          "block": "nphi1_pb",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 71.0,
+          "y_um": 25.97
+        }
+      ],
+      "spine_y_um": 18.0,
+      "spine_x_um": [
+        58.0,
+        71.0
+      ],
+      "wire_length_um": 48.78
+    },
+    "n1": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "nphi1_na",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 65.5,
+          "y_um": 9.24
+        },
+        {
+          "block": "nphi1_nb",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 68.0,
+          "y_um": 9.24
+        },
+        {
+          "block": "nphi1_pb",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 71.5,
+          "y_um": 30.98
+        },
+        {
+          "block": "iphi1_n",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 75.0,
+          "y_um": 11.25
+        },
+        {
+          "block": "iphi1_p",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 78.5,
+          "y_um": 25.82
+        }
+      ],
+      "spine_y_um": 19.0,
+      "spine_x_um": [
+        65.5,
+        78.5
+      ],
+      "wire_length_um": 63.21
+    },
+    "phi1b": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "iphi1b_n",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 84.5,
+          "y_um": 10.43
+        },
+        {
+          "block": "iphi1b_p",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 88.0,
+          "y_um": 26.64
+        }
+      ],
+      "spine_y_um": 18.5,
+      "spine_x_um": [
+        84.5,
+        88.0
+      ],
+      "wire_length_um": 41.59
+    },
+    "p1d_a": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "ip1d_0_n",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 91.5,
+          "y_um": 9.99
+        },
+        {
+          "block": "ip1d_0_p",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 95.0,
+          "y_um": 27.48
+        },
+        {
+          "block": "ip1d_1_n",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 98.5,
+          "y_um": 11.25
+        },
+        {
+          "block": "ip1d_1_p",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 102.0,
+          "y_um": 25.97
+        }
+      ],
+      "spine_y_um": 18.5,
+      "spine_x_um": [
+        91.5,
+        102.0
+      ],
+      "wire_length_um": 46.53
+    },
+    "p1d": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "ip1d_1_n",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 99.0,
+          "y_um": 9.99
+        },
+        {
+          "block": "ip1d_1_p",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 102.5,
+          "y_um": 27.48
+        },
+        {
+          "block": "ncore2_nb",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 108.5,
+          "y_um": 11.25
+        },
+        {
+          "block": "ncore2_pb",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 112.0,
+          "y_um": 25.97
+        }
+      ],
+      "spine_y_um": 18.0,
+      "spine_x_um": [
+        99.0,
+        112.0
+      ],
+      "wire_length_um": 48.78
+    },
+    "c2a": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "ic2a_n",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 116.0,
+          "y_um": 9.24
+        },
+        {
+          "block": "ic2a_p",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 119.5,
+          "y_um": 28.48
+        },
+        {
+          "block": "iphi2_n",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 123.5,
+          "y_um": 11.25
+        },
+        {
+          "block": "iphi2_p",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 127.0,
+          "y_um": 25.82
+        }
+      ],
+      "spine_y_um": 18.5,
+      "spine_x_um": [
+        116.0,
+        127.0
+      ],
+      "wire_length_um": 48.21
+    },
+    "p2d_a": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "ip2d_0_n",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 132.0,
+          "y_um": 9.99
+        },
+        {
+          "block": "ip2d_0_p",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 135.5,
+          "y_um": 27.48
+        },
+        {
+          "block": "ip2d_1_n",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 139.0,
+          "y_um": 11.25
+        },
+        {
+          "block": "ip2d_1_p",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 142.5,
+          "y_um": 25.97
+        }
+      ],
+      "spine_y_um": 18.5,
+      "spine_x_um": [
+        132.0,
+        142.5
+      ],
+      "wire_length_um": 46.53
+    },
+    "phi1e": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "iphi1e_n",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 28.0,
+          "y_um": 10.43
+        },
+        {
+          "block": "iphi1e_p",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 31.5,
+          "y_um": 26.64
+        }
+      ],
+      "spine_y_um": 18.0,
+      "spine_x_um": [
+        28.0,
+        31.5
+      ],
+      "wire_length_um": 41.29
+    },
+    "phi1": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "iphi1_n",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 75.5,
+          "y_um": 10.43
+        },
+        {
+          "block": "iphi1_p",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 79.0,
+          "y_um": 26.64
+        },
+        {
+          "block": "iphi1b_n",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 83.5,
+          "y_um": 11.25
+        },
+        {
+          "block": "iphi1b_p",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 87.0,
+          "y_um": 25.82
+        },
+        {
+          "block": "ip1d_0_n",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 91.0,
+          "y_um": 11.25
+        },
+        {
+          "block": "ip1d_0_p",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 94.5,
+          "y_um": 25.97
+        }
+      ],
+      "spine_y_um": 18.0,
+      "spine_x_um": [
+        75.5,
+        94.5
+      ],
+      "wire_length_um": 89.71
+    },
+    "phi2": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "iphi2_n",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 125.0,
+          "y_um": 10.43
+        },
+        {
+          "block": "iphi2_p",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 128.5,
+          "y_um": 26.64
+        },
+        {
+          "block": "ip2d_0_n",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 131.5,
+          "y_um": 11.25
+        },
+        {
+          "block": "ip2d_0_p",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 135.0,
+          "y_um": 25.97
+        }
+      ],
+      "spine_y_um": 18.0,
+      "spine_x_um": [
+        125.0,
+        135.0
+      ],
+      "wire_length_um": 64.25
+    },
+    "core2": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "ncore2_na",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 106.5,
+          "y_um": 9.99
+        },
+        {
+          "block": "ncore2_nb",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 109.0,
+          "y_um": 9.99
+        },
+        {
+          "block": "ncore2_pb",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 112.5,
+          "y_um": 28.98
+        },
+        {
+          "block": "ic2a_n",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 115.5,
+          "y_um": 11.25
+        },
+        {
+          "block": "ic2a_p",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 119.0,
+          "y_um": 25.97
+        }
+      ],
+      "spine_y_um": 19.0,
+      "spine_x_um": [
+        106.5,
+        119.0
+      ],
+      "wire_length_um": 59.37
+    },
+    "core1": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "ncore1_na",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 11.0,
+          "y_um": 9.99
+        },
+        {
+          "block": "ncore1_nb",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 13.5,
+          "y_um": 9.99
+        },
+        {
+          "block": "ncore1_pb",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 17.0,
+          "y_um": 28.98
+        },
+        {
+          "block": "ie1_n",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 20.0,
+          "y_um": 11.25
+        },
+        {
+          "block": "ie1_p",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 23.5,
+          "y_um": 25.97
+        },
+        {
+          "block": "id1_0_n",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 35.0,
+          "y_um": 11.25
+        },
+        {
+          "block": "id1_0_p",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 38.5,
+          "y_um": 25.97
+        },
+        {
+          "block": "nphi1_na",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 65.0,
+          "y_um": 11.25
+        },
+        {
+          "block": "nphi1_pa",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 68.5,
+          "y_um": 25.97
+        }
+      ],
+      "spine_y_um": 17.5,
+      "spine_x_um": [
+        11.0,
+        68.5
+      ],
+      "wire_length_um": 135.62
+    },
+    "p2d": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "ncore1_nb",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 13.0,
+          "y_um": 11.25
+        },
+        {
+          "block": "ncore1_pb",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 16.5,
+          "y_um": 25.97
+        },
+        {
+          "block": "ip2d_1_n",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 139.5,
+          "y_um": 9.99
+        },
+        {
+          "block": "ip2d_1_p",
+          "plane": "met1",
+          "ports": [
+            "U0_D"
+          ],
+          "column_x_um": 143.0,
+          "y_um": 27.48
+        }
+      ],
+      "spine_y_um": 19.5,
+      "spine_x_um": [
+        13.0,
+        143.0
+      ],
+      "wire_length_um": 165.78
+    },
+    "clk": {
+      "channel": "signal",
+      "anchors": [
+        {
+          "block": "ickb_n",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 3.5,
+          "y_um": 11.25
+        },
+        {
+          "block": "ickb_p",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 7.0,
+          "y_um": 25.97
+        },
+        {
+          "block": "ncore2_na",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 106.0,
+          "y_um": 11.25
+        },
+        {
+          "block": "ncore2_pa",
+          "plane": "met1",
+          "ports": [
+            "U0_G"
+          ],
+          "column_x_um": 109.5,
+          "y_um": 25.97
+        }
+      ],
+      "spine_y_um": 17.0,
+      "spine_x_um": [
+        3.5,
+        109.5
+      ],
+      "wire_length_um": 153.135
+    },
+    "vssa": {
+      "channel": "vssa",
+      "anchors": [
+        {
+          "block": "ptapring",
+          "plane": "met1",
+          "ports": [
+            "TAP_W"
+          ],
+          "column_x_um": 0.5,
+          "y_um": 5.73
+        },
+        {
+          "block": "ickb_n",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 3.0,
+          "y_um": 9.99
+        },
+        {
+          "block": "ncore1_na",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 10.0,
+          "y_um": 9.99
+        },
+        {
+          "block": "ncore1_nb",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 12.5,
+          "y_um": 9.99
+        },
+        {
+          "block": "ie1_n",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 19.5,
+          "y_um": 9.74
+        },
+        {
+          "block": "iphi1e_n",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 26.5,
+          "y_um": 3.21
+        },
+        {
+          "block": "id1_0_n",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 34.5,
+          "y_um": 9.99
+        },
+        {
+          "block": "id1_1_n",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 42.0,
+          "y_um": 9.99
+        },
+        {
+          "block": "id1_2_n",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 49.5,
+          "y_um": 9.99
+        },
+        {
+          "block": "id1_3_n",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 57.0,
+          "y_um": 9.99
+        },
+        {
+          "block": "nphi1_na",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 64.5,
+          "y_um": 9.74
+        },
+        {
+          "block": "nphi1_nb",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 67.0,
+          "y_um": 9.74
+        },
+        {
+          "block": "iphi1_n",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 74.0,
+          "y_um": 3.21
+        },
+        {
+          "block": "iphi1b_n",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 82.0,
+          "y_um": 3.21
+        },
+        {
+          "block": "ip1d_0_n",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 90.5,
+          "y_um": 9.99
+        },
+        {
+          "block": "ip1d_1_n",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 98.0,
+          "y_um": 9.99
+        },
+        {
+          "block": "ncore2_na",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 105.5,
+          "y_um": 9.99
+        },
+        {
+          "block": "ncore2_nb",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 108.0,
+          "y_um": 9.99
+        },
+        {
+          "block": "ic2a_n",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 115.0,
+          "y_um": 9.74
+        },
+        {
+          "block": "iphi2_n",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 122.0,
+          "y_um": 3.21
+        },
+        {
+          "block": "ip2d_0_n",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 131.0,
+          "y_um": 9.99
+        },
+        {
+          "block": "ip2d_1_n",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 138.5,
+          "y_um": 9.99
+        }
+      ],
+      "spine_y_um": 1.5,
+      "spine_x_um": [
+        0.5,
+        138.5
+      ],
+      "wire_length_um": 314.625
+    },
+    "vdda": {
+      "channel": "vdda",
+      "anchors": [
+        {
+          "block": "ntapring",
+          "plane": "met1",
+          "ports": [
+            "TAP_W"
+          ],
+          "column_x_um": 4.5,
+          "y_um": 34.34
+        },
+        {
+          "block": "ickb_p",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 6.5,
+          "y_um": 27.98
+        },
+        {
+          "block": "ncore1_pa",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 15.0,
+          "y_um": 28.98
+        },
+        {
+          "block": "ie1_p",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 23.0,
+          "y_um": 28.98
+        },
+        {
+          "block": "iphi1e_p",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 30.0,
+          "y_um": 39.86
+        },
+        {
+          "block": "id1_0_p",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 38.0,
+          "y_um": 27.98
+        },
+        {
+          "block": "id1_1_p",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 45.5,
+          "y_um": 27.98
+        },
+        {
+          "block": "id1_2_p",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 53.0,
+          "y_um": 27.98
+        },
+        {
+          "block": "id1_3_p",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 60.5,
+          "y_um": 27.98
+        },
+        {
+          "block": "nphi1_pa",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 69.5,
+          "y_um": 30.98
+        },
+        {
+          "block": "iphi1_p",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 77.5,
+          "y_um": 39.86
+        },
+        {
+          "block": "iphi1b_p",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 85.5,
+          "y_um": 39.86
+        },
+        {
+          "block": "ip1d_0_p",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 94.0,
+          "y_um": 27.98
+        },
+        {
+          "block": "ip1d_1_p",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 101.5,
+          "y_um": 27.98
+        },
+        {
+          "block": "ncore2_pa",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 110.5,
+          "y_um": 28.98
+        },
+        {
+          "block": "ic2a_p",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 118.5,
+          "y_um": 28.98
+        },
+        {
+          "block": "iphi2_p",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 125.5,
+          "y_um": 39.86
+        },
+        {
+          "block": "ip2d_0_p",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 134.5,
+          "y_um": 27.98
+        },
+        {
+          "block": "ip2d_1_p",
+          "plane": "met1",
+          "ports": [
+            "U0_S"
+          ],
+          "column_x_um": 142.0,
+          "y_um": 27.98
+        }
+      ],
+      "spine_y_um": 41.5,
+      "spine_x_um": [
+        4.5,
+        142.0
+      ],
+      "wire_length_um": 360.05
+    }
+  }
+}

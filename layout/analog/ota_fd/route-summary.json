@@ -177,7 +177,7 @@
           "ports": [
             "R1_B"
           ],
-          "column_x_um": 2.0,
+          "column_x_um": 3.0,
           "y_um": 3.65
         },
         {
@@ -186,7 +186,7 @@
           "ports": [
             "R0_A"
           ],
-          "column_x_um": 2.5,
+          "column_x_um": 3.5,
           "y_um": 1.05
         },
         {
@@ -233,7 +233,7 @@
         51.0,
         24.5
       ],
-      "wire_length_um": 210.68
+      "wire_length_um": 209.68
     },
     "vcn": {
       "anchors": [
@@ -477,7 +477,7 @@
           "ports": [
             "R0_B"
           ],
-          "column_x_um": 82.0,
+          "column_x_um": 85.0,
           "y_um": 15.25
         }
       ],
@@ -489,7 +489,7 @@
         95.5,
         67.5
       ],
-      "wire_length_um": 304.725
+      "wire_length_um": 307.72
     },
     "cs": {
       "anchors": [
@@ -576,14 +576,14 @@
           "ports": [
             "R0_A"
           ],
-          "column_x_um": 77.5,
+          "column_x_um": 78.0,
           "y_um": 15.75
         }
       ],
       "spine_y_um": [
         38.5
       ],
-      "wire_length_um": 104.915
+      "wire_length_um": 105.37
     },
     "fa": {
       "anchors": [
@@ -968,7 +968,7 @@
           "ports": [
             "R0_B"
           ],
-          "column_x_um": 353.0,
+          "column_x_um": 355.5,
           "y_um": 1.55
         }
       ],
@@ -979,7 +979,7 @@
         71.0,
         7.5
       ],
-      "wire_length_um": 542.87
+      "wire_length_um": 545.465
     },
     "outn": {
       "anchors": [
@@ -1027,7 +1027,7 @@
           "ports": [
             "C1_BOT"
           ],
-          "column_x_um": 63.0,
+          "column_x_um": 63.5,
           "y_um": 13.0
         },
         {
@@ -1036,7 +1036,7 @@
           "ports": [
             "R1_A"
           ],
-          "column_x_um": 352.5,
+          "column_x_um": 355.0,
           "y_um": 4.15
         }
       ],
@@ -1047,7 +1047,7 @@
         70.5,
         8.5
       ],
-      "wire_length_um": 536.96
+      "wire_length_um": 539.725
     },
     "ibias": {
       "anchors": [
@@ -1157,7 +1157,7 @@
           "ports": [
             "TAP_W"
           ],
-          "column_x_um": 3.5,
+          "column_x_um": 2.5,
           "y_um": 89.46
         },
         {
@@ -1257,27 +1257,27 @@
         73.5,
         73.0
       ],
-      "wire_length_um": 149.6
+      "wire_length_um": 151.6
     },
     "vdda": {
       "anchors": [
-        {
-          "block": "ccm",
-          "plane": "cap3",
-          "ports": [
-            "C0_BOT"
-          ],
-          "column_x_um": 1.0,
-          "y_um": 13.0
-        },
         {
           "block": "ntapring",
           "plane": "met1",
           "ports": [
             "TAP_W"
           ],
-          "column_x_um": 3.0,
+          "column_x_um": 0.5,
           "y_um": 130.07
+        },
+        {
+          "block": "ccm",
+          "plane": "cap3",
+          "ports": [
+            "C0_BOT"
+          ],
+          "column_x_um": 1.5,
+          "y_um": 13.0
         },
         {
           "block": "ptop",
@@ -1361,7 +1361,7 @@
       ],
       "spine_y_um": [
         71.5,
-        127.0,
+        68.5,
         130.5,
         128.0,
         122.5,
@@ -1369,20 +1369,20 @@
         121.5,
         120.0
       ],
-      "wire_length_um": 288.86
+      "wire_length_um": 347.36
     }
   },
   "row_extents_um": {
     "res": {
       "x0": 2.0,
       "y0": 0.0,
-      "x1": 353.28,
+      "x1": 356.82,
       "y1": 5.2
     },
     "caps": {
       "x0": 2.0,
       "y0": 14.2,
-      "x1": 82.62,
+      "x1": 86.16,
       "y1": 60.32
     },
     "nbias": {

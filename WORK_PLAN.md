@@ -1,15 +1,15 @@
 # Work Plan
 
-Roadmap generated from current GitHub label state by the Guide role. Only the region between the markers is machine-generated.
+Backlog snapshot generated from GitHub labels by the Guide role. See the [roadmap](ROADMAP.md) for project direction. Only the region between the markers is machine-generated.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-04T12:13:15Z (snapshot; compare against live labels)_
+_Generated: 2026-12-09T15:58:40Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
-- **#199**: comparator-decision: settle the sf/1.620V/-40C trip corner by measurement (DR-007, grounds reporting) *(held: champion merge-risk hold: ratification by merge, operator release and fresh EE/market keys outstanding)*
-- **#257**: feat(design): rescale integrators to C1=C2=0.3 and record DR-007 *(held: champion merge-risk hold)*
+- **#199**: comparator-decision: settle the sf/1.620V/-40C trip corner by measurement (DR-012, grounds reporting) *(held: champion ratification/operator ruling hold)*
+- **#257**: feat(design): rescale integrators to C1=C2=0.3 and record DR-013 *(held: champion merge-risk hold)*
 
 ## Very Important
 
@@ -21,12 +21,9 @@ Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human 
 
 `loom:important`; taken before unlabelled work.
 
-- **#29**: T1 item 2 (layout, analog partition): modulator layout per the DR-004 floorplan, generated GDS *(held)*
-- **#121**: Analog layout 3/3: generated GDS of the non-overlapping clock generator cell (clkgen) *(held)*
 - **#138**: First integrator misses the spec 5.3 total-thermal noise budget by 16-18 dB at all 45 corners: OTA flicker noise dominates, and 5.3 has no 1/f allocation *(held)*
 - **#142**: Decision record: add an amplifier 1/f line to the spec 5.3 noise budget without changing the 80 dB total
 - **#143**: First integrator: cut OTA flicker noise to the spec 5.3 line (resize the 1/f-dominant devices, or a flicker-cancelling stage) and re-run the OTA-dependent benches *(held)*
-- **#330**: Bump the klt pin to the first release containing klayout-tools PR 6059, record the DR-008 re-read, and un-park #121 (clkgen layout) *(held)*
 
 ## Ready
 
@@ -44,6 +41,8 @@ _None._
 
 Issues currently being built (`loom:building`).
 
+- **#31**: T1 item 3 (DRC clean): klt drc clean on both partitions and the assembled ADC, coverage quoted
+- **#35**: T1 item 7 (post-layout verification): klt pex of the modulator with the decimator in place, and an SDF-annotated decimator re-run
 - **#142**: Decision record: add an amplifier 1/f line to the spec 5.3 noise budget without changing the 80 dB total
 - **#150**: comparator-decision: the trip staircase does not bracket the comparator's trip point at sf/1.620V/-40C
 
@@ -51,30 +50,30 @@ Issues currently being built (`loom:building`).
 
 PRs waiting on Judge (`loom:review-requested`).
 
-_None._
+- **#522**: feat(layout): gate and cite a waived-clean klt drc report for the assembled top
 
 ## Approved (Awaiting Merge)
 
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
 - **#175**: docs(spec): add DR-009 amplifier 1/f line to the 5.3 noise budget, total unchanged — closes #142
-- **#199**: comparator-decision: settle the sf/1.620V/-40C trip corner by measurement (DR-007, grounds reporting) — closes #150 *(held: champion merge-risk hold: ratification by merge, operator release and fresh EE/market keys outstanding)*
-- **#257**: feat(design): rescale integrators to C1=C2=0.3 and record DR-007 *(held: champion merge-risk hold)*
+- **#199**: comparator-decision: settle the sf/1.620V/-40C trip corner by measurement (DR-012, grounds reporting) — closes #150 *(held: champion ratification/operator ruling hold)*
+- **#257**: feat(design): rescale integrators to C1=C2=0.3 and record DR-013 *(held: champion merge-risk hold)*
 
 ## Proposed
 
 Issues carrying `loom:curated`.
 
 - **#3**: Track the gap to T1 (klayout-tools design-evidence-tiers.md) *(curated)*
-- **#121**: Analog layout 3/3: generated GDS of the non-overlapping clock generator cell (clkgen) *(curated)* *(held)*
+- **#31**: T1 item 3 (DRC clean): klt drc clean on both partitions and the assembled ADC, coverage quoted *(curated)*
+- **#35**: T1 item 7 (post-layout verification): klt pex of the modulator with the decimator in place, and an SDF-annotated decimator re-run *(curated)*
 - **#142**: Decision record: add an amplifier 1/f line to the spec 5.3 noise budget without changing the 80 dB total *(curated)*
 - **#150**: comparator-decision: the trip staircase does not bracket the comparator's trip point at sf/1.620V/-40C *(curated)*
 - **#290**: DR-001 decision-record change: ratify the long-record cross-check leg that row 2's remaining evidence waits on *(curated)* *(held)*
 
 ## Proposed (Architect / Hermit)
 
-- **#445**: Consolidate duplicated MiM riser routing (connect_cap / connect) into layout_common.Router *(hermit)* *(held)*
-- **#469**: Use tone_input to generate the decimator cross-check’s six-period sine tail *(hermit)*
+_None._
 
 ## Epics
 
@@ -86,13 +85,13 @@ _None._
 |------|-------|
 | Operator merge-risk holds | 2 |
 | Very important | 1 |
-| Important | 6 |
+| Important | 3 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 2 |
-| Held, no other bucket | 16 |
-| PRs awaiting review | 0 |
+| In Progress (`loom:building`) | 4 |
+| Held, no other bucket | 14 |
+| PRs awaiting review | 1 |
 | Approved PRs awaiting merge | 3 |
-| Curated | 5 |
-| Architect / Hermit proposals | 2 |
+| Curated | 6 |
+| Architect / Hermit proposals | 0 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->

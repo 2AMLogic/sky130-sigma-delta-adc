@@ -17,14 +17,14 @@
         "role": "hygiene",
         "path": ".github/klt-version",
         "passed": true,
-        "content_hash": "sha256:f34248c2449a022d41c918d1e995ad85859a1e9f0e6f89d0af23ae4a55519f71"
+        "content_hash": "sha256:dc24feb5bd35084d8ae32a4eafbec12352707d4662401fcbcc9bbd696cde77a9"
       },
       {
         "check": "present",
         "role": "hygiene",
         "path": ".github/workflows/signoff.yml",
         "passed": true,
-        "content_hash": "sha256:f29f649c373b6dc888c092d8fb392f9cd9dd17cdd9b98b9f4d69d45e8f2ff478"
+        "content_hash": "sha256:62301e1c0859a09dff813f1022f805241fb18ac6d12440123f8463aff08484ab"
       },
       {
         "check": "present",
@@ -38,14 +38,14 @@
         "role": "hygiene",
         "path": "README.md",
         "passed": true,
-        "content_hash": "sha256:2a6c557712bbb06e1134127914a862f268057ad32c665042ce2b653084e599d2"
+        "content_hash": "sha256:38bfe88f3f6a09eb46027e629c0daec5ba51e04f3fd1af93b40fabfe9c7a833a"
       },
       {
         "check": "present",
         "role": "hygiene",
         "path": "scripts/check-ci.sh",
         "passed": true,
-        "content_hash": "sha256:1d42f60d7bc3cecea94ebd7bbf24149f100a6819821e5f8610d05688252162f5"
+        "content_hash": "sha256:1d95b2256429547abe0e1f92325593d7d862b6c99afe7bf3abb8ab4f2059e67c"
       },
       {
         "check": "command",
@@ -80,11 +80,14 @@
         "passed": true,
         "local_only": true
       }
-    ]
+    ],
+    "description": "Repo hygiene: README, license, CI workflow, the gate script holding CI's command list, and the pure-Python checks CI runs."
   },
   "provenance": {
-    "klt_version": "0.9.2",
-    "klayout_version": null,
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.14",
     "pdk": null,
     "deck": null,
     "input": {

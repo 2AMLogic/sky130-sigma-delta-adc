@@ -1,27 +1,34 @@
 #!/usr/bin/env bash
 #
 # The gate: the tool-free checks CI runs, plus the two attestation re-hash
-# steps (issue #308). The commands are written once — in this script — and
+# steps (issue #308) and the verdict-of-record check (issue #483). The
+# commands are written once — in this script — and
 # .github/workflows/signoff.yml calls this script for its no-EDA steps, so
 # a green local gate and a green `signoff` job are the same checks (see the
 # "One source for a gate" ruling: the workflow never holds a second copy of
-# the list, and nothing compares the two).
+# the list, and nothing compares the two). The same script runs `klt drc
+# --check` on every T1 item-3 report (issue #31): a DRC citation is stale
+# when its deck hash has moved, and `klt signoff` does not see that.
 #
 # This is what `npm run check:ci` / `npm test` resolve to, and it is the test
 # command a Builder records locally.
 #
-# Also here: `klt signoff --attest 9/10 ... --check ...` (#308). --check skips
-# the local_only cold_start bench and only re-hashes, so these steps need no
-# EDA tools — just the pin in .github/klt-version, taken from PATH when klt
+# Also here: `klt signoff --attest 9/10 ... --check ...` (#308) and
+# `klt signoff --manifest ... --check <record>` (#483). Neither runs a bench
+# or an EDA tool: an attestation --check skips the local_only cold_start
+# bench and only re-hashes, and the manifest --check only re-grades. Both
+# need just the pin in .github/klt-version, taken from PATH when klt
 # already reports that exact version (CI pip-installs the pin) and through
 # `uvx --from` otherwise, exactly how attestation/README.md regenerates.
 # These are the steps that caught the twice-failed item-9 envelope drift on
-# PR #306, and the ones authors never ran before pushing.
+# PR #306, and the ones authors never ran before pushing; the manifest
+# --check is the step that used to find a stale verdict of record only
+# after the push.
 #
 # Still NOT here: the full signoff re-run (it executes the bench), the
 # workflow-only steps signoff.yml keeps (checkout/setup-python/pip installs,
-# the pyflakes + compile gate, the wider committed-JSON walk, the signoff
-# byte-compare), the smoke runners and `run_synth.py`. They need ngspice,
+# the pyflakes + compile gate, the wider committed-JSON walk), the smoke
+# runners and `run_synth.py`. The re-run and the smoke runners need ngspice,
 # iverilog, yosys or the PDK; CI is their gate.
 #
 # Adding a tool-free check to CI? Add a `python3 -I ...` command to CHECKS or
@@ -48,6 +55,8 @@ CHECKS=(
   # `declared-gap` row cites the ratified record that declares it and never
   # reads as evidence (issue #131). Fixtures only: no EDA tools.
   ".|python3 -I -m unittest discover -s attestation -p 'test_*.py'"
+  # Item 1 digital netlist freshness, using a stubbed synthesis response.
+  ".|python3 -I -m unittest discover -s design/attest -p 'test_*.py'"
   ".|python3 -I -m unittest discover -s manifests -p 'test_check_content_hashes.py'"
   # The manifest's content_hash pins are the claim that a citation names
   # a particular declared input, and klt signoff verifies a citation's
@@ -58,8 +67,9 @@ CHECKS=(
   # both directions: a citation declares a pin iff the cited file carries
   # provenance.input.content_hash and equals it -- a missing pin where the
   # file carries one fails too (issue #215); a not_applicable spec/statement
-  # binding pins the cited file's own sha256. Runs before the workflow's
-  # byte-compare step so a violation names the offending key.
+  # binding pins the cited file's own sha256. A stale pin fails the signoff
+  # --check in KLT_CHECKS first, as an item gone stale_evidence; this is the
+  # check that names the offending key.
   ".|python3 -I manifests/check_content_hashes.py"
   ".|python3 -I -m unittest discover -s manifests -p 'test_check_prose_counts.py'"
   # The status documents hand-state the record's headline counts
@@ -70,6 +80,15 @@ CHECKS=(
   # disagrees; a file with no count sentence asserts nothing. Same
   # fixtures-only shape as the content-hash gate above.
   ".|python3 -I manifests/check_prose_counts.py"
+  # The verdict of record names the pinned klt as its producer (issue #483).
+  # The signoff --check in KLT_CHECKS excludes the record's `build` block on
+  # purpose (it describes how an install was provisioned, not only which
+  # release it is), so a record rendered by a dev build matches there. This
+  # asserts build.version == .github/klt-version directly: the one behaviour
+  # of the workflow's old byte-compare that --check does not have. Same
+  # fixtures-only shape as the two gates above; stdlib only, no klt.
+  ".|python3 -I -m unittest discover -s manifests -p 'test_check_signoff_producer.py'"
+  ".|python3 -I manifests/check_signoff_producer.py"
   # Decision-record numbers are unique (issue #408). A record is cited by
   # its number, and the number lives only in the filename, so two PRs that
   # each pick "the next free DR number" add differently named files and git
@@ -84,9 +103,10 @@ CHECKS=(
   # Markdown, so this binds that last link: it re-derives the row
   # projection from spec/modulator-adc.md section 1.1 and fails if the
   # Markdown no longer hashes to the value recorded in the projection.
-  # Editing the ratified spec therefore invalidates the claim loudly.
-  # Runs before the workflow's byte-compare step so the failure names the
-  # cause.
+  # Editing the ratified spec therefore invalidates the claim loudly: this is
+  # the check that names the Markdown as the cause (the signoff --check in
+  # KLT_CHECKS sees only the projection's hash, which the edit leaves
+  # unchanged).
   ".|python3 -I -m unittest discover -s spec -p 'test_*.py'"
   # Behavioural model unit tests.
   ".|python3 -I -m unittest discover -s sim/bmodel -p 'test_*.py'"
@@ -128,12 +148,32 @@ CHECKS=(
   # and request still match their generator. Fixtures only: no fleet, no
   # ngspice, no klt.
   ".|python3 -I -m unittest discover -s sim/modulator-tran -p 'test_*.py'"
-  # The digital-partition P&R runner's PDK-pin refusal (issue #158): the gate
-  # reads the stamp klt records at provenance.pdk.version, so a report whose
-  # PDK differs from sim/pdk.json -- or that records no PDK at all -- refuses
-  # with exit 2 instead of admitting an unpinned route as pinned evidence.
-  # Fixtures only: subprocess.run is patched, no klt, no openroad, no PDK.
+  # The post-layout comparison's inputs and record-admission gates (T1 item
+  # 7, analog; issue #35): the schematic DUT is the LVS reference with one
+  # line changed, the deck and request are the transient bench's, and the
+  # committed `klt pex` report still binds to the committed layout, request,
+  # deck, DUT and extracted netlists at every DR-002 anchor (a broken gate
+  # is checked against a mutated copy of the committed report). Fixtures
+  # only: no fleet, no ngspice, no klt.
+  ".|python3 -I -m unittest discover -s sim/modulator-pex -p 'test_*.py'"
+  # The digital-partition runners' gates and derivations. The P&R runner's
+  # PDK-pin refusal (issue #158): the gate reads the stamp klt records at
+  # provenance.pdk.version, so a report whose PDK differs from sim/pdk.json --
+  # or that records no PDK at all -- refuses with exit 2 instead of admitting
+  # an unpinned route as pinned evidence. The parasitic-annotated STA's
+  # evidence (T1 item 5, digital; issue #35): the committed extract report,
+  # SPEF and sta report admit, each gate refuses one mutated copy, the SPEF's
+  # ports are the DEF's pins and its nets the report's, and layout/README.md's
+  # figures are the records'. Fixtures and committed JSON only: no klt, no
+  # openroad, no PDK.
   ".|python3 -I -m unittest discover -s layout/digital -p 'test_*.py'"
+  # The decimator power bench (spec row 13; issue #35, DR-016): the trace
+  # reduction on written VCDs, the generated vectors against their sources,
+  # the stand-in map against layout/README.md's DR-008 table, the 45-point
+  # record with its 35 recorded misses, and every admission gate against a
+  # mutated copy of the committed evidence. Fixtures only: no simulator, no
+  # klt.
+  ".|python3 -I -m unittest discover -s layout/digital/power -p 'test_*.py'"
   # All layout/analog suites in one directory-scoped run (issue #211
   # collapsed the two per-suite steps that overlapped here):
   # - the analog generators' DRC-verdict guard (issue #164): `klt drc` exits
@@ -153,6 +193,31 @@ CHECKS=(
   #   shared `Router`, no fixtures.
   # Fixtures only: no klt, no PDK, no network.
   ".|python3 -I -m unittest discover -s layout/analog -p 'test_*.py'"
+  # The clkgen generator's suites, as a second layout/analog entry (issue
+  # #503): `unittest discover` does not recurse into layout/analog/clkgen/ --
+  # the cell directory is not a package (no __init__.py) and namespace-package
+  # discovery was removed in Python 3.11 -- so the run above never collected
+  # them. -s names the cell directory itself, the shape both suites document;
+  # a test added to another cell directory (integrator/, ota_fd/) needs its
+  # own entry for the same reason.
+  # - the netlist reader and gate recogniser (test_clkgen_netlist.py): the
+  #   device count the layout is graded against and the gate decomposition
+  #   the floorplan is built from, read from design/clkgen/clkgen.spice.
+  # - what gen_clkgen.py adds on top (test_gen_clkgen.py): the netlist-to-
+  #   blocks mapping, the floorplan invariants the router relies on and the
+  #   evidence gates, with the `klt gen mos_array` reports `place()` reads
+  #   synthesised from the geometry the generator was built against.
+  # Fixtures only: no klt, no PDK, no network.
+  ".|python3 -I -m unittest discover -s layout/analog/clkgen -p 'test_*.py'"
+  # The T1 item-3 DRC evidence and its driver (issue #31). The analog report
+  # is clean only by waiver, so `layout/test_run_drc.py` pins -- fixtures
+  # only: no klt, no PDK -- that every waived marker is the vendored
+  # comparator's own, at the same rule and place as in the bare-cell report;
+  # that the waiver file reaches nothing else; that the manifest's coverage
+  # quote is each envelope's own block; and that the verdict of record grades
+  # item 3 `met` in both partitions. `-s layout` collects `layout/test_*.py`
+  # alone; the partition directories have their own entries above and below.
+  ".|python3 -I -m unittest discover -s layout -p 'test_*.py'"
   # The switch probes' pure parts: that the issue #106 pass-gate sweep still
   # covers the spec row 11 input range at the resolution it claims, and that
   # the probed device pair still matches design/integrator/integrator.spice.
@@ -170,13 +235,26 @@ CHECKS=(
 # editing the report:
 #   python3 -I attestation/item8_envelope.py --check --verify-issues
 
-# The klt attestation re-hash steps, as bare commands. Each is run through
+# The klt --check steps, as bare commands: the item-9/item-10 attestation
+# re-hashes, then the verdict-of-record check (#483). Each is run through
 # the pinned klt resolved below, so a pass uses exactly the klayout-tools
-# version CI installs (.github/klt-version). Nothing else here may call klt:
-# a full re-attest executes the bench and stays out of this gate.
+# version CI installs (.github/klt-version). Nothing else here may call klt
+# for a signoff: a full re-attest executes the bench and stays out of this
+# gate. The one other klt caller is the DRC freshness loop below.
+#
+# The verdict-of-record entry re-grades manifests/sky130-sigma-delta-adc.json
+# and compares the result with the committed record field by field (0 match,
+# 3 drifted with the moved fields named, 1 missing or unparseable). It
+# replaces the render-and-`cmp` the workflow used to run: that failed on a
+# `build` block that moved with the install's provisioning route, which
+# `--check` excludes on purpose -- the producer pin it carried is asserted
+# by manifests/check_signoff_producer.py in CHECKS instead. Last in this
+# list, so an envelope drift is named by its own re-hash step before the
+# record it made stale is reported.
 KLT_CHECKS=(
   "klt signoff --attest 9 --inventory attestation/item9-inventory.json --check attestation/item9-envelope.json"
   "klt signoff --attest 10 --inventory attestation/item10-inventory.json --check attestation/item10-envelope.json"
+  "klt signoff --manifest manifests/sky130-sigma-delta-adc.json --check manifests/sky130-sigma-delta-adc.signoff.json"
 )
 
 # ---------------------------------------------------------------------------
@@ -250,11 +328,12 @@ if [ -z "$KLT_CMD" ]; then
     cat >&2 <<EOF
 check:ci: FAIL - no klt matching the pin on PATH and uvx is not available.
 
-The item-9 and item-10 attestation re-hash steps (klt signoff --check) run
-the klayout-tools version CI installs (.github/klt-version = $KLT_PIN_VERSION).
-The klt on PATH (if any) is not that version, so they must go through
-"uvx --from $KLT_PIN". These checks are not skipped: the gate fails so a
-local pass cannot mean "the attestation checks did not run".
+The item-9 and item-10 attestation re-hash steps and the verdict-of-record
+check (klt signoff --check) run the klayout-tools version CI installs
+(.github/klt-version = $KLT_PIN_VERSION). The klt on PATH (if any) is not
+that version, so they must go through "uvx --from $KLT_PIN". These checks
+are not skipped: the gate fails so a local pass cannot mean "the
+attestation checks did not run".
 
 Either install uv, which provides uvx, and re-run:
 
@@ -273,7 +352,14 @@ fi
 # The tool-free checks, in order, stopping at the first failure. Plus the
 # committed-JSON parse the gate has always done.
 # ---------------------------------------------------------------------------
-total=$(( ${#CHECKS[@]} + ${#KLT_CHECKS[@]} + 1 ))
+# The T1 item-3 DRC reports the freshness loop below checks (issue #31).
+mapfile -t DRC_REPORTS < <("$PY" -I layout/run_drc.py --list-reports)
+if [ "${#DRC_REPORTS[@]}" -eq 0 ]; then
+  echo "check:ci: FAIL - layout/run_drc.py --list-reports named no T1 item-3 DRC report" >&2
+  exit 1
+fi
+
+total=$(( ${#CHECKS[@]} + ${#KLT_CHECKS[@]} + ${#DRC_REPORTS[@]} + 1 ))
 step=0
 
 run_step() {
@@ -295,14 +381,30 @@ run_step() {
 run_step "committed JSON parses" "." \
   "'$PY' -I -c \"import json,pathlib; fs=sorted(pathlib.Path('manifests').rglob('*.json')); assert fs, 'no manifests found'; [json.load(open(f)) for f in fs]; print('ok:', len(fs), 'manifest JSON files parse')\""
 
-# The klt --check steps, right after the JSON parse: --check only re-hashes,
-# so these are the fastest detectors of the inventory/envelope drift that
-# failed PR #306's CI twice, and failing here spares the python suites.
+# The klt --check steps, right after the JSON parse: --check re-hashes or
+# re-grades and runs no bench, so these are the fastest detectors of the
+# inventory/envelope drift that failed PR #306's CI twice and of a stale
+# verdict of record, and failing here spares the python suites.
 # The entries carry a bare leading "klt " (the command uvx would run);
 # "$KLT_CMD" is that command in both branches, so the prefix is stripped
 # and re-prefixed with the resolved runner.
 for entry in "${KLT_CHECKS[@]}"; do
   run_step "pinned-klt step: $entry" "." "$KLT_CMD ${entry#klt }"
+done
+
+# DRC freshness (issue #31): T1 item 3 needs *fresh* `klt drc` reports, and
+# `klt signoff` re-hashes a citation's layout but never its deck -- a report
+# produced by another klt build graded `met` while `klt drc --check` on it
+# exited 3 (2AMLogic/klayout-tools#9550). So every report the item-3
+# citations lead to, the bare-cell report beside the analog one included,
+# gets `klt drc --check` under the pin: a re-hash of the layout, the deck and
+# the waiver file, no PDK and no deck run (exit 0 match, 3 drifted).
+# `layout/run_drc.py --list-reports` reads the paths from the manifest, so
+# this list does not move when the reports are regenerated; a driver that
+# names none is an error, never an empty loop that passes (it is resolved
+# above, beside the step total).
+for report in "${DRC_REPORTS[@]}"; do
+  run_step "pinned-klt step: klt drc --check $report" "." "$KLT_CMD drc --check $report"
 done
 
 for entry in "${CHECKS[@]}"; do

@@ -48,6 +48,12 @@ delta-sigma ADC.
     #35, not the closed item-5 tracker #33, matching rows 13, 14 and the
     45-corner power row in `measurements/characterization.md`; DR-008's
     Decision is unchanged
+  - [DR-008 corrigendum 04](decisions/DR-008-corrigendum-04.md) — the
+    klt-pin reopen trigger's second discharge, at the `0.10.0` pin: the
+    first `klt characterize` ground's combinational-arcs clause no longer
+    holds on a released klt (sequential arcs are in its Scope), while
+    one-corner-per-invocation still does, so the rejection stands on its
+    second and third grounds; DR-008's Decision is unchanged
   - [DR-010](decisions/DR-010-input-sampling-completeness.md) —
     input-sampling completeness line (error ≤ 1e-4 at both amplitudes over
     the DR-002 grid, on the bottom-plate-only reading) and the low-Vth
@@ -60,6 +66,17 @@ delta-sigma ADC.
   - [DR-012](decisions/DR-012-comparator-trip-bracketing.md) — comparator trip bracketing at
     `sf`/1.620 V/−40 °C. The historical grid missed the trip. The revised
     modulator brackets it in a single-corner simulation.
+  - [DR-014](decisions/DR-014-vendored-comparator-drc-waiver.md) — the vendored
+    comparator's own DRC markers are waived, exactly and gated, in the analog
+    partition's item-3 evidence; the deck is not relaxed and the waiver ends with
+    the pin move (#511)
+  - [DR-015](decisions/DR-015-domain-crossing.md) — how `bs` and the clock cross
+    from `VDDA` to `VDDD` at the assembled top: no level shifter where both rails
+    are one supply, the decimator's own root clock buffer is DR-004's buffer on
+    `VDDD`, and the bitstream crosses once on a shield tied to `vssa` only
+  - [DR-016](decisions/DR-016-decimator-power-corner-set.md) — the decimator's
+    power row is reported on the DR-008 corner set with its activity basis
+    named; the other 35 DR-002 points are a declared gap for it too
 
 Pinned sibling references live in [`../reuse.lock.json`](../reuse.lock.json).
 

@@ -75,17 +75,19 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from layout_common import (DBU, GRID_UM, L_MET1, L_MET1_PIN,
-                           L_MET2, L_MET3, L_MET4, L_VIA, L_VIA2, L_VIA3,
+                           DIR_MAP as _DIR_MAP, check_orientation_agrees,
+                           orient_bbox, orient_xy,
+                           L_MET2, L_MET3, L_MET4, L_VIA, L_VIA2,
                            MET34_SPACE_UM, MET34_W_UM, PAD34_UM, PDK_VARIANT,
-                           TRUNK_PITCH_UM, VIA2_UM, VIA3_UM,
+                           TRUNK_PITCH_UM, VIA2_UM,
                            VIA_UM, WIRE_UM, Anchor, Rect, RouteError,
-                           Router as RouterBase, assert_drc_clean,
+                           Router as RouterBase,
                            collect_anchors as collect_cell_anchors,
                            compose_request, draw_compose_and_drc,
-                           extract_nets, finalize_routing, finish_net,
-                           gen_blocks, group_anchors_by_net, klt_pin, nm,
-                           parse_extract_devices, ring_params, run, run_cli,
-                           snap)
+                           extract_nets, extract_pin_names, finalize_routing,
+                           finish_net, gen_blocks, group_anchors_by_net,
+                           klt_pin, nm, parse_extract_devices, ring_params,
+                           run, run_cli, snap)
 
 # --- sky130A GDS layer numbers ------------------------------------------------
 # The router core's layers (L_MCON/L_MET1/L_MET2/L_VIA), the anchor
@@ -93,8 +95,9 @@ from layout_common import (DBU, GRID_UM, L_MET1, L_MET1_PIN,
 # (L_MET1_PIN/L_VIA2/L_VIA3, VIA2_UM/VIA3_UM/MET34_*_UM/PAD34_UM -- issue
 # #377, the table this header used to re-paste from the sibling OTA
 # generator) and the net-finishing/compose/DRC helpers all come from
-# layout_common, imported here so the shared-table tests can pin that both
-# generators carry the one definition.
+# layout_common, and the generator imports only the names its own body
+# calls: L_VIA3/VIA3_UM are read by connect_cap and assert_drc_clean by
+# draw_compose_and_drc, both in layout_common.
 L_LVTN = (125, 44)
 
 # --- rule-derived geometry (sky130 deck minimums plus margin) -----------------
@@ -140,7 +143,7 @@ TOP_CELL = "integrator"
 #: produce a stale stream.
 OTA_GDS_REL = "../ota_fd/ota_fd.gds"
 OTA_CELL = "ota_fd"
-OTA_GDS_SHA256 = "27ace056b255428e05c0fd6293dd08239fe97ba67379f6a330c30a94eeefe976"
+OTA_GDS_SHA256 = "852c9b6c4880ce903affc32bba25df1f9fa375e29d3dc6797dc5f05b90bf02c2"
 
 #: The reference netlist, and its hash, pinned for the same reason: #129/#147
 #: can re-size the switches drawn here and #143 the OTA, and a drawn cell whose
@@ -450,37 +453,10 @@ def sha256_of(path: Path) -> str:
 
 
 # --- orientation --------------------------------------------------------------
-#: `klt gen-compose`'s own `blocks[].orientation` point transforms, mirrored
-#: here so the floorplan can reason about a block's placed bbox and ports
-#: without a round trip.  Kept identical to gen_compose's `_apply_orientation_um`
-#: /`_ORIENTATION_DIRECTION_MAP`; `check_orientation_agrees()` asserts it.
-_DIR_MAP = {
-    "none": {0: 0, 90: 90, 180: 180, 270: 270},
-    "mirror_x": {0: 180, 90: 90, 180: 0, 270: 270},
-    "mirror_y": {0: 0, 90: 270, 180: 180, 270: 90},
-    "rotate_180": {0: 180, 90: 270, 180: 0, 270: 90},
-}
 #: The orientation an n-side block takes, given its p-side partner's -- the
 #: reflection about a horizontal axis (`mirror_y` composed with it).
 _MIRROR_OF = {"none": "mirror_y", "mirror_y": "none",
               "rotate_180": "mirror_x", "mirror_x": "rotate_180"}
-
-
-def orient_xy(x: float, y: float, orientation: str) -> tuple[float, float]:
-    if orientation == "mirror_x":
-        return -x, y
-    if orientation == "mirror_y":
-        return x, -y
-    if orientation == "rotate_180":
-        return -x, -y
-    return x, y
-
-
-def orient_bbox(bb: dict, orientation: str) -> dict:
-    x0, y0 = orient_xy(bb["x0"], bb["y0"], orientation)
-    x1, y1 = orient_xy(bb["x1"], bb["y1"], orientation)
-    return {"x0": min(x0, x1), "y0": min(y0, y1),
-            "x1": max(x0, x1), "y1": max(y0, y1)}
 
 
 # --- blocks -------------------------------------------------------------------
@@ -715,7 +691,9 @@ class Router(RouterBase):
     class-level policies: the boundary-clipped column proposal and the
     net-tagging metal helpers, which land this cell's met1/met3/met4
     rectangles in ``by_net`` for ``summing_node_report()`` to read back.
-    What stays an override is this cell's own MiM risers and OTA escapes.
+    The MiM risers are the shared ``connect_cap`` (#445) reading this cell's
+    two rules, its port-following escape edge and its clearance; what stays
+    an override beyond those is this cell's OTA escapes and pinned commit.
     The met2 search budget is the shared ``connect_met1`` reading
     ``COL_BUDGET`` (48 here, against the sibling's 24), and ``finish_trunks``
     is the shared one (this cell measured exactly one zero-height trunk, an
@@ -733,41 +711,27 @@ class Router(RouterBase):
     #: back from ``by_net``, so the shared helpers name their net.
     TAG_METAL_BY_NET = True
 
-    # -- the ways a net reaches a block ---------------------------------------
-    def connect_cap(self, a: Anchor) -> tuple[float, float]:
-        """A MiM terminal: a same-layer run out of the block, then a via stack
-        down to met2.  The run leaves by whichever block edge the port already
-        faces, so a mirrored capacitor escapes on its own mirrored side."""
-        if a.plane == "cap3":
-            layer, store, space = L_MET3, self.met3, MET34_SPACE_UM
-            x_run = snap(a.x0 + (0.3 if a.port_dir == 180 else -0.3))
-        else:
-            layer, store, space = L_MET4, self.met4, MET34_SPACE_UM
-            x_run = snap(a.x0)
-        y_drop = snap(a.block_y1 + 1.2 if a.port_dir == 90 or
-                      (a.port_dir not in (90, 270) and a.y > (a.block_y0 + a.block_y1) / 2)
-                      else a.block_y0 - 1.2)
-        vert = Rect.vwire(x_run, a.y, y_drop, MET34_W_UM)
-        for col in self.columns(x_run - 2.0, x_run + 2.0, x_run):
-            if not self.neighbours_free(col):
-                continue
-            horiz = Rect.hwire(x_run, col, y_drop, MET34_W_UM)
-            pad = Rect.centred(col, y_drop, PAD34_UM, PAD34_UM)
-            if not self._free(store, a.net, [vert, horiz, pad], space):
-                continue
-            if layer == L_MET4 and not self._free(self.met3, a.net, [pad], space):
-                continue
-            self.reserve_column(col, neighbours=True)
-            self.add_met(layer, store, a.net, [vert, horiz])
-            self.add_met(L_MET3, self.met3, a.net, [pad])
-            if layer == L_MET4:
-                self.add_shape(L_VIA3, Rect.centred(col, y_drop, VIA3_UM, VIA3_UM))
-            self.add_shape(L_VIA2, Rect.centred(col, y_drop, VIA2_UM, VIA2_UM))
-            self.add_shape(L_MET2, Rect.centred(col, y_drop, PAD34_UM, PAD34_UM), a.net)
-            self.trunk_y[(a.net, col)].append(y_drop)
-            return col, y_drop
-        raise RouteError(f"no met3/met4 riser for {a.net} at {a.block}")
+    # -- this cell's MiM riser rules (the shared connect_cap reads both) -----
+    def cap_escape_y(self, a: Anchor) -> float:
+        """This cell's port-following rule: the run leaves by whichever block
+        edge the port already faces, so a mirrored capacitor escapes on its
+        own mirrored side; a port with no vertical facing goes up only when
+        it lies strictly above the block's midpoint."""
+        return a.block_y1 + 1.2 if a.port_dir == 90 or (
+            a.port_dir not in (90, 270)
+            and a.y > (a.block_y0 + a.block_y1) / 2) else a.block_y0 - 1.2
 
+    def cap_free(self, a: Anchor, layer, store, vert: Rect, horiz: Rect,
+                 pad: Rect) -> bool:
+        """This cell's clearance rule: every rectangle, the landing pad
+        included, clears the run's own plane at 0.3um; on a met4 run the pad
+        clears met3 as well."""
+        if not self._free(store, a.net, [vert, horiz, pad], MET34_SPACE_UM):
+            return False
+        return layer != L_MET4 or self._free(self.met3, a.net, [pad],
+                                             MET34_SPACE_UM)
+
+    # -- the ways a net reaches a block ---------------------------------------
     def connect_ota(self, a: Anchor, col: float) -> tuple[float, float]:
         """One of the eight OTA escapes, on a column this net owns outright.
 
@@ -802,24 +766,20 @@ class Router(RouterBase):
         return col, y
 
     def connect_pinned(self, a: Anchor, col: float) -> tuple[float, float]:
-        """Run the shared connector for `a` with the column proposal pinned to
-        exactly ``col``.
+        """Run the shared connector for `a` on exactly ``col``.
 
         The matched-pair allocator picks both nets' columns jointly; the
         commit path -- jog tracks, met1 freedom, the via stacks -- stays the
-        shared base's, driven through a one-column proposal.  The shared
-        search reserves a column only after every freedom check passes, so a
-        pinned commit either places the trunk exactly there or raises without
-        touching the field, and the allocator can offer the next candidate.
+        shared base's, driven through the connectors' ``pinned_col``: the
+        one candidate either may try, in place of the router's own column
+        proposal for this call (#487).  The shared search reserves a column
+        only after every freedom check passes, so a pinned commit either
+        places the trunk exactly there or raises without touching the
+        field, and the allocator can offer the next candidate.
         """
-        self_columns = self.columns
-        self.columns = lambda x0, x1, pref: [col]  # noqa: E731
-        try:
-            if a.plane in ("cap3", "cap4"):
-                return self.connect_cap(a)
-            return self.connect_met1(a)
-        finally:
-            self.columns = self_columns
+        if a.plane in ("cap3", "cap4"):
+            return self.connect_cap(a, pinned_col=col)
+        return self.connect_met1(a, pinned_col=col)
 
     # -- trunk-to-trunk spine --------------------------------------------------
     # route_spine and finish_trunks are both the shared base's now: the shared
@@ -1319,19 +1279,6 @@ def build(blocks: dict[str, Block], ota: dict, axis_y: float, ota_x: float):
 
 
 # --- device-count evidence ----------------------------------------------------
-def extracted_pins(netlist_text: str) -> list[list[str]]:
-    """The extracted pin list, one entry per *pin*, each a list of the label
-    texts that resolved to it.
-
-    `klt extract` joins several labels on one node with commas (`outn,voutn`),
-    which is itself the evidence that two differently-named labels landed on
-    the same net -- so the names are kept grouped rather than flattened.
-    """
-    groups = [line.split()[-1].split(",") for line in netlist_text.splitlines()
-              if line.startswith("* pin ")]
-    return sorted(sorted(g) for g in groups)
-
-
 def flavour_blind(counts: dict[str, int]) -> dict[str, int]:
     """Per-model counts collapsed onto the three flavour-blind families issue
     #119's acceptance criterion names."""
@@ -1427,50 +1374,6 @@ def ota_port_report(klt_cmd: list[str], out_dir: Path,
             "source_digest": block["source_digest"]}
 
 
-def check_orientation_agrees(klt_cmd: list[str],
-                             out_dir: Path, reports: dict[str, dict]) -> None:
-    """Assert this script's own orientation maths matches `klt gen-compose`'s.
-
-    The floorplan places mirrored blocks by transforming their reported bbox
-    here rather than round-tripping through the composer, so a divergence
-    between the two would move geometry silently.  One throwaway compose with
-    every orientation in use pins them together.
-    """
-    key = sorted(reports)[0]
-    orientations = ["none", "mirror_x", "mirror_y", "rotate_180"]
-    request = {
-        "schema": "klt.gen_compose.request/1",
-        "pdk": {"variant": PDK_VARIANT},
-        "blocks": [{"id": f"o{i}", "generator_report": f"{key}.json",
-                    "orientation": o} for i, o in enumerate(orientations)],
-        "placement": {"strategy": "explicit",
-                      "order": [f"o{i}" for i in range(len(orientations))],
-                      "origins_um": {f"o{i}": {"x": 40.0 * i, "y": 40.0 * i}
-                                     for i in range(len(orientations))}},
-        "connectivity": [],
-        "options": {"cell_name": "orient_probe", "output": "orient_probe.gds"},
-    }
-    (out_dir / "orient.request.json").write_text(json.dumps(request, indent=2) + "\n")
-    r = run([*klt_cmd, "gen-compose", "orient.request.json", "--format", "json"],
-            cwd=out_dir)
-    report = json.loads(r.stdout)
-    if report.get("error"):
-        raise RuntimeError(f"orientation check: {report['error']}")
-    for i, o in enumerate(orientations):
-        want = orient_bbox(reports[key]["bbox_um"], o)
-        got = report["blocks"][i]["bbox_um"]
-        for axis in ("x0", "x1"):
-            if abs(want[axis] + 40.0 * i - got[axis]) > 1e-6:
-                raise RuntimeError(
-                    f"orientation '{o}': this script computes {want}, "
-                    f"klt gen-compose placed {got}")
-        for axis in ("y0", "y1"):
-            if abs(want[axis] + 40.0 * i - got[axis]) > 1e-6:
-                raise RuntimeError(
-                    f"orientation '{o}': this script computes {want}, "
-                    f"klt gen-compose placed {got}")
-
-
 def flow(klt_cmd: list[str], pdk_root: Path, out_dir: Path, cell_dir: Path,
          verbose: bool = True) -> dict:
     pdk_args = ["--pdk", PDK_VARIANT, "--pdk-root", str(pdk_root)]
@@ -1502,7 +1405,9 @@ def flow(klt_cmd: list[str], pdk_root: Path, out_dir: Path, cell_dir: Path,
     reports = gen_blocks(klt_cmd, pdk_args, out_dir,
                          [(key, GEOMETRIES[key][0], key.upper(),
                            GEOMETRIES[key][1]) for key in wanted])
-    check_orientation_agrees(klt_cmd, out_dir, reports)
+    probe_key = sorted(reports)[0]
+    check_orientation_agrees(klt_cmd, out_dir, f"{probe_key}.json",
+                             reports[probe_key]["bbox_um"])
 
     # -- 2. floorplan ----------------------------------------------------------
     say("[2/7] floorplan + body-tie rings + OTA placement")
@@ -1602,7 +1507,7 @@ def flow(klt_cmd: list[str], pdk_root: Path, out_dir: Path, cell_dir: Path,
     # output labels must come back *sharing* a pin with this cell's own
     # voutp/voutn label, which is the check that the OTA's outputs really are
     # the nets the integrating capacitors sit on.
-    pins = extracted_pins(whole)
+    pins = extract_pin_names(whole, grouped=True)
     expected_pins = sorted(
         sorted(g) for g in
         [[n] for n in PIN_NETS if n not in ("voutp", "voutn")]

@@ -14,7 +14,7 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from settling_common import CAPACITY_WAIT_S, anchor_units, request  # noqa: E402
+from settling_common import anchor_units, request  # noqa: E402
 
 # ------------------------------------------------------------------ cells ---
 # Two loads, both present in the same deck (two OTA instances, each in its own
@@ -310,21 +310,18 @@ REQUEST = "request.json"
 
 
 def build_request():
-    r = request(DECK, measurements(), t_end=T_END,
+    r = request(DECK, measurements(),
+                analysis={"kind": "tran",
+                          "args": f"{T_MAX_STEP:.6g} {T_END:.9g} 0 {T_MAX_STEP:.6g}"},
                 timeout_s=PER_CORNER_TIMEOUT_S, poll_timeout_s=POLL_TIMEOUT_S)
     r["corners"] = {"units": anchor_units()}
-    r["analysis"] = {"kind": "tran",
-                     "args": f"{T_MAX_STEP:.6g} {T_END:.9g} 0 {T_MAX_STEP:.6g}"}
-    r["options"] = {"timeout_s": PER_CORNER_TIMEOUT_S, "keep_artifacts": False,
-                    "save_vectors": SAVE_VECTORS,
-                    # the finite-gain extraction divides by (target - vod),
-                    # ~3e-4 V wide at the small-signal reference, so the .meas
-                    # values need far more than ngspice's default 6 digits
-                    "ngspice_init": ["set numdgt=12", "set measureprec=12"]}
-    r["batch"] = {"poll_timeout_s": POLL_TIMEOUT_S,
-                  "capacity_wait_s": CAPACITY_WAIT_S,
-                  "max_units_per_job": MAX_UNITS_PER_JOB,
-                  "max_concurrent_jobs": MAX_CONCURRENT_JOBS}
+    r["options"]["save_vectors"] = SAVE_VECTORS
+    # the finite-gain extraction divides by (target - vod), ~3e-4 V wide at
+    # the small-signal reference, so the .meas values need far more than
+    # ngspice's default 6 digits
+    r["options"]["ngspice_init"] = ["set numdgt=12", "set measureprec=12"]
+    r["batch"]["max_units_per_job"] = MAX_UNITS_PER_JOB
+    r["batch"]["max_concurrent_jobs"] = MAX_CONCURRENT_JOBS
     return r
 
 

@@ -35,6 +35,7 @@ import math
 import pathlib
 import sys
 import unittest
+from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 # `sim/` is not on sys.path under `python3 -I`: isolated mode drops CWD and
@@ -276,6 +277,30 @@ class RequestShape(unittest.TestCase):
         # would make that provenance a lie.
         self.assertEqual(REQUEST, MK.build_request())
         self.assertEqual((HERE / MK.DECK).read_text(), MK.build_deck())
+
+    def test_committed_requests_serialize_byte_identically(self):
+        for is_long, name in ((False, "request.json"), (True, MK.REQUEST_LONG)):
+            with self.subTest(long=is_long):
+                fresh = (json.dumps(MK.build_request(long=is_long), indent=2) + "\n").encode()
+                self.assertEqual((HERE / name).read_bytes(), fresh)
+
+    def test_shared_builder_option_and_batch_defaults_reach_the_request(self):
+        real = MK.request
+
+        def builder_with_extra_defaults(*args, **kw):
+            r = real(*args, **kw)
+            r["options"]["keep_artifacts"] = True
+            r["batch"]["capacity_wait_s"] = 999
+            r["batch"]["max_retries"] = 3
+            return r
+
+        with mock.patch.object(MK, "request", builder_with_extra_defaults):
+            for is_long in (False, True):
+                with self.subTest(long=is_long):
+                    r = MK.build_request(long=is_long)
+                    self.assertTrue(r["options"]["keep_artifacts"])
+                    self.assertEqual(r["batch"]["capacity_wait_s"], 999)
+                    self.assertEqual(r["batch"]["max_retries"], 3)
 
     def test_seven_anchors_with_vclk_swept_alongside_vdda(self):
         units = REQUEST["corners"]["units"]

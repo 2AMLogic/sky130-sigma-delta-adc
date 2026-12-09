@@ -10,22 +10,22 @@ and wins over this file. Tracking issue: #3 (its hand-kept checklist is stale).
 
 ## Where it stands
 
-`klt signoff` (pinned klt 0.9.2) grades 22 rows, 11 items by two partitions:
-**12 met, 1 not applicable, 9 unmet.**
+`klt signoff` (pinned klt 0.10.0) grades 22 rows, 11 items by two partitions:
+**16 met, 1 not applicable, 5 unmet.**
 
 | T1 item | Analog (modulator) | Digital (decimator) |
 |---|---|---|
 | 1 Design sources | met: `design/attest/item1-analog-envelope.json` (#116) | met |
-| 2 Layout | unmet: `ota_fd` and `integrator` cells committed (#141, #119), no analog envelope yet; #29 | met: `layout/digital/decimator.gds` |
-| 3 DRC clean | unmet: #31 | met: `layout/digital/drc-decimator.report.json` (#83) |
-| 4 LVS clean | unmet: #32 | met: `layout/digital/lvs-decimator.report.json` (#82) |
-| 5 Corner verification | unmet (`check_failed`): envelope fails row 11 (integrator swing, #148) | met at ten liberty corners (#132); 35 DR-002 points uncovered, #131 |
+| 2 Layout | met: `layout/analog/modulator.gds` (#29; envelope `design/attest/item2-analog-envelope.json`) | met: `layout/digital/decimator.gds` |
+| 3 DRC clean | met: `layout/analog/drc-modulator-20261209T030003Z.report.json` (#31; the vendored comparator's 158 markers waived, DR-014) | met: `layout/digital/drc-decimator-20261209T030003Z.report.json` (#31) |
+| 4 LVS clean | met: `layout/analog/lvs-modulator.report.json` (#32) | met: `layout/digital/lvs-decimator.report.json` (#82) |
+| 5 Corner verification | unmet (`check_failed`): envelope fails row 11 (integrator swing, #148) | met at ten liberty corners (#132; parasitic-annotated in #35); 35 DR-002 points uncovered, #131 |
 | 6 Monte Carlo | unmet: #34 | not applicable, hash-bound statement (#134) |
 | 7 Post-layout | unmet: #35 | met: `verification/decimator/fv-sdf-decimator.report.json` — SDF-annotated gate-level re-simulation (#162) |
 | 8 Characterization report | unmet (`check_failed`): rows still `partial`/`pending` in `measurements/characterization.md` | same envelope |
 | 9 Testbenches shipped | met | met |
 | 10 Repo hygiene | met | met |
-| 11 Power delivery | unmet: #39 | met: `layout/digital/erc-decimator.report.json` with the LVS report and P&R response (#333) |
+| 11 Power delivery | met: `layout/analog/erc-modulator.report.json` with the LVS report (#39) | met: `layout/digital/erc-decimator.report.json` with the LVS report and P&R response (#333) |
 
 Evidence on `main` that does not yet move a row:
 
@@ -39,8 +39,8 @@ Evidence on `main` that does not yet move a row:
   the low-Vth PMOS switch halves (#93, #99), charge injection (#111), and comparator
   decision time, offset, hysteresis and kickback (#151).
 - `ota_fd` generated GDS, DRC-clean on the curated deck, device count matching the
-  netlist (`layout/analog/ota_fd/`), built with a klt newer than the CI pin
-  (`.github/klt-version`).
+  netlist (`layout/analog/ota_fd/`), built at the CI pin
+  (`.github/klt-version`; regenerated there by #330).
 
 ## Now (can start today, or already in a pull request)
 
@@ -60,14 +60,19 @@ Evidence on `main` that does not yet move a row:
 - **Sampling switches and swing**: remedy for the `Sin` sampling error (#129) and a
   probe of the `Sci` top plate (#147), after #106; integrator swing against spec
   5.4 (#148), after #125.
-- **Modulator assembly, item 2 analog** (#29): import the comparator GDS, draw the
-  top-level devices, assemble `modulator.gds` per DR-004. After #119 and #121.
-- **After #29**: DRC of the analog partition and the top (#31), analog LVS (#32),
-  the assembled ADC stream (#122), power delivery (#39), post-layout `klt pex` (#35).
-- **Decimator electrical rules** (no issue yet; file after #136 so the STA report
-  is regenerated once): `layout/README.md` records 660 max-transition and 7
-  max-capacitance violations at `ss_n40C_1v60`. Done when the committed STA report
-  shows zero at every declared corner, or a decision record accepts them.
+- **After the modulator layout** (#29): DRC of the assembled top (#31, on
+  `layout/top/adc_top.gds`), post-layout `klt pex` with the decimator in place (#35; the modulator alone and the decimator's own SPEF STA are recorded). Power delivery
+  (#39) is met in both partitions; the assembled top's own supply check
+  follows #122, whose stream now exists.
+- **Comparator pin move** (#511): the sibling's current layout stream is DRC-clean
+  under the pinned deck and the pinned one is not, so the move ends the DR-014 DRC
+  waiver; it regenerates the analog layout and the evidence bound to it.
+- **Decimator electrical rules** (no issue yet): `layout/README.md` records, on the
+  parasitic-annotated STA report (#35), max-capacitance violations at the three slow
+  corners (45 nets at `ss_n40C_1v60`) and a max-transition count klt cannot parse
+  there; the no-SPEF report records 660 and 7 at `ss_n40C_1v60`. Done when the
+  committed STA report shows zero at every declared corner, or a decision record
+  accepts them.
 - **Item 8**: turns `met` only when rows 1 to 3, 5 and 11 to 14 of
   `measurements/characterization.md` leave `partial`/`pending` (#34, #35).
 
@@ -77,15 +82,16 @@ Evidence on `main` that does not yet move a row:
   ideal (86.17 dB on the shorter pre-#114 window), and PR #115 puts the corrected
   ceiling at 88.2 dB at -6 dBFS; the noise miss (#138) and the swing finding (#148)
   both spend that margin.
-- **How do `bs` and the clock cross from `VDDA` to `VDDD`?** No schematic holds a
-  level shifter or the `VDDD` clock buffer of DR-004; #122 asks for that decision
-  record before any assembly.
+- **How do `bs` and the clock cross from `VDDA` to `VDDD`?** Answered by DR-015 (#122): no
+  level shifter while both rails are one supply, the decimator's own root clock buffer is
+  the buffer on `VDDD`, and the bitstream crosses once on a `vssa` shield. That record
+  leaves three questions open: the rail difference (#39), the coupling grade (#35), and the
+  block-boundary I/O timing budget (DR-008 item 3, no issue yet).
 - **How is digital timing graded at the 35 DR-002 points with no liberty file?**
   `sky130_fd_sc_hd` ships no `sf`/`fs` corner and nothing above 100 C (#131).
-- **Which klt pin grades the analog layout?** `ota_fd` was generated with a klt
-  newer than the CI pin (`.github/klt-version`); stream and envelopes must be
-  regenerated when the pin catches up, before an item-2 analog envelope can be
-  cited.
+- **Which klt pin grades the analog layout?** Settled by #330: the `ota_fd` and
+  `integrator` streams are regenerated at the CI pin (`.github/klt-version`), so an
+  item-2 analog envelope can cite them against the repo pin once #29 assembles them.
 
 ## Blocked and waiting
 

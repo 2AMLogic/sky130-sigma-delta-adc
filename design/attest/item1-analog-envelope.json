@@ -3,22 +3,15 @@
   "kind": "generic",
   "status": "pass",
   "t1_item": 1,
-  "summary": "T1 item 1 (Design sources): 23/23 attestation checks passed (klt signoff --attest)",
+  "summary": "T1 item 1 (Design sources): 22/22 attestation checks passed (klt signoff --attest)",
   "source": "design/attest/item1-analog-inventory.json",
   "attestation": {
     "producer": "klt signoff --attest",
     "inventory_schema_version": 1,
     "hash_algorithm": "sha256-raw-bytes",
-    "check_count": 23,
-    "passed_count": 23,
+    "check_count": 22,
+    "passed_count": 22,
     "checks": [
-      {
-        "check": "present",
-        "role": "source",
-        "path": "design/attest/check_analog_netlists.py",
-        "passed": true,
-        "content_hash": "sha256:75a587021560fdfd0cc4a642b326cbb6d8f9ffe66cb2a61e78e83ea9856e5bbc"
-      },
       {
         "check": "present",
         "role": "source",
@@ -144,10 +137,14 @@
         "target": "design/clkgen/clkgen.spice",
         "generator": "klt netlist",
         "argv": [
-          "python3",
-          "-I",
-          "design/attest/check_analog_netlists.py",
+          "klt",
+          "netlist",
           "design/clkgen/clkgen.sch",
+          "--rcfile",
+          "design/xschemrc",
+          "--block",
+          "--check",
+          "-o",
           "design/clkgen/clkgen.spice"
         ],
         "cwd": ".",
@@ -161,10 +158,14 @@
         "target": "design/integrator/integrator.spice",
         "generator": "klt netlist",
         "argv": [
-          "python3",
-          "-I",
-          "design/attest/check_analog_netlists.py",
+          "klt",
+          "netlist",
           "design/integrator/integrator.sch",
+          "--rcfile",
+          "design/xschemrc",
+          "--block",
+          "--check",
+          "-o",
           "design/integrator/integrator.spice"
         ],
         "cwd": ".",
@@ -191,10 +192,14 @@
         "target": "design/modulator/modulator.spice",
         "generator": "klt netlist",
         "argv": [
-          "python3",
-          "-I",
-          "design/attest/check_analog_netlists.py",
+          "klt",
+          "netlist",
           "design/modulator/modulator.sch",
+          "--rcfile",
+          "design/xschemrc",
+          "--block",
+          "--check",
+          "-o",
           "design/modulator/modulator.spice"
         ],
         "cwd": ".",
@@ -208,10 +213,14 @@
         "target": "design/ota/ota_fd.spice",
         "generator": "klt netlist",
         "argv": [
-          "python3",
-          "-I",
-          "design/attest/check_analog_netlists.py",
+          "klt",
+          "netlist",
           "design/ota/ota_fd.sch",
+          "--rcfile",
+          "design/xschemrc",
+          "--block",
+          "--check",
+          "-o",
           "design/ota/ota_fd.spice"
         ],
         "cwd": ".",
@@ -219,28 +228,24 @@
         "passed": true,
         "local_only": true
       }
-    ]
+    ],
+    "description": "Analog partition: committed xschem schematic and symbol sources for the clock generator, OTA, integrator and top-level modulator, plus the SPICE netlists derived from them. The quantizer comparator is adopted by pinned reference (DR-003): reuse.lock.json and this repo's local glue are listed, but the vendored comparator.sch and comparator_core.spice are not -- they are pinned upstream artifacts, not sources of this block."
   },
   "provenance": {
-    "klt_version": "0.9.2",
-    "klayout_version": null,
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.13",
     "pdk": null,
     "deck": null,
     "input": {
       "paths": [
         {
           "path": {
-            "path": "design/attest/check_analog_netlists.py",
-            "scope": "repo"
-          },
-          "content_hash": "sha256:75a587021560fdfd0cc4a642b326cbb6d8f9ffe66cb2a61e78e83ea9856e5bbc"
-        },
-        {
-          "path": {
             "path": "design/attest/item1-analog-inventory.json",
             "scope": "repo"
           },
-          "content_hash": "sha256:7e278564c29d8056c7422d9e9ea4876408f335798d3525188cd88069251d1333"
+          "content_hash": "sha256:bb9133532e42234bedfbe27cd71068f48fe8ce0052cb28f86f7cd3ee6b594788"
         },
         {
           "path": {
@@ -362,7 +367,7 @@
           "content_hash": "sha256:624a9fc1435634b3abd0924af782c28a43dd411eda67bd85a768a59ee896b437"
         }
       ],
-      "content_hash": "sha256:fa03cad9c2753789917f21c68def23a824e804914966a64eb1463656270f84bd"
+      "content_hash": "sha256:69efc820b1d29a669f35edbfcafbbd3cded92901533942cf16812455d0d79ef6"
     }
   }
 }

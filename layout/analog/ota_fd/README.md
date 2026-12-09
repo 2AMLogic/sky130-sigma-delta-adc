@@ -23,7 +23,7 @@ same split the pinned sibling `2AMLogic/sky130-comparator`
 (`a0767fa5a4bedc9128a7e95b8b512075536522c8`, `layout/gen_comparator.py`) uses
 and documents.
 
-Cell outline **352.58 x 144.16 um** (50,828 um^2), 1877 flattened polygons.
+Cell outline **356.49 x 144.16 um** (51,392 um^2), 1877 flattened polygons.
 The width is set by `Rcm1`/`Rcm2`: each is a single 350 um `res_xhigh_po_0p35`
 body in the schematic, and `klt gen res_array`'s `rows` folds the *number* of
 units, not one unit's length, so a single 350 um body cannot be serpentined.
@@ -47,7 +47,7 @@ the committed 124,534-byte stream exactly. The script has no randomness and no
 dict-ordering dependence (every iteration order is sorted or table-driven).
 
 **Both checks are local-only; CI does not run them.** `.github/workflows/signoff.yml`
-installs the pinned klt (`.github/klt-version`, currently `0.8.0`) but installs
+installs the pinned klt (`.github/klt-version`, currently `0.10.0`) but installs
 **no PDK**, and every `klt gen` / `klt drc` / `klt extract` call here needs a
 resolved `sky130A`. CI checks the committed envelopes instead, exactly as it
 does for the digital partition.
@@ -56,11 +56,13 @@ does for the digital partition.
 
 | | |
 |---|---|
-| klt | `0.9.2.dev964+g02db14ecf46b` (`klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@02db14ecf46b`) |
+| klt | `0.10.0` (`klayout-tools==0.10.0`; `git_tag` `v0.10.0`, commit `9152898a2cde84ba0ec2d95b1053ba3274053108`) |
 | klayout | `0.30.13` |
 | PDK | `sky130A`, open_pdks `f6eeac7` (the `sim/pdk.json` pin), resolved from `~/.ciel` |
 
-This is **not** the klt CI pins (`0.8.0`). Byte-reproducibility is an assertion
+This **is** the klt CI pin (`.github/klt-version`): the 0.10.0 bump (issue
+#330) refreshed the stream at the repo pin, and it is the first time the two
+coincide. Byte-reproducibility is an assertion
 about *this* klt build: a generator change upstream moves geometry, so `--check`
 asserts the build recorded in this cell's own evidence, not whatever `klt` is on
 PATH. The pin is read back from `drc.report.json` → `provenance`
@@ -72,7 +74,33 @@ klayout a fresh resolution installs can drift, and the committed bytes were
 written by the klayout recorded beside them. `--check` therefore compares the
 running/resolved `klayout_version` against the recorded one and refuses
 (exit 2) on a difference — a byte difference is only ever called a geometry
-regression when **both** axes match the recording.
+regression when **both** axes match the recording. klt 0.10.0 reports
+`klayout_version_expected` `0.30.13` — the engine its release was tested
+against — while a fresh resolution of the pin today installs klayout
+`0.30.14` and stamps `klayout_version_mismatch: true` on every report. The
+stream was therefore regenerated with klayout held at `0.30.13` (the same
+writer as the previous stream), so the klt axis is the only one that moved.
+
+**What the 0.10.0 regeneration moved** (2026-12-07, recorded here because the
+bytes changed): `klt gen res_array` now extends the precision-resistor end
+contacts to 2.16 um along the body axis (the PDK's `licon.1c` + `li.5`
+contact-extension rule; "the unit pitch grows accordingly"), so `rcm` grew
+351.28 → 354.82 um and `rz` 5.78 → 9.32 um, the `res` and `caps` rows widen
+with them (`route-summary.json` → `row_extents_um`), and the cell outline went
+from 352.58 x 144.16 um to **356.49 x 144.16 um**. `klt gen cap_array` moved
+each bottom-plate port +0.25 um in x (`ccm.C0_BOT` 0.0 → 0.25,
+`cff.C0_BOT` 0.0 → 0.25, `cff.C1_BOT` 9.57 → 9.82) without moving any cap
+geometry. Every `mos_array` / `diff_pair` / `guard_ring` block is
+geometrically identical at the two builds, the polygon and vertex counts are
+unchanged (1877 / 7544), and ten met2 trunk columns across seven nets landed
+elsewhere (`cmx`, `cr`, `nz`, `outp`, `outn`, `vssa`, `vdda` in
+`route-summary.json`; every one of them a resistor or capacitor terminal or a
+tap-ring port, which is where the two generator changes above moved the
+anchors), with `met2_columns_reserved` still 117. DRC stayed `clean` / 0 and the extracted
+device count, pins and net count are unchanged. The previous stream still
+reproduced byte for byte at this same generator under its recorded build
+(`0.9.2.dev964+g02db14ecf46b`), so the difference is klt 0.10.0's, not a
+change in this script.
 
 - **Host klt matches the recorded commit** — its klayout must equal the
   recorded one too; then the regenerated GDS is byte-compared against
@@ -141,9 +169,9 @@ means drawing two half-width units per device: W=8 x2 and W=2.5 x2. Total
 drawn width equals the schematic's and the device count is unchanged (the two
 units merge, below), but the *per-device* `W` in the layout is half the
 netlist's. This is the same trade the pinned sibling's input pair makes
-(schematic W=13 drawn as 2 x W=6.5). It is recorded here because **#32's LVS
-will see it** as a property difference unless its request compares total width
-rather than per-device `W`.
+(schematic W=13 drawn as 2 x W=6.5). It would matter to LVS only if the compare
+were per drawn device: the modulator-level LVS (#32) sets `combine_devices`, so
+the two half-`W` units sum to the schematic's `W` before `W` is compared.
 
 ## Matched pairs and how each was drawn
 
@@ -266,10 +294,15 @@ re-asserted: they shift with the klt deck build.
 (`drc.report.json`). Disclosure from the report's `coverage` block: `deck_scope`
 is cap2m, capm, ct, difftap, li, licon, m1-m5, npc, nsdm, nwell, poly, psdm,
 rpm, urpm, via, via2-via4, x. `layers_in_stream_without_rules` (drawn, no
-rule): `66/13` (the resistor-ID marker `res_array` draws) and `68/5`
-(`met1.pin`, the port labels). `rules_skipped`: 53, all no-applicable-geometry
-angle/ongrid/width rules on layers absent from this stream. This is klt's
-curated deck (`sha256:36027b82…`, `released: false`), **not** the
+rule): `68/5` (`met1.pin`, the port labels); the resistor-ID marker `66/13`
+that `res_array` draws, rule-free under the 0.9.2 deck, is among
+`layers_checked` at 0.10.0. `rules_skipped`: 53, all no-applicable-geometry
+angle/ongrid/width rules on layers absent from this stream. The 0.10.0 report
+also carries `unmodeled_notes`: the curated deck does not check nsdm/psdm
+implant enclosure of diffusion and tap, implant overlap with them, or implant
+area, so a clean verdict says nothing about whether diffusion or tap has
+implant over it. This is klt's
+curated deck at 0.10.0 (`sha256:325e3e39…`, `released: true`), **not** the
 foundry-complete deck, and not the same deck build `layout/README.md` quotes
 for the digital partition (klt `0.8.0`). **This is not a DRC-clean signoff
 claim** — that is #31's, against the deck and klt build #31 chooses.
@@ -328,11 +361,14 @@ Does that matter? Measured: **not to LVS**. The probe
 (`layout/analog/ota_fd/lvs-plate-probe.report.json`, request document
 `layout/analog/ota_fd/lvs-plate-probe.request.json`, run as
 `klt lvs layout/analog/ota_fd/lvs-plate-probe.request.json -o layout/analog/ota_fd/lvs-plate-probe.report.json --format json`
-from the repo root; klt `0.9.2.dev964+g02db14ecf46b` — the build recorded in
+from the repo root; klt `0.10.0` — the build recorded in
 `drc.report.json`'s provenance — with klayout `0.30.13`, PDK `open_pdks
 f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7` per `~/.ciel/sky130A/SOURCES`)
 compares the committed `ota_fd.gds` against `design/ota/ota_fd.spice` and
-records:
+records (the probe was re-run on the 0.10.0 stream at the 0.10.0 bump, issue
+#330: same `mismatch` verdict, 21 mismatches / 14 errors, the same category
+counts and an identical finding list as the report the 0.9.2.dev964 build
+wrote over the previous stream):
 
 - **No error-severity finding, and no connectivity or topology finding,
   names a capacitor or a cap net.** All three MiM caps match — in either
@@ -352,7 +388,10 @@ records:
   (`MCPS`/`MCPR`), a handful of unpaired nfet/pfet devices from the same
   cross-quad unit bookkeeping, and `inp`/`inn` reported merged/split. Those
   findings belong to **#32's** verdict; this probe neither settles nor
-  contradicts it.
+  contradicts it. #32's verdict is the modulator-level compare
+  (`layout/README.md`, "LVS (T1 item 4, analog)"), run with
+  `combine_devices` on: there every device of both OTA instances pairs, `W`
+  is compared after the fold, and none of this probe's findings appears.
 - Two warnings do name the MiM class, and between them they bound what the
   probe verified: the caps matched on **topology alone, pin permutation
   allowed** — neither capacitance nor plate area took part.
@@ -375,12 +414,12 @@ where that envelope belongs.
 - A **DRC-clean signoff** verdict: #31, against the deck and klt build it
   chooses. The 0-violation run above is this issue's evidence that the geometry
   is sane, not a tier claim.
-- An **LVS match**: #32. The extracted netlist does correspond device-for-device
-  and net-for-net to `design/ota/ota_fd.spice`, but no reference-vs-layout
-  signoff envelope is committed and no `match` verdict is claimed here — the
-  #146 plate probe above is a cell-level diagnostic whose own report is
-  `mismatch` on the differences the half-`W` groups above produce, and #32
-  will have to decide how to treat them.
-- **Parasitic extraction** (#35) and **power-delivery checks** (#39).
+- A **standalone LVS report**: the cell is compared, through its two
+  instances, inside the modulator-level LVS (#32, `match`); no report of its
+  own is committed. The #146 plate probe above stays a cell-level diagnostic
+  whose own report is `mismatch`, and it does not compare capacitor values.
+- **Parasitic extraction** (#35). **Power delivery** is checked only inside
+  the assembly: the modulator-level ERC (#39) covers this cell's tap rings; no
+  report of its own is committed.
 - Any **simulated or measured** result. Nothing here was simulated; no number on
   this page comes from ngspice.

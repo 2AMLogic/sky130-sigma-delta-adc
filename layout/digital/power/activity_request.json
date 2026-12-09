@@ -1,0 +1,13 @@
+{
+  "schema": "klt.functional_verification.request/1",
+  "engine": "icarus",
+  "sources": ["../decimator_pnr.v", "power_tb.v", "decimator_power_vectors.v"],
+  "hdl_toplevel": "decimator",
+  "testbench": {
+    "verilog_top": "power_tb",
+    "pass_marker": "PASS",
+    "fail_marker": "FAIL"
+  },
+  "options": {"build_args": ["-g2012"]},
+  "pdk": {"variant": "sky130A", "cell_library": "sky130_fd_sc_hd"}
+}

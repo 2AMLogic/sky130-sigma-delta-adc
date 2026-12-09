@@ -1,17 +1,20 @@
 name: klt signoff
 
-# The T1 tier state is graded, not hand-read: re-render the tier-verdict
-# report from the committed block manifest and byte-compare it against the
-# committed verdict of record. Drift fails the check; regenerate the record
-# in the same PR so the change lands in the diff for a reviewer to see.
+# The T1 tier state is graded, not hand-read: the pinned klt re-grades the
+# committed block manifest and checks the result against the committed
+# verdict of record (`klt signoff --manifest ... --check ...`, one of the
+# steps scripts/check-ci.sh runs). Drift fails the check, naming the moved
+# fields; regenerate the record in the same PR so the change lands in the
+# diff for a reviewer to see.
 # The klayout-tools pin lives in .github/klt-version, and nowhere else.
 #
-# The tool-free checks (the attestation re-hash steps included) are not
-# listed here: scripts/check-ci.sh is the one command list, and the
-# "Tool-free checks (the local gate)" step below runs it. Only CI-only
-# steps stay in this workflow: the hosted setup (checkout, python, the
-# pinned-klt and numpy installs), the pyflakes + compile gate over tracked
-# Python, the wider committed-JSON walk, and the signoff byte-compare.
+# The tool-free checks (the attestation re-hash steps and the verdict-of-
+# record check included) are not listed here: scripts/check-ci.sh is the one
+# command list, and the "Tool-free checks (the local gate)" step below runs
+# it. Only CI-only steps stay in this workflow: the hosted setup (checkout,
+# python, the pinned-klt and numpy installs), the pyflakes + compile gate
+# over tracked Python, the wider committed-JSON walk, and the cited-issue
+# check.
 
 on:
   push:
@@ -139,12 +142,11 @@ jobs:
       # Every tool-free check -- the item-8 envelope check and its grammar
       # tests, the manifest content-hash and prose-count gates, the spec
       # projection tests, the fixture-only sim/layout suites, the decimator
-      # response chain, and the item-9/item-10 attestation re-hash steps --
-      # lives in scripts/check-ci.sh, the one command list this repo's gate
-      # is built from (locally it is `npm run check:ci` / `npm test`). The
-      # pinned klt is pip-installed above, so the script resolves klt from
-      # PATH. Kept before the byte-compare step below so a failure names
-      # its cause.
+      # response chain, and the item-9/item-10 attestation re-hash steps and
+      # the verdict-of-record check -- lives in scripts/check-ci.sh, the one
+      # command list this repo's gate is built from (locally it is
+      # `npm run check:ci` / `npm test`). The pinned klt is pip-installed
+      # above, so the script resolves klt from PATH.
       - name: Tool-free checks (the local gate, no EDA tools)
         run: ./scripts/check-ci.sh
 
@@ -165,28 +167,3 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 -I attestation/item8_envelope.py --check --verify-issues
-
-      - name: Re-run klt signoff and compare against the committed record
-        run: |
-          set -uo pipefail
-          rc=0
-          klt signoff --manifest manifests/sky130-sigma-delta-adc.json \
-                      --format json > "$RUNNER_TEMP/fresh-signoff.json" || rc=$?
-          # Exit 0 = every T1 item met; 3 = the grader ran clean but at least
-          # one item is unmet. Both are valid grader runs. Anything else is a
-          # hard error (manifest unreadable, cited evidence malformed).
-          if [ "$rc" -ne 0 ] && [ "$rc" -ne 3 ]; then
-            echo "::error::klt signoff exited $rc (expected 0 or 3)"
-            exit 1
-          fi
-          if ! cmp -s "$RUNNER_TEMP/fresh-signoff.json" manifests/sky130-sigma-delta-adc.signoff.json; then
-            echo "::error::Fresh klt signoff output differs from manifests/sky130-sigma-delta-adc.signoff.json - the committed verdict is stale or hand-edited."
-            echo "Regenerate and commit it in this same PR:"
-            echo "  uvx --from \"klayout-tools==\$(cat .github/klt-version)\" klt signoff \\"
-            echo "      --manifest manifests/sky130-sigma-delta-adc.json --format json \\"
-            echo "      > manifests/sky130-sigma-delta-adc.signoff.json"
-            diff <(python3 -m json.tool "$RUNNER_TEMP/fresh-signoff.json") \
-                 <(python3 -m json.tool manifests/sky130-sigma-delta-adc.signoff.json) || true
-            exit 1
-          fi
-          echo "Committed signoff record is fresh."
