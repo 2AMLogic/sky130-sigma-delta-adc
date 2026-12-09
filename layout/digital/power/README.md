@@ -116,6 +116,12 @@ their reports' hashes.
 
 ## Friction filed
 
-The tool gaps this bench met are filed under the friction protocol at
-`2AMLogic/klayout-tools`, generically: see "Out-of-scope notes" on the PR that carried
-this bench.
+Under the friction protocol, at `2AMLogic/klayout-tools` and without this design's
+detail:
+
+- #9590 — `klt sta` takes one global activity and duty; the engine's per-pin
+  `set_power_activity` and any activity-file input are unreachable. This is the model's
+  limit above.
+- #9591 — `klt functional-verification` with a `request.pdk` block leaves
+  `provenance.pdk` null, so `run_power.py` resolves the pinned install itself and checks
+  the model files' digests against the report's sources.

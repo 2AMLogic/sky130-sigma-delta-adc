@@ -315,10 +315,15 @@ python3 layout/digital/run_spef.py --check     # klt extract --check, klt sta --
 ```
 
 The extraction is one single-threaded process of about 24 minutes on this host.
-`klt extract --backend batch` cannot stand in for it: its documentation refuses `--spef`,
-because nothing but the netlist comes back. `klt sta --check` re-hashes the DEF and the
-liberty but not the SPEF, so `run_spef.py --check` also compares the committed
-`decimator.spef` with the report's `spef_content_hash`.
+`klt extract --backend batch` cannot stand in for it: it refuses `--spef`, because nothing
+but the netlist comes back (2AMLogic/klayout-tools#9587). Two more things the driver does
+by hand, both filed: the extract report's `spef_path` is an absolute producing-checkout
+path rather than a `{path, scope}` envelope, so the driver rewrites that one field before
+committing (#9586); and `klt sta --check` re-hashes the DEF and the liberty but not the
+SPEF, so `run_spef.py --check` also compares the committed `decimator.spef` with the
+report's `spef_content_hash` (#9588). On a host whose `openroad` is a container that
+mounts only the working directory, `klt sta` has to be run from a directory that holds the
+DEF — the repository root, as both drivers do.
 
 **Result**: every one of the ten corners is `timing_status: "constrained"` with
 non-negative setup and hold slack and zero setup/hold violations. Worst setup slack
@@ -373,9 +378,10 @@ clock mode:
   `engine_log`) holds 2108 violator rows at `ss_n40C_1v60` (14 of them interleaved with
   text from neighbouring rows; worst `_4953_/Y`, 2.676 ns against a 1.489 ns limit), 959
   at `ss_100C_1v60` (5 interleaved) and 674 at `ss_n40C_1v76` (3 interleaved). The
-  no-SPEF report above records 660 at `ss_n40C_1v60` and none elsewhere. These are
-  electrical-rule violations, not slack violations; they do not enter the item-5 timing
-  verdict and are not addressed here.
+  no-SPEF report above records 660 at `ss_n40C_1v60` and none elsewhere; the interleaving
+  is not repeatable run to run (2AMLogic/klayout-tools#9589). These are electrical-rule
+  violations, not slack violations; they do not enter the item-5 timing verdict and are
+  not addressed here.
 - **Register-to-register only**, as above: `constraint_completeness` is `incomplete` with
   the same 17 unconstrained endpoints, for the reason DR-008 records.
 

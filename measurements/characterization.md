@@ -295,8 +295,9 @@ library is `sky130_fd_sc_hd`.
   every corner (5238 of 5238 timed nets, no reader warning). Electrical rules
   against the SPEF are reported, not graded: max-capacitance violations at the
   three slow corners (45 nets at `ss_n40C_1v60`) and max-transition
-  `coverage: "unsupported"` at the same three, which is no count and not a zero.
-  `layout/README.md` has the per-corner table and the model's limits.
+  `coverage: "unsupported"` at the same three, which is no count and not a zero
+  (2AMLogic/klayout-tools#9589). `layout/README.md` has the per-corner table and the
+  model's limits.
 - **Power `P_dig` (spec row 13, #35; DR-015).**
   `layout/digital/power/power-decimator.json`, simulated, with its basis:
   - *Source and record length.* Each of the seven long transistor-level streams
@@ -315,8 +316,9 @@ library is `sky130_fd_sc_hd`.
   - *Misses.* The other 35 DR-002 points are recorded as misses with their
     reason: no liberty file at or above 1.60 V, the gap DR-008 records for
     timing and DR-015 extends to power.
-  - *Limit.* The activity is one global pair, the tool's only input, so a net
-    is not timed at its own rate. `P_dig` is reported separately from `P_ana`
+  - *Limit.* The activity is one global pair, the tool's only input
+    (2AMLogic/klayout-tools#9590), so a net is not timed at its own rate. `P_dig` is
+    reported separately from `P_ana`
     and never summed into it; no T1 item grades it and row 13's limit is
     `P_ana`'s.
 - **Area.** Synthesized cell area is the Yosys figure at `tt_025C_1v80`; cell
