@@ -1,8 +1,8 @@
-# layout/digital/power — decimator power `P_dig` (spec row 13; DR-015)
+# layout/digital/power — decimator power `P_dig` (spec row 13; DR-016)
 
 **Simulated, on a declared corner subset, under one named activity model.** This bench
 reports the decimation filter's power on `VDDD`, which spec row 13 asks to be reported
-separately from `P_ana`. [DR-015](../../../spec/decisions/DR-015-decimator-power-corner-set.md)
+separately from `P_ana`. [DR-016](../../../spec/decisions/DR-016-decimator-power-corner-set.md)
 settles where it can be reported — the ten liberty corners DR-008 declares — and that a
 `P_dig` names its activity basis. It sets no limit; nothing here passes or fails.
 

@@ -1,4 +1,4 @@
-# DR-015: The decimator's power row is reported on the DR-008 corner set with its activity basis named; the other 35 DR-002 points are a declared gap for it too
+# DR-016: The decimator's power row is reported on the DR-008 corner set with its activity basis named; the other 35 DR-002 points are a declared gap for it too
 
 - **Status**: proposed; ratified when the PR carrying it (issue #35) is
   Judge-approved and merged

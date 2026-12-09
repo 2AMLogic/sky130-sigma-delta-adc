@@ -199,7 +199,7 @@ class Gates(unittest.TestCase):
 
 
 class Prose(unittest.TestCase):
-    """The README's and DR-015's figures, read against the committed records."""
+    """The README's and DR-016's figures, read against the committed records."""
 
     @classmethod
     def setUpClass(cls):
@@ -262,11 +262,11 @@ class Prose(unittest.TestCase):
         self.assertNotIn("45-49 % lower", text)
         self.assertTrue(f"{self.activity['anchors']['tt-1.800V-27C']['bits']} traced bits" in text)
         self.assertIn("`layout/digital/power/power-decimator.json`", text)
-        self.assertIn("`spec/decisions/DR-015-decimator-power-corner-set.md`", text)
+        self.assertIn("`spec/decisions/DR-016-decimator-power-corner-set.md`", text)
         self.assertNotIn("Power at each of the 45 corners", text)
 
     def test_dr015_s_figures_are_the_record_s(self):
-        dr = (REPO / "spec/decisions/DR-015-decimator-power-corner-set.md").read_text()
+        dr = (REPO / "spec/decisions/DR-016-decimator-power-corner-set.md").read_text()
         vectors = self.power["vectors"]
         nominal = next(p for p in self.power["points"] if p["id"] == "tt/27C/1.80V")
         default = {c["corner"]: c["estimated_power_mw"] for c in self.sta["corners"]}

@@ -167,7 +167,7 @@ CHECKS=(
   # figures are the records'. Fixtures and committed JSON only: no klt, no
   # openroad, no PDK.
   ".|python3 -I -m unittest discover -s layout/digital -p 'test_*.py'"
-  # The decimator power bench (spec row 13; issue #35, DR-015): the trace
+  # The decimator power bench (spec row 13; issue #35, DR-016): the trace
   # reduction on written VCDs, the generated vectors against their sources,
   # the stand-in map against layout/README.md's DR-008 table, the 45-point
   # record with its 35 recorded misses, and every admission gate against a

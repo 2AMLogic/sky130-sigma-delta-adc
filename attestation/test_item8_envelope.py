@@ -35,7 +35,7 @@ REPORT = (ROOT / "measurements" / "characterization.md").read_text()
 GAP_ROW_PREFIX = "| Fmax at the other 35 DR-002 corners |"
 POWER_GAP_ROW_PREFIX = "| Power at the other 35 DR-002 corners |"
 RECORD = "spec/decisions/DR-008-digital-timing-corners.md"
-POWER_RECORD = "spec/decisions/DR-015-decimator-power-corner-set.md"
+POWER_RECORD = "spec/decisions/DR-016-decimator-power-corner-set.md"
 
 
 def gap_row(text: str, prefix: str = GAP_ROW_PREFIX) -> str:

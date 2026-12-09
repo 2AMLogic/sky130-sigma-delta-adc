@@ -82,7 +82,7 @@ STAND_INS = {
 }
 
 MISS = ("the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this "
-        "point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)")
+        "point, so no klt sta run can report power here (DR-016; the gap DR-008 declares)")
 
 
 def _load_run_drc():
