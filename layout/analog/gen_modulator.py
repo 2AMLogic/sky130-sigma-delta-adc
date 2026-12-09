@@ -1401,12 +1401,12 @@ def draw_compose_drc(klt_cmd: list[str], pdk_args: list[str], out_dir: Path, com
 
     Every cell generator aborts unless ``klt drc`` is clean, because its
     stream is all its own.  This one places a stream it does not own: the
-    vendored comparator was signed off clean by its sibling under klt 0.7.0
-    and the deck of that day, and the pinned deck (klt 0.10.0) models rules
-    that stream does not meet.  So the deck is run over the whole assembly,
-    then over the comparator alone, and the assembly is held to *no violation
-    of its own*: every composed violation must be one of the comparator's,
-    at the same place and rule, once moved to where the comparator sits.
+    vendored comparator was signed off clean by its sibling under klt 0.7.0,
+    and it reports 0 alone under the pinned deck (klt 0.10.0) too (DR-014).
+    So the deck is run over the whole assembly, then over the comparator
+    alone, and the assembly is held to *no violation of its own*: every
+    composed violation must be one of the comparator's (an empty set at this
+    pin), at the same place and rule, once moved to where the comparator sits.
     Anything else -- a landing ladder, a trunk, the latch, the ring, two cells
     too close -- aborts the flow with the report on disk.
     """
@@ -1442,8 +1442,8 @@ def draw_compose_drc(klt_cmd: list[str], pdk_args: list[str], out_dir: Path, com
         "violations_alone_under_this_deck": alone["violation_count"],
         "rule_counts_alone": alone["rule_counts"],
         "note": "signed off clean by its sibling under klt 0.7.0 (layout/drc-report.json at the "
-                "pin); the pinned deck models rules it does not meet. Imported by pinned "
-                "reference and never edited here (DR-003); recorded, not fixed.",
+                "pin); alone under the pinned deck (klt 0.10.0) it reports 0 violations too "
+                "(DR-014). Imported by pinned reference and never edited here (DR-003).",
     }
     drc["scope"] = ("klt drc over the whole assembly; every violation that is not one of the "
                     "vendored comparator's own (same rule, same place) fails this flow")

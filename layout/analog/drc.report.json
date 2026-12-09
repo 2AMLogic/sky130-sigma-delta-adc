@@ -989,7 +989,7 @@
     "violations_in_the_assembly": 0,
     "violations_alone_under_this_deck": 0,
     "rule_counts_alone": {},
-    "note": "signed off clean by its sibling under klt 0.7.0 (layout/drc-report.json at the pin); the pinned deck models rules it does not meet. Imported by pinned reference and never edited here (DR-003); recorded, not fixed."
+    "note": "signed off clean by its sibling under klt 0.7.0 (layout/drc-report.json at the pin); alone under the pinned deck (klt 0.10.0) it reports 0 violations too (DR-014). Imported by pinned reference and never edited here (DR-003)."
   },
   "scope": "klt drc over the whole assembly; every violation that is not one of the vendored comparator's own (same rule, same place) fails this flow"
 }

@@ -32,7 +32,7 @@ and refuses before it launches anything.
 | | |
 |---|---|
 | Layout | `layout/analog/modulator.gds`, top `modulator`, sha256 `050a0599…2ad6` — the stream items 2 and 4 (analog) were graded on, regenerated against the comparator pin `67105a8dd507` (#511) |
-| Tool | klt `0.10.0` (the pin), klayout `0.30.14`, `sky130` curated deck `sha256:325e3e39…`, PDK `sky130A` @ open_pdks `f6eeac7` |
+| Tool | klt `0.10.0` (the pin), klayout `0.30.13`, `sky130` curated deck `sha256:325e3e39…`, PDK `sky130A` @ open_pdks `f6eeac7` |
 | Extraction | 396 devices on 105 nets; 1539 star resistors and the substrate tie; 808 capacitors (79 to the substrate net, 729 net-to-net) |
 | Testbench | `modulator_pex.cir` + `request.json`: the transient bench's own stimulus, window and scalar cards |
 | Legs | schematic (`pex_reference.spice`), extracted (`modulator.pex.spice`), device-only (`modulator.pex.device-only.spice`) |

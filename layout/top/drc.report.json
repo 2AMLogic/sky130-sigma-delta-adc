@@ -960,7 +960,7 @@
     "klayout_version_mismatch": false
   },
   "crossing": {
-    "method": "klt drc (sky130 deck) over the whole assembled stream: a marker within 2.0 um of any shape the top draws is the crossing's own and fails the flow; the rest are the partitions' own (the analog partition's are the vendored comparator's, DR-014) and are counted by region",
+    "method": "klt drc (sky130 deck) over the whole assembled stream: a marker within 2.0 um of any shape the top draws is the crossing's own and fails the flow; the rest are the partitions' own and are counted by region (none are left: the vendored comparator reports 0 alone, DR-014)",
     "guard_um": 2.0,
     "deck_violations": 0,
     "crossing_violation_count": 0,

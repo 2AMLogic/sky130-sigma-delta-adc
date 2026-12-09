@@ -191,7 +191,7 @@ corner in the cited record, or the only one it has.
 
 - **Rows 5, 11, 13, 14 (P, #35).** `sim/modulator-pex/report.json` is the
   analog partition's T1 item 7 evidence: `klt pex` (klt 0.10.0, klayout
-  0.30.14) of `layout/analog/modulator.gds` (sha256 `050a0599…2ad6`), the
+  0.30.13) of `layout/analog/modulator.gds` (sha256 `050a0599…2ad6`), the
   short full-modulator transient re-run on the extracted netlist (396 devices
   on 105 nets; 1539 star resistors, 808 capacitors; `body_bias.status:
   "biased"`) at the seven DR-002 anchors, 1024 clocks each after 64 discarded,

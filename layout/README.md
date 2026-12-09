@@ -982,7 +982,7 @@ coordinates are in the top cell's frame, in um, and are the committed values
 
 #### LVS (T1 item 4, analog)
 
-`klt lvs` (pinned klt 0.10.0, klayout 0.30.14, `sky130` curated deck, content
+`klt lvs` (pinned klt 0.10.0, klayout 0.30.13, `sky130` curated deck, content
 hash `sha256:325e3e39…`, `released: true` — the deck build of this partition's
 DRC evidence and of the digital LVS above) on `analog/modulator.gds`, top
 `modulator`, against the T1 item-1 netlists is `match` with 0 errors and 11
@@ -1106,7 +1106,7 @@ was not run.
 
 #### ERC supply continuity (T1 item 11, analog — #39)
 
-`klt erc` (pinned klt 0.10.0, klayout 0.30.14, `sky130` device deck, content
+`klt erc` (pinned klt 0.10.0, klayout 0.30.13, `sky130` device deck, content
 hash `sha256:325e3e39…`, `released: true` — the deck build of this
 partition's DRC and LVS evidence) on `analog/modulator.gds`, top
 `modulator`, with the supply spec `analog/erc_request.json` (content-pinned
