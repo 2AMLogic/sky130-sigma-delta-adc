@@ -17,7 +17,7 @@ and wins over this file. Tracking issue: #3 (its hand-kept checklist is stale).
 |---|---|---|
 | 1 Design sources | met: `design/attest/item1-analog-envelope.json` (#116) | met |
 | 2 Layout | met: `layout/analog/modulator.gds` (#29; envelope `design/attest/item2-analog-envelope.json`) | met: `layout/digital/decimator.gds` |
-| 3 DRC clean | met: `layout/analog/drc-modulator-20261209T030003Z.report.json` (#31; the vendored comparator's 158 markers waived, DR-014) | met: `layout/digital/drc-decimator-20261209T030003Z.report.json` (#31) |
+| 3 DRC clean | met: `layout/analog/drc-modulator-20261209T211532Z.report.json` (#31, #511; no waiver, DR-017) | met: `layout/digital/drc-decimator-20261209T030003Z.report.json` (#31) |
 | 4 LVS clean | met: `layout/analog/lvs-modulator.report.json` (#32) | met: `layout/digital/lvs-decimator.report.json` (#82) |
 | 5 Corner verification | unmet (`check_failed`): envelope fails row 11 (integrator swing, #148) | met at ten liberty corners (#132; parasitic-annotated in #35); 35 DR-002 points uncovered, #131 |
 | 6 Monte Carlo | unmet: #34 | not applicable, hash-bound statement (#134) |
@@ -64,9 +64,8 @@ Evidence on `main` that does not yet move a row:
   `layout/top/adc_top.gds`), post-layout `klt pex` with the decimator in place (#35; the modulator alone and the decimator's own SPEF STA are recorded). Power delivery
   (#39) is met in both partitions; the assembled top's own supply check
   follows #122, whose stream now exists.
-- **Comparator pin move** (#511): the sibling's current layout stream is DRC-clean
-  under the pinned deck and the pinned one is not, so the move ends the DR-014 DRC
-  waiver; it regenerates the analog layout and the evidence bound to it.
+- **Comparator pin move** (#511, done, DR-017): the comparator is pinned at `67105a8dd507`, the DR-014 DRC
+  waiver is discharged, and the analog layout and the evidence bound to it are regenerated.
 - **Decimator electrical rules** (no issue yet): `layout/README.md` records, on the
   parasitic-annotated STA report (#35), max-capacitance violations at the three slow
   corners (45 nets at `ss_n40C_1v60`) and a max-transition count klt cannot parse

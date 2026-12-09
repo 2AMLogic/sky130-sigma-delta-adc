@@ -278,6 +278,11 @@ context, not a limit here.
 
 ## The sibling's records are context, not evidence
 
+> The pin moved to `67105a8dd507` (#511, DR-017) after this was written. The sibling's
+> schematic and netlist are byte-identical at both commits, so the decision-time bench
+> below simulates the same bytes and is not re-run; the text below reads the sibling at
+> the commit it names.
+
 `reuse.lock.json` pins `2AMLogic/sky130-comparator` at
 `a0767fa5a4bedc9128a7e95b8b512075536522c8`. Read at that commit on
 2026-11-13 (`gh api repos/2AMLogic/sky130-comparator/contents/<path>?ref=<commit>`):

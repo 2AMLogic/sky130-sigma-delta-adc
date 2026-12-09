@@ -58,7 +58,8 @@ variant with a ratified PSRR row, a new record supersedes this one.
 ### Quantizer comparator — adopt `sky130-comparator` by pinned reference
 
 Pin: `2AMLogic/sky130-comparator` at
-`a0767fa5a4bedc9128a7e95b8b512075536522c8`, recorded in
+`a0767fa5a4bedc9128a7e95b8b512075536522c8` (moved to `67105a8dd507d9634a5ee930fec88c1c7f0782dd`
+by [DR-017](DR-017-comparator-pin-bump.md), #511), recorded in
 [`reuse.lock.json`](../../reuse.lock.json) under `imports`.
 
 Why: a single-bit quantizer needs a clocked differential comparator

@@ -121,7 +121,7 @@ CELL_STREAMS = {
     "xclk": ("clkgen/clkgen.gds", "clkgen",
              "006545bb1bf2ab2618353f38f31dffcae88e37fd5b7aaaeb3237b3c1a6e23086"),
     "xcmp": ("comparator/comparator.gds", "gen_compose_0",
-             "53e3644202f0c0f8dc6617236cc6dfbd077e48e790b783b65d900b1bf3771362"),
+             "d626061fb4c125432fdba3f8a35aa5c9ee541d0ade0266e65ad86c12cd56434c"),
 }
 #: ``xi1`` is mirrored top-to-bottom so the block is symmetric about the
 #: channel between the two integrators: every shared net then has the same

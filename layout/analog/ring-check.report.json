@@ -48,7 +48,7 @@
         "pdk": null,
         "deck": null,
         "input": {
-          "content_hash": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
+          "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
           "role": "layout"
         }
       }
@@ -81,7 +81,7 @@
         "pdk": null,
         "deck": null,
         "input": {
-          "content_hash": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
+          "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
           "role": "layout"
         }
       }

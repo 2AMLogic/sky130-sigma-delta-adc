@@ -67,6 +67,8 @@ delta-sigma ADC.
     comparator's own DRC markers are waived, exactly and gated, in the analog
     partition's item-3 evidence; the deck is not relaxed and the waiver ends with
     the pin move (#511)
+  - [DR-017](decisions/DR-017-comparator-pin-bump.md) — the comparator pin moves to
+    `67105a8dd507`; the DR-014 waiver is discharged and the item-3 reports are clean
   - [DR-015](decisions/DR-015-domain-crossing.md) — how `bs` and the clock cross
     from `VDDA` to `VDDD` at the assembled top: no level shifter where both rails
     are one supply, the decimator's own root clock buffer is DR-004's buffer on

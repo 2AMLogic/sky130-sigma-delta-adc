@@ -105,7 +105,7 @@ COMPONENTS_NAME = "components.report.json"
 CONTROL_NAME = "components.negative-control.report.json"
 
 MODULATOR = {"file": "layout/analog/modulator.gds", "cell": "modulator",
-             "sha256": "64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109"}
+             "sha256": "050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6"}
 DECIMATOR = {"file": "layout/digital/decimator.gds", "cell": "decimator",
              "sha256": "211d42ef71f676bb26b16fb0feef6ed3db8fc9ec7c99033ce074e8a66458d676"}
 
