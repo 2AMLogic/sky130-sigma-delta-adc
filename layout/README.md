@@ -29,7 +29,8 @@ Recorded choices (`pnr_request.json`):
   target (42.4 % achieved), 5 um core margin. DR-004 gives no coordinates and the decimator
   is not placed against the analog block here (#29 reserves the strip south of the
   modulator's guard ring; #122 assembles the two), so this is a standalone block outline;
-  placing it opposite the first integrator is left to the assembly step.
+  the assembly step places the stream, unedited, in `top/adc_top.gds`
+  ([Assembled top](#assembled-top-layouttop), below).
 - **Clock**: `clk`, 195.3125 ns (fs = 5.12 MHz, spec row 5). Timing is graded by the STA below.
 
 Reproducibility: three independent runs of the driver (same pinned PDK, OpenROAD
@@ -121,8 +122,8 @@ comparing, since the Verilog reference structurally cannot carry them;
 (`options.anchor_top_level_pins` defaults on for this reference form), which is
 what stops a bit-reversed `dout[15:0]` from comparing clean.
 
-The analog partition's LVS is under `analog/`, below; the assembled top has no
-LVS until #122 assembles it.
+The analog partition's LVS is under `analog/`, below; the assembled top
+([Assembled top](#assembled-top-layouttop), below) has no LVS yet: that is #32's.
 
 The report pins the standard-cell library its pin orders came from
 (`provenance.pin_order_sources`: a `$PDK_ROOT/<relative>` path and the
@@ -705,8 +706,11 @@ coordinates are in the top cell's frame, in um, and are the committed values
   integrators' east edge (516.44) and the pin column (526.44) — no cell
   draws met3/met4 there — so neither crosses an integrator, and the clock
   does not enter the digital block. The bitstream crosses the boundary
-  through this one pad; **it is not shielded here** (the shielded crossing
-  and the `VDDD` clock buffer are #122's).
+  through this one pad; **it is not shielded here**: the shielded crossing is
+  drawn at the top level ([Assembled top](#assembled-top-layouttop), below),
+  and no `VDDD` clock buffer is drawn anywhere, because the decimator's own
+  root buffer is one
+  ([DR-015](../spec/decisions/DR-015-domain-crossing.md)).
 - **Wiring**: met3 horizontal, met4 vertical, 0.49 um wide throughout
   (the landing pad side klt's access search certifies), 11,480 um of wire in
   22 nets, 544 top-level shapes and 111 via3 cuts. Every macro pin is landed
@@ -1147,8 +1151,10 @@ A regeneration prints the manifest entries to paste, with each report's `coverag
 taken from its own block; the verdict of record is then regenerated as `README.md` (T1
 evidence) describes.
 
-**Not covered here.** The assembled top: it does not exist until #122, and its DRC is
-#31's remaining item. The PDK-native deck is not cited for either partition. Nothing is
+**Not covered here.** The assembled top
+([Assembled top](#assembled-top-layouttop), below): its item-3 report is
+#31's remaining item, and its generator's own gate covers only the crossing's
+shapes. The PDK-native deck is not cited for either partition. Nothing is
 said about antenna, density or the `unmodeled_rules` families.
 
 **klayout-tools gaps filed:** [#9548](https://github.com/2AMLogic/klayout-tools/issues/9548)
@@ -1158,3 +1164,120 @@ and a marker that leaves its instance's bounding box is attributed to an ancesto
 not show that `clean` was reached with `--waivers`) and
 [#9550](https://github.com/2AMLogic/klayout-tools/issues/9550) (a DRC report whose deck hash
 drifted grades `met`, and the citation carries neither deck hash nor klt version).
+
+## Assembled top: `layout/top/`
+
+One stream, `top/adc_top.gds` (top cell `adc_top`), holding the modulator (#29) and the
+routed decimator placed per [DR-004](../spec/decisions/DR-004-mixed-signal-floorplan.md) and
+joined by the bitstream and the clock. How the two signals cross is
+[DR-015](../spec/decisions/DR-015-domain-crossing.md): no level shifter, because both rails
+are one supply; no new clock buffer, because the decimator's own root clock buffer
+(`clkbuf_0_clk`, `sky130_fd_sc_hd__buf_4`, one cell after its `clk` pin) is the buffer on
+`VDDD` that DR-004 item 4 names; and the bitstream on one shielded route tied to `vssa`.
+
+`top/gen_adc_top.py` produces it from the two committed partition streams, each pinned by
+sha256 and only read (`analog/modulator.gds` `64c4af36…c109`, `digital/decimator.gds`
+`211d42ef…58d676`): `klt gen-compose` is the placer and `klt draw` writes the top's own 122
+shapes. Every coordinate is read from the streams (the modulator's two decimator-facing
+pads, its outline and guard-ring licon1, the decimator's die boundary and pin stubs), so a
+moved input fails on its pin and a re-pinned one re-derives the crossing. Neither
+partition's layout is changed.
+
+| File | Role |
+|---|---|
+| `top/gen_adc_top.py` | driver; `python3 layout/top/gen_adc_top.py` regenerates, grades and emits (about 11 minutes with the pinned klt, 20 with `--negative-control`); `--check` byte-compares the stream and re-binds the evidence (about 10 seconds). Exit 0 pass, 1 regression or stale evidence, 2 cannot verify |
+| `top/adc_top.gds` | the assembled stream, top cell `adc_top`; cited by no T1 item yet |
+| `top/assembly.json` | the floorplan with coordinates, each crossing's layers and length, the shield, the ports, the input pins, the build and the evidence grades |
+| `top/drc.report.json` | the generator's `klt drc` gate: no deck marker within 2 um of any shape the top draws |
+| `top/components.report.json` | `klt components` on the li1/met1..met5 stack: the rails, the crossings and the probes |
+| `top/components.negative-control.report.json` | the same run on a scratch copy carrying one vssa-VSSD bridge |
+| `test_gen_adc_top.py` | the generator's fixtures-only tests (36 tests). It sits in `layout/`, not beside its generator, because the existing `-s layout` discovery entry collects it and a new entry would edit the attested gate script |
+
+**Top cell and outline.** `adc_top` instantiates `modulator__modulator` at the origin, so
+#29's coordinates hold unchanged in the top's frame; `decimator__decimator`, mirrored about
+x, at origin (522.905, −366.965); and the top's own `route__ROUTE` cell. **Outline x 2.705 –
+532.065, y −366.965 – 760.145: 529.36 x 1127.11 um**, the bounding box of the two blocks
+(no pad ring, seal ring or die boundary is drawn: out of scope). Ports: the modulator's
+`vdda vssa vinp vinn vrefp vrefn vcm ibias` on its west edge and `clk` on its south edge,
+and the decimator's `dout[15:0]`, `dout_valid`, `rst`, `VDDD` and `VSSD` where it labels
+them. `bs` and `din` are no longer ports: the crossing makes them one net.
+
+**Analog/digital separation: 20 um.** The decimator's die (x 162.685 – 522.905, y −366.965 –
+−6.745) is 20 um south of the modulator's outline, from y = 13.255 down to y = −6.745: the
+first reservation #29 made, kept as it was. Its edge is 30.1 um below the second integrator
+and 443.4 um below the first, so the first integrator is the cell farthest from the digital
+block. The decimator is set east so that its pin edge sits beside the modulator's
+decimator-facing pin column: both crossings then leave their pads straight south, and
+neither enters the digital die beyond its pin stub (DR-004 item 4). Only the two routes and
+the shield cross the separation, at x 523.4 – 526.7.
+
+**The crossing.** Each signal continues the modulator's own met4 trunk south and lands on
+the decimator's pin stub with one via3 (70/44) and a met3 strip, one width throughout:
+0.49 um.
+
+| Signal | From (modulator) | To (decimator) | Run | Landing | Length |
+|---|---|---|---|---|---|
+| bitstream | `bs` pad, (524.64, 18.88) | `din` stub, (522.505, −187.105) | met4 (71/20), 205.985 um | met3 (70/20), 2.135 um | **208.12 um** |
+| clock | `clk` pad, (526.44, 18.88) | `clk` stub, (522.505, −173.505) | met4 (71/20), 192.385 um | met3 (70/20), 3.935 um | **196.32 um** |
+
+Lengths are pad centre to pin label, the run plus the landing (`assembly.json` →
+`crossings`).
+
+**The shield** ([DR-015](../spec/decisions/DR-015-domain-crossing.md), decision 5) belongs
+to the bitstream alone: a met3 (70/20) ground plane under the run, a met4 (71/20) wall
+0.5 um each side of it, and 100 via3 cuts on a 4 um pitch joining the walls to the plane.
+It runs from the modulator's pad to the decimator's pin: the walls over y −187.35 – 18.88,
+the plane over y −186.46 – 18.235 less a 1.29 um slot at y −174.15 – −172.86, where the
+clock's landing passes under it on met3. **It ties to `vssa` and to nothing else**, at one
+point: (521.985, 14.38), an mcon on the guard ring's li1 south bar at one of the ring's own
+licon1 positions, up the pad stack the modulator's ring ties use; the top labels it `vssa`
+there. It is not tied to `VSSD` at the digital end: that would join the two grounds inside
+the block, which DR-004 item 1 reserves for the star point off it. The west wall stands
+0.5 um from the decimator's die boundary, and the east wall 0.32 um from the clock trunk,
+the one gap below 0.4 (the deck's minimum is 0.30).
+
+**Evidence** (klt `0.10.0`, klayout `0.30.13`, the pinned deck `sha256:325e3e39…`, PDK
+`sky130A`):
+
+- **Rails separate (DR-004 item 1).** `klt components` over the whole assembled stream on
+  li1/met1..met5 with mcon and via1..via4, 17,114 components in all: `vdda` and `vssa` on
+  two of them, `VDDD` and `VSSD` on two others, none shared. `top/components.report.json`
+  is that output, verbatim except that the components carrying no rail label and named by
+  no probe are omitted.
+- **Each crossing is one conductor, and the shield is on `vssa`.** The same run's probes:
+  the bitstream's pad, run and pin are one component, and it carries both the `bs` and the
+  `din` labels; the clock's three probes are another; the shield's tie, both walls and its
+  plane are the component the modulator's `vssa` pin is on, which carries no digital label.
+- **The grade discriminates.** `--negative-control` composes a scratch copy with one
+  met4/met5 bridge from the guard ring to the decimator's `VSSD` strap and runs the same
+  `klt components`: `vssa` and `VSSD` then share a component and the rail grade fails
+  (`top/components.negative-control.report.json`). The bridge is never committed as layout.
+- **The crossing adds no DRC violation.** `klt drc` on the assembled stream reports the
+  158 markers the analog partition always had, every one the vendored comparator's
+  ([DR-014](../spec/decisions/DR-014-vendored-comparator-drc-waiver.md)), and none within
+  2 um of any shape the top draws (`top/drc.report.json`). This is the generator's gate on
+  its own geometry, not the assembled top's item-3 report: that is #31's remaining item.
+
+**Reproducing** (from the repository root):
+
+```sh
+python3 layout/top/gen_adc_top.py --check       # byte-compare + re-bind (about 10 s)
+python3 layout/top/gen_adc_top.py               # regenerate + grade (about 11 min)
+python3 layout/top/gen_adc_top.py --negative-control   # ... and the rail control (about 20 min)
+python3 -I -m unittest discover -s layout -p 'test_gen_adc_top.py'
+```
+
+A regeneration writes nothing unless every gate passes: the four contacts the crossing must
+make, `klt drc` and `klt components`. `--check` re-runs the plan and the pre-draw clearance
+check in a temp dir, byte-compares the stream at the klt build `drc.report.json` records
+(resolved through `uvx` with the recorded klayout when the host klt is not that build),
+then requires `klt drc --check` to pass and the two component reports and `assembly.json`
+to name the committed stream's sha256. Like the partitions, this flow is local-only: CI
+installs the pinned klt but no PDK, so it runs the fixtures-only tests and not the deck.
+
+**Not claimed here.** The assembled top's own DRC report for item 3 (#31), its LVS (#32),
+its extraction and post-layout grading (#35), power delivery (#39), a block-boundary timing
+budget ([DR-008](../spec/decisions/DR-008-digital-timing-corners.md) item 3: the
+decimator's `sta_request.json` still declares none), and pads, ESD and a seal ring. The
+bitstream's edge into the shield's capacitance is not simulated, nor the clock's into its
+192 um of met4.

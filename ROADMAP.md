@@ -60,8 +60,8 @@ Evidence on `main` that does not yet move a row:
 - **Sampling switches and swing**: remedy for the `Sin` sampling error (#129) and a
   probe of the `Sci` top plate (#147), after #106; integrator swing against spec
   5.4 (#148), after #125.
-- **After the modulator layout** (#29): DRC of the assembled top (#31, after #122),
-  the assembled ADC stream (#122), power delivery (#39), post-layout `klt pex` (#35).
+- **After the modulator layout** (#29): DRC of the assembled top (#31, on
+  `layout/top/adc_top.gds`), power delivery (#39), post-layout `klt pex` (#35).
 - **Comparator pin move** (#511): the sibling's current layout stream is DRC-clean
   under the pinned deck and the pinned one is not, so the move ends the DR-014 DRC
   waiver; it regenerates the analog layout and the evidence bound to it.
@@ -78,9 +78,11 @@ Evidence on `main` that does not yet move a row:
   ideal (86.17 dB on the shorter pre-#114 window), and PR #115 puts the corrected
   ceiling at 88.2 dB at -6 dBFS; the noise miss (#138) and the swing finding (#148)
   both spend that margin.
-- **How do `bs` and the clock cross from `VDDA` to `VDDD`?** No schematic holds a
-  level shifter or the `VDDD` clock buffer of DR-004; #122 asks for that decision
-  record before any assembly.
+- **How do `bs` and the clock cross from `VDDA` to `VDDD`?** Answered by DR-015 (#122): no
+  level shifter while both rails are one supply, the decimator's own root clock buffer is
+  the buffer on `VDDD`, and the bitstream crosses once on a `vssa` shield. That record
+  leaves three questions open: the rail difference (#39), the coupling grade (#35), and the
+  block-boundary I/O timing budget (DR-008 item 3, no issue yet).
 - **How is digital timing graded at the 35 DR-002 points with no liberty file?**
   `sky130_fd_sc_hd` ships no `sf`/`fs` corner and nothing above 100 C (#131).
 - **Which klt pin grades the analog layout?** Settled by #330: the `ota_fd` and
