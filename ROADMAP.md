@@ -11,7 +11,7 @@ and wins over this file. Tracking issue: #3 (its hand-kept checklist is stale).
 ## Where it stands
 
 `klt signoff` (pinned klt 0.10.0) grades 22 rows, 11 items by two partitions:
-**15 met, 1 not applicable, 6 unmet.**
+**16 met, 1 not applicable, 5 unmet.**
 
 | T1 item | Analog (modulator) | Digital (decimator) |
 |---|---|---|
@@ -25,7 +25,7 @@ and wins over this file. Tracking issue: #3 (its hand-kept checklist is stale).
 | 8 Characterization report | unmet (`check_failed`): rows still `partial`/`pending` in `measurements/characterization.md` | same envelope |
 | 9 Testbenches shipped | met | met |
 | 10 Repo hygiene | met | met |
-| 11 Power delivery | unmet: #39 | met: `layout/digital/erc-decimator.report.json` with the LVS report and P&R response (#333) |
+| 11 Power delivery | met: `layout/analog/erc-modulator.report.json` with the LVS report (#39) | met: `layout/digital/erc-decimator.report.json` with the LVS report and P&R response (#333) |
 
 Evidence on `main` that does not yet move a row:
 
@@ -61,8 +61,10 @@ Evidence on `main` that does not yet move a row:
   probe of the `Sci` top plate (#147), after #106; integrator swing against spec
   5.4 (#148), after #125.
 - **After the modulator layout** (#29): DRC of the assembled top (#31, after #122),
-  the assembled ADC stream (#122), power delivery (#39), post-layout `klt pex` with the
-  decimator in place (#35, after #122; the modulator alone is recorded).
+  the assembled ADC stream (#122), post-layout `klt pex` with the decimator in
+  place (#35, after #122; the modulator alone is recorded). Power delivery
+  (#39) is met in both partitions; the assembled top's own supply check follows
+  #122.
 - **Comparator pin move** (#511): the sibling's current layout stream is DRC-clean
   under the pinned deck and the pinned one is not, so the move ends the DR-014 DRC
   waiver; it regenerates the analog layout and the evidence bound to it.

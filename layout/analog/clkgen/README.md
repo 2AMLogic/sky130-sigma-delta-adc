@@ -274,7 +274,8 @@ failure aborts the flow with the report already on disk and nothing emitted.
   collected at least two anchors and every port a device terminal — but that
   is a construction argument, not an independent LVS.
 - **DRC-clean signoff (#31)**, parasitic extraction and the non-overlap
-  re-simulation with this layout's loads (#35), power-delivery checks (#39).
+  re-simulation with this layout's loads (#35), power delivery on this cell
+  alone (#39 checks it inside the assembly).
 - Any performance number. The probe in `SIZING.md` predates this layout and
   loads nothing from it; the gate-output wire lengths in
   `route-summary.json` are inputs to that T-tier work, not results.

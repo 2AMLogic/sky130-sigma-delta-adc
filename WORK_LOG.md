@@ -6,7 +6,13 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ### 2026-12-09
 
+- **PR #516**: fix(sim): modulator-pex append-only refusal and scoped baseline claim
+- **PR #513**: feat(sim): post-layout klt pex of the modulator at the DR-002 anchors (T1 item 7, analog)
+- **PR #512**: feat(layout): add T1 item-3 DRC evidence for both partitions (DR-014)
+- **PR #510**: feat: add analog-partition LVS and refresh decimator LVS at klt 0.10.0
 - **PR #508**: feat(layout): assemble the modulator layout per DR-004 and attest it as T1 item 2 (analog)
+- **Issue #515** (closed): sim/modulator-pex: scope the schematic-leg-vs-baseline claim to the rows it covers, and refuse any existing --record-name target
+- **Issue #32** (closed): T1 item 4 (LVS clean): klt lvs match of the modulator against its schematic and the decimator against its gate-level netlist
 - **Issue #29** (closed): T1 item 2 (layout, analog partition): modulator layout per the DR-004 floorplan, generated GDS
 
 ### 2026-12-08
