@@ -66,21 +66,10 @@ absolute path that survives is the PDK layer map (`/home/ubuntu/.ciel/sky130A/�
 which lies outside the repo root and which klt gives no option to emit relative — filed
 generically as `2AMLogic/klayout-tools#5784`.
 
-DRC: `klt drc` (klt 0.8.0, `sky130` deck, content hash
-`sha256:ba0f97887e3d231aec8b54f1f52f2941ded0228f0234b6759712bcaca0e942e6`) on
-`decimator.gds`, top `decimator`, is `clean` (0 violations); report
-`digital/drc-decimator.report.json`. Reproduce with `digital/run_drc.sh --check`
-(cheap re-hash of the committed layout and deck; exit 0 consistent, 3 drifted),
-`digital/run_drc.sh` to regenerate (about 3.5 minutes), or `--rerun` for the
-full deck re-run. This is the klt curated deck, not the foundry-complete deck. Quoted from
-the report's `coverage` block: `deck_scope` is cap2m, capm, ct, difftap, li, licon, m1-m5,
-npc, nsdm, nwell, poly, psdm, rpm, urpm, via, via2-via4, x. `layers_in_stream_without_rules`
-(drawn, no rule): 64/5, 64/16, 64/59, 67/5, 67/16, 68/5, 68/16, 70/5, 70/16, 72/5, 72/16,
-81/4, 81/23, 83/44, 122/16, 235/4, 236/0. `rules_skipped` (48, all no-applicable-geometry
-angle/ongrid/width rules on layers absent from this stream, e.g. capm, dnwell, hvi, lvtn,
-pad, vpp): see the report. The run resolved klayout 0.30.13 against the 0.30.12 klt was
-tested with, so counts like `rules_skipped` may differ on 0.30.12; the verdict is unaffected.
-Analog-partition and assembled-top DRC stay with #31.
+DRC (T1 item 3): see [DRC (T1 item 3, #31)](#drc-t1-item-3-31) below. The report
+#83 committed, `digital/drc-decimator.report.json`, stays as history: it was produced
+at klt 0.8.0, so under the 0.10.0 pin `digital/run_drc.sh --check` exits 3
+(`provenance.deck.content_hash` `ba0f9788…` against `325e3e39…`), and nothing cites it.
 
 What the router reports: 0 unrouted nets, detailed-route DRC
 count converged to 0, 0 antenna violations. The report also lists max-transition (2053) and
@@ -777,8 +766,9 @@ coordinates are in the top cell's frame, in um, and are the committed values
   signed that stream off `clean` under klt 0.7.0 and the deck of that day
   (`layout/drc-report.json` at the pin); this deck models rules it does not
   meet. It is imported by pin and never edited (DR-003), so the violations
-  are **recorded, not fixed** (`drc.report.json` → `vendored_comparator`),
-  and they are #31's to carry. The `latch` cell alone is `clean`, 0
+  are **recorded, not fixed** (`drc.report.json` → `vendored_comparator`);
+  they are waived for item 3 by [DR-014](../spec/decisions/DR-014-vendored-comparator-drc-waiver.md)
+  ([DRC (T1 item 3, #31)](#drc-t1-item-3-31)). The `latch` cell alone is `clean`, 0
   violations. 102 rules checked over 22 layers, 51 inapplicable (no met5,
   via4, capm2, deep n-well, high-voltage or pad geometry);
   `layers_in_stream_without_rules`: `68/5` (`met1.pin`). **Not** a DRC-clean
@@ -1189,3 +1179,125 @@ carve-outs applied and naming no host path; that the manifest and the verdict
 of record cite it beside the LVS report for item 11, whose analog row reads
 `met`; and the driver's gates on fixtures (report problems, each control's
 corruption and expectations, spec drift, the entry point).
+
+## DRC (T1 item 3, #31)
+
+`klt drc` under the pinned klt 0.10.0, klayout 0.30.13 and the curated `sky130` deck
+(`sha256:325e3e3961a67f0ea98be5aa5157fff686d63cad5943c2c18bcc8ac5d0f2f1fc`), PDK `sky130A`
+at the `sim/pdk.json` pin. Both reports are cited, as `3.analog` and `3.digital` in
+`manifests/sky130-sigma-delta-adc.json`, and the verdict of record grades item 3 `met` in
+both partitions. Reports are append-only: `python3 layout/run_drc.py` writes new files named
+by the UTC second of the run and replaces nothing; the manifest names the current ones.
+
+| Partition | Stream, top cell | Report | `status` | Waived |
+|---|---|---|---|---|
+| analog | `analog/modulator.gds`, `modulator` | `analog/drc-modulator-20261209T030003Z.report.json` | `clean` | 158, all the vendored comparator's |
+| digital | `digital/decimator.gds`, `decimator` | `digital/drc-decimator-20261209T030003Z.report.json` | `clean` | none |
+
+**The analog partition is clean by waiver, not by geometry** ([DR-014](../spec/decisions/DR-014-vendored-comparator-drc-waiver.md)).
+The assembly's own geometry has 0 violations. The vendored comparator
+(`analog/comparator/comparator.gds`, the sibling's stream at the `reuse.lock.json` pin,
+never edited here) carries 158 markers under this deck, and
+`analog/drc_waivers.json` waives exactly those: 21 entries, one per cell definition
+and rule id, no globs. `klt signoff`'s citation does not show a waiver
+(2AMLogic/klayout-tools#9549), so it is stated here.
+
+| Rule | Count | What the rule measures | PDK's own deck on the bare cell |
+|---|---|---|---|
+| `met1.enclosing_adjacent.via.1` | 61 | minimum met1 enclosure of via1 on two adjacent edges (0.085 um) | `via1.5a` 61, same marker positions |
+| `met2.enclosing_adjacent.via.1` | 46 | minimum met2 enclosure of via1 on two adjacent edges (0.085 um) | `m2.5` 46, same marker positions |
+| `poly.endcap.diff.1` | 45 | minimum poly extension past diff at a gate (endcap) | not reported |
+| `psdm.width.1` | 3 | minimum psdm width | not reported |
+| `rpm.width.1` | 3 | minimum rpm (poly-resistor implant marker) width | not reported |
+
+- **Every waived marker is that cell's own.** `analog/drc-comparator-20261209T030003Z.report.json` is
+  the same deck on the comparator alone, unwaived: `violations`, 158, the
+  same rule counts, and the same marker positions once moved to where the assembly places
+  the cell. `layout/run_drc.py` compares the two marker by marker and refuses any waived
+  marker that is not among them, so a violation of this block's own, or a sixth rule in the
+  comparator, fails the run instead of being waived.
+- **One entry is filed under a cell of this block's.** The bare cell's one unattributed
+  marker, a `poly.endcap.diff.1` whose polygon reaches 0.13 um below the placed
+  comparator's bounding box, is attributed by bounding-box containment to
+  `GUARDRING__core`, the guard ring's container cell, which also holds this block's
+  top-level wiring. The entry is admitted only because the bare cell reports that marker
+  at that place (2AMLogic/klayout-tools#9548).
+- **107 of the 158 are the foundry runset's findings too.**
+  `analog/drc-comparator-native-20261209T030003Z.report.json` is one run of `sky130A.lydrc`
+  (`--engine klayout`, standalone KLayout 0.30.12) on the bare
+  cell: `violations`, 107, `via1.5a` 61 and `m2.5` 46 at the same positions as the two
+  via-enclosure rules. The other 51 it did not report, which
+  leaves a curated-deck over-approximation and a rule the native deck does not evaluate
+  equally open. It is a diagnostic for the waiver justifications and is cited by nothing.
+- **The successor stream is clean.** The sibling's `main` comparator reports 0 markers
+  under this deck (read 2026-12-09 at `67105a8dd507`), so the waiver ends with the pin
+  move (#511).
+
+**The digital partition is clean without waivers**: 0 violations, no waiver file, over
+105 rules on 20 layers. It is re-run because the report #83 committed was produced at klt
+0.8.0: `klt drc --check` on it exits 3 (`provenance.deck.content_hash` `ba0f9788…` against
+`325e3e39…`) while `klt signoff` still graded it `met`
+(2AMLogic/klayout-tools#9550). `digital/drc-decimator.report.json` stays as history;
+nothing cites it. Its driver, `digital/run_drc.sh`, is unchanged, and its `--check` exits
+3; a regeneration through it would write a 0.10.0 report over the historical file, which
+is why item 3 regenerates through `layout/run_drc.py` instead.
+
+**Coverage, quoted from each envelope's `coverage` block.** The manifest sets
+`require_coverage_disclosure`, so `klt signoff` grades item 3 `unmet` /
+`coverage_undisclosed` if these lists and the envelopes ever disagree. Neither `clean` is a
+full-deck `clean`.
+
+- `coverage.deck_scope` (both reports): `cap2m`, `capm`, `ct`, `difftap`, `li`, `licon`, `m1`, `m2`, `m3`, `m4`, `m5`, `npc`, `nsdm`, `nwell`, `poly`, `psdm`, `rpm`, `urpm`, `via`, `via2`, `via3`, `via4`, `x`.
+- `coverage.layers_in_stream_without_rules`
+  - analog: `68/5` (1 entry:
+    `met1.pin` port labels).
+  - digital: `64/5`, `64/16`, `64/59`, `67/5`, `67/16`, `68/5`, `68/16`, `70/5`, `70/16`, `72/5`, `72/16`, `81/4`, `81/23`, `83/44`, `122/16`, `235/4`, `236/0`
+    (17 entries: pin and label datatypes of nwell, li1 and met1 to
+    met3 among them; no `/20` conductor drawing layer is in the list).
+- `coverage.rules_skipped`
+  - analog (51): `areaid_re.ongrid.1`, `capm2.enclosing.via4.1`, `capm2.separation.via4.1`, `capm2.space.1`, `capm2.width.1`, `dnwell.angle.1`, `dnwell.ongrid.1`, `hvi.angle.1`, `hvi.ongrid.1`, `hvntm.angle.1`, `hvntm.ongrid.1`, `hvtp.angle.1`, `hvtp.ongrid.1`, `hvtr.angle.1`, `hvtr.ongrid.1`, `met4.enclosing.capm2.1`, `met4.enclosing.via4.1`, `met5.angle.1`, `met5.area.1`, `met5.enclosing.via4.1`, `met5.holes_area.1`, `met5.ongrid.1`, `met5.space.1`, `met5.width.1`, `mf.angle.1`, `mf.ongrid.1`, `ncm.angle.1`, `ncm.ongrid.1`, `nsm.angle.1`, `nsm.ongrid.1`, `nwell.enclosed.hvi.1`, `pad.angle.1`, `pad.ongrid.1`, `pwbm.angle.1`, `pwbm.ongrid.1`, `pwde.angle.1`, `pwde.ongrid.1`, `pwell_rs.angle.1`, `pwell_rs.ongrid.1`, `tunm.angle.1`, `tunm.ongrid.1`, `uhvi.angle.1`, `uhvi.ongrid.1`, `vhvi.angle.1`, `vhvi.ongrid.1`, `via4.angle.1`, `via4.ongrid.1`, `via4.space.1`, `via4.width.1`, `vpp.angle.1`, `vpp.ongrid.1`.
+  - digital (48): `areaid_re.ongrid.1`, `capm.enclosing.via3.1`, `capm.separation.via3.1`, `capm.space.1`, `capm.width.1`, `capm2.enclosing.via4.1`, `capm2.separation.via4.1`, `capm2.space.1`, `capm2.width.1`, `dnwell.angle.1`, `dnwell.ongrid.1`, `hvi.angle.1`, `hvi.ongrid.1`, `hvntm.angle.1`, `hvntm.ongrid.1`, `hvtr.angle.1`, `hvtr.ongrid.1`, `lvtn.angle.1`, `lvtn.ongrid.1`, `met3.enclosing.capm.1`, `met4.enclosing.capm2.1`, `mf.angle.1`, `mf.ongrid.1`, `ncm.angle.1`, `ncm.ongrid.1`, `nsm.angle.1`, `nsm.ongrid.1`, `nwell.enclosed.hvi.1`, `pad.angle.1`, `pad.ongrid.1`, `pwbm.angle.1`, `pwbm.ongrid.1`, `pwde.angle.1`, `pwde.ongrid.1`, `pwell_rs.angle.1`, `pwell_rs.ongrid.1`, `rpm.angle.1`, `rpm.ongrid.1`, `rpm.width.1`, `tunm.angle.1`, `tunm.ongrid.1`, `uhvi.angle.1`, `uhvi.ongrid.1`, `urpm.width.1`, `vhvi.angle.1`, `vhvi.ongrid.1`, `vpp.angle.1`, `vpp.ongrid.1`.
+
+  Every skipped rule is `inapplicable` / `no_applicable_geometry`: a rule whose layer the
+  stream does not draw, so neither report is `clean_partial`. 102 rules ran on
+  22 layers in the analog partition, 105 on 20 in the digital one.
+- **Deep n-well.** No deep n-well layer is in `layers_in_stream_without_rules`: neither
+  stream draws `64/18`. The deck's two `dnwell` rules are in `rules_skipped` for want of
+  geometry, and the deck declares `dnwell.1` to `dnwell.5` `unmodeled_rules`, so a stream
+  that later draws one ([DR-004](../spec/decisions/DR-004-mixed-signal-floorplan.md)
+  defers that decision) would be checked on its angle and grid alone.
+- **Guard ring.** The ring's tap (`65/44`) and li1 (`67/20`) are in
+  `coverage.layers_checked` of the analog report, so the rules on them ran.
+- **Beyond the three fields.** `coverage.unmodeled_rules` lists 348 foundry rule ids the deck does not transcribe
+  in each report, and `coverage.unmodeled_notes` carries the deck's own sentence: "The
+  curated sky130 deck does not check nsdm/psdm implant enclosure of diffusion and tap,
+  overlap of the implants with them, or implant area. A clean verdict says nothing about
+  whether diffusion or tap has implant over it."
+
+**Reproduce** (from the repository root):
+
+```sh
+python3 layout/run_drc.py --check            # the gates on the committed evidence, then
+                                             # klt drc --check on each report (seconds)
+python3 layout/run_drc.py --rerun            # ... and a full deck re-run against each report
+python3 layout/run_drc.py --verify           # the gates alone: no klt, no PDK
+python3 layout/run_drc.py --native           # regenerate all four reports (about 3 minutes)
+```
+
+`--check` is a CI step (`scripts/check-ci.sh` runs `klt drc --check` on every report the
+manifest leads to), and `test_run_drc.py` pins the evidence and the gates with fixtures only.
+A regeneration prints the manifest entries to paste, with each report's `coverage_disclosed`
+taken from its own block; the verdict of record is then regenerated as `README.md` (T1
+evidence) describes.
+
+**Not covered here.** The assembled top: it does not exist until #122, and its DRC is
+#31's remaining item. The PDK-native deck is not cited for either partition. Nothing is
+said about antenna, density or the `unmodeled_rules` families.
+
+**klayout-tools gaps filed:** [#9548](https://github.com/2AMLogic/klayout-tools/issues/9548)
+(waivers are keyed on a cell-definition name, so one cannot be scoped to a placed instance,
+and a marker that leaves its instance's bounding box is attributed to an ancestor cell),
+[#9549](https://github.com/2AMLogic/klayout-tools/issues/9549) (a `met` DRC citation does
+not show that `clean` was reached with `--waivers`) and
+[#9550](https://github.com/2AMLogic/klayout-tools/issues/9550) (a DRC report whose deck hash
+drifted grades `met`, and the citation carries neither deck hash nor klt version).
