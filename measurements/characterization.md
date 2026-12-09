@@ -15,7 +15,7 @@ envelope that item 8 is graded on; see the CI step for what `--check` covers.
 
 **State as of this report: item 8 is not met.** Rows listed `partial` or `pending` wait on
 the loop-scaling and noise work (#148, #138), Monte Carlo and post-layout
-(#34, #35, with #122 and #290), the uncovered STA corners (a declared gap under DR-008,
+(#34, #35), the uncovered STA corners (a declared gap under DR-008,
 `spec/decisions/DR-008-digital-timing-corners.md`) and analog DRC (#31).
 The item-5 tracker #33 closed 2026-11-17 on a Curator verdict of record
 (item 5 analog `unmet`, digital `met`); its remaining work is owned by #148
@@ -47,7 +47,7 @@ corner in the cited record, or the only one it has.
 | 11 | Differential input <= 0.5 VREF | partial | all seven DR-002 anchors (swing measured and failing) | `sim/modulator-tran/record.json` (o1/o2_swing_pp fail the 1.39 Vpp section 5.4 bound at every anchor, worst 3.500 Vpp; #148), `sim/modulator-pex/report.json` (P: both fail the same bound on the extracted leg at every anchor, o1 worst 3.322 Vpp) | swing failure recorded, not fixed (#148); raw klt sim report not retained, so no envelope cites it; envelope credit also waits on #148 (klayout-tools issue 6027 upstream) |
 | 12 | Supply 1.62-1.98 V | partial | 1.62 V and 1.98 V anchors (transient ran) | `sim/modulator-tran/record.json` (seven anchors spanning the supply range; no row-12-tagged limit) | no row-12-tagged measurement in any committed envelope; the spec_row 12 tagging is deferred to the next justified re-run, owned by #148 |
 | 13 | P_ana <= 1 mW, P_dig reported | partial | ff/1.980V/125C (0.5804 mW, pass) | `sim/modulator-tran/record.json` (p_ana tagged row 13, pass at all seven anchors), `sim/modulator-pex/report.json` (P: p_ana passes on the extracted leg at all seven anchors, worst 0.6184 mW at ff/1.980V/125C, 4.7-5.3 % above the schematic leg), `layout/digital/power/power-decimator.json` (P_dig, simulated: 0.3940-0.6943 mW over the ten declared liberty corners under a stated activity basis, DR-016) | raw klt sim report not retained, so no envelope cites it; envelope credit waits on #148 (klayout-tools issue 6027 upstream); P_dig is reported on the ten DR-002 points that have a liberty stand-in and is a declared gap on the other 35 (DR-016) |
-| 14 | DRC + LVS clean, post-layout | partial | all seven DR-002 anchors (extracted leg) | `sim/modulator-pex/report.json` (P: the modulator alone, extracted from `layout/analog/modulator.gds` and re-simulated; the decimation filter is not in the stream), `layout/digital/sta-spef-decimator.report.json` (the digital partition's post-route timing with its extracted parasitics: constrained, zero violations, at all ten declared corners) | DRC pending (#31); post-layout with the decimation filter in place and a digital activity vector pending (#122 inside #35); LVS is met in both partitions (T1 item 4 in the verdict of record) |
+| 14 | DRC + LVS clean, post-layout | partial | all seven DR-002 anchors (extracted leg) | `sim/modulator-pex/report.json` (P: the modulator alone, extracted from `layout/analog/modulator.gds` and re-simulated; the decimation filter is not in the stream), `layout/digital/sta-spef-decimator.report.json` (the digital partition's post-route timing with its extracted parasitics: constrained, zero violations, at all ten declared corners) | DRC pending (#31); post-layout with the decimation filter in place and a digital activity vector pending (#35; the assembled top stream it needs now exists); LVS is met in both partitions (T1 item 4 in the verdict of record) |
 
 ### Notes on the cited records
 
@@ -275,7 +275,7 @@ library is `sky130_fd_sc_hd`.
   (`dout[15:0]`, `dout_valid`), because no block-boundary I/O delay budget is
   declared, so this is register-to-register timing only. DR-008
   (`spec/decisions/DR-008-digital-timing-corners.md`) assigns that budget to the
-  assembled top (#122), so `incomplete` is the expected value for the standalone
+  assembled top (delivered by #122, now closed), so `incomplete` is the expected value for the standalone
   block rather than a defect; the same record sets the ten declared corners as
   the digital partition's corner set and declares the other 35 DR-002 points a
   gap no further run can close. The router's
