@@ -3,12 +3,17 @@
 `report.json`, `modulator.pex.spice` and its device-only twin are fleet
 output; these tests only read them. No EDA tools.
 """
+import contextlib
 import copy
+import io
 import json
 import pathlib
+import re
+import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -18,6 +23,25 @@ import run_pex as rp  # noqa: E402
 REPORT_PATH = HERE / "report.json"
 REPORT = json.loads(REPORT_PATH.read_text()) if REPORT_PATH.exists() else None
 ANCHORS = set(mk.tran.ANCHOR_POINTS)
+BASELINE_LEAD = "- **The schematic leg is the #33 baseline in its statistics"
+
+
+def baseline_block():
+    """The README's schematic-leg-vs-baseline bullet: its lead line up to the
+    next line that is not indented under it."""
+    lines = (HERE / "README.md").read_text().splitlines()
+    starts = [i for i, line in enumerate(lines) if line.startswith(BASELINE_LEAD)]
+    if len(starts) != 1:
+        raise AssertionError(f"README.md has {len(starts)} bullets starting {BASELINE_LEAD!r}; expected 1")
+    start = starts[0]
+    end = next((i for i in range(start + 1, len(lines))
+                if lines[i].strip() and not lines[i].startswith(" ")), len(lines))
+    return "\n".join(lines[start:end])
+
+
+def quoted(max_rel: float, text: str) -> str:
+    """A `baseline_differences` max_rel in percent, at the precision `text` uses."""
+    return f"{max_rel * 100:.{len(text.partition('.')[2])}f}"
 
 
 @unittest.skipUnless(REPORT, "report.json is not committed")
@@ -230,6 +254,136 @@ class Command(unittest.TestCase):
             self.assertEqual(sum(s["extracted"].values()), len(ANCHORS), name)
             self.assertIn(rp.corner_anchor(s["worst_delta_pct"]["corner"]), ANCHORS)
         self.assertEqual(len(rp.baseline_differences(REPORT)), len(rp.KEYS))
+
+
+@unittest.skipUnless(REPORT, "report.json is not committed")
+class RecordNameRefusal(unittest.TestCase):
+    """An existing report is refused whatever `--record-name` names (issue #515)."""
+
+    FIRST = '{"status": "pass", "note": "the first record"}\n'
+    REFUSED = "exists; evidence records are append-only (use --record-name)"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.here = pathlib.Path(tmp.name)
+        scratch = self.here / ".pex"
+        scratch.mkdir()
+        shutil.copyfile(REPORT_PATH, scratch / "report.json")
+        for patched in (mock.patch.object(rp, "HERE", self.here),
+                        mock.patch.object(rp, "SCRATCH", scratch)):
+            patched.start()
+            self.addCleanup(patched.stop)
+
+    def run_main(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = rp.main(list(argv))
+        return rc, out.getvalue(), err.getvalue()
+
+    def test_a_name_that_does_not_exist_yet_is_written(self):
+        rc, out, _ = self.run_main("--collect", "--record-name", "report-v2.json")
+        self.assertEqual(rc, 0)
+        self.assertIn("wrote report-v2.json", out)
+        self.assertEqual((self.here / "report-v2.json").read_bytes(), REPORT_PATH.read_bytes())
+        self.assertFalse((self.here / "report-v2.json.tmp").exists())
+
+    def test_a_second_run_under_the_same_name_is_refused_and_leaves_the_first(self):
+        (self.here / "report-v2.json").write_text(self.FIRST)
+        rc, out, err = self.run_main("--collect", "--record-name", "report-v2.json")
+        self.assertEqual(rc, 1)
+        self.assertIn("REFUSE: report-v2.json " + self.REFUSED, err)
+        self.assertEqual((self.here / "report-v2.json").read_text(), self.FIRST)
+        self.assertNotIn("wrote", out)
+
+    def test_the_default_name_is_refused_too(self):
+        (self.here / "report.json").write_text(self.FIRST)
+        rc, out, err = self.run_main("--collect")
+        self.assertEqual(rc, 1)
+        self.assertIn("REFUSE: report.json " + self.REFUSED, err)
+        self.assertEqual((self.here / "report.json").read_text(), self.FIRST)
+        self.assertNotIn("wrote", out)
+
+    def test_the_fleet_run_is_refused_before_it_is_launched(self):
+        (self.here / "report-v2.json").write_text(self.FIRST)
+        with mock.patch.object(rp, "resolve_tools", return_value=(["klt"], self.here)) as resolve, \
+                mock.patch.object(rp, "run_fleet") as fleet:
+            rc, _, err = self.run_main("--record-name", "report-v2.json")
+        self.assertEqual(rc, 1)
+        self.assertIn("REFUSE: report-v2.json " + self.REFUSED, err)
+        resolve.assert_not_called()
+        fleet.assert_not_called()
+
+    def test_the_probe_is_not_held_by_an_existing_report(self):
+        shutil.copyfile(REPORT_PATH, self.here / "report.json")
+        with mock.patch.object(rp, "resolve_tools", return_value=(["klt"], self.here)), \
+                mock.patch.object(rp, "run_probe", return_value=0) as probe:
+            rc, _, err = self.run_main("--probe")
+        self.assertEqual((rc, err), (0, ""))
+        probe.assert_called_once()
+
+
+@unittest.skipUnless(REPORT, "report.json is not committed")
+class BaselineProse(unittest.TestCase):
+    """The README's schematic-leg-vs-baseline bullet, read against the record.
+
+    The bullet claims the #33 baseline on the graded rows and accounts for
+    every other row by name (issue #515), so it cannot read as a whole-leg
+    claim again. `report.json` is append-only, so a figure here can only
+    move by replacing that file; that must move the bullet and these pins
+    together.
+    """
+
+    TABLE_ROW = re.compile(r"^\s*\|((?:\s*`[a-z0-9_]+`,?)+)\s*\|[^|]*\|\s*(\d+(?:\.\d+)?)\s*%"
+                           r"(?: \(`([a-z0-9_]+)`\))?", re.M)
+    GRADED = ("p_ana", "o1_swing_pp", "o2_swing_pp", "bs_edges", "phi1_edges")
+
+    def setUp(self):
+        self.diffs = rp.baseline_differences(REPORT)
+        self.block = baseline_block()
+
+    def test_the_lead_sentence_names_its_scope(self):
+        lead = " ".join(self.block.split("**")[1].split())
+        self.assertTrue(lead.startswith("The schematic leg is the #33 baseline in its statistics on the "
+                                        "graded rows"), lead)
+
+    def test_the_graded_rows_are_inside_the_ranges_the_bullet_quotes(self):
+        for name, top in (("p_ana", "1.2"), ("o2_swing_pp", "6.6"), ("bs_edges", "3.0")):
+            with self.subTest(name):
+                self.assertEqual(quoted(self.diffs[name]["max_rel"], top), top)
+        self.assertEqual(self.diffs["phi1_edges"]["max_rel"], 0.0)
+
+    def test_the_bullet_says_how_many_rows_sit_outside_those_ranges(self):
+        outside = {n for n, d in self.diffs.items() if round(d["max_rel"] * 100, 1) > 6.6}
+        self.assertEqual(len(outside), 12)
+        self.assertEqual(outside & set(self.GRADED), set())
+        self.assertIn("12 of the 22 rows", self.block)
+
+    def test_the_row_by_row_table_is_the_record(self):
+        seen = []
+        for names, top, at in self.TABLE_ROW.findall(self.block):
+            names = re.findall(r"`([a-z0-9_]+)`", names)
+            seen += names
+            value = max(self.diffs[n]["max_rel"] for n in names)
+            self.assertEqual(quoted(value, top), top, names)
+            if at:
+                self.assertEqual(max(names, key=lambda n: self.diffs[n]["max_rel"]), at, names)
+        self.assertEqual(sorted(seen), sorted(rp.KEYS))
+
+    def test_the_headline_the_tool_prints_is_the_figure_the_bullet_quotes(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rp.print_summary(REPORT)
+        headline = next(line for line in out.getvalue().splitlines()
+                        if "largest relative difference" in line)
+        figure = re.search(r"largest relative difference \S+", headline).group()
+        self.assertIn(figure, " ".join(self.block.split()))
+        worst = max(self.diffs, key=lambda n: self.diffs[n]["max_rel"])
+        self.assertEqual(worst, "o1p_min")
+        self.assertEqual(self.diffs[worst]["corner"], "ff/vclk=1.980_vdda=1.980V/125C")
+        self.assertEqual(f"{self.diffs[worst]['pex'] * 1000:.1f}", "81.5")
+        self.assertEqual(f"{self.diffs[worst]['baseline'] * 1000:.1f}", "8.4")
+        self.assertIn("81.5 mV against 8.4 mV", self.block)
 
 
 if __name__ == "__main__":

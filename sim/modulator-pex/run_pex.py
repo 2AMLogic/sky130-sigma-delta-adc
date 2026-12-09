@@ -21,6 +21,8 @@ refuses the device-only leg this bench measures (`pex_async_unsupported`).
 
 A report is written only when every admission gate in `report_problems`
 passes; a corner that fails a limit is recorded as failing, never dropped.
+An existing report is never overwritten, whatever `--record-name` names: the
+run refuses before it launches anything, and again at the write.
 
 Exit codes: 0 the report was written, or the committed one still binds; 1 a
 refused or failed run; 2 the pinned klt or the pinned PDK cannot be resolved
@@ -399,9 +401,8 @@ def run_probe(a, klt, root) -> int:
     return 0
 
 
-def write_report(envelope: pathlib.Path, out: pathlib.Path, force: bool) -> int:
-    if out.exists() and not force:
-        print(f"REFUSE: {out.name} exists; evidence is append-only (use --record-name)", file=sys.stderr)
+def write_report(envelope: pathlib.Path, out: pathlib.Path) -> int:
+    if sc.refuse_existing_output(True, out, kind="evidence records"):
         return 1
     tmp = out.with_name(out.name + ".tmp")
     shutil.copyfile(envelope, tmp)
@@ -427,7 +428,7 @@ def collect(a, envelope: pathlib.Path, pin: str) -> int:
         return 1
     print_summary(report)
     out = HERE / a.record_name
-    rc = write_report(envelope, out, force=a.record_name != REPORT.name)
+    rc = write_report(envelope, out)
     if rc == 0:
         print(f"wrote {out.name}")
     return rc
@@ -477,12 +478,15 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--check", action="store_true",
                       help="re-verify the committed report against the committed inputs; no simulation")
     ap.add_argument("--record-name", default=REPORT.name,
-                    help="report file name to write (default report.json; refuses to overwrite)")
+                    help="report file name to write (default report.json; an existing file is "
+                         "never overwritten, whatever its name)")
     ap.add_argument("--pdk-root")
     ap.add_argument("--klt", default=None, help="klt executable to run (default: the pinned klt)")
     a = ap.parse_args(argv)
     if a.check:
         return check(a)
+    if not a.probe and sc.refuse_existing_output(True, HERE / a.record_name, kind="evidence records"):
+        return 1
     if a.collect:
         return collect(a, SCRATCH / "report.json", KLT_PIN)
     klt, root = resolve_tools(a)
