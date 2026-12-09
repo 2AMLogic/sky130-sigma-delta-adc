@@ -255,7 +255,11 @@ class Prose(unittest.TestCase):
                         in text, "activity range")
         self.assertTrue(f"{min(v['duty'] for v in vectors):.4f}-{max(v['duty'] for v in vectors):.4f}"
                         in text, "duty range")
-        self.assertTrue("45-49 % lower" in text)
+        default = {c["corner"]: c["estimated_power_mw"] for c in self.sta["corners"]}
+        lift = [100 * (v / default[c] - 1) for c, row in self.power["matrix_mw"].items() for v in row.values()]
+        self.assertTrue(f"{round(min(lift))}-{round(max(lift))} % higher than the engine's built-in default" in text,
+                        "lift over the default activity")
+        self.assertNotIn("45-49 % lower", text)
         self.assertTrue(f"{self.activity['anchors']['tt-1.800V-27C']['bits']} traced bits" in text)
         self.assertIn("`layout/digital/power/power-decimator.json`", text)
         self.assertIn("`spec/decisions/DR-015-decimator-power-corner-set.md`", text)

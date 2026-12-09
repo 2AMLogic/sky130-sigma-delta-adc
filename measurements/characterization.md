@@ -311,8 +311,8 @@ library is `sky130_fd_sc_hd`.
   - *Result.* `P_dig` is 0.3940-0.6943 mW over the ten declared liberty
     corners, lowest at `ss_n40C_1v60` and highest at `ff_100C_1v95`. Five
     DR-002 points are reported under their own stream and five as a range over
-    all seven, which is under 0.2 % wide. The engine's default activity would
-    read 45-49 % lower.
+    all seven, which is under 0.2 % wide. The measured activity reads
+    45-49 % higher than the engine's built-in default.
   - *Misses.* The other 35 DR-002 points are recorded as misses with their
     reason: no liberty file at or above 1.60 V, the gap DR-008 records for
     timing and DR-015 extends to power.
