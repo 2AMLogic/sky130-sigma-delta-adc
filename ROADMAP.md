@@ -19,7 +19,7 @@ and wins over this file. Tracking issue: #3 (its hand-kept checklist is stale).
 | 2 Layout | met: `layout/analog/modulator.gds` (#29; envelope `design/attest/item2-analog-envelope.json`) | met: `layout/digital/decimator.gds` |
 | 3 DRC clean | met: `layout/analog/drc-modulator-20261209T030003Z.report.json` (#31; the vendored comparator's 158 markers waived, DR-014) | met: `layout/digital/drc-decimator-20261209T030003Z.report.json` (#31) |
 | 4 LVS clean | met: `layout/analog/lvs-modulator.report.json` (#32) | met: `layout/digital/lvs-decimator.report.json` (#82) |
-| 5 Corner verification | unmet (`check_failed`): envelope fails row 11 (integrator swing, #148) | met at ten liberty corners (#132); 35 DR-002 points uncovered, #131 |
+| 5 Corner verification | unmet (`check_failed`): envelope fails row 11 (integrator swing, #148) | met at ten liberty corners (#132; parasitic-annotated in #35); 35 DR-002 points uncovered, #131 |
 | 6 Monte Carlo | unmet: #34 | not applicable, hash-bound statement (#134) |
 | 7 Post-layout | unmet: #35 | met: `verification/decimator/fv-sdf-decimator.report.json` — SDF-annotated gate-level re-simulation (#162) |
 | 8 Characterization report | unmet (`check_failed`): rows still `partial`/`pending` in `measurements/characterization.md` | same envelope |
@@ -61,14 +61,17 @@ Evidence on `main` that does not yet move a row:
   probe of the `Sci` top plate (#147), after #106; integrator swing against spec
   5.4 (#148), after #125.
 - **After the modulator layout** (#29): DRC of the assembled top (#31, after #122),
-  the assembled ADC stream (#122), power delivery (#39), post-layout `klt pex` (#35).
+  the assembled ADC stream (#122), power delivery (#39), post-layout `klt pex` with the
+  decimator in place (#35, after #122; the modulator alone is recorded).
 - **Comparator pin move** (#511): the sibling's current layout stream is DRC-clean
   under the pinned deck and the pinned one is not, so the move ends the DR-014 DRC
   waiver; it regenerates the analog layout and the evidence bound to it.
-- **Decimator electrical rules** (no issue yet; file after #136 so the STA report
-  is regenerated once): `layout/README.md` records 660 max-transition and 7
-  max-capacitance violations at `ss_n40C_1v60`. Done when the committed STA report
-  shows zero at every declared corner, or a decision record accepts them.
+- **Decimator electrical rules** (no issue yet): `layout/README.md` records, on the
+  parasitic-annotated STA report (#35), max-capacitance violations at the three slow
+  corners (45 nets at `ss_n40C_1v60`) and a max-transition count klt cannot parse
+  there; the no-SPEF report records 660 and 7 at `ss_n40C_1v60`. Done when the
+  committed STA report shows zero at every declared corner, or a decision record
+  accepts them.
 - **Item 8**: turns `met` only when rows 1 to 3, 5 and 11 to 14 of
   `measurements/characterization.md` leave `partial`/`pending` (#34, #35).
 

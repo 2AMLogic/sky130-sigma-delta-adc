@@ -67,6 +67,9 @@ delta-sigma ADC.
     comparator's own DRC markers are waived, exactly and gated, in the analog
     partition's item-3 evidence; the deck is not relaxed and the waiver ends with
     the pin move (#511)
+  - [DR-015](decisions/DR-015-decimator-power-corner-set.md) — the decimator's
+    power row is reported on the DR-008 corner set with its activity basis
+    named; the other 35 DR-002 points are a declared gap for it too
 
 Pinned sibling references live in [`../reuse.lock.json`](../reuse.lock.json).
 

@@ -1,0 +1,581 @@
+{
+ "schema_version": 1,
+ "kind": "decimator-power",
+ "result_kind": "simulated (OpenSTA report_power on the routed DEF with the extracted SPEF); never measured",
+ "spec_row": 13,
+ "quantity": "P_dig: the decimation filter's power on VDDD, reported separately from P_ana",
+ "basis": {
+  "tool": "klt sta constraints.power_activity -> set_power_activity -global",
+  "model": "one activity and one duty for every pin of the design, each the mean over the routed nets of a zero-delay gate-level run on a named vector (activity-decimator.json); the tool takes no per-pin or per-instance input, so a net is not timed at its own rate",
+  "parasitics": "the extracted SPEF of layout/digital/decimator.gds (layout/digital/spef-decimator.report.json)",
+  "clock": "clk at 195.3125 ns (fs = 5.12 MHz, spec row 5)",
+  "excludes": "the clock driver, the input and output loads, and the modulator"
+ },
+ "liberty_corners": [
+  "tt_025C_1v80",
+  "tt_100C_1v80",
+  "ss_100C_1v60",
+  "ss_n40C_1v60",
+  "ss_n40C_1v76",
+  "ff_100C_1v65",
+  "ff_n40C_1v65",
+  "ff_n40C_1v76",
+  "ff_100C_1v95",
+  "ff_n40C_1v95"
+ ],
+ "stand_in_map": {
+  "tt_025C_1v80": "tt/27C/1.80V",
+  "tt_100C_1v80": "tt/125C/1.80V",
+  "ss_100C_1v60": "ss/125C/1.62V",
+  "ss_n40C_1v60": "ss/-40C/1.62V",
+  "ss_n40C_1v76": "ss/-40C/1.80V",
+  "ff_100C_1v65": "ff/125C/1.62V",
+  "ff_n40C_1v65": "ff/-40C/1.62V",
+  "ff_n40C_1v76": "ff/-40C/1.80V",
+  "ff_100C_1v95": "ff/125C/1.98V",
+  "ff_n40C_1v95": "ff/-40C/1.98V"
+ },
+ "vectors": [
+  {
+   "anchor": "ff-1.980V-125C",
+   "point": "ff/125C/1.98V",
+   "activity": 0.30900929263750954,
+   "duty": 0.4913053111869748,
+   "report": "layout/digital/power/sta-power-ff-1.980V-125C.report.json",
+   "report_sha256": "b6ec0eaf98911abe5609820f585f12392d1b1dafc68887ac9ca62482e392d6c0"
+  },
+  {
+   "anchor": "ff-1.980V-m40C",
+   "point": "ff/-40C/1.98V",
+   "activity": 0.30829528855221067,
+   "duty": 0.49076709160439624,
+   "report": "layout/digital/power/sta-power-ff-1.980V-m40C.report.json",
+   "report_sha256": "2cc17c448ff08c044624b94b25b61e8152d3ccb67b0fb4323a8b9cca0bbf7262"
+  },
+  {
+   "anchor": "fs-1.800V-27C",
+   "point": "fs/27C/1.80V",
+   "activity": 0.3080917136918688,
+   "duty": 0.49039015686175036,
+   "report": "layout/digital/power/sta-power-fs-1.800V-27C.report.json",
+   "report_sha256": "80c8cec8586f15f3940e64abb4678159b39c7413b5c52c23570e32d32a8d1625"
+  },
+  {
+   "anchor": "sf-1.800V-27C",
+   "point": "sf/27C/1.80V",
+   "activity": 0.3090919162409282,
+   "duty": 0.49223561938980137,
+   "report": "layout/digital/power/sta-power-sf-1.800V-27C.report.json",
+   "report_sha256": "bbb96f1ab57d73034219b8289be455f8776649854164e55bf2399c99705eef87"
+  },
+  {
+   "anchor": "ss-1.620V-125C",
+   "point": "ss/125C/1.62V",
+   "activity": 0.30842407319817133,
+   "duty": 0.48911946925432104,
+   "report": "layout/digital/power/sta-power-ss-1.620V-125C.report.json",
+   "report_sha256": "33a9ab28e763f74fbffb19c5090f94a6ec896ad40e1b6ad9e5232e24a21c6241"
+  },
+  {
+   "anchor": "ss-1.620V-m40C",
+   "point": "ss/-40C/1.62V",
+   "activity": 0.3083686799471209,
+   "duty": 0.49098544732381466,
+   "report": "layout/digital/power/sta-power-ss-1.620V-m40C.report.json",
+   "report_sha256": "7c808c80479af201ae4123a42b8c6d6ccac938e32f19e9ff838d3c6b6178e10a"
+  },
+  {
+   "anchor": "tt-1.800V-27C",
+   "point": "tt/27C/1.80V",
+   "activity": 0.3087721927371801,
+   "duty": 0.49112747460489875,
+   "report": "layout/digital/power/sta-power-tt-1.800V-27C.report.json",
+   "report_sha256": "2defae3c46e6ecfb30a77b81af52f2400752989bdf7d84ad13355951a929c2c5"
+  }
+ ],
+ "matrix_mw": {
+  "tt_025C_1v80": {
+   "ff-1.980V-125C": 0.5207,
+   "ff-1.980V-m40C": 0.5201,
+   "fs-1.800V-27C": 0.52,
+   "sf-1.800V-27C": 0.5207,
+   "ss-1.620V-125C": 0.5202,
+   "ss-1.620V-m40C": 0.5202,
+   "tt-1.800V-27C": 0.5205
+  },
+  "tt_100C_1v80": {
+   "ff-1.980V-125C": 0.5424,
+   "ff-1.980V-m40C": 0.5418,
+   "fs-1.800V-27C": 0.5417,
+   "sf-1.800V-27C": 0.5425,
+   "ss-1.620V-125C": 0.5419,
+   "ss-1.620V-m40C": 0.5419,
+   "tt-1.800V-27C": 0.5422
+  },
+  "ss_100C_1v60": {
+   "ff-1.980V-125C": 0.4384,
+   "ff-1.980V-m40C": 0.438,
+   "fs-1.800V-27C": 0.4379,
+   "sf-1.800V-27C": 0.4385,
+   "ss-1.620V-125C": 0.4381,
+   "ss-1.620V-m40C": 0.4381,
+   "tt-1.800V-27C": 0.4383
+  },
+  "ss_n40C_1v60": {
+   "ff-1.980V-125C": 0.3945,
+   "ff-1.980V-m40C": 0.3941,
+   "fs-1.800V-27C": 0.394,
+   "sf-1.800V-27C": 0.3945,
+   "ss-1.620V-125C": 0.3942,
+   "ss-1.620V-m40C": 0.3941,
+   "tt-1.800V-27C": 0.3944
+  },
+  "ss_n40C_1v76": {
+   "ff-1.980V-125C": 0.4878,
+   "ff-1.980V-m40C": 0.4874,
+   "fs-1.800V-27C": 0.4872,
+   "sf-1.800V-27C": 0.4879,
+   "ss-1.620V-125C": 0.4874,
+   "ss-1.620V-m40C": 0.4874,
+   "tt-1.800V-27C": 0.4877
+  },
+  "ff_100C_1v65": {
+   "ff-1.980V-125C": 0.474,
+   "ff-1.980V-m40C": 0.4736,
+   "fs-1.800V-27C": 0.4734,
+   "sf-1.800V-27C": 0.4741,
+   "ss-1.620V-125C": 0.4736,
+   "ss-1.620V-m40C": 0.4736,
+   "tt-1.800V-27C": 0.4739
+  },
+  "ff_n40C_1v65": {
+   "ff-1.980V-125C": 0.4232,
+   "ff-1.980V-m40C": 0.4227,
+   "fs-1.800V-27C": 0.4226,
+   "sf-1.800V-27C": 0.4232,
+   "ss-1.620V-125C": 0.4228,
+   "ss-1.620V-m40C": 0.4228,
+   "tt-1.800V-27C": 0.423
+  },
+  "ff_n40C_1v76": {
+   "ff-1.980V-125C": 0.4841,
+   "ff-1.980V-m40C": 0.4837,
+   "fs-1.800V-27C": 0.4835,
+   "sf-1.800V-27C": 0.4842,
+   "ss-1.620V-125C": 0.4837,
+   "ss-1.620V-m40C": 0.4837,
+   "tt-1.800V-27C": 0.484
+  },
+  "ff_100C_1v95": {
+   "ff-1.980V-125C": 0.6942,
+   "ff-1.980V-m40C": 0.6935,
+   "fs-1.800V-27C": 0.6933,
+   "sf-1.800V-27C": 0.6943,
+   "ss-1.620V-125C": 0.6936,
+   "ss-1.620V-m40C": 0.6936,
+   "tt-1.800V-27C": 0.694
+  },
+  "ff_n40C_1v95": {
+   "ff-1.980V-125C": 0.6026,
+   "ff-1.980V-m40C": 0.602,
+   "fs-1.800V-27C": 0.6018,
+   "sf-1.800V-27C": 0.6027,
+   "ss-1.620V-125C": 0.6021,
+   "ss-1.620V-m40C": 0.6021,
+   "tt-1.800V-27C": 0.6024
+  }
+ },
+ "points": [
+  {
+   "id": "tt/-40C/1.62V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "tt/-40C/1.80V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "tt/-40C/1.98V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "tt/27C/1.62V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "tt/27C/1.80V",
+   "liberty_corner": "tt_025C_1v80",
+   "vector": "tt-1.800V-27C",
+   "status": "reported",
+   "vector_match": true,
+   "p_dig_mw": 0.5205
+  },
+  {
+   "id": "tt/27C/1.98V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "tt/125C/1.62V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "tt/125C/1.80V",
+   "liberty_corner": "tt_100C_1v80",
+   "vector": null,
+   "status": "reported",
+   "vector_match": false,
+   "p_dig_mw": {
+    "min": 0.5417,
+    "max": 0.5425
+   },
+   "vectors": "no anchor vector is at this point; the range is over all seven"
+  },
+  {
+   "id": "tt/125C/1.98V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "ss/-40C/1.62V",
+   "liberty_corner": "ss_n40C_1v60",
+   "vector": "ss-1.620V-m40C",
+   "status": "reported",
+   "vector_match": true,
+   "p_dig_mw": 0.3941
+  },
+  {
+   "id": "ss/-40C/1.80V",
+   "liberty_corner": "ss_n40C_1v76",
+   "vector": null,
+   "status": "reported",
+   "vector_match": false,
+   "p_dig_mw": {
+    "min": 0.4872,
+    "max": 0.4879
+   },
+   "vectors": "no anchor vector is at this point; the range is over all seven"
+  },
+  {
+   "id": "ss/-40C/1.98V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "ss/27C/1.62V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "ss/27C/1.80V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "ss/27C/1.98V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "ss/125C/1.62V",
+   "liberty_corner": "ss_100C_1v60",
+   "vector": "ss-1.620V-125C",
+   "status": "reported",
+   "vector_match": true,
+   "p_dig_mw": 0.4381
+  },
+  {
+   "id": "ss/125C/1.80V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "ss/125C/1.98V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "ff/-40C/1.62V",
+   "liberty_corner": "ff_n40C_1v65",
+   "vector": null,
+   "status": "reported",
+   "vector_match": false,
+   "p_dig_mw": {
+    "min": 0.4226,
+    "max": 0.4232
+   },
+   "vectors": "no anchor vector is at this point; the range is over all seven"
+  },
+  {
+   "id": "ff/-40C/1.80V",
+   "liberty_corner": "ff_n40C_1v76",
+   "vector": null,
+   "status": "reported",
+   "vector_match": false,
+   "p_dig_mw": {
+    "min": 0.4835,
+    "max": 0.4842
+   },
+   "vectors": "no anchor vector is at this point; the range is over all seven"
+  },
+  {
+   "id": "ff/-40C/1.98V",
+   "liberty_corner": "ff_n40C_1v95",
+   "vector": "ff-1.980V-m40C",
+   "status": "reported",
+   "vector_match": true,
+   "p_dig_mw": 0.602
+  },
+  {
+   "id": "ff/27C/1.62V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "ff/27C/1.80V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "ff/27C/1.98V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "ff/125C/1.62V",
+   "liberty_corner": "ff_100C_1v65",
+   "vector": null,
+   "status": "reported",
+   "vector_match": false,
+   "p_dig_mw": {
+    "min": 0.4734,
+    "max": 0.4741
+   },
+   "vectors": "no anchor vector is at this point; the range is over all seven"
+  },
+  {
+   "id": "ff/125C/1.80V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "ff/125C/1.98V",
+   "liberty_corner": "ff_100C_1v95",
+   "vector": "ff-1.980V-125C",
+   "status": "reported",
+   "vector_match": true,
+   "p_dig_mw": 0.6942
+  },
+  {
+   "id": "sf/-40C/1.62V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "sf/-40C/1.80V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "sf/-40C/1.98V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "sf/27C/1.62V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "sf/27C/1.80V",
+   "liberty_corner": null,
+   "vector": "sf-1.800V-27C",
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "sf/27C/1.98V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "sf/125C/1.62V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "sf/125C/1.80V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "sf/125C/1.98V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "fs/-40C/1.62V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "fs/-40C/1.80V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "fs/-40C/1.98V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "fs/27C/1.62V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "fs/27C/1.80V",
+   "liberty_corner": null,
+   "vector": "fs-1.800V-27C",
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "fs/27C/1.98V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "fs/125C/1.62V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "fs/125C/1.80V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  },
+  {
+   "id": "fs/125C/1.98V",
+   "liberty_corner": null,
+   "vector": null,
+   "status": "miss",
+   "reason": "the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this point, so no klt sta run can report power here (DR-015; the gap DR-008 declares)",
+   "p_dig_mw": null
+  }
+ ],
+ "summary": {
+  "points": 45,
+  "reported": 10,
+  "reported_with_own_vector": 5,
+  "miss": 35,
+  "worst_mw": {
+   "value": 0.6943,
+   "liberty_corner": "ff_100C_1v95",
+   "vector": "sf-1.800V-27C"
+  }
+ }
+}
