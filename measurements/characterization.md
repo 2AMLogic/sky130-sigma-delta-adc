@@ -17,7 +17,10 @@ envelope that item 8 is graded on; see the CI step for what `--check` covers.
 the loop-scaling and noise work (#148, #138), Monte Carlo and post-layout
 (#34, #35) and the uncovered STA corners (a declared gap under DR-008,
 `spec/decisions/DR-008-digital-timing-corners.md`). Analog DRC closed
-2026-12-09 with clean reports on the partitions and the assembled top.
+2026-12-09: the assembled top and the modulator partition are clean with the vendored
+comparator's 158 markers waived under DR-014
+(`spec/decisions/DR-014-vendored-comparator-drc-waiver.md`), which the bare comparator
+cell reports in full; the decimator partition is clean.
 The item-5 tracker #33 closed 2026-11-17 on a Curator verdict of record
 (item 5 analog `unmet`, digital `met`); its remaining work is owned by #148
 and #138,
@@ -48,7 +51,7 @@ corner in the cited record, or the only one it has.
 | 11 | Differential input <= 0.5 VREF | partial | all seven DR-002 anchors (swing measured and failing) | `sim/modulator-tran/record.json` (o1/o2_swing_pp fail the 1.39 Vpp section 5.4 bound at every anchor, worst 3.500 Vpp; #148), `sim/modulator-pex/report.json` (P: both fail the same bound on the extracted leg at every anchor, o1 worst 3.322 Vpp) | swing failure recorded, not fixed (#148); raw klt sim report not retained, so no envelope cites it; envelope credit also waits on #148 (klayout-tools issue 6027 upstream) |
 | 12 | Supply 1.62-1.98 V | partial | 1.62 V and 1.98 V anchors (transient ran) | `sim/modulator-tran/record.json` (seven anchors spanning the supply range; no row-12-tagged limit) | no row-12-tagged measurement in any committed envelope; the spec_row 12 tagging is deferred to the next justified re-run, owned by #148 |
 | 13 | P_ana <= 1 mW, P_dig reported | partial | ff/1.980V/125C (0.5804 mW, pass) | `sim/modulator-tran/record.json` (p_ana tagged row 13, pass at all seven anchors), `sim/modulator-pex/report.json` (P: p_ana passes on the extracted leg at all seven anchors, worst 0.6184 mW at ff/1.980V/125C, 4.7-5.3 % above the schematic leg), `layout/digital/power/power-decimator.json` (P_dig, simulated: 0.3940-0.6943 mW over the ten declared liberty corners under a stated activity basis, DR-016) | raw klt sim report not retained, so no envelope cites it; envelope credit waits on #148 (klayout-tools issue 6027 upstream); P_dig is reported on the ten DR-002 points that have a liberty stand-in and is a declared gap on the other 35 (DR-016) |
-| 14 | DRC + LVS clean, post-layout | partial | all seven DR-002 anchors (extracted leg) | `sim/modulator-pex/report.json` (P: the modulator alone, extracted from `layout/analog/modulator.gds` and re-simulated; the decimation filter is not in the stream), `layout/top/drc-adc_top-20261209T154945Z.report.json` (D: klt drc of the assembled top: status clean, 0 violations, 158 waived under `layout/analog/drc_waivers.json`, 0 unused waivers; the modulator, comparator and decimator partitions have their own clean reports), `layout/digital/sta-spef-decimator.report.json` (the digital partition's post-route timing with its extracted parasitics: constrained, zero violations, at all ten declared corners) | DRC met on the assembled top and its partitions; post-layout with the decimation filter in place and a digital activity vector pending (#35; the assembled top stream it needs now exists); LVS is met in both partitions (T1 item 4 in the verdict of record) |
+| 14 | DRC + LVS clean, post-layout | partial | all seven DR-002 anchors (extracted leg) | `sim/modulator-pex/report.json` (P: the modulator alone, extracted from `layout/analog/modulator.gds` and re-simulated; the decimation filter is not in the stream), `layout/top/drc-adc_top-20261209T154945Z.report.json` (D: klt drc of the assembled top: status clean, 0 violations, 158 waived under `layout/analog/drc_waivers.json`, 0 unused waivers; the modulator and decimator partitions have their own clean reports, the modulator's clean with the vendored comparator's 158 markers waived under DR-014, which the bare comparator cell reports in full), `layout/digital/sta-spef-decimator.report.json` (the digital partition's post-route timing with its extracted parasitics: constrained, zero violations, at all ten declared corners) | post-layout with the decimation filter in place and a digital activity vector is not evidenced: a declared gap for T1 item 7 per `spec/decisions/DR-017-item7-digital-in-place-declared-gap.md` (no klt route; the assembled top stream exists), the row stays open under #35; DRC is met on the assembled top with the vendored comparator's 158 markers waived under DR-014 (T1 item 3 in the verdict of record) and LVS is met in both partitions (T1 item 4 in the verdict of record) |
 
 ### Notes on the cited records
 
@@ -213,7 +216,8 @@ corner in the cited record, or the only one it has.
   `fail` because of row 11, so the verdict of record grades T1 item 7 (analog)
   `unmet` with `check_failed`: it leaves `no_evidence` and is not `met`. The
   decimation filter is not in the extracted stream and no digital activity
-  vector runs, so row 14's "with the digital block in place" stays open;
+  vector runs, so row 14's "with the digital block in place" stays open as a declared gap
+  (`spec/decisions/DR-017-item7-digital-in-place-declared-gap.md`);
   rows 1, 2, 3, 4 and 12 are not re-run post-layout. See
   `sim/modulator-pex/README.md`.
 - **Rows 5, 12 (T, OTA settling bound).** `sim/ota-settling/record-i51-rcm2M-cff100f.json`: ngspice,

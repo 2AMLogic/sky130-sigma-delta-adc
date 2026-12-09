@@ -980,7 +980,8 @@ coordinates are in the top cell's frame, in um, and are the committed values
   `analog/modulator.gds` re-runs the short modulator transient on the
   extracted netlist at the DR-002 anchors, beside the schematic leg
   (`sim/modulator-pex/`, #35). The ERC supply check is claimed (ERC, below);
-  the post-layout grade with the decimator in place (DR-004 item 5) is not.
+  the post-layout grade with the decimator in place (DR-004 item 5) is not: it is a
+  declared gap (DR-017), as no `klt` verb can run it.
   Nothing here is shielded, and the capacitor arrays' common-centroid layout
   is the integrator cell's (#119).
 
