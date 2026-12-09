@@ -6,6 +6,12 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ### 2026-12-09
 
+- **PR #521**: fix(attest): drop closed #122 from row 14 Remaining and regenerate envelope
+- **PR #519**: feat(layout): assemble the ADC top and decide the VDDA-to-VDDD crossing (DR-015)
+- **PR #514**: feat: add analog-partition ERC supply evidence for T1 item 11
+- **Issue #520** (closed): Re-grade characterization row 14 after #122's closure — main is red on the cited-issue gate (blocks PR #518)
+- **Issue #122** (closed): Assembled ADC top: one stream with the modulator and the decimator placed per DR-004, and the VDDA to VDDD crossing decided
+- **Issue #39** (closed): T1 item 11 (power delivery): klt erc supply spec for VDDA/VSSA and VDDD/VSSD, PDN and LVS power verdicts
 - **PR #516**: fix(sim): modulator-pex append-only refusal and scoped baseline claim
 - **PR #513**: feat(sim): post-layout klt pex of the modulator at the DR-002 anchors (T1 item 7, analog)
 - **PR #512**: feat(layout): add T1 item-3 DRC evidence for both partitions (DR-014)
