@@ -437,8 +437,8 @@ def regenerate(klt: list[str], *, native: bool) -> int:
     diagnostic = drc(klt, COMPARATOR, COMPARATOR_TOP, "--engine", "klayout", *pdk_args) \
         if native else None
     for name, report in (("bare", bare), ("analog", assembly), ("digital", digital),
-                         ("native", diagnostic)):
-        if "status" not in (report or {}):
+                         *((("native", diagnostic),) if diagnostic is not None else ())):
+        if "status" not in report:
             print(f"FAIL: the {name} run wrote no verdict: {json.dumps(report)[:600]}",
                   file=sys.stderr)
             return 1

@@ -417,6 +417,47 @@ class TheMirroredTree(unittest.TestCase):
         self.assertEqual(rd.evidence_problems(root), [f"cited evidence is missing: {BARE_REL}"])
 
 
+class RegenerateOnStubs(unittest.TestCase):
+    """`regenerate` itself, with `drc` and `resolve_pdk` stubbed: no klt, no PDK."""
+
+    class Passed(Exception):
+        pass
+
+    def passed_the_verdict_check(self, *args):
+        raise self.Passed
+
+    def run_regenerate(self, *, native, reply):
+        import contextlib
+        import io
+        real = rd.resolve_pdk, rd.drc, rd.klt_pin
+        rd.resolve_pdk = lambda klt: []
+        rd.klt_pin = self.passed_the_verdict_check  # the first call after that check
+        rd.drc = lambda klt, layout, top, *extra: reply(extra)
+        err = io.StringIO()
+        try:
+            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                code = rd.regenerate(["klt"], native=native)
+        finally:
+            rd.resolve_pdk, rd.drc, rd.klt_pin = real
+        return code, err.getvalue()
+
+    def test_the_default_mode_has_no_native_slot_to_demand_a_verdict_of(self):
+        with self.assertRaises(self.Passed):
+            self.run_regenerate(native=False, reply=lambda extra: {"status": "clean"})
+
+    def test_native_mode_demands_the_native_verdict_too(self):
+        def reply(extra):
+            return {} if "--engine" in extra else {"status": "clean"}
+        code, err = self.run_regenerate(native=True, reply=reply)
+        self.assertEqual(code, 1)
+        self.assertIn("the native run wrote no verdict", err)
+
+    def test_a_missing_verdict_in_any_deck_run_stops_before_any_gate(self):
+        code, err = self.run_regenerate(native=False, reply=lambda extra: {"error": "boom"})
+        self.assertEqual(code, 1)
+        self.assertIn("the bare run wrote no verdict", err)
+
+
 class WhichFiles(unittest.TestCase):
     def test_the_bare_and_native_reports_belong_to_the_cited_assembly_run(self):
         self.assertEqual((BARE_REL, NATIVE_REL),
