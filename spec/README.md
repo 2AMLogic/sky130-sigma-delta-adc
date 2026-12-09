@@ -74,6 +74,10 @@ delta-sigma ADC.
   - [DR-016](decisions/DR-016-decimator-power-corner-set.md) — the decimator's
     power row is reported on the DR-008 corner set with its activity basis
     named; the other 35 DR-002 points are a declared gap for it too
+  - [DR-017](decisions/DR-017-item7-digital-in-place-declared-gap.md) — the
+    post-layout grade with the decimator in place (DR-004 item 5, row 14) is a
+    declared gap for T1 item 7: no `klt` route runs it, and the manifest
+    declaration waits for a pin that grades it
 
 Pinned sibling references live in [`../reuse.lock.json`](../reuse.lock.json).
 
