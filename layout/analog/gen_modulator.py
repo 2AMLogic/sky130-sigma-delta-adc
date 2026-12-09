@@ -1552,6 +1552,68 @@ def top_route_cell(out_dir: Path) -> str:
     return routes[0]
 
 
+def landing_report(report: dict, probes: list, want: dict) -> dict:
+    """Grade ``klt extract``'s point-to-net answer for every landing probe.
+
+    ``probes`` are ``(name, layer, x, y, cell id, port, schematic net)`` and
+    ``report`` the extractor's JSON: each ``probes[]`` entry names the net
+    under its point, and that net's ``label_positions_um`` must be exactly
+    the label texts ``want`` (``expected_labels``) puts on the port's
+    schematic net.  A point on no net, on an anonymous conductor or on a
+    neighbour carrying other labels all fail; nothing is inferred from the
+    probe's own name or position.
+    """
+    texts_of = {net["name"]: {p["text"] for p in net.get("label_positions_um") or []}
+                for net in report.get("nets", [])}
+    found = {p["name"]: p for p in report.get("probes", [])}
+    rows = []
+    for name, layer, x, y, cid, port, net in probes:
+        p = found.get(name)
+        got = texts_of.get(p["net"], set()) if p and p.get("found") else None
+        rows.append({"cell": cid, "port": port, "layer": layer, "at_um": [x, y], "net": net,
+                     "extracted_net": p.get("net") if p else None,
+                     "expected_labels": sorted(set(want[net])),
+                     "found_labels": sorted(got) if got is not None else None,
+                     "pass": got == set(want[net])})
+    bad = [row for row in rows if not row["pass"]]
+    return {"method": "klt extract --probe at each landing point (the extractor's connectivity, "
+                      "which has the MiM device): the net under the point must carry exactly the "
+                      "labels the schematic puts on the port's top-level net",
+            "count": len(rows), "pass": not bad, "probes": rows}
+
+
+def landing_probes(klt_cmd: list[str], pdk_args: list[str], out_dir: Path, design: dict,
+                   cells: dict, ports: list[str], route_cell: str) -> dict:
+    """``klt extract --probe`` at every top-level landing: which net each
+    ladder really leaves (graded by :func:`landing_report`).
+
+    ``ports_from_labels``' ``access`` search certifies a landing against
+    compose-time connectivity, which has no MiM device and on the integrator
+    puts a neighbouring net's strap on the port's net (the klt gap in
+    ``layout/README.md``).  So the extractor -- whose connectivity has the
+    device -- is asked, per landing, which net lies under the point, and the
+    answer must carry exactly the label texts the schematic puts on that
+    net.  A landing on the wrong conductor fails here even when the device
+    count and the label groups happen to look right.
+    """
+    want = expected_labels(design, cells)
+    probes = []
+    for cid in BLOCK_IDS:
+        for port, info in sorted(cells[cid].ports.items()):
+            x, y = info["landing_um"]
+            layer = "metal3" if info.get("base") == "met3" else "metal1"
+            probes.append((f"{cid}_{port}", layer, x, y, cid, port, info["net"]))
+    r = run([*klt_cmd, "extract", f"{TOP_CELL}.gds", "--deck", "sky130", "--top", TOP_CELL,
+             "--pins", ",".join(ports), "--rename-declared-pins", "--pin-source-cells", route_cell,
+             *[f"--probe=name={name},layer={layer},x={x},y={y}"
+               for name, layer, x, y, _c, _p, _n in probes],
+             "-o", "landing-probes.extract.spice", "--format", "json"] + pdk_args,
+            cwd=out_dir, check=False)
+    if r.returncode != 0 or not r.stdout.strip():
+        raise RuntimeError(f"klt extract --probe failed (rc={r.returncode}): {r.stderr[-800:]}")
+    return landing_report(json.loads(r.stdout), probes, want)
+
+
 def extract_evidence(klt_cmd: list[str], pdk_args: list[str], out_dir: Path, design: dict,
                      cells: dict, tool: dict) -> dict:
     """``klt extract`` over the composed stream, graded against the schematic.
@@ -1569,9 +1631,10 @@ def extract_evidence(klt_cmd: list[str], pdk_args: list[str], out_dir: Path, des
     labels in a sub-cell.
     """
     ports = sorted(design["ports"])
+    route_cell = top_route_cell(out_dir)
     r = run([*klt_cmd, "extract", f"{TOP_CELL}.gds", "--deck", "sky130", "--top", TOP_CELL,
              "--pins", ",".join(ports), "--rename-declared-pins",
-             "--pin-source-cells", top_route_cell(out_dir),
+             "--pin-source-cells", route_cell,
              "-o", f"{TOP_CELL}.extract.spice", "--format", "json"] + pdk_args,
             cwd=out_dir, check=False)
     if r.returncode != 0 or not r.stdout.strip():
@@ -1588,6 +1651,7 @@ def extract_evidence(klt_cmd: list[str], pdk_args: list[str], out_dir: Path, des
     pins_ok = pins == ports
     floating = sorted(set(ports) - set(found_nets))
     labels = label_report(report or {}, design, cells)
+    probes = landing_probes(klt_cmd, pdk_args, out_dir, design, cells, ports, route_cell)
     dead = (report or {}).get("dead_metal_summary") or {}
     # A layer the deck's connectivity graph leaves out is invisible to the
     # extraction, so anything unmodelled here would be a silent gap: the one
@@ -1595,7 +1659,8 @@ def extract_evidence(klt_cmd: list[str], pdk_args: list[str], out_dir: Path, des
     ignored = (report or {}).get("ignored_layers") or []
     unmodelled = [f"{l['layer']}/{l['datatype']}" for l in ignored
                   if (l["layer"], l["datatype"]) not in KNOWN_IGNORED_LAYERS]
-    ok = counts_ok and nets_ok and pins_ok and not floating and labels["pass"] and not unmodelled
+    ok = (counts_ok and nets_ok and pins_ok and not floating and labels["pass"]
+          and probes["pass"] and not unmodelled)
     evidence = {
         "tool": {**tool, "deck": "sky130", "top_cell": TOP_CELL, "pdk": PDK_VARIANT,
                  "pdk_sources": "open_pdks f6eeac7 (sim/pdk.json)"},
@@ -1637,7 +1702,7 @@ def extract_evidence(klt_cmd: list[str], pdk_args: list[str], out_dir: Path, des
         "extracted_pins": pins,
         "pin_promotion": {
             "flags": ["--pins " + ",".join(ports), "--rename-declared-pins",
-                      f"--pin-source-cells {top_route_cell(out_dir)}"],
+                      f"--pin-source-cells {route_cell}"],
             "extract_report_pin_count": (report or {}).get("pin_count"),
             "pin_renames": (report or {}).get("pin_renames"),
             "compared": "the written netlist's * pin header, read with extract_pin_names",
@@ -1646,6 +1711,7 @@ def extract_evidence(klt_cmd: list[str], pdk_args: list[str], out_dir: Path, des
                       "pass": nets_ok},
         "port_nets_with_no_device_terminal": floating,
         "label_groups": labels,
+        "landing_probes": probes,
         "ignored_layers": ignored,
         "ignored_layers_note": {f"{l}/{d}": why for (l, d), why in KNOWN_IGNORED_LAYERS.items()},
         "unmodelled_layers": unmodelled,
@@ -1666,6 +1732,11 @@ def extract_evidence(klt_cmd: list[str], pdk_args: list[str], out_dir: Path, des
         raise RuntimeError(f"port nets with no device terminal: {floating}")
     if not labels["pass"]:
         raise RuntimeError(f"label groups differ from the schematic: {json.dumps(labels)[:2500]}")
+    if not probes["pass"]:
+        bad = [(r["cell"], r["port"], r["net"], r["extracted_net"]) for r in probes["probes"]
+               if not r["pass"]]
+        raise RuntimeError(f"{len(bad)} landings sit on the wrong net (cell, port, schematic "
+                           f"net, extracted net): {bad}")
     if unmodelled:
         raise RuntimeError(f"klt extract ignored layers with no recorded reason {unmodelled}: "
                            "geometry there is invisible to the extraction")

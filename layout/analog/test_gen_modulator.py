@@ -16,7 +16,9 @@ silent drift would corrupt:
   folds) and the sha256 pins on every netlist and cell stream it reads;
 - the latch recognised structurally from the top-level device lines;
 - the label bookkeeping the extraction is graded against (``expected_labels``
-  and ``label_report``, on a faithful extraction and on a short and an open);
+  and ``label_report``, on a faithful extraction and on a short and an open),
+  and the landing probes (``landing_report``: which net the extractor finds
+  under each landing point, on a faithful answer and on a wrong one);
 - ``gds_shapes``, the stream reader the obstacles and labels come through;
 - ``TopRouter``, the met3/met4 router's obstacle, search and cut rules;
 - the committed evidence and stream against DR-004: which cell is farthest
@@ -353,6 +355,85 @@ class LabelsAndTheExtractionGrade(unittest.TestCase):
 
     def test_top_route_cell_is_read_back_from_the_stream(self):
         self.assertEqual(gm.top_route_cell(HERE), "route__ROUTE$6")
+
+    def test_every_committed_landing_probe_sits_on_the_schematic_net(self):
+        """``klt extract --probe`` at every landing point: the net under it
+        carries exactly the labels the schematic puts on that port's net."""
+        block = EXTRACT["landing_probes"]
+        self.assertTrue(block["pass"])
+        pairs = [(cid, port) for cid, cell in SUMMARY["cells"].items() for port in cell["ports"]]
+        self.assertEqual(block["count"], len(pairs))
+        self.assertEqual([(r["cell"], r["port"]) for r in block["probes"]], pairs)
+        for row in block["probes"]:
+            port = SUMMARY["cells"][row["cell"]]["ports"][row["port"]]
+            self.assertEqual(row["at_um"], port["landing_um"], (row["cell"], row["port"]))
+            self.assertEqual(row["net"], port["net"])
+            self.assertEqual(row["expected_labels"], sorted(set(self.want[row["net"]])))
+            self.assertEqual(row["found_labels"], row["expected_labels"])
+            # the extractor names a port's net by its declared pin, and every
+            # other net by the labels it carries (``a|b``); the schematic's
+            # own name for an internal net is in neither
+            if row["net"] in PORTS:
+                self.assertEqual(row["extracted_net"], row["net"])
+            else:
+                self.assertEqual(set(row["extracted_net"].split("|")), set(row["found_labels"]))
+            run = set(port["pad_sides_um"]) == {"70/20", "71/20"}
+            self.assertEqual(row["layer"], "metal3" if run else "metal1", (row["cell"], row["port"]))
+        # the comparator's supply landings are the renamed pins: VDD/GND
+        # labels on the vdda/vssa nets; the run landings are probed on met3
+        by = {(r["cell"], r["port"]): r for r in block["probes"]}
+        self.assertEqual(by[("xcmp", "vdda")]["found_labels"], ["VDD", "vdda"])
+        self.assertEqual(by[("xcmp", "vssa")]["found_labels"], ["GND", "vssa"])
+        self.assertEqual(by[("xi1", "voutp")]["layer"], "metal3")
+        self.assertEqual(by[("xi1", "voutn")]["layer"], "metal3")
+
+    def test_the_landing_grade_fails_a_probe_on_the_wrong_net(self):
+        """A faithful answer passes; a landing on a neighbour's conductor, on
+        a net carrying only part of the labels, on an anonymous conductor, on
+        nothing, or one the extractor never answered each fails and say what
+        was found instead."""
+        report = faithful_extraction(self.want, len(self.d["nets"]) - len(self.want))
+        probes = [("xi1_vdda", "metal1", 1.0, 2.0, "xi1", "vdda", "vdda"),
+                  ("xi1_ibias", "metal1", 3.0, 4.0, "xi1", "ibias", "ibias"),
+                  ("xcmp_vdda", "metal1", 5.0, 6.0, "xcmp", "vdda", "vdda"),
+                  ("xclk_phi1", "metal1", 7.0, 8.0, "xclk", "phi1", "phi1"),
+                  ("latch_bs", "metal1", 9.0, 10.0, "latch", "bs", "bs")]
+        report["nets"].append({"name": "vdda:half", "label_positions_um": [{"text": "vdda"}]})
+        report["probes"] = [
+            {"name": "xi1_vdda", "found": True, "net": "vdda"},
+            # the bias landing sits on the supply: vdda's labels come back
+            {"name": "xi1_ibias", "found": True, "net": "vdda"},
+            # the comparator's supply landing found only the top's own label
+            {"name": "xcmp_vdda", "found": True, "net": "vdda:half"},
+            # on an anonymous conductor
+            {"name": "xclk_phi1", "found": True, "net": "$0"},
+            # answered, but on nothing
+            {"name": "latch_bs", "found": False, "net": None},
+        ]
+        graded = gm.landing_report(report, probes, self.want)
+        self.assertFalse(graded["pass"])
+        self.assertEqual(graded["count"], 5)
+        good, bias, half, anon, nothing = graded["probes"]
+        self.assertTrue(good["pass"])
+        self.assertEqual(good["found_labels"], ["VDD", "vdda"])
+        self.assertFalse(bias["pass"])
+        self.assertEqual(bias["expected_labels"], ["ibias"])
+        self.assertEqual(bias["found_labels"], ["VDD", "vdda"])
+        self.assertFalse(half["pass"])
+        self.assertEqual(half["found_labels"], ["vdda"])
+        self.assertFalse(anon["pass"])
+        self.assertEqual(anon["found_labels"], [])
+        self.assertFalse(nothing["pass"])
+        self.assertIsNone(nothing["found_labels"])
+        # a probe the report never answers fails the same way
+        del report["probes"][-1]
+        again = gm.landing_report(report, probes, self.want)["probes"][-1]
+        self.assertFalse(again["pass"])
+        self.assertIsNone(again["extracted_net"])
+        # and with every answer faithful the whole block passes
+        report["probes"] = [{"name": n, "found": True, "net": net}
+                            for n, _l, _x, _y, _c, _p, net in probes]
+        self.assertTrue(gm.landing_report(report, probes, self.want)["pass"])
 
 
 class GdsShapes(unittest.TestCase):

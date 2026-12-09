@@ -481,6 +481,1035 @@
       ]
     }
   },
+  "landing_probes": {
+    "method": "klt extract --probe at each landing point (the extractor's connectivity, which has the MiM device): the net under the point must carry exactly the labels the schematic puts on the port's top-level net",
+    "count": 53,
+    "pass": true,
+    "probes": [
+      {
+        "cell": "xi1",
+        "port": "dn",
+        "layer": "metal1",
+        "at_um": [
+          22.35,
+          700.75
+        ],
+        "net": "dn",
+        "extracted_net": "dn",
+        "expected_labels": [
+          "dn"
+        ],
+        "found_labels": [
+          "dn"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi1",
+        "port": "dp",
+        "layer": "metal1",
+        "at_um": [
+          22.85,
+          489.05
+        ],
+        "net": "dp",
+        "extracted_net": "dp",
+        "expected_labels": [
+          "dp"
+        ],
+        "found_labels": [
+          "dp"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi1",
+        "port": "ibias",
+        "layer": "metal1",
+        "at_um": [
+          164.45,
+          639.2
+        ],
+        "net": "ibias",
+        "extracted_net": "ibias",
+        "expected_labels": [
+          "ibias"
+        ],
+        "found_labels": [
+          "ibias"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi1",
+        "port": "phi1",
+        "layer": "metal1",
+        "at_um": [
+          54.35,
+          519.15
+        ],
+        "net": "phi1",
+        "extracted_net": "CLK|phi1",
+        "expected_labels": [
+          "CLK",
+          "phi1"
+        ],
+        "found_labels": [
+          "CLK",
+          "phi1"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi1",
+        "port": "phi1b",
+        "layer": "metal1",
+        "at_um": [
+          56.65,
+          730.9
+        ],
+        "net": "phi1b",
+        "extracted_net": "phi1b",
+        "expected_labels": [
+          "phi1b"
+        ],
+        "found_labels": [
+          "phi1b"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi1",
+        "port": "phi1e",
+        "layer": "metal1",
+        "at_um": [
+          25.65,
+          439.85
+        ],
+        "net": "phi1e",
+        "extracted_net": "phi1e",
+        "expected_labels": [
+          "phi1e"
+        ],
+        "found_labels": [
+          "phi1e"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi1",
+        "port": "phi2",
+        "layer": "metal1",
+        "at_um": [
+          42.95,
+          439.85
+        ],
+        "net": "phi2",
+        "extracted_net": "phi2",
+        "expected_labels": [
+          "phi2"
+        ],
+        "found_labels": [
+          "phi2"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi1",
+        "port": "vcm",
+        "layer": "metal1",
+        "at_um": [
+          81.85,
+          517.7
+        ],
+        "net": "vcm",
+        "extracted_net": "vcm",
+        "expected_labels": [
+          "vcm"
+        ],
+        "found_labels": [
+          "vcm"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi1",
+        "port": "vdda",
+        "layer": "metal1",
+        "at_um": [
+          18.85,
+          734.7
+        ],
+        "net": "vdda",
+        "extracted_net": "vdda",
+        "expected_labels": [
+          "VDD",
+          "vdda"
+        ],
+        "found_labels": [
+          "VDD",
+          "vdda"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi1",
+        "port": "vinn",
+        "layer": "metal1",
+        "at_um": [
+          53.35,
+          697.75
+        ],
+        "net": "vinn",
+        "extracted_net": "vinn",
+        "expected_labels": [
+          "vinn"
+        ],
+        "found_labels": [
+          "vinn"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi1",
+        "port": "vinp",
+        "layer": "metal1",
+        "at_um": [
+          55.55,
+          521.7
+        ],
+        "net": "vinp",
+        "extracted_net": "vinp",
+        "expected_labels": [
+          "vinp"
+        ],
+        "found_labels": [
+          "vinp"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi1",
+        "port": "voutn",
+        "layer": "metal3",
+        "at_um": [
+          156.5,
+          620.8
+        ],
+        "net": "o1n",
+        "extracted_net": "outn|vinn|voutn",
+        "expected_labels": [
+          "outn",
+          "vinn",
+          "voutn"
+        ],
+        "found_labels": [
+          "outn",
+          "vinn",
+          "voutn"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi1",
+        "port": "voutp",
+        "layer": "metal3",
+        "at_um": [
+          158.5,
+          611.7
+        ],
+        "net": "o1p",
+        "extracted_net": "outp|vinp|voutp",
+        "expected_labels": [
+          "outp",
+          "vinp",
+          "voutp"
+        ],
+        "found_labels": [
+          "outp",
+          "vinp",
+          "voutp"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi1",
+        "port": "vrefn",
+        "layer": "metal1",
+        "at_um": [
+          22.55,
+          697.75
+        ],
+        "net": "vrefn",
+        "extracted_net": "vrefn",
+        "expected_labels": [
+          "vrefn"
+        ],
+        "found_labels": [
+          "vrefn"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi1",
+        "port": "vrefp",
+        "layer": "metal1",
+        "at_um": [
+          26.95,
+          521.7
+        ],
+        "net": "vrefp",
+        "extracted_net": "vrefp",
+        "expected_labels": [
+          "vrefp"
+        ],
+        "found_labels": [
+          "vrefp"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi1",
+        "port": "vssa",
+        "layer": "metal1",
+        "at_um": [
+          19.85,
+          517.5
+        ],
+        "net": "vssa",
+        "extracted_net": "vssa",
+        "expected_labels": [
+          "GND",
+          "vssa"
+        ],
+        "found_labels": [
+          "GND",
+          "vssa"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi2",
+        "port": "dn",
+        "layer": "metal1",
+        "at_um": [
+          22.35,
+          72.65
+        ],
+        "net": "dn",
+        "extracted_net": "dn",
+        "expected_labels": [
+          "dn"
+        ],
+        "found_labels": [
+          "dn"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi2",
+        "port": "dp",
+        "layer": "metal1",
+        "at_um": [
+          22.85,
+          284.35
+        ],
+        "net": "dp",
+        "extracted_net": "dp",
+        "expected_labels": [
+          "dp"
+        ],
+        "found_labels": [
+          "dp"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi2",
+        "port": "ibias",
+        "layer": "metal1",
+        "at_um": [
+          164.45,
+          134.2
+        ],
+        "net": "ibias",
+        "extracted_net": "ibias",
+        "expected_labels": [
+          "ibias"
+        ],
+        "found_labels": [
+          "ibias"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi2",
+        "port": "phi1",
+        "layer": "metal1",
+        "at_um": [
+          54.35,
+          254.25
+        ],
+        "net": "phi1",
+        "extracted_net": "CLK|phi1",
+        "expected_labels": [
+          "CLK",
+          "phi1"
+        ],
+        "found_labels": [
+          "CLK",
+          "phi1"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi2",
+        "port": "phi1b",
+        "layer": "metal1",
+        "at_um": [
+          56.65,
+          42.5
+        ],
+        "net": "phi1b",
+        "extracted_net": "phi1b",
+        "expected_labels": [
+          "phi1b"
+        ],
+        "found_labels": [
+          "phi1b"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi2",
+        "port": "phi1e",
+        "layer": "metal1",
+        "at_um": [
+          25.65,
+          333.55
+        ],
+        "net": "phi1e",
+        "extracted_net": "phi1e",
+        "expected_labels": [
+          "phi1e"
+        ],
+        "found_labels": [
+          "phi1e"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi2",
+        "port": "phi2",
+        "layer": "metal1",
+        "at_um": [
+          42.95,
+          333.55
+        ],
+        "net": "phi2",
+        "extracted_net": "phi2",
+        "expected_labels": [
+          "phi2"
+        ],
+        "found_labels": [
+          "phi2"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi2",
+        "port": "vcm",
+        "layer": "metal1",
+        "at_um": [
+          81.85,
+          255.7
+        ],
+        "net": "vcm",
+        "extracted_net": "vcm",
+        "expected_labels": [
+          "vcm"
+        ],
+        "found_labels": [
+          "vcm"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi2",
+        "port": "vdda",
+        "layer": "metal1",
+        "at_um": [
+          18.85,
+          38.7
+        ],
+        "net": "vdda",
+        "extracted_net": "vdda",
+        "expected_labels": [
+          "VDD",
+          "vdda"
+        ],
+        "found_labels": [
+          "VDD",
+          "vdda"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi2",
+        "port": "vinn",
+        "layer": "metal1",
+        "at_um": [
+          53.35,
+          75.65
+        ],
+        "net": "o1n",
+        "extracted_net": "outn|vinn|voutn",
+        "expected_labels": [
+          "outn",
+          "vinn",
+          "voutn"
+        ],
+        "found_labels": [
+          "outn",
+          "vinn",
+          "voutn"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi2",
+        "port": "vinp",
+        "layer": "metal1",
+        "at_um": [
+          55.55,
+          251.7
+        ],
+        "net": "o1p",
+        "extracted_net": "outp|vinp|voutp",
+        "expected_labels": [
+          "outp",
+          "vinp",
+          "voutp"
+        ],
+        "found_labels": [
+          "outp",
+          "vinp",
+          "voutp"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi2",
+        "port": "voutn",
+        "layer": "metal3",
+        "at_um": [
+          156.5,
+          152.6
+        ],
+        "net": "o2n",
+        "extracted_net": "VINN|outn|voutn",
+        "expected_labels": [
+          "VINN",
+          "outn",
+          "voutn"
+        ],
+        "found_labels": [
+          "VINN",
+          "outn",
+          "voutn"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi2",
+        "port": "voutp",
+        "layer": "metal3",
+        "at_um": [
+          158.5,
+          161.7
+        ],
+        "net": "o2p",
+        "extracted_net": "VINP|outp|voutp",
+        "expected_labels": [
+          "VINP",
+          "outp",
+          "voutp"
+        ],
+        "found_labels": [
+          "VINP",
+          "outp",
+          "voutp"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi2",
+        "port": "vrefn",
+        "layer": "metal1",
+        "at_um": [
+          22.55,
+          75.65
+        ],
+        "net": "vrefn",
+        "extracted_net": "vrefn",
+        "expected_labels": [
+          "vrefn"
+        ],
+        "found_labels": [
+          "vrefn"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi2",
+        "port": "vrefp",
+        "layer": "metal1",
+        "at_um": [
+          26.95,
+          251.7
+        ],
+        "net": "vrefp",
+        "extracted_net": "vrefp",
+        "expected_labels": [
+          "vrefp"
+        ],
+        "found_labels": [
+          "vrefp"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xi2",
+        "port": "vssa",
+        "layer": "metal1",
+        "at_um": [
+          19.85,
+          255.9
+        ],
+        "net": "vssa",
+        "extracted_net": "vssa",
+        "expected_labels": [
+          "GND",
+          "vssa"
+        ],
+        "found_labels": [
+          "GND",
+          "vssa"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xclk",
+        "port": "clk",
+        "layer": "metal1",
+        "at_um": [
+          33.5,
+          383.16
+        ],
+        "net": "clk",
+        "extracted_net": "clk",
+        "expected_labels": [
+          "clk"
+        ],
+        "found_labels": [
+          "clk"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xclk",
+        "port": "phi1",
+        "layer": "metal1",
+        "at_um": [
+          109.0,
+          429.86
+        ],
+        "net": "phi1",
+        "extracted_net": "CLK|phi1",
+        "expected_labels": [
+          "CLK",
+          "phi1"
+        ],
+        "found_labels": [
+          "CLK",
+          "phi1"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xclk",
+        "port": "phi1b",
+        "layer": "metal1",
+        "at_um": [
+          118.0,
+          429.86
+        ],
+        "net": "phi1b",
+        "extracted_net": "phi1b",
+        "expected_labels": [
+          "phi1b"
+        ],
+        "found_labels": [
+          "phi1b"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xclk",
+        "port": "phi1e",
+        "layer": "metal1",
+        "at_um": [
+          61.5,
+          429.86
+        ],
+        "net": "phi1e",
+        "extracted_net": "phi1e",
+        "expected_labels": [
+          "phi1e"
+        ],
+        "found_labels": [
+          "phi1e"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xclk",
+        "port": "phi2",
+        "layer": "metal1",
+        "at_um": [
+          158.5,
+          429.86
+        ],
+        "net": "phi2",
+        "extracted_net": "phi2",
+        "expected_labels": [
+          "phi2"
+        ],
+        "found_labels": [
+          "phi2"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xclk",
+        "port": "vdda",
+        "layer": "metal1",
+        "at_um": [
+          30.35,
+          426.36
+        ],
+        "net": "vdda",
+        "extracted_net": "vdda",
+        "expected_labels": [
+          "VDD",
+          "vdda"
+        ],
+        "found_labels": [
+          "VDD",
+          "vdda"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xclk",
+        "port": "vssa",
+        "layer": "metal1",
+        "at_um": [
+          30.15,
+          386.36
+        ],
+        "net": "vssa",
+        "extracted_net": "vssa",
+        "expected_labels": [
+          "GND",
+          "vssa"
+        ],
+        "found_labels": [
+          "GND",
+          "vssa"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xcmp",
+        "port": "clk",
+        "layer": "metal1",
+        "at_um": [
+          223.25,
+          382.81
+        ],
+        "net": "phi1",
+        "extracted_net": "CLK|phi1",
+        "expected_labels": [
+          "CLK",
+          "phi1"
+        ],
+        "found_labels": [
+          "CLK",
+          "phi1"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xcmp",
+        "port": "outn",
+        "layer": "metal1",
+        "at_um": [
+          198.75,
+          387.81
+        ],
+        "net": "outn",
+        "extracted_net": "OUTN|outn",
+        "expected_labels": [
+          "OUTN",
+          "outn"
+        ],
+        "found_labels": [
+          "OUTN",
+          "outn"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xcmp",
+        "port": "outp",
+        "layer": "metal1",
+        "at_um": [
+          197.5,
+          378.81
+        ],
+        "net": "outp",
+        "extracted_net": "OUTP|outp",
+        "expected_labels": [
+          "OUTP",
+          "outp"
+        ],
+        "found_labels": [
+          "OUTP",
+          "outp"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xcmp",
+        "port": "vdda",
+        "layer": "metal1",
+        "at_um": [
+          188.55,
+          384.31
+        ],
+        "net": "vdda",
+        "extracted_net": "vdda",
+        "expected_labels": [
+          "VDD",
+          "vdda"
+        ],
+        "found_labels": [
+          "VDD",
+          "vdda"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xcmp",
+        "port": "vinn",
+        "layer": "metal1",
+        "at_um": [
+          190.45,
+          383.31
+        ],
+        "net": "o2n",
+        "extracted_net": "VINN|outn|voutn",
+        "expected_labels": [
+          "VINN",
+          "outn",
+          "voutn"
+        ],
+        "found_labels": [
+          "VINN",
+          "outn",
+          "voutn"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xcmp",
+        "port": "vinp",
+        "layer": "metal1",
+        "at_um": [
+          193.75,
+          383.31
+        ],
+        "net": "o2p",
+        "extracted_net": "VINP|outp|voutp",
+        "expected_labels": [
+          "VINP",
+          "outp",
+          "voutp"
+        ],
+        "found_labels": [
+          "VINP",
+          "outp",
+          "voutp"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "xcmp",
+        "port": "vssa",
+        "layer": "metal1",
+        "at_um": [
+          185.95,
+          383.31
+        ],
+        "net": "vssa",
+        "extracted_net": "vssa",
+        "expected_labels": [
+          "GND",
+          "vssa"
+        ],
+        "found_labels": [
+          "GND",
+          "vssa"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "latch",
+        "port": "bs",
+        "layer": "metal1",
+        "at_um": [
+          298.5,
+          429.86
+        ],
+        "net": "bs",
+        "extracted_net": "bs",
+        "expected_labels": [
+          "bs"
+        ],
+        "found_labels": [
+          "bs"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "latch",
+        "port": "dn",
+        "layer": "metal1",
+        "at_um": [
+          284.0,
+          429.86
+        ],
+        "net": "dn",
+        "extracted_net": "dn",
+        "expected_labels": [
+          "dn"
+        ],
+        "found_labels": [
+          "dn"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "latch",
+        "port": "dp",
+        "layer": "metal1",
+        "at_um": [
+          269.0,
+          429.86
+        ],
+        "net": "dp",
+        "extracted_net": "dp",
+        "expected_labels": [
+          "dp"
+        ],
+        "found_labels": [
+          "dp"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "latch",
+        "port": "outn",
+        "layer": "metal1",
+        "at_um": [
+          238.5,
+          389.16
+        ],
+        "net": "outn",
+        "extracted_net": "OUTN|outn",
+        "expected_labels": [
+          "OUTN",
+          "outn"
+        ],
+        "found_labels": [
+          "OUTN",
+          "outn"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "latch",
+        "port": "outp",
+        "layer": "metal1",
+        "at_um": [
+          248.0,
+          389.16
+        ],
+        "net": "outp",
+        "extracted_net": "OUTP|outp",
+        "expected_labels": [
+          "OUTP",
+          "outp"
+        ],
+        "found_labels": [
+          "OUTP",
+          "outp"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "latch",
+        "port": "vdda",
+        "layer": "metal1",
+        "at_um": [
+          235.35,
+          426.36
+        ],
+        "net": "vdda",
+        "extracted_net": "vdda",
+        "expected_labels": [
+          "VDD",
+          "vdda"
+        ],
+        "found_labels": [
+          "VDD",
+          "vdda"
+        ],
+        "pass": true
+      },
+      {
+        "cell": "latch",
+        "port": "vssa",
+        "layer": "metal1",
+        "at_um": [
+          235.15,
+          392.36
+        ],
+        "net": "vssa",
+        "extracted_net": "vssa",
+        "expected_labels": [
+          "GND",
+          "vssa"
+        ],
+        "found_labels": [
+          "GND",
+          "vssa"
+        ],
+        "pass": true
+      }
+    ]
+  },
   "ignored_layers": [
     {
       "layer": 95,
