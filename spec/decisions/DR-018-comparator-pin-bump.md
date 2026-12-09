@@ -1,4 +1,4 @@
-# DR-017: Move the `sky130-comparator` pin to `67105a8dd507`
+# DR-018: Move the `sky130-comparator` pin to `67105a8dd507`
 
 - **Status**: proposed; ratified when the PR carrying it (issue #511) is
   Judge-approved and merged

@@ -893,7 +893,7 @@ coordinates are in the top cell's frame, in um, and are the committed values
   (`drc.report.json` → `vendored_comparator`). The stream the repository carried before the
   pin moved reported 158 of them and was waived for item 3 by
   [DR-014](../spec/decisions/DR-014-vendored-comparator-drc-waiver.md), discharged by
-  [DR-017](../spec/decisions/DR-017-comparator-pin-bump.md); the section
+  [DR-018](../spec/decisions/DR-018-comparator-pin-bump.md); the section
   [DRC (T1 item 3, #31)](#drc-t1-item-3-31) has the history. The `latch` cell alone is `clean`, 0
   violations. 102 rules checked over 22 layers, 51 inapplicable (no met5,
   via4, capm2, deep n-well, high-voltage or pad geometry);
@@ -976,7 +976,8 @@ coordinates are in the top cell's frame, in um, and are the committed values
   `analog/modulator.gds` re-runs the short modulator transient on the
   extracted netlist at the DR-002 anchors, beside the schematic leg
   (`sim/modulator-pex/`, #35). The ERC supply check is claimed (ERC, below);
-  the post-layout grade with the decimator in place (DR-004 item 5) is not.
+  the post-layout grade with the decimator in place (DR-004 item 5) is not: it is a
+  declared gap (DR-017), as no `klt` verb can run it.
   Nothing here is shielded, and the capacitor arrays' common-centroid layout
   is the integrator cell's (#119).
 
@@ -1327,7 +1328,7 @@ by the UTC second of the run and replaces nothing; the manifest names the curren
 | assembled top | `top/adc_top.gds`, `adc_top` | `top/drc-adc_top-20261209T211759Z.report.json` | `clean` | 0, no waiver file |
 
 **The analog partition is clean by geometry, with no waiver** (#511). The comparator pin moved
-from `a0767fa` to `67105a8dd507` ([DR-017](../spec/decisions/DR-017-comparator-pin-bump.md)):
+from `a0767fa` to `67105a8dd507` ([DR-018](../spec/decisions/DR-018-comparator-pin-bump.md)):
 the sibling's stream at the new pin (`analog/comparator/comparator.gds`, sha256
 `d626061f…434c`, never edited here) reports 0 markers under the curated deck, and so do
 `modulator.gds` and `adc_top.gds` built on it. `analog/drc_waivers.json` is deleted and
@@ -1512,7 +1513,7 @@ the one gap below 0.4 (the deck's minimum is 0.30).
   (`top/components.negative-control.report.json`). The bridge is never committed as layout.
 - **The crossing adds no DRC violation.** `klt drc` on the assembled stream reports the
   0 deck violations (the pin at `67105a8dd507` ended the vendored comparator's 158,
-  [DR-017](../spec/decisions/DR-017-comparator-pin-bump.md)), so none lies within 2 um of any
+  [DR-018](../spec/decisions/DR-018-comparator-pin-bump.md)), so none lies within 2 um of any
   shape the top draws (`top/drc.report.json`). This is the generator's gate on its own
   geometry; the assembled top's item-3 report is `top/drc-adc_top-20261209T211759Z.report.json`.
 

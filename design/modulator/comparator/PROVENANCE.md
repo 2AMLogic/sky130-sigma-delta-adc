@@ -6,7 +6,7 @@ The quantizer comparator is **adopted by pinned reference, not redrawn**
 | Field | Value |
 |---|---|
 | Repo | `2AMLogic/sky130-comparator` |
-| Commit | `67105a8dd507d9634a5ee930fec88c1c7f0782dd` (2026-12-08T10:48:28Z; moved from `a0767fa5` by #511, DR-017 — the schematic and netlist are byte-identical at both commits), equal to the `reuse.lock.json` `imports[block=comparator].commit` pin |
+| Commit | `67105a8dd507d9634a5ee930fec88c1c7f0782dd` (2026-12-08T10:48:28Z; moved from `a0767fa5` by #511, DR-018 — the schematic and netlist are byte-identical at both commits), equal to the `reuse.lock.json` `imports[block=comparator].commit` pin |
 | How fetched | `gh api repos/2AMLogic/sky130-comparator/contents/<path>?ref=<commit>`, content written byte-for-byte |
 | Schematic | `design/comparator.sch` at the commit -> `comparator.sch` here (sha256 `bbcf7430218b6a6999f2b4a654978a59859f5815951d18820b81bf37ae76a69b`) |
 | Netlist | `sim/comparator-decision/testbench/comparator_core.spice` at the commit -> `comparator_core.spice` here (sha256 `e83be11dee6279b1a97a81c7cc27764147f15dabbac7f13df5134b75ad835ab4`). The sibling's own `design/netlist.sh` derives it from the schematic; it has no `.sym` and no committed `.subckt` |

@@ -9,7 +9,7 @@ What this module pins, with no ``klt`` and no PDK, is what a silent drift
 would corrupt:
 
 - every cited report is ``clean`` with no waiver file (the DR-014 waiver
-  lapsed when the comparator pin moved, DR-017) and a report that applied a
+  lapsed when the comparator pin moved, DR-018) and a report that applied a
   waiver file is refused;
 - the manifest cites each report by the layout hash it checked, and its
   ``coverage_disclosed`` is each report's own coverage block, verbatim;
@@ -122,11 +122,11 @@ class TheCommittedEvidence(unittest.TestCase):
                       provenance)
 
     def test_the_decision_record_discharges_the_waiver(self):
-        text = (REPO / "spec/decisions/DR-017-comparator-pin-bump.md").read_text()
+        text = (REPO / "spec/decisions/DR-018-comparator-pin-bump.md").read_text()
         self.assertIn("DR-014", text)
         self.assertIn("Discharged",
                       (REPO / "spec/decisions/DR-014-vendored-comparator-drc-waiver.md").read_text())
-        self.assertIn("DR-017-comparator-pin-bump.md", (REPO / "spec/README.md").read_text())
+        self.assertIn("DR-018-comparator-pin-bump.md", (REPO / "spec/README.md").read_text())
 
     def test_the_verdict_of_record_grades_item_3_met_in_both_partitions(self):
         for key, report, partition in ((rd.ANALOG.key, ASSEMBLY, "analog"),

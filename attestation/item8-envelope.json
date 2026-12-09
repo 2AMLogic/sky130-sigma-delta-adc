@@ -6,7 +6,7 @@
   "summary": "T1 item 8 (Characterization report): spec rows 6 evidenced, 8 partial, 0 pending; decimator Fmax/area/power 5/7 evidenced, 2 declared gap",
   "source": "measurements/characterization.md",
   "metrics": {
-    "report_sha256": "sha256:95f9a883d9688649f75cc7b0351c33a48de17bfc409032e2b751b9b5446de445",
+    "report_sha256": "sha256:5882c47928c96823571eb6ca76ff37857181c3ce38dd0896eb8bf81677c47da6",
     "spec_rows": [
       {
         "row": 1,
@@ -224,7 +224,7 @@
       }
     ],
     "evidence_sha256": {
-      "layout/README.md": "sha256:899f135d1a72fd314f10c2af97a9ca65ef305574e7c7bdeaa45a503137f25ba9",
+      "layout/README.md": "sha256:b02ebfd184166a7217d436268434095ff018d139d27ee214f3234a73d03b0857",
       "layout/analog/modulator.gds": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
       "layout/digital/decimator.gds": "sha256:211d42ef71f676bb26b16fb0feef6ed3db8fc9ec7c99033ce074e8a66458d676",
       "layout/digital/power/power-decimator.json": "sha256:f2dbb7138eb92945e513bac20a7de304158a58c63c0593895d76af61c64ad4d2",

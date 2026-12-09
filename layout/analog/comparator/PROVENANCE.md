@@ -50,7 +50,7 @@ and refuses to generate against any other bytes, so a pin bump is a new
   reports `VDD` sharing a net with `vdda` and `GND` with `vssa`
   (`layout/analog/extract-device-count.json`, `label_groups`).
 - The stream is DRC-clean under the klt 0.10.0 deck, alone and in context as part of
-  `modulator.gds` (0 markers; the pin move of #511, DR-017). The stream at the previous
+  `modulator.gds` (0 markers; the pin move of #511, DR-018). The stream at the previous
   pin `a0767fa` reported 158 and was waived by DR-014, now discharged. Its topology is
   compared with the schematic by #32.
 

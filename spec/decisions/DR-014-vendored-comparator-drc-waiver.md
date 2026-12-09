@@ -1,7 +1,7 @@
 # DR-014: The vendored comparator's DRC markers are waived in the analog partition's item-3 evidence
 
 - **Status**: proposed; ratified when the PR carrying it (issue #31) is
-  Judge-approved and merged. **Discharged** by [DR-017](DR-017-comparator-pin-bump.md)
+  Judge-approved and merged. **Discharged** by [DR-018](DR-018-comparator-pin-bump.md)
   (issue #511): the comparator pin moved, the waiver file is deleted and every
   item-3 report is clean without one
 - **Date**: 2026-12-09
