@@ -24,7 +24,8 @@ The runner refuses a PDK whose `SOURCES` stamp differs from `sim/pdk.json`
 `uvx --from` the pin). The multi-corner run goes to the batch fleet with
 `--wait-for-capacity 600` and never falls back to a local grid; it blocks
 until every leg has returned. `report.json` is append-only evidence: the
-runner refuses to overwrite it (`--record-name`).
+runner never overwrites an existing report, whatever `--record-name` names,
+and refuses before it launches anything.
 
 ## What ran
 
@@ -169,11 +170,31 @@ its schematic does. That is the result; no limit was moved to change it.
   window on all three legs. The bitstream toggled 600–622 times on the
   extracted leg against 588–638 on the schematic leg, inside 1…1024 at every
   anchor.
-- **The schematic leg is the #33 baseline in its statistics.** Its `p_ana` is
-  +0.2…+1.2 % from `sim/modulator-tran/report.json` at every anchor. The
-  swings differ by −1.9…+6.6 % and the toggle counts by up to 3 %: the two
-  decks differ by five unconnected ports, and that is enough to send a
-  single-bit loop down a different path.
+- **The schematic leg is the #33 baseline in its statistics on the graded
+  rows — on those five rows only.** Its `p_ana` is +0.2…+1.2 % from
+  `sim/modulator-tran/report.json` at every anchor, the swings −1.9…+6.6 %
+  and the toggle counts by up to 3.0 %: the two decks differ by five
+  unconnected ports, and that is enough to send a single-bit loop down a
+  different path. That is not a whole-leg claim. The seventeen rows that
+  carry no limit are not all baseline-like — 12 of the 22 rows sit outside
+  those ranges — so what the same call returns (`run_pex.baseline_differences()`;
+  each figure is the largest difference over the seven anchors) is set out
+  row by row:
+
+  | rows | limit | largest difference from the baseline |
+  |---|---|---|
+  | `p_ana`, `o1_swing_pp`, `o2_swing_pp`, `bs_edges`, `phi1_edges` | rows 5, 11, 13 | 6.6 % (`o2_swing_pp`) |
+  | `p_vdda`, `e_vdda`, `bs_mean`, `vdda_v`, `o1p_max` | none | 4.8 % (`o1p_max`) |
+  | `o2p_min`, `o2_max`, `o2_min`, `o2p_max`, `o1_max`, `o1_min` | none | 37 % (`o2p_min`) |
+  | `p_ref`, `e_vrefp`, `e_vrefn` | none | 22 % (`p_ref`) |
+  | `p_vcm`, `e_vvcm` | none | 84 % — zero to numerical noise ("Reading the deltas") |
+  | `o1p_min` | none | 872 % — 81.5 mV against 8.4 mV |
+
+  `print_summary` prints the largest of all 22 rows as its one baseline
+  line — for the committed record, `largest relative difference 872.472%`
+  — and the ungraded rows are in that maximum. The figure is `o1p_min` at
+  ff/1.980 V/125 °C, how close to ground the clipped output came: a ratio
+  of two small residuals, and not a statement about the graded rows.
 
 | row | schematic leg | device-only leg | extracted leg | extracted vs schematic |
 |---|---|---|---|---|
@@ -225,7 +246,10 @@ its schematic does. That is the result; no limit was moved to change it.
 - **Rows on a quantity that is zero to within numerical noise** (`p_vcm`,
   `e_vvcm`: the vcm source's power, which the row-13 sum excludes) carry
   meaningless percentages. They are reported because the transient bench
-  reports them.
+  reports them. `o1p_min` is the other way a percentage stops meaning
+  anything: it is how close to ground integrator 1's clipped single-ended
+  output comes, 8–123 mV on the two schematic legs, so its 872 % against
+  the baseline is 73 mV on an 8.4 mV denominator.
 
 ## Declared gaps
 
@@ -317,5 +341,6 @@ design-specific:
 comparison is the fleet run above, under the pinned klt; a re-run reproduces
 the extraction byte for byte (same stream, deck and engine) but, the loop
 being chaotic and the fleet's engine build free to move, not necessarily every
-digit of a leg — which is why `report.json` is append-only and a re-run takes
-`--record-name`.
+digit of a leg — which is why the record is append-only: a re-run takes a
+`--record-name` that does not exist yet, and an existing target is refused
+whatever its name.
