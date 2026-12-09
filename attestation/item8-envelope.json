@@ -6,7 +6,7 @@
   "summary": "T1 item 8 (Characterization report): spec rows 6 evidenced, 8 partial, 0 pending; decimator Fmax/area/power 3/5 evidenced, 1 declared gap",
   "source": "measurements/characterization.md",
   "metrics": {
-    "report_sha256": "sha256:17cb918b0ede44f81fadf14a64d99ab3900e57855c66672ce7d6ab24a097a989",
+    "report_sha256": "sha256:e2b34caf73af6e7cc94129c9e34dcb12e7bf49910a65b167ab868c81dc8e15fa",
     "spec_rows": [
       {
         "row": 1,
@@ -145,8 +145,7 @@
         ],
         "issues": [
           "31",
-          "35",
-          "122"
+          "35"
         ]
       }
     ],
@@ -220,7 +219,6 @@
     "pending_issues": [
       "31",
       "35",
-      "122",
       "138",
       "148"
     ]
