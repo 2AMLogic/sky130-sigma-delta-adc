@@ -41,11 +41,12 @@ MANIFEST = json.loads((REPO / rd.MANIFEST).read_text())
 VERDICT = json.loads((REPO / "manifests/sky130-sigma-delta-adc.signoff.json").read_text())
 PIN = rd.klt_pin()
 STAMP = json.loads((REPO / rd.PDK_PIN).read_text())["sources_stamp"]
-ASSEMBLY_REL, BARE_REL, DIGITAL_REL = rd.committed_reports()
+ASSEMBLY_REL, BARE_REL, DIGITAL_REL, TOP_REL = rd.committed_reports()
 NATIVE_REL = rd.native_report(ASSEMBLY_REL)
 ASSEMBLY = json.loads((REPO / ASSEMBLY_REL).read_text())
 BARE = json.loads((REPO / BARE_REL).read_text())
 DIGITAL = json.loads((REPO / DIGITAL_REL).read_text())
+TOP_REPORT = json.loads((REPO / TOP_REL).read_text())
 NATIVE = json.loads((REPO / NATIVE_REL).read_text())
 WAIVER_DOC = json.loads((REPO / rd.WAIVERS).read_text())
 PLACED = json.loads((REPO / rd.ROUTE_SUMMARY).read_text())["cells"][rd.VENDORED_INSTANCE]
@@ -53,7 +54,7 @@ DECISION = "spec/decisions/DR-014-vendored-comparator-drc-waiver.md"
 
 #: Every file the gates read, for the mirrored trees below.
 GATE_INPUTS = (rd.MANIFEST, rd.PIN_FILE, rd.PDK_PIN, rd.WAIVERS, rd.ROUTE_SUMMARY,
-               rd.COMPARATOR, *rd.committed_reports(), NATIVE_REL)
+               rd.COMPARATOR, rd.TOP_ASSEMBLY, rd.TOP.layout, *rd.committed_reports(), NATIVE_REL)
 
 
 def sha256_of(path):
@@ -220,6 +221,41 @@ class TheCommittedEvidence(unittest.TestCase):
                       rd.report_problems(old, PIN, STAMP, waived=False))
         self.assertNotEqual(old["provenance"]["deck"]["content_hash"],
                             DIGITAL["provenance"]["deck"]["content_hash"])
+
+
+class TheAssembledTop(unittest.TestCase):
+    def test_the_top_is_clean_by_the_same_waiver_and_the_same_markers(self):
+        self.assertEqual(TOP_REPORT["status"], "clean")
+        self.assertEqual(TOP_REPORT["violation_count"], 0)
+        self.assertEqual(TOP_REPORT["waived_rule_counts"], BARE["rule_counts"])
+        self.assertEqual(TOP_REPORT["provenance"]["deck"], ASSEMBLY["provenance"]["deck"])
+        self.assertEqual((TOP_REPORT["deck"], TOP_REPORT["top"]), (rd.DECK, rd.TOP.top))
+
+    def test_the_pin_is_the_committed_top_stream_and_the_coverage_is_the_reports_own(self):
+        entry = MANIFEST["evidence"][rd.TOP.key]
+        self.assertEqual(entry["file"], TOP_REL)
+        self.assertEqual(entry["content_hash"], sha256_of(REPO / rd.TOP.layout))
+        self.assertEqual(entry["coverage_disclosed"], rd.disclosed(TOP_REPORT))
+
+    def test_the_comparator_is_moved_by_the_modulators_placement_in_the_top(self):
+        assembly = json.loads((REPO / rd.TOP_ASSEMBLY).read_text())
+        placed = rd.placed_in_top(PLACED, assembly)
+        dx, dy = assembly["placement"]["modulator"]["origin"]
+        self.assertEqual(placed["origin_um"]["x"], PLACED["origin_um"]["x"] + dx)
+        self.assertEqual(placed["bbox_um"]["y1"], PLACED["bbox_um"]["y1"] + dy)
+        rotated = copy.deepcopy(assembly)
+        rotated["placement"]["modulator"]["orientation"] = "r90"
+        with self.assertRaises(ValueError):
+            rd.placed_in_top(PLACED, rotated)
+
+    def test_the_top_gate_names_a_waived_marker_the_bare_cell_does_not_have(self):
+        shifted = copy.deepcopy(TOP_REPORT)
+        shifted["waived"][0]["bbox"]["left"] += 1000
+        problems = rd.waiver_problems(
+            shifted, BARE, WAIVER_DOC, sha256_of(REPO / rd.WAIVERS),
+            rd.placed_in_top(PLACED, json.loads((REPO / rd.TOP_ASSEMBLY).read_text())),
+            shifted["dbu_um"])
+        self.assertTrue(any("not the bare cell's violations" in p for p in problems))
 
 
 class TheGatesOnFixtures(unittest.TestCase):
@@ -411,6 +447,13 @@ class TheMirroredTree(unittest.TestCase):
         problems = rd.evidence_problems(self.mirror({ASSEMBLY_REL: assembly}))
         self.assertTrue(any("outside the placed comparator" in problem for problem in problems))
 
+    def test_a_stale_top_pin_is_named(self):
+        manifest = copy.deepcopy(MANIFEST)
+        manifest["evidence"][rd.TOP.key]["content_hash"] = "sha256:" + "0" * 64
+        problems = rd.evidence_problems(self.mirror({rd.MANIFEST: manifest}))
+        self.assertIn(f"{rd.TOP.key}: the manifest pin is not the report's input content hash",
+                      problems)
+
     def test_missing_evidence_is_named(self):
         root = self.mirror({})
         (root / BARE_REL).unlink()
@@ -477,6 +520,7 @@ class WhichFiles(unittest.TestCase):
         manifest["evidence"][rd.ANALOG.key] = f"layout/analog/drc-modulator-{stamp}.report.json"
         manifest["evidence"][rd.DIGITAL.key] = {
             "file": f"layout/digital/drc-decimator-{stamp}.report.json"}
+        del manifest["evidence"][rd.TOP.key]
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             (root / rd.MANIFEST).parent.mkdir(parents=True)
@@ -485,6 +529,10 @@ class WhichFiles(unittest.TestCase):
                 f"layout/analog/drc-modulator-{stamp}.report.json",
                 f"layout/analog/drc-comparator-{stamp}.report.json",
                 f"layout/digital/drc-decimator-{stamp}.report.json"))
+            manifest["evidence"][rd.TOP.key] = {"file": f"layout/top/drc-adc_top-{stamp}.report.json"}
+            (root / rd.MANIFEST).write_text(json.dumps(manifest))
+            self.assertEqual(rd.committed_reports(root)[-1],
+                             f"layout/top/drc-adc_top-{stamp}.report.json")
 
 
 if __name__ == "__main__":
