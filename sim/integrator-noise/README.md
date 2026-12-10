@@ -340,6 +340,16 @@ refuses to overwrite an existing record (append-only); use
 `python3 -I sim/integrator-noise/make_request.py` regenerates both decks and
 both requests.
 
+**A sizing candidate: `--ota-netlist PATH` (issue #143).** The same bench on
+another OTA netlist. The three decks and requests are staged in the run's
+scratch directory with the OTA include rewritten to the candidate's absolute
+path and the integrator include to the committed cell's (a batch backend
+stages the whole include closure, so a relative include in a scratch directory
+does not resolve); the design netlists are not touched. The record then
+carries a `candidate` block: the netlist that ran, its hash, and the committed
+netlist's and decks' hashes beside it, so it cannot be read as the committed
+cell. The per-device split quotes the candidate's own geometry.
+
 **The fleet's runner/client version gate.** The batch runner refuses a request
 from a `klt` client whose major.minor differs from its own (`runner_code`
 `batch_runner_version_mismatch`, job exit 87) and reports every corner
@@ -370,6 +380,64 @@ neither the request file nor its `sha256`.
 Unit tests (no EDA tools):
 
     python3 -I -m unittest discover -s sim/integrator-noise -p 'test_*.py'
+
+## The resize screen (issue #143)
+
+**Does an OTA resize reach the two amplifier lines DR-009 adds?** One local
+corner answers the sizing question before any geometry is retained:
+`screen_resize.py` runs the committed `ampq` probe on candidate OTA netlists
+at `tt/1.800V/27C`, each at the standalone bias (5 uA) and at the assembled one
+(2.5 uA per OTA: the modulator feeds 5 uA into the one node both OTAs' `XMB1`
+diodes share). It reads the per-device, per-mechanism noise in six bands —
+DR-009's grading band [1.2207 Hz, 20 kHz], the two lower edges the record
+uses, and the above-band part split at fs/2 — plus the operating point and the
+committed `sim/ota-settling` step on the same deck. A candidate is the
+committed netlist with W and L of named instances replaced; `ad`/`as`/`pd`/`ps`
+are re-derived from the new W with the rule the committed file was generated
+with (a test checks that rule against every committed device first).
+
+    python3 -I sim/integrator-noise/screen_resize.py                    # print, all candidates
+    python3 -I sim/integrator-noise/screen_resize.py --record --record-name screen-<label>.json
+    python3 -I -m unittest discover -s sim/integrator-noise -p 'test_screen*.py'
+
+[screen-i143.json](screen-i143.json) is ten geometries at three bias points
+(local `ngspice -b`, a sizing screen, not a corner verdict). What it found:
+
+- **The floor is not in the four named devices alone.** At the anchor the
+  grade-band flicker outside `XM1`/`XM2`/`XMN1`/`XMN2` is 4.66e-10 V²
+  (standalone) / 4.73e-10 V² (assembled), and it is almost entirely the PMOS
+  top sources `XMP1`/`XMP2`: **3.3x the 1.43e-10 V² line with the four devices
+  removed**. DR-009's "79x effective gate area on the four" would not close
+  even if area scaled the flicker that way.
+- **It does not.** Input-pair area x4 by width gives 3.4 dB (5 uA) / 2.9 dB
+  (2.5 uA) of grade-band flicker; the same area by length (W x2, L 1.0 um)
+  gives 1.9 dB, and x16 by length (L 2.0 um) 1.0 dB: at a fixed `vcm` the
+  longer channel's Vth roll-off moves the pair's bias, and the sky130 unified
+  flicker model follows the bias, not just W*L.
+- **The NMOS sinks cannot be lengthened on their own.** Their gate is the
+  `XMB1` diode's (L 0.5 um): a longer-L sink has a higher Vth, the mirror
+  ratio breaks, the supply current rises from 172 to 274 uA and the sinks and
+  top sources leave saturation (margins -41 / -12 mV). Lengthening every
+  L = 0.5 um device together (`all-l1`) keeps the operating point and gives
+  the largest improvement, 4.6 dB — and fails the 1e-4 settling target
+  (3.5e-4 at 5 uA, 208 ns to 1e-4).
+- **Thermal + shot is on its line already.** Read with only the power above
+  fs/2 folded, the committed cell's first-stage thermal noise is 5.16e-10 V²
+  (5 uA) / 4.66e-10 V² (assembled) against 4.5e-10 V²: a 0.6 / 0.15 dB miss
+  at the anchor before the second stage and PVT. More current makes it worse
+  (5.48e-10 V² at 10 uA: gm/Id falls faster than the current rises); the
+  widest pair is the only screened geometry under the line at the assembled
+  bias (4.27e-10 V², +0.23 dB).
+- **The assembled bias halves the OTA's current.** At 2.5 uA the committed
+  OTA's 0.45 V step leaves **2.2 %** of its final value at the end of the
+  97.66 ns phase (target 1e-4; 70 ns of it slewing) where it leaves 2.6e-7 at
+  5 uA. The committed 45-corner settling records are at 5 uA.
+
+**Decision: no resize is retained.** The best in-constraint geometry buys
+3.4 dB against a 19 dB flicker miss, the floor outside it is 3.3x the line,
+and the thermal line is missed by the cell itself. `design/ota/ota_fd.spice`
+is unchanged, so no OTA-dependent record is re-run; the evidence is kept here
+and the flicker-cancelling follow-up is filed from it (issue #143).
 
 ## Records
 
@@ -482,6 +550,29 @@ Unit tests (no EDA tools):
   - The record's own `issue` key carries the #140 bench description the
     runner writes (what `ampq` and `device_split` are). The file name, the
     `integrator_netlist_sha256` and this entry identify the run.
+- [record-i143-pair-w4.json](record-i143-pair-w4.json) — issue #143, the same
+  three-variant grid on the **`pair-w4` candidate** (`XM1`/`XM2` W 16 -> 64,
+  L and m unchanged: the committed netlist with those two lines changed,
+  [`candidates/i143-pair-w4.spice`](candidates/i143-pair-w4.spice), SHA-256
+  `b6a494bb…`), taken with `--ota-netlist` 2026-12-10 on the batch fleet
+  (jobs `klt-sim-b5c1eb5ca2a5` / `klt-sim-8bacd9ddc337` /
+  `klt-sim-472f2738d130`), client and runner klt 0.10.0, ngspice 47. **The
+  candidate is not retained** (see "The resize screen"); the record is the
+  45-corner comparison with #456 the issue asks for.
+  - **Switch kT/C is unchanged**: `ktc.inband_V2` matches `record-i456.json`
+    to within 2e-4 relative at every corner (the cell around the OTA did not
+    change) and passes at 45 of 45.
+  - **The amplifier part improves by 2.78 dB (`fs`/1.980 V/125 °C) to 3.88 dB
+    (`sf`/1.620 V/−40 °C)** in `ampq.inband_V2`. The total thermal share still
+    misses at 45 of 45: −10.01 to −6.03 dB accumulated under the 9.0e-10 V²
+    line (#456: −12.75 to −9.85 dB) and −15.43 to −11.60 dB static.
+  - The baseband transfer moved from −5.69..−5.63 dB to −5.42..−5.37 dB: the
+    wider pair's gate cap (117 fF against 33 fF) is a larger `Cp` in the static
+    across-`Ci` read, which the accumulating referral does not count (the
+    `over_count_note` in `device_split`).
+  - The anchor device split now ranks the sinks first: `XMN1`/`XMN2` 29.4 %
+    each, `XM1`/`XM2` 17.4 % each (99.68 % flicker). The geometry quoted beside
+    each device is the candidate's own.
 
 ## Limits
 
