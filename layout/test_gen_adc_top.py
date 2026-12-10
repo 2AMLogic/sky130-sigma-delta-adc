@@ -324,7 +324,8 @@ class Grades(unittest.TestCase):
         self.assertTrue(crossing["pass"])
         self.assertEqual(crossing["crossing_violation_count"], 0)
         self.assertEqual(crossing["deck_violations"], DRC["violation_count"])
-        self.assertEqual(crossing["elsewhere"], {"modulator": DRC["violation_count"]})
+        self.assertEqual(crossing["elsewhere"],
+                         {"modulator": DRC["violation_count"]} if DRC["violation_count"] else {})
         self.assertEqual(DRC["file"], {"path": "layout/top/adc_top.gds", "scope": "repo"})
         self.assertEqual(DRC["crossing"], crossing)
 

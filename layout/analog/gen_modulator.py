@@ -121,7 +121,7 @@ CELL_STREAMS = {
     "xclk": ("clkgen/clkgen.gds", "clkgen",
              "006545bb1bf2ab2618353f38f31dffcae88e37fd5b7aaaeb3237b3c1a6e23086"),
     "xcmp": ("comparator/comparator.gds", "gen_compose_0",
-             "53e3644202f0c0f8dc6617236cc6dfbd077e48e790b783b65d900b1bf3771362"),
+             "d626061fb4c125432fdba3f8a35aa5c9ee541d0ade0266e65ad86c12cd56434c"),
 }
 #: ``xi1`` is mirrored top-to-bottom so the block is symmetric about the
 #: channel between the two integrators: every shared net then has the same
@@ -1401,12 +1401,12 @@ def draw_compose_drc(klt_cmd: list[str], pdk_args: list[str], out_dir: Path, com
 
     Every cell generator aborts unless ``klt drc`` is clean, because its
     stream is all its own.  This one places a stream it does not own: the
-    vendored comparator was signed off clean by its sibling under klt 0.7.0
-    and the deck of that day, and the pinned deck (klt 0.10.0) models rules
-    that stream does not meet.  So the deck is run over the whole assembly,
-    then over the comparator alone, and the assembly is held to *no violation
-    of its own*: every composed violation must be one of the comparator's,
-    at the same place and rule, once moved to where the comparator sits.
+    vendored comparator was signed off clean by its sibling under klt 0.8.0,
+    and it reports 0 alone under the pinned deck (klt 0.10.0) too (DR-018).
+    So the deck is run over the whole assembly, then over the comparator
+    alone, and the assembly is held to *no violation of its own*: every
+    composed violation must be one of the comparator's (an empty set at this
+    pin), at the same place and rule, once moved to where the comparator sits.
     Anything else -- a landing ladder, a trunk, the latch, the ring, two cells
     too close -- aborts the flow with the report on disk.
     """
@@ -1441,9 +1441,9 @@ def draw_compose_drc(klt_cmd: list[str], pdk_args: list[str], out_dir: Path, com
         "violations_in_the_assembly": sum((composed & vendored).values()),
         "violations_alone_under_this_deck": alone["violation_count"],
         "rule_counts_alone": alone["rule_counts"],
-        "note": "signed off clean by its sibling under klt 0.7.0 (layout/drc-report.json at the "
-                "pin); the pinned deck models rules it does not meet. Imported by pinned "
-                "reference and never edited here (DR-003); recorded, not fixed.",
+        "note": "signed off clean by its sibling under klt 0.8.0 (layout/drc-report.json at the "
+                "pin); alone under the pinned deck (klt 0.10.0) it reports 0 violations too "
+                "(DR-018). Imported by pinned reference and never edited here (DR-003).",
     }
     drc["scope"] = ("klt drc over the whole assembly; every violation that is not one of the "
                     "vendored comparator's own (same rule, same place) fails this flow")

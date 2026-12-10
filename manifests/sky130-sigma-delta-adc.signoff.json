@@ -162,13 +162,13 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:69efc820b1d29a669f35edbfcafbbd3cded92901533942cf16812455d0d79ef6",
+        "content_hash": "sha256:9d5310304de4dcf778f401e1e0570ab4735abaabd549066e251f735655749611",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
           "t1_item": 1,
           "path": null,
-          "content_hash": "sha256:69efc820b1d29a669f35edbfcafbbd3cded92901533942cf16812455d0d79ef6",
+          "content_hash": "sha256:9d5310304de4dcf778f401e1e0570ab4735abaabd549066e251f735655749611",
           "input_verified": true,
           "members": [
             {
@@ -312,7 +312,7 @@
                 "path": "reuse.lock.json",
                 "scope": "repo"
               },
-              "content_hash": "sha256:624a9fc1435634b3abd0924af782c28a43dd411eda67bd85a768a59ee896b437",
+              "content_hash": "sha256:60d0ed36c55923b25eeacce448025eed93696d9bfe8ba0c15bd3cf0d776085b1",
               "status": "verified"
             }
           ],
@@ -428,7 +428,7 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
+        "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
@@ -437,7 +437,7 @@
             "path": "layout/analog/modulator.gds",
             "scope": "repo"
           },
-          "content_hash": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
+          "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
           "input_verified": true,
           "summary": "T1 item 2 (Layout): 3/3 attestation checks passed (klt signoff --attest)",
           "source": "layout/analog/modulator.gds",
@@ -449,7 +449,7 @@
           },
           "regeneration": {
             "generator": "python3 layout/analog/gen_modulator.py --check",
-            "regenerated_hash": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
+            "regenerated_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
             "executed_by_klt": false
           }
         }
@@ -508,11 +508,11 @@
       "reason": null,
       "graded_by_build": true,
       "citation": {
-        "file": "layout/analog/drc-modulator-20261209T030003Z.report.json",
+        "file": "layout/analog/drc-modulator-20261209T211532Z.report.json",
         "command": null,
         "kind": "drc",
         "check_status": "clean",
-        "content_hash": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
+        "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
         "input_verified": true,
         "exit_status": 0,
         "coverage": {
@@ -731,7 +731,7 @@
         "command": null,
         "kind": "lvs",
         "check_status": "match",
-        "content_hash": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
+        "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
         "input_verified": true,
         "exit_status": 0
       }
@@ -1025,7 +1025,7 @@
           "command": null,
           "kind": "pex",
           "check_status": "fail",
-          "content_hash": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
+          "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
           "input_verified": true,
           "exit_status": 0,
           "pex_inputs": [
@@ -1321,7 +1321,7 @@
         "command": null,
         "kind": "erc",
         "check_status": "not_checked",
-        "content_hash": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
+        "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
         "input_verified": true,
         "exit_status": 0,
         "parts": [
@@ -1330,7 +1330,7 @@
             "command": null,
             "kind": "erc",
             "check_status": "not_checked",
-            "content_hash": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
+            "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
             "input_verified": true,
             "exit_status": 0
           },
@@ -1339,7 +1339,7 @@
             "command": null,
             "kind": "lvs",
             "check_status": "match",
-            "content_hash": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
+            "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
             "input_verified": true,
             "exit_status": 0
           }

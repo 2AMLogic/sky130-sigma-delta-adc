@@ -163,16 +163,16 @@ X$47 vrefn dp \$41 GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=4 AS=1.88 AD=1.88
 X$48 \$41 CLK|phi1 \$42 GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=4 AS=1.88
 + AD=1.88 PS=8.94 PD=8.94
 * device instance $49 r0 *1 166.415,153.91 nfet
-X$49 \$34 inp \$32 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36 AD=3.36
+X$49 \$33 inp \$32 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36 AD=3.36
 + PS=16.84 PD=16.84
 * device instance $50 r0 *1 166.415,163.43 nfet
-X$50 \$35 inn \$32 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36 AD=3.36
+X$50 \$34 inn \$32 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36 AD=3.36
 + PS=16.84 PD=16.84
 * device instance $51 r0 *1 168.155,163.43 nfet
-X$51 \$34 inp \$32 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36 AD=3.36
+X$51 \$33 inp \$32 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36 AD=3.36
 + PS=16.84 PD=16.84
 * device instance $52 r0 *1 168.155,153.91 nfet
-X$52 \$35 inn \$32 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36 AD=3.36
+X$52 \$34 inn \$32 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36 AD=3.36
 + PS=16.84 PD=16.84
 * device instance $53 r0 *1 175.745,161.93 nfet
 X$53 VINP|outp|voutp \$25 \$29 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=7
@@ -210,22 +210,22 @@ X$63 \$2 phi2 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=2 AS=0.52
 * device instance $64 r0 *1 44.03,315.68 nfet
 X$64 GND|vssa phi2 \$2 GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=2 AS=0.52
 + AD=0.94 PS=2.52 PD=4.94
-* device instance $65 r0 *1 191.17,379.45 nfet
-X$65 \$48 VINN|outn|voutn \$45 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=6.5
+* device instance $65 r0 *1 191.17,379.6 nfet
+X$65 \$48 VINN|outn|voutn \$47 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=6.5
 + AS=2.73 AD=2.73 PS=13.84 PD=13.84
-* device instance $66 r0 *1 192.91,379.45 nfet
-X$66 \$49 VINP|outp|voutp \$45 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=6.5
+* device instance $66 r0 *1 192.91,379.6 nfet
+X$66 \$49 VINP|outp|voutp \$47 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=6.5
 + AS=2.73 AD=2.73 PS=13.84 PD=13.84
-* device instance $67 r0 *1 196.67,378.7 nfet
-X$67 OUTP|outp \$49 \$46 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36
+* device instance $67 r0 *1 196.67,378.85 nfet
+X$67 OUTP|outp \$49 \$45 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36
 + AD=3.36 PS=16.84 PD=16.84
-* device instance $68 r0 *1 200.67,383.31 nfet
-X$68 \$46 \$44 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36
+* device instance $68 r0 *1 200.67,383.61 nfet
+X$68 \$45 \$44 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36
 + AD=3.36 PS=16.84 PD=16.84
-* device instance $69 r0 *1 215.67,362.7 nfet
+* device instance $69 r0 *1 215.67,362.85 nfet
 X$69 GND|vssa \$49 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=40 AS=16.8
 + AD=16.8 PS=80.84 PD=80.84
-* device instance $70 r0 *1 219.67,383.31 nfet
+* device instance $70 r0 *1 219.67,383.61 nfet
 X$70 GND|vssa \$44 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=20 AS=8.4
 + AD=8.4 PS=40.84 PD=40.84
 * device instance $71 r0 *1 57.085,391.68 nfet
@@ -261,19 +261,19 @@ X$80 phi2 \$51 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=6 AS=1.56
 * device instance $81 r0 *1 154.595,391.68 nfet
 X$81 GND|vssa \$51 phi2 GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=6 AS=1.56
 + AD=2.82 PS=6.52 PD=12.94
-* device instance $82 r0 *1 187.67,383.31 nfet
-X$82 \$45 VDD|vdda GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=0.8
+* device instance $82 r0 *1 187.67,383.61 nfet
+X$82 \$47 VDD|vdda GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=0.8
 + AS=0.336 AD=0.336 PS=2.44 PD=2.44
-* device instance $83 r0 *1 191.17,387.17 nfet
-X$83 \$49 VINP|outp|voutp \$45 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=6.5
+* device instance $83 r0 *1 191.17,387.62 nfet
+X$83 \$49 VINP|outp|voutp \$47 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=6.5
 + AS=2.73 AD=2.73 PS=13.84 PD=13.84
-* device instance $84 r0 *1 192.91,387.17 nfet
-X$84 \$48 VINN|outn|voutn \$45 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=6.5
+* device instance $84 r0 *1 192.91,387.62 nfet
+X$84 \$48 VINN|outn|voutn \$47 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=6.5
 + AS=2.73 AD=2.73 PS=13.84 PD=13.84
-* device instance $85 r0 *1 196.67,387.92 nfet
-X$85 OUTN|outn \$48 \$46 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36
+* device instance $85 r0 *1 196.67,388.37 nfet
+X$85 OUTN|outn \$48 \$45 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36
 + AD=3.36 PS=16.84 PD=16.84
-* device instance $86 r0 *1 215.67,403.92 nfet
+* device instance $86 r0 *1 215.67,404.37 nfet
 X$86 GND|vssa \$48 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=40 AS=16.8
 + AD=16.8 PS=80.84 PD=80.84
 * device instance $87 r0 *1 33.585,394.85 nfet
@@ -283,49 +283,49 @@ X$87 \$55 clk GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=1 AS=0.47
 X$88 \$56 \$55 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=1 AS=0.47
 + AD=0.47 PS=2.94 PD=2.94
 * device instance $89 r0 *1 43.085,394.85 nfet
-X$89 \$56 \$65 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=1 AS=0.47
+X$89 \$56 \$57 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=1 AS=0.47
 + AD=0.47 PS=2.94 PD=2.94
 * device instance $90 r0 *1 50.085,394.35 nfet
 X$90 \$53 \$56 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=2 AS=0.94
 + AD=0.94 PS=4.94 PD=4.94
 * device instance $91 r0 *1 65.21,394.85 nfet
-X$91 \$57 \$56 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=1 AS=0.42
+X$91 \$58 \$56 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=1 AS=0.42
 + AD=0.42 PS=2.84 PD=2.84
 * device instance $92 r0 *1 72.71,394.85 nfet
-X$92 \$58 \$57 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=1 AS=0.42
+X$92 \$59 \$58 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=1 AS=0.42
 + AD=0.42 PS=2.84 PD=2.84
 * device instance $93 r0 *1 80.21,394.85 nfet
-X$93 \$59 \$58 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=1 AS=0.42
+X$93 \$60 \$59 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=1 AS=0.42
 + AD=0.42 PS=2.84 PD=2.84
 * device instance $94 r0 *1 87.71,394.85 nfet
-X$94 \$60 \$59 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=1 AS=0.42
+X$94 \$61 \$60 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=1 AS=0.42
 + AD=0.42 PS=2.84 PD=2.84
 * device instance $95 r0 *1 95.085,394.35 nfet
 X$95 \$54 \$56 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=2 AS=0.94
 + AD=0.94 PS=4.94 PD=4.94
 * device instance $96 r0 *1 97.585,394.35 nfet
-X$96 \$54 \$60 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=2 AS=0.94
+X$96 \$54 \$61 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=2 AS=0.94
 + AD=0.94 PS=4.94 PD=4.94
 * device instance $97 r0 *1 121.21,394.85 nfet
-X$97 \$61 CLK|phi1 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=1 AS=0.42
+X$97 \$62 CLK|phi1 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=1 AS=0.42
 + AD=0.42 PS=2.84 PD=2.84
 * device instance $98 r0 *1 128.71,394.85 nfet
-X$98 \$62 \$61 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=1 AS=0.42
+X$98 \$63 \$62 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=1 AS=0.42
 + AD=0.42 PS=2.84 PD=2.84
 * device instance $99 r0 *1 136.085,394.85 nfet
-X$99 \$63 clk GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=1 AS=0.47
+X$99 \$64 clk GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=1 AS=0.47
 + AD=0.47 PS=2.94 PD=2.94
 * device instance $100 r0 *1 138.585,394.85 nfet
-X$100 \$63 \$62 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=1 AS=0.47
+X$100 \$64 \$63 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=1 AS=0.47
 + AD=0.47 PS=2.94 PD=2.94
 * device instance $101 r0 *1 145.585,394.35 nfet
-X$101 \$51 \$63 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=2 AS=0.94
+X$101 \$51 \$64 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=2 AS=0.94
 + AD=0.94 PS=4.94 PD=4.94
 * device instance $102 r0 *1 161.71,394.85 nfet
-X$102 \$64 phi2 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=1 AS=0.42
+X$102 \$65 phi2 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=1 AS=0.42
 + AD=0.42 PS=2.84 PD=2.84
 * device instance $103 r0 *1 169.21,394.85 nfet
-X$103 \$65 \$64 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=1 AS=0.42
+X$103 \$57 \$65 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=1 AS=0.42
 + AD=0.42 PS=2.84 PD=2.84
 * device instance $104 r0 *1 24.67,521.93 nfet
 X$104 vrefp dn \$79 GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=4 AS=1.88 AD=1.88
@@ -361,28 +361,28 @@ X$113 GND|vssa phi2 \$78 GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=2 AS=0.52
 X$114 \$79 CLK|phi1 \$81 GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=4 AS=1.88
 + AD=1.88 PS=8.94 PD=8.94
 * device instance $115 r0 *1 166.415,609.97 nfet
-X$115 \$88 inn$1 \$92 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36
+X$115 \$88 inn$1 \$93 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36
 + AD=3.36 PS=16.84 PD=16.84
 * device instance $116 r0 *1 166.415,619.49 nfet
-X$116 \$89 inp$1 \$92 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36
+X$116 \$89 inp$1 \$93 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36
 + AD=3.36 PS=16.84 PD=16.84
 * device instance $117 r0 *1 168.155,609.97 nfet
-X$117 \$89 inp$1 \$92 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36
+X$117 \$89 inp$1 \$93 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36
 + AD=3.36 PS=16.84 PD=16.84
 * device instance $118 r0 *1 168.155,619.49 nfet
-X$118 \$88 inn$1 \$92 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36
+X$118 \$88 inn$1 \$93 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=8 AS=3.36
 + AD=3.36 PS=16.84 PD=16.84
 * device instance $119 r0 *1 175.745,611.47 nfet
-X$119 outp|vinp|voutp \$93 \$94 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=7
+X$119 outp|vinp|voutp \$92 \$94 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=7
 + AS=2.94 AD=2.94 PS=14.84 PD=14.84
 * device instance $120 r0 *1 175.745,619.99 nfet
-X$120 outn|vinn|voutn \$93 \$96 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=7
+X$120 outn|vinn|voutn \$92 \$96 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=7
 + AS=2.94 AD=2.94 PS=14.84 PD=14.84
 * device instance $121 r0 *1 177.485,611.47 nfet
-X$121 outn|vinn|voutn \$93 \$96 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=7
+X$121 outn|vinn|voutn \$92 \$96 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=7
 + AS=2.94 AD=2.94 PS=14.84 PD=14.84
 * device instance $122 r0 *1 177.485,619.99 nfet
-X$122 outp|vinp|voutp \$93 \$94 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=7
+X$122 outp|vinp|voutp \$92 \$94 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=7
 + AS=2.94 AD=2.94 PS=14.84 PD=14.84
 * device instance $123 r0 *1 238.585,398.85 nfet
 X$123 \$70 OUTN|outn GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=1
@@ -457,52 +457,52 @@ X$145 \$98 ibias GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.84
 X$146 GND|vssa ibias \$98 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
 + AD=0.84 PS=2.42 PD=4.84
 * device instance $147 r0 *1 203.115,639.46 nfet
-X$147 \$92 ibias GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.84
+X$147 \$93 ibias GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.84
 + AD=0.42 PS=4.84 PD=2.42
 * device instance $148 r0 *1 204.035,639.46 nfet
-X$148 GND|vssa ibias \$92 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
+X$148 GND|vssa ibias \$93 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
 + AD=0.42 PS=2.42 PD=2.42
 * device instance $149 r0 *1 204.955,639.46 nfet
-X$149 \$92 ibias GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
+X$149 \$93 ibias GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
 + AD=0.42 PS=2.42 PD=2.42
 * device instance $150 r0 *1 205.875,639.46 nfet
-X$150 GND|vssa ibias \$92 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
+X$150 GND|vssa ibias \$93 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
 + AD=0.42 PS=2.42 PD=2.42
 * device instance $151 r0 *1 206.795,639.46 nfet
-X$151 \$92 ibias GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
+X$151 \$93 ibias GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
 + AD=0.42 PS=2.42 PD=2.42
 * device instance $152 r0 *1 207.715,639.46 nfet
-X$152 GND|vssa ibias \$92 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
+X$152 GND|vssa ibias \$93 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
 + AD=0.42 PS=2.42 PD=2.42
 * device instance $153 r0 *1 208.635,639.46 nfet
-X$153 \$92 ibias GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
+X$153 \$93 ibias GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
 + AD=0.42 PS=2.42 PD=2.42
 * device instance $154 r0 *1 209.555,639.46 nfet
-X$154 GND|vssa ibias \$92 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
+X$154 GND|vssa ibias \$93 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
 + AD=0.42 PS=2.42 PD=2.42
 * device instance $155 r0 *1 210.475,639.46 nfet
-X$155 \$92 ibias GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
+X$155 \$93 ibias GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
 + AD=0.42 PS=2.42 PD=2.42
 * device instance $156 r0 *1 211.395,639.46 nfet
-X$156 GND|vssa ibias \$92 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
+X$156 GND|vssa ibias \$93 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
 + AD=0.42 PS=2.42 PD=2.42
 * device instance $157 r0 *1 212.315,639.46 nfet
-X$157 \$92 ibias GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
+X$157 \$93 ibias GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
 + AD=0.42 PS=2.42 PD=2.42
 * device instance $158 r0 *1 213.235,639.46 nfet
-X$158 GND|vssa ibias \$92 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
+X$158 GND|vssa ibias \$93 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
 + AD=0.42 PS=2.42 PD=2.42
 * device instance $159 r0 *1 214.155,639.46 nfet
-X$159 \$92 ibias GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
+X$159 \$93 ibias GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
 + AD=0.42 PS=2.42 PD=2.42
 * device instance $160 r0 *1 215.075,639.46 nfet
-X$160 GND|vssa ibias \$92 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
+X$160 GND|vssa ibias \$93 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
 + AD=0.42 PS=2.42 PD=2.42
 * device instance $161 r0 *1 215.995,639.46 nfet
-X$161 \$92 ibias GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
+X$161 \$93 ibias GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
 + AD=0.42 PS=2.42 PD=2.42
 * device instance $162 r0 *1 216.915,639.46 nfet
-X$162 GND|vssa ibias \$92 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
+X$162 GND|vssa ibias \$93 GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.42
 + AD=0.84 PS=2.42 PD=4.84
 * device instance $163 r0 *1 166.415,640.13 nfet
 X$163 ibias ibias GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=0.5 W=2 AS=0.84
@@ -553,7 +553,7 @@ X$177 vrefp dp \$104 GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=4 AS=1.88
 X$178 \$104 CLK|phi1 \$105 GND|vssa sky130_fd_pr__nfet_01v8 L=0.15 W=4 AS=1.88
 + AD=1.88 PS=8.94 PD=8.94
 * device instance $179 r0 *1 183.435,640.92 nfet
-X$179 \$93 \$93 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=1 W=0.42 AS=0.1764
+X$179 \$92 \$92 GND|vssa GND|vssa sky130_fd_pr__nfet_01v8 L=1 W=0.42 AS=0.1764
 + AD=0.1764 PS=1.68 PD=1.68
 * device instance $180 r0 *1 24.695,47.27 pfet
 X$180 vrefn dp \$6 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.15 W=8 AS=3.76 AD=3.76
@@ -565,40 +565,40 @@ X$181 vrefp dn \$6 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.15 W=8 AS=3.76 AD=3.76
 X$182 \$6 phi1b \$10 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.15 W=8 AS=3.76
 + AD=3.76 PS=16.94 PD=16.94
 * device instance $183 r0 *1 166.44,184.55 pfet
-X$183 \$34 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
+X$183 \$33 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
 + AD=4.2 PS=20.84 PD=20.84
 * device instance $184 r0 *1 168.18,184.55 pfet
-X$184 \$35 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
+X$184 \$34 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
 + AD=4.2 PS=20.84 PD=20.84
 * device instance $185 r0 *1 169.92,184.55 pfet
-X$185 \$34 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
+X$185 \$33 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
 + AD=4.2 PS=20.84 PD=20.84
 * device instance $186 r0 *1 171.66,184.55 pfet
-X$186 \$35 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
+X$186 \$34 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
 + AD=4.2 PS=20.84 PD=20.84
 * device instance $187 r0 *1 173.4,184.55 pfet
-X$187 \$34 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
+X$187 \$33 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
 + AD=4.2 PS=20.84 PD=20.84
 * device instance $188 r0 *1 175.14,184.55 pfet
-X$188 \$35 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
+X$188 \$34 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
 + AD=4.2 PS=20.84 PD=20.84
 * device instance $189 r0 *1 176.88,184.55 pfet
-X$189 \$34 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
+X$189 \$33 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
 + AD=4.2 PS=20.84 PD=20.84
 * device instance $190 r0 *1 178.62,184.55 pfet
-X$190 \$35 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
+X$190 \$34 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
 + AD=4.2 PS=20.84 PD=20.84
 * device instance $191 r0 *1 184.26,184.55 pfet
-X$191 VINN|outn|voutn \$37 \$34 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10
+X$191 VINN|outn|voutn \$37 \$33 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10
 + AS=4.2 AD=4.2 PS=20.84 PD=20.84
 * device instance $192 r0 *1 186,184.55 pfet
-X$192 VINP|outp|voutp \$37 \$35 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10
+X$192 VINP|outp|voutp \$37 \$34 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10
 + AS=4.2 AD=4.2 PS=20.84 PD=20.84
 * device instance $193 r0 *1 187.74,184.55 pfet
-X$193 VINN|outn|voutn \$37 \$34 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10
+X$193 VINN|outn|voutn \$37 \$33 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10
 + AS=4.2 AD=4.2 PS=20.84 PD=20.84
 * device instance $194 r0 *1 189.48,184.55 pfet
-X$194 VINP|outp|voutp \$37 \$35 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10
+X$194 VINP|outp|voutp \$37 \$34 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10
 + AS=4.2 AD=4.2 PS=20.84 PD=20.84
 * device instance $195 r0 *1 195.12,180.8 pfet
 X$195 \$26 \$26 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=2.5 AS=1.05
@@ -625,40 +625,40 @@ X$201 vrefn dn \$41 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.15 W=8 AS=3.76 AD=3.76
 X$202 \$41 phi1b \$42 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.15 W=8 AS=3.76
 + AD=3.76 PS=16.94 PD=16.94
 * device instance $203 r0 *1 166.44,196.07 pfet
-X$203 \$35 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
+X$203 \$34 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
 + AD=4.2 PS=20.84 PD=20.84
 * device instance $204 r0 *1 168.18,196.07 pfet
-X$204 \$34 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
+X$204 \$33 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
 + AD=4.2 PS=20.84 PD=20.84
 * device instance $205 r0 *1 169.92,196.07 pfet
-X$205 \$35 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
+X$205 \$34 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
 + AD=4.2 PS=20.84 PD=20.84
 * device instance $206 r0 *1 171.66,196.07 pfet
-X$206 \$34 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
+X$206 \$33 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
 + AD=4.2 PS=20.84 PD=20.84
 * device instance $207 r0 *1 173.4,196.07 pfet
-X$207 \$35 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
+X$207 \$34 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
 + AD=4.2 PS=20.84 PD=20.84
 * device instance $208 r0 *1 175.14,196.07 pfet
-X$208 \$34 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
+X$208 \$33 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
 + AD=4.2 PS=20.84 PD=20.84
 * device instance $209 r0 *1 176.88,196.07 pfet
-X$209 \$35 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
+X$209 \$34 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
 + AD=4.2 PS=20.84 PD=20.84
 * device instance $210 r0 *1 178.62,196.07 pfet
-X$210 \$34 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
+X$210 \$33 \$27 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10 AS=4.2
 + AD=4.2 PS=20.84 PD=20.84
 * device instance $211 r0 *1 184.26,196.07 pfet
-X$211 VINP|outp|voutp \$37 \$35 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10
+X$211 VINP|outp|voutp \$37 \$34 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10
 + AS=4.2 AD=4.2 PS=20.84 PD=20.84
 * device instance $212 r0 *1 186,196.07 pfet
-X$212 VINN|outn|voutn \$37 \$34 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10
+X$212 VINN|outn|voutn \$37 \$33 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10
 + AS=4.2 AD=4.2 PS=20.84 PD=20.84
 * device instance $213 r0 *1 187.74,196.07 pfet
-X$213 VINP|outp|voutp \$37 \$35 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10
+X$213 VINP|outp|voutp \$37 \$34 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10
 + AS=4.2 AD=4.2 PS=20.84 PD=20.84
 * device instance $214 r0 *1 189.48,196.07 pfet
-X$214 VINN|outn|voutn \$37 \$34 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10
+X$214 VINN|outn|voutn \$37 \$33 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=10
 + AS=4.2 AD=4.2 PS=20.84 PD=20.84
 * device instance $215 r0 *1 195.12,184.82 pfet
 X$215 \$27 \$26 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=2.5 AS=1.05
@@ -697,60 +697,60 @@ X$225 \$55 clk VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.15 W=2 AS=0.94
 X$226 \$74 \$55 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.15 W=4 AS=1.88
 + AD=1.88 PS=8.94 PD=8.94
 * device instance $227 r0 *1 46.585,413.59 pfet
-X$227 \$56 \$65 \$74 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.15 W=4 AS=1.88
+X$227 \$56 \$57 \$74 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.15 W=4 AS=1.88
 + AD=1.88 PS=8.94 PD=8.94
 * device instance $228 r0 *1 53.585,413.59 pfet
 X$228 \$53 \$56 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.15 W=4 AS=1.88
 + AD=1.88 PS=8.94 PD=8.94
 * device instance $229 r0 *1 68.71,412.59 pfet
-X$229 \$57 \$56 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=2 AS=0.84
+X$229 \$58 \$56 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=2 AS=0.84
 + AD=0.84 PS=4.84 PD=4.84
 * device instance $230 r0 *1 76.21,412.59 pfet
-X$230 \$58 \$57 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=2 AS=0.84
+X$230 \$59 \$58 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=2 AS=0.84
 + AD=0.84 PS=4.84 PD=4.84
 * device instance $231 r0 *1 83.71,412.59 pfet
-X$231 \$59 \$58 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=2 AS=0.84
+X$231 \$60 \$59 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=2 AS=0.84
 + AD=0.84 PS=4.84 PD=4.84
 * device instance $232 r0 *1 91.21,412.59 pfet
-X$232 \$60 \$59 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=2 AS=0.84
+X$232 \$61 \$60 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=2 AS=0.84
 + AD=0.84 PS=4.84 PD=4.84
 * device instance $233 r0 *1 98.585,415.59 pfet
 X$233 \$76 \$56 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.15 W=8 AS=3.76
 + AD=3.76 PS=16.94 PD=16.94
 * device instance $234 r0 *1 101.085,415.59 pfet
-X$234 \$54 \$60 \$76 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.15 W=8 AS=3.76
+X$234 \$54 \$61 \$76 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.15 W=8 AS=3.76
 + AD=3.76 PS=16.94 PD=16.94
 * device instance $235 r0 *1 124.71,412.59 pfet
-X$235 \$61 CLK|phi1 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=2 AS=0.84
+X$235 \$62 CLK|phi1 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=2 AS=0.84
 + AD=0.84 PS=4.84 PD=4.84
 * device instance $236 r0 *1 132.21,412.59 pfet
-X$236 \$62 \$61 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=2 AS=0.84
+X$236 \$63 \$62 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=2 AS=0.84
 + AD=0.84 PS=4.84 PD=4.84
 * device instance $237 r0 *1 139.585,413.59 pfet
 X$237 \$75 clk VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.15 W=4 AS=1.88
 + AD=1.88 PS=8.94 PD=8.94
 * device instance $238 r0 *1 142.085,413.59 pfet
-X$238 \$63 \$62 \$75 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.15 W=4 AS=1.88
+X$238 \$64 \$63 \$75 VDD|vdda sky130_fd_pr__pfet_01v8 L=0.15 W=4 AS=1.88
 + AD=1.88 PS=8.94 PD=8.94
 * device instance $239 r0 *1 149.085,413.59 pfet
-X$239 \$51 \$63 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.15 W=4 AS=1.88
+X$239 \$51 \$64 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.15 W=4 AS=1.88
 + AD=1.88 PS=8.94 PD=8.94
 * device instance $240 r0 *1 165.21,412.59 pfet
-X$240 \$64 phi2 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=2 AS=0.84
+X$240 \$65 phi2 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=2 AS=0.84
 + AD=0.84 PS=4.84 PD=4.84
 * device instance $241 r0 *1 172.71,412.59 pfet
-X$241 \$65 \$64 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=2 AS=0.84
+X$241 \$57 \$65 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=2 AS=0.84
 + AD=0.84 PS=4.84 PD=4.84
-* device instance $242 r0 *1 204.17,391.92 pfet
+* device instance $242 r0 *1 204.17,392.37 pfet
 X$242 OUTN|outn OUTP|outp VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=16
 + AS=6.72 AD=6.72 PS=32.84 PD=32.84
-* device instance $243 r0 *1 204.17,374.7 pfet
+* device instance $243 r0 *1 204.17,374.85 pfet
 X$243 OUTP|outp OUTN|outn VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=16
 + AS=6.72 AD=6.72 PS=32.84 PD=32.84
-* device instance $244 r0 *1 208.17,378.7 pfet
+* device instance $244 r0 *1 208.17,378.85 pfet
 X$244 OUTP|outp \$44 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=8
 + AS=3.36 AD=3.36 PS=16.84 PD=16.84
-* device instance $245 r0 *1 208.17,387.92 pfet
+* device instance $245 r0 *1 208.17,388.37 pfet
 X$245 OUTN|outn \$44 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=8
 + AS=3.36 AD=3.36 PS=16.84 PD=16.84
 * device instance $246 r0 *1 60.585,418.11 pfet
@@ -952,7 +952,7 @@ X$310 \$86 \$90 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=2.5 AS=1.05
 X$311 \$91 \$91 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=5 AS=2.1
 + AD=2.1 PS=10.84 PD=10.84
 * device instance $312 r0 *1 208.14,591.35 pfet
-X$312 \$93 \$91 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=5 AS=2.1
+X$312 \$92 \$91 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.5 W=5 AS=2.1
 + AD=2.1 PS=10.84 PD=10.84
 * device instance $313 r0 *1 213.83,593.64 pfet
 X$313 \$87 \$87 VDD|vdda VDD|vdda sky130_fd_pr__pfet_01v8 L=0.6 W=0.42
@@ -1163,12 +1163,12 @@ X$386 outp|vinp|voutp \$97 sky130_fd_pr__cap_mim_m3_1 l=7.07 w=7.07
 X$387 outn|vinn|voutn \$97 sky130_fd_pr__cap_mim_m3_1 l=7.07 w=7.07
 * device instance $388 r0 *1 241.12,76.3 res_high_po
 X$388 \$20 \$27 GND|vssa sky130_fd_pr__res_high_po l=4.5 w=0.35
-* device instance $389 r0 *1 224.295,383.31 res_high_po
+* device instance $389 r0 *1 224.265,383.61 res_high_po
 X$389 \$44 CLK|phi1 GND|vssa sky130_fd_pr__res_high_po l=1.75 w=0.35
-* device instance $390 r0 *1 201.92,403.485 res_high_po
-X$390 \$48 VDD|vdda GND|vssa sky130_fd_pr__res_high_po l=22 w=0.35
-* device instance $391 r0 *1 201.92,404.235 res_high_po
-X$391 VDD|vdda \$49 GND|vssa sky130_fd_pr__res_high_po l=22 w=0.35
+* device instance $390 r0 *1 201.89,406.385 res_high_po
+X$390 VDD|vdda \$49 GND|vssa sky130_fd_pr__res_high_po l=22 w=0.35
+* device instance $391 r0 *1 201.89,403.785 res_high_po
+X$391 \$48 VDD|vdda GND|vssa sky130_fd_pr__res_high_po l=22 w=0.35
 * device instance $392 r0 *1 241.12,697.1 res_high_po
 X$392 \$101 \$86 GND|vssa sky130_fd_pr__res_high_po l=4.5 w=0.35
 * device instance $393 r0 *1 339.03,62.1 res_xhigh_po

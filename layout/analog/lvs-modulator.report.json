@@ -317,7 +317,7 @@
     {
       "layer": 95,
       "datatype": 20,
-      "shapes": 286
+      "shapes": 304
     }
   ],
   "warnings": [],
@@ -339,9 +339,9 @@
   ],
   "environment": {
     "engine": "klayout",
-    "engine_version": "0.30.14",
+    "engine_version": "0.30.13",
     "netgen_binary": null,
-    "layout_sha256": "64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
+    "layout_sha256": "050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
     "reference_sha256": "c430bf08716ac173a1cec860c82d8cc939854f1371d43cf30350e949689f79b9",
     "extracted_netlist": null
   },
@@ -349,7 +349,7 @@
     "klt_version": "0.10.0",
     "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
     "klt_reinstall_spec": "klayout-tools==0.10.0",
-    "klayout_version": "0.30.14",
+    "klayout_version": "0.30.13",
     "pdk": null,
     "deck": {
       "name": "sky130",
@@ -357,10 +357,10 @@
       "released": true
     },
     "input": {
-      "content_hash": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
+      "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
       "role": "layout"
     },
-    "klayout_version_mismatch": true
+    "klayout_version_mismatch": false
   },
   "mismatches": [
     {
@@ -673,36 +673,36 @@
       "pin": false
     },
     {
-      "layout": "\\$63",
-      "layout_id": 61,
+      "layout": "\\$64",
+      "layout_id": 62,
       "reference": "CLK_CORE2",
       "reference_id": 42,
       "pin": false
     },
     {
-      "layout": "\\$57",
-      "layout_id": 55,
+      "layout": "\\$58",
+      "layout_id": 56,
       "reference": "CLK_D1_0",
       "reference_id": 34,
       "pin": false
     },
     {
-      "layout": "\\$58",
-      "layout_id": 56,
+      "layout": "\\$59",
+      "layout_id": 57,
       "reference": "CLK_D1_1",
       "reference_id": 35,
       "pin": false
     },
     {
-      "layout": "\\$59",
-      "layout_id": 57,
+      "layout": "\\$60",
+      "layout_id": 58,
       "reference": "CLK_D1_2",
       "reference_id": 36,
       "pin": false
     },
     {
-      "layout": "\\$60",
-      "layout_id": 58,
+      "layout": "\\$61",
+      "layout_id": 59,
       "reference": "CLK_D1_3",
       "reference_id": 37,
       "pin": false
@@ -743,29 +743,29 @@
       "pin": false
     },
     {
-      "layout": "\\$62",
-      "layout_id": 60,
+      "layout": "\\$63",
+      "layout_id": 61,
       "reference": "CLK_P1D",
       "reference_id": 41,
       "pin": false
     },
     {
-      "layout": "\\$61",
-      "layout_id": 59,
+      "layout": "\\$62",
+      "layout_id": 60,
       "reference": "CLK_P1D_A",
       "reference_id": 40,
       "pin": false
     },
     {
-      "layout": "\\$65",
-      "layout_id": 63,
+      "layout": "\\$57",
+      "layout_id": 55,
       "reference": "CLK_P2D",
       "reference_id": 31,
       "pin": false
     },
     {
-      "layout": "\\$64",
-      "layout_id": 62,
+      "layout": "\\$65",
+      "layout_id": 63,
       "reference": "CLK_P2D_A",
       "reference_id": 45,
       "pin": false
@@ -792,15 +792,15 @@
       "pin": false
     },
     {
-      "layout": "\\$46",
-      "layout_id": 44,
+      "layout": "\\$45",
+      "layout_id": 43,
       "reference": "CMP_TAIL2",
       "reference_id": 49,
       "pin": false
     },
     {
-      "layout": "\\$45",
-      "layout_id": 43,
+      "layout": "\\$47",
+      "layout_id": 45,
       "reference": "CMP_TAILP",
       "reference_id": 46,
       "pin": false
@@ -925,8 +925,8 @@
       "pin": false
     },
     {
-      "layout": "\\$92",
-      "layout_id": 89,
+      "layout": "\\$93",
+      "layout_id": 90,
       "reference": "I1_OTA_TAIL",
       "reference_id": 66,
       "pin": false
@@ -939,8 +939,8 @@
       "pin": false
     },
     {
-      "layout": "\\$93",
-      "layout_id": 90,
+      "layout": "\\$92",
+      "layout_id": 89,
       "reference": "I1_OTA_VCN",
       "reference_id": 70,
       "pin": false
@@ -989,7 +989,7 @@
     },
     {
       "layout": "inn",
-      "layout_id": 31,
+      "layout_id": 34,
       "reference": "I1_SUMP",
       "reference_id": 53,
       "pin": false
@@ -1079,15 +1079,15 @@
       "pin": false
     },
     {
-      "layout": "\\$34",
-      "layout_id": 32,
+      "layout": "\\$33",
+      "layout_id": 31,
       "reference": "I2_OTA_FA",
       "reference_id": 92,
       "pin": false
     },
     {
-      "layout": "\\$35",
-      "layout_id": 33,
+      "layout": "\\$34",
+      "layout_id": 32,
       "reference": "I2_OTA_FB",
       "reference_id": 94,
       "pin": false
@@ -1178,7 +1178,7 @@
     },
     {
       "layout": "inn",
-      "layout_id": 31,
+      "layout_id": 34,
       "reference": "I2_SUMP",
       "reference_id": 80,
       "pin": false
@@ -1255,7 +1255,7 @@
     },
     {
       "layout": "VINP|outp|voutp",
-      "layout_id": 34,
+      "layout_id": 33,
       "reference": "O2P",
       "reference_id": 27,
       "pin": false
@@ -1269,7 +1269,7 @@
     },
     {
       "layout": "OUTP|outp",
-      "layout_id": 45,
+      "layout_id": 44,
       "reference": "OUTP",
       "reference_id": 15,
       "pin": false

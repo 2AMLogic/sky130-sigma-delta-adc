@@ -31,9 +31,9 @@ and refuses before it launches anything.
 
 | | |
 |---|---|
-| Layout | `layout/analog/modulator.gds`, top `modulator`, sha256 `64c4af36…c109` — the stream items 2 and 4 (analog) were graded on |
-| Tool | klt `0.10.0` (the pin), klayout `0.30.14`, `sky130` curated deck `sha256:325e3e39…`, PDK `sky130A` @ open_pdks `f6eeac7` |
-| Extraction | 396 devices on 105 nets; 1539 star resistors and the substrate tie; 806 capacitors (79 to the substrate net, 727 net-to-net) |
+| Layout | `layout/analog/modulator.gds`, top `modulator`, sha256 `050a0599…2ad6` — the stream items 2 and 4 (analog) were graded on, regenerated against the comparator pin `67105a8dd507` (#511) |
+| Tool | klt `0.10.0` (the pin), klayout `0.30.13`, `sky130` curated deck `sha256:325e3e39…`, PDK `sky130A` @ open_pdks `f6eeac7` |
+| Extraction | 396 devices on 105 nets; 1539 star resistors and the substrate tie; 808 capacitors (79 to the substrate net, 729 net-to-net) |
 | Testbench | `modulator_pex.cir` + `request.json`: the transient bench's own stimulus, window and scalar cards |
 | Legs | schematic (`pex_reference.spice`), extracted (`modulator.pex.spice`), device-only (`modulator.pex.device-only.spice`) |
 | Corners | the DR-002 anchor set, 7 points — a declared subset of the 45-point grid |
@@ -145,29 +145,29 @@ its schematic does. That is the result; no limit was moved to change it.
 - **`body_bias.status` is `biased`**: 0 device bodies without a DC bias path,
   so the post-layout numbers were measured on a properly biased netlist.
 - **Row 13 (`P_ana`) passes post-layout at every anchor.** The extracted leg
-  draws 0.4275–0.6184 mW against the 1 mW limit, worst 0.6184 mW at
-  ff/1.980 V/125 °C. It is 4.7–5.3 % above the schematic leg at every anchor:
+  draws 0.4308–0.6179 mW against the 1 mW limit, worst 0.6179 mW at
+  ff/1.980 V/125 °C. It is 4.7–5.8 % above the schematic leg at every anchor:
   the device-only leg puts +2.2…+5.3 % of that on the drawn devices and
-  junction areas as the extractor writes them, and −0.4…+2.4 % on the wiring.
+  junction areas as the extractor writes them, and +0.4…+2.4 % on the wiring.
 - **Row 11 (integrator swing) fails post-layout at every anchor, as it does on
-  the schematic (#148).** Integrator 1 swings 2.935–3.322 Vpp and integrator 2
-  1.821–2.196 Vpp on the extracted leg, against §5.4's 1.39 Vpp; worst
-  integrator-1 swing 3.322 Vpp at ff/1.980 V/125 °C. The extracted leg's
-  swing is lower than the schematic leg's at every anchor — integrator 1 by
-  1.6–11.4 %, integrator 2 by 1.1–22.4 % — and the parasitic share of that is
-  negative at all seven anchors for integrator 1 (−0.6…−9.2 %) and at six of
-  seven for integrator 2 (−3.7…−15.2 %; +4.8 % at ff/125 °C). The
+  the schematic (#148).** Integrator 1 swings 2.888–3.214 Vpp and integrator 2
+  1.863–2.054 Vpp on the extracted leg, against §5.4's 1.39 Vpp; worst
+  integrator-1 swing 3.214 Vpp at ff/1.980 V/−40 °C. The extracted leg's
+  swing is lower than the schematic leg's at every anchor for integrator 1
+  (by 1.8–10.1 %) and at six of seven for integrator 2 (by 1.1–16.0 %;
+  +1.4 % at one anchor), and the parasitic share is negative at all seven
+  anchors for both (−2.5…−10.2 % and −3.1…−18.0 %). The
   representation share has either sign (−3.7…+5.5 % and −8.5…+11.0 %). The
   sign of the parasitic share is consistent, its size is not evidence of a
   mechanism: the waveform is
   clipped (integrator 1's single-ended output comes within 12 mV of ground on
-  the schematic leg and 78 mV on the extracted leg), so its extent is where
+  the schematic leg and 89 mV on the extracted leg), so its extent is where
   the amplifier stops, and the row misses its bound at every anchor on every
   leg — integrator 1 by more than 2×. Which parasitic produces the lowering is
   not attributed here; that needs a leg with one parasitic class removed
   (`--parasitic-variant`), which this record does not carry.
 - **Row 5 passes post-layout.** `phi1` rose exactly 1024 times in every record
-  window on all three legs. The bitstream toggled 600–622 times on the
+  window on all three legs. The bitstream toggled 606–620 times on the
   extracted leg against 588–638 on the schematic leg, inside 1…1024 at every
   anchor.
 - **The schematic leg is the #33 baseline in its statistics on the graded
@@ -198,11 +198,11 @@ its schematic does. That is the result; no limit was moved to change it.
 
 | row | schematic leg | device-only leg | extracted leg | extracted vs schematic |
 |---|---|---|---|---|
-| `p_ana` (mW, 7 anchors) | 0.4077–0.5873 | 0.4325–0.6067 | 0.4275–0.6184 | +4.7…+5.3 % |
-| `o1_swing_pp` (V) | 2.982–3.574 | 3.144–3.450 | 2.935–3.322 | −11.4…−1.6 % |
-| `o2_swing_pp` (V) | 1.841–2.384 | 2.022–2.273 | 1.821–2.196 | −22.4…−1.1 % |
+| `p_ana` (mW, 7 anchors) | 0.4077–0.5873 | 0.4293–0.6067 | 0.4308–0.6179 | +4.7…+5.8 % |
+| `o1_swing_pp` (V) | 2.982–3.574 | 3.144–3.450 | 2.888–3.214 | −10.1…−1.8 % |
+| `o2_swing_pp` (V) | 1.841–2.384 | 2.022–2.273 | 1.863–2.054 | −16.0…+1.4 % |
 | `phi1_edges` | 1024 | 1024 | 1024 | 0 |
-| `bs_edges` | 588–638 | 580–646 | 600–622 | −6.0…+5.8 % |
+| `bs_edges` | 588–638 | 580–646 | 606–620 | −4.1…+4.4 % |
 
 
 ## Reading the deltas

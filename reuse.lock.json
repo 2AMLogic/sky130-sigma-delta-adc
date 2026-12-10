@@ -4,7 +4,7 @@
     {
       "block": "comparator",
       "sibling": "2AMLogic/sky130-comparator",
-      "commit": "a0767fa5a4bedc9128a7e95b8b512075536522c8",
+      "commit": "67105a8dd507d9634a5ee930fec88c1c7f0782dd",
       "decision": "spec/decisions/DR-003-sibling-reuse.md"
     }
   ],

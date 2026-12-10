@@ -78,6 +78,8 @@ delta-sigma ADC.
     post-layout grade with the decimator in place (DR-004 item 5, row 14) is a
     declared gap for T1 item 7: no `klt` route runs it, and the manifest
     declaration waits for a pin that grades it
+  - [DR-018](decisions/DR-018-comparator-pin-bump.md) — the comparator pin moves to
+    `67105a8dd507`; the DR-014 waiver is discharged and the item-3 reports are clean
 
 Pinned sibling references live in [`../reuse.lock.json`](../reuse.lock.json).
 
