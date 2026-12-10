@@ -1,0 +1,38 @@
+* Assembled modulator noise bench (issue #143) -- circuit body for `klt sim`
+* (no .lib/.control/.end: klt sim owns those; corner = process/temp/Vdda).
+* Generated from this template by make_request.py -- edit the template, not the deck.
+*
+* Circuit under test: design/modulator/modulator.spice (clkgen + 2x integrator
+* + comparator + latch) with design/ota/ota_fd.spice and
+* design/modulator/comparator/comparator.spice, the include list
+* design/modulator/README.md "Consuming the netlists" prescribes.
+*
+* Boundary (DR-005, all ideal and noiseless): VCM 0.9 V, VREFP/VREFN 1.5/0.3 V,
+* and the ONE ibias current of the block, 5 uA into the node both OTAs' XMB1
+* diodes share. That is the assembled bias: about 2.5 uA per OTA, half of what
+* the standalone benches feed one OTA (#143 grades at this point, DR-009).
+*
+* the same circuit under its real clock: the loaded phi2 pulse width (the noise aperture) and the assembled analog power
+.options gmin=1e-9
+.include "../../design/ota/ota_fd.spice"
+.include "../../design/modulator/comparator/comparator.spice"
+.include "../../design/modulator/modulator.spice"
+Vdda vdda 0 1.8
+Vvcm vcm 0 0.9
+Vrefp vrefp 0 1.5
+Vrefn vrefn 0 0.3
+Ibias vdda ibias 5u
+Xmod vdda 0 vinp vinn vrefp vrefn vcm ibias clk bs modulator
+* Real clock at 5.12 MHz, 0.2 ns edges, first rising 50 % crossing at 10.1 ns
+* (sim/modulator-load-check's stimulus). Vclk0 is a unit step train and Eclk
+* scales it by the corner's own vdda, so the clock swings rail to rail on
+* every corner without a corners.supply_waveforms entry.
+Vclk0 clk0 0 PULSE(0 1 1e-08 2e-10 2e-10 9.745625e-08 1.953125e-07)
+Eclk clk 0 VALUE={v(clk0)*v(vdda)}
+Vinp vinp 0 0.93
+Vinn vinn 0 0.87
+* Instantaneous power drawn from the vdda rail, carried on a voltage node
+* (the sim/modulator-tran convention). SPICE reports a source's current as
+* positive into its positive terminal.
+Bpvdda pvdda 0 V='-v(vdda)*i(vdda)'
+Bpana pana 0 V='v(pvdda)'

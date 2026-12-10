@@ -1,0 +1,426 @@
+{
+  "netlist": "modulator_noise_q1.cir",
+  "engine": "ngspice",
+  "backend": "batch",
+  "models": {
+    "pdk": "sky130A",
+    "lib": "libs.tech/ngspice/sky130.lib.spice"
+  },
+  "corners": {
+    "process": [
+      "tt",
+      "ss",
+      "ff",
+      "sf",
+      "fs"
+    ],
+    "supply_v": {
+      "vdda": [
+        1.62,
+        1.8,
+        1.98
+      ]
+    },
+    "temperature_c": [
+      -40,
+      27,
+      125
+    ]
+  },
+  "analysis": {
+    "kind": "noise",
+    "args": "v(nqci1) Vinp dec 20 1 1e+11 1"
+  },
+  "measurements": [
+    {
+      "name": "nz_tot",
+      "noise": {
+        "quantity": "onoise",
+        "band_hz": [
+          1.0,
+          100000000000.0
+        ]
+      },
+      "unit": "V"
+    },
+    {
+      "name": "nz_bb",
+      "noise": {
+        "quantity": "onoise",
+        "band_hz": [
+          1.0,
+          20000.0
+        ]
+      },
+      "unit": "V"
+    },
+    {
+      "name": "nz_audio",
+      "noise": {
+        "quantity": "onoise",
+        "band_hz": [
+          20.0,
+          20000.0
+        ]
+      },
+      "unit": "V"
+    },
+    {
+      "name": "nz_grade",
+      "noise": {
+        "quantity": "onoise",
+        "band_hz": [
+          1.220703125,
+          20000.0
+        ]
+      },
+      "unit": "V",
+      "limits": {
+        "max": 0.0002
+      }
+    },
+    {
+      "name": "nz_sub",
+      "noise": {
+        "quantity": "onoise",
+        "band_hz": [
+          20000.0,
+          2560000.0
+        ]
+      },
+      "unit": "V"
+    },
+    {
+      "name": "nz_fold",
+      "noise": {
+        "quantity": "onoise",
+        "band_hz": [
+          2560000.0,
+          100000000000.0
+        ]
+      },
+      "unit": "V"
+    },
+    {
+      "name": "nz_rms_trunc1",
+      "noise": {
+        "quantity": "onoise",
+        "band_hz": [
+          1.0,
+          1000000000.0
+        ]
+      },
+      "unit": "V"
+    },
+    {
+      "name": "nz_rms_trunc2",
+      "noise": {
+        "quantity": "onoise",
+        "band_hz": [
+          1.0,
+          10000000000.0
+        ]
+      },
+      "unit": "V"
+    },
+    {
+      "name": "trunc_vs_total_rms_rel",
+      "expr": "abs(1 - nz_rms_trunc2/nz_tot)",
+      "limits": {
+        "max": 0.1
+      }
+    },
+    {
+      "name": "nz_dens_100meg",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 100000000.0
+      }
+    },
+    {
+      "name": "nz_dens_top",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 10000000000.0
+      }
+    },
+    {
+      "name": "nz_total_native",
+      "expr": "onoise_total",
+      "unit": "V"
+    },
+    {
+      "name": "total_vs_native_rel",
+      "expr": "abs(nz_tot/nz_total_native - 1)",
+      "limits": {
+        "max": 0.01
+      }
+    },
+    {
+      "name": "fl_grade",
+      "noise": {
+        "quantity": "onoise",
+        "band_hz": [
+          1.220703125,
+          20000.0
+        ],
+        "mechanism": "flicker",
+        "top_n": 120
+      },
+      "unit": "V"
+    },
+    {
+      "name": "fl_bb",
+      "noise": {
+        "quantity": "onoise",
+        "band_hz": [
+          1.0,
+          20000.0
+        ],
+        "mechanism": "flicker"
+      },
+      "unit": "V"
+    },
+    {
+      "name": "fl_sub",
+      "noise": {
+        "quantity": "onoise",
+        "band_hz": [
+          20000.0,
+          2560000.0
+        ],
+        "mechanism": "flicker"
+      },
+      "unit": "V"
+    },
+    {
+      "name": "fl_fold",
+      "noise": {
+        "quantity": "onoise",
+        "band_hz": [
+          2560000.0,
+          100000000000.0
+        ],
+        "mechanism": "flicker",
+        "top_n": 120
+      },
+      "unit": "V"
+    },
+    {
+      "name": "th_bb",
+      "noise": {
+        "quantity": "onoise",
+        "band_hz": [
+          1.0,
+          20000.0
+        ],
+        "mechanism": "thermal"
+      },
+      "unit": "V"
+    },
+    {
+      "name": "th_sub",
+      "noise": {
+        "quantity": "onoise",
+        "band_hz": [
+          20000.0,
+          2560000.0
+        ],
+        "mechanism": "thermal"
+      },
+      "unit": "V"
+    },
+    {
+      "name": "th_fold",
+      "noise": {
+        "quantity": "onoise",
+        "band_hz": [
+          2560000.0,
+          100000000000.0
+        ],
+        "mechanism": "thermal",
+        "top_n": 160
+      },
+      "unit": "V"
+    },
+    {
+      "name": "fl_d01",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 1.220703125,
+        "mechanism": "flicker"
+      }
+    },
+    {
+      "name": "fl_d02",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 3.16,
+        "mechanism": "flicker"
+      }
+    },
+    {
+      "name": "fl_d03",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 10.0,
+        "mechanism": "flicker"
+      }
+    },
+    {
+      "name": "fl_d04",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 31.6,
+        "mechanism": "flicker"
+      }
+    },
+    {
+      "name": "fl_d05",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 100.0,
+        "mechanism": "flicker"
+      }
+    },
+    {
+      "name": "fl_d06",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 316.0,
+        "mechanism": "flicker"
+      }
+    },
+    {
+      "name": "fl_d07",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 1000.0,
+        "mechanism": "flicker"
+      }
+    },
+    {
+      "name": "fl_d08",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 3160.0,
+        "mechanism": "flicker"
+      }
+    },
+    {
+      "name": "fl_d09",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 10000.0,
+        "mechanism": "flicker"
+      }
+    },
+    {
+      "name": "fl_d10",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 20000.0,
+        "mechanism": "flicker"
+      },
+      "limits": {
+        "min": 3e-08,
+        "max": 2e-06
+      }
+    },
+    {
+      "name": "th_d01",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 1.220703125,
+        "mechanism": "thermal"
+      }
+    },
+    {
+      "name": "th_d02",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 3.16,
+        "mechanism": "thermal"
+      }
+    },
+    {
+      "name": "th_d03",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 10.0,
+        "mechanism": "thermal"
+      }
+    },
+    {
+      "name": "th_d04",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 31.6,
+        "mechanism": "thermal"
+      }
+    },
+    {
+      "name": "th_d05",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 100.0,
+        "mechanism": "thermal"
+      }
+    },
+    {
+      "name": "th_d06",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 316.0,
+        "mechanism": "thermal"
+      }
+    },
+    {
+      "name": "th_d07",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 1000.0,
+        "mechanism": "thermal"
+      }
+    },
+    {
+      "name": "th_d08",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 3160.0,
+        "mechanism": "thermal"
+      }
+    },
+    {
+      "name": "th_d09",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 10000.0,
+        "mechanism": "thermal"
+      }
+    },
+    {
+      "name": "th_d10",
+      "noise": {
+        "quantity": "onoise",
+        "at_hz": 20000.0,
+        "mechanism": "thermal"
+      },
+      "limits": {
+        "min": 5e-09,
+        "max": 1e-07
+      }
+    }
+  ],
+  "options": {
+    "ngspice_init": [
+      "set numdgt=12"
+    ],
+    "timeout_s": 900,
+    "keep_artifacts": false
+  },
+  "batch": {
+    "poll_timeout_s": 7200,
+    "capacity_wait_s": 600
+  }
+}

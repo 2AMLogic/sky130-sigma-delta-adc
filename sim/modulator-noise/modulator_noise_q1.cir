@@ -1,0 +1,69 @@
+* Assembled modulator noise bench (issue #143) -- circuit body for `klt sim`
+* (no .lib/.control/.end: klt sim owns those; corner = process/temp/Vdda).
+* Generated from this template by make_request.py -- edit the template, not the deck.
+*
+* Circuit under test: design/modulator/modulator.spice (clkgen + 2x integrator
+* + comparator + latch) with design/ota/ota_fd.spice and
+* design/modulator/comparator/comparator.spice, the include list
+* design/modulator/README.md "Consuming the netlists" prescribes.
+*
+* Boundary (DR-005, all ideal and noiseless): VCM 0.9 V, VREFP/VREFN 1.5/0.3 V,
+* and the ONE ibias current of the block, 5 uA into the node both OTAs' XMB1
+* diodes share. That is the assembled bias: about 2.5 uA per OTA, half of what
+* the standalone benches feed one OTA (#143 grades at this point, DR-009).
+*
+* static phi2 integrate state, read across integrator 1's Ci: the first stage's accumulating per-cycle increment
+.include "../../design/ota/ota_fd.spice"
+.include "../../design/modulator/comparator/comparator.spice"
+.include "../../design/modulator/modulator.spice"
+Vdda vdda 0 1.8
+Vvcm vcm 0 0.9
+Vrefp vrefp 0 1.5
+Vrefn vrefn 0 0.3
+Ibias vdda ibias 5u
+Xmod vdda 0 vinp vinn vrefp vrefn vcm ibias clk bs modulator
+* AC 1 on Vinp: ngspice's `noise` command aborts ('ac input not found')
+* without an AC value on the named input source. Only `onoise` is read; in the
+* phi2 state vinp has no path to either output, so the `inoise` spectrum
+* referred back to it is meaningless here and unused.
+* Stimulus bias as sim/integrator-noise: vin diff = +0.6 V (1.2 / 0.6 V). In
+* phi2 the reference sampling switches are open, so the DAC state the latch
+* holds is not connected to the integrating nodes and does not enter here.
+Vinp vinp 0 1.2 AC 1
+Vinn vinn 0 0.6
+* static clock state: clk low makes the real clkgen hold phi1 low and phi2
+* high (both integrators in their integrate phase), the state a small-signal
+* `.noise` run needs. clkgen's delay lines sit at their DC operating points.
+Vclk clk 0 0
+* Bench-only DC stabilization, as sim/integrator-noise: in phi2 the summing
+* nodes see only capacitors and gates. Lf = 1e12 H is a short at DC (each OTA
+* biases in unity feedback with its output at the CMFB common mode) and
+* 6.3e12 ohm at 1 Hz, open everywhere the noise is integrated.
+Lf1p xmod.xi1.sump xmod.o1p 1e12
+Lf1n xmod.xi1.sumn xmod.o1n 1e12
+Lf2p xmod.xi2.sump xmod.o2p 1e12
+Lf2n xmod.xi2.sumn xmod.o2n 1e12
+*
+* Starting guess for the DC operating point: the two OTAs' internal nodes at
+* their tt / 1.800 V / 27 C integrate-phase values, the integrating nodes at
+* VCM, and the latch and comparator in their held state. These are initial
+* guesses only (a nodeset has no effect on a converged solution). Without them
+* the DC solve of the assembled cell lands in a second, railed common-mode
+* solution of the CMFB loop at some corners and fails altogether at others;
+* gmin must stay at its default, because a larger one shunts the capacitive
+* feedback at the band's lower edge and manufactures 1/f^2 noise.
+.nodeset v(xmod.xi1.xota.cmx)=0.8998 v(xmod.xi1.xota.cr)=0.7758 v(xmod.xi1.xota.cs)=0.7919 v(xmod.xi1.xota.ct)=0.2218 v(xmod.xi1.xota.fa)=1.6592 v(xmod.xi1.xota.fb)=1.6592 v(xmod.xi1.xota.nz)=0.7758 v(xmod.xi1.xota.sa)=0.1211 v(xmod.xi1.xota.sb)=0.1211 v(xmod.xi1.xota.tail)=0.2195 v(xmod.xi1.xota.vbpd)=0.7855 v(xmod.xi1.xota.vcn)=0.8027 v(xmod.xi1.xota.vcp)=0.6089
+.nodeset v(xmod.xi1.sump)=0.9 v(xmod.xi1.sumn)=0.9 v(xmod.xi1.o1p)=0.9 v(xmod.xi1.o1n)=0.9
+.nodeset v(xmod.xi2.xota.cmx)=0.8998 v(xmod.xi2.xota.cr)=0.7758 v(xmod.xi2.xota.cs)=0.7919 v(xmod.xi2.xota.ct)=0.2218 v(xmod.xi2.xota.fa)=1.6592 v(xmod.xi2.xota.fb)=1.6592 v(xmod.xi2.xota.nz)=0.7758 v(xmod.xi2.xota.sa)=0.1211 v(xmod.xi2.xota.sb)=0.1211 v(xmod.xi2.xota.tail)=0.2195 v(xmod.xi2.xota.vbpd)=0.7855 v(xmod.xi2.xota.vcn)=0.8027 v(xmod.xi2.xota.vcp)=0.6089
+.nodeset v(xmod.xi2.sump)=0.9 v(xmod.xi2.sumn)=0.9 v(xmod.xi2.o2p)=0.9 v(xmod.xi2.o2n)=0.9
+.nodeset v(ibias)=0.669 v(xmod.q)=1.8 v(xmod.qb)=1.8 v(xmod.outp)=1.8 v(xmod.outn)=1.8 v(xmod.xcmp.clkt)=0 v(xmod.xcmp.outp1)=1 v(xmod.xcmp.outn1)=1 v(xmod.xcmp.tail2)=0.79 v(xmod.xcmp.tailp)=0.18 v(xmod.phi1)=0 v(xmod.phi1b)=1.8 v(xmod.phi1e)=0 v(xmod.phi2)=1.8
+
+* ---- probes: ideal linear VCVSs, noiseless and non-loading ----
+* nqci1 / nqci2: the differential voltage across each stage's two Ci,
+* (voutp - sump) - (voutn - sumn). Ci times this voltage is the charge on Ci,
+* i.e. the integrator's state, so it is the per-cycle increment that the next
+* phi1 reset leaves behind -- the accumulating read of sim/integrator-noise.
+Eq1p nq1p 0 xmod.o1p xmod.xi1.sump 1
+Eq1 nqci1 nq1p xmod.xi1.sumn xmod.o1n 1
+Eq2p nq2p 0 xmod.o2p xmod.xi2.sump 1
+Eq2 nqci2 nq2p xmod.xi2.sumn xmod.o2n 1
