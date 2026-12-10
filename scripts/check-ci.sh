@@ -148,6 +148,17 @@ CHECKS=(
   # and request still match their generator. Fixtures only: no fleet, no
   # ngspice, no klt.
   ".|python3 -I -m unittest discover -s sim/modulator-tran -p 'test_*.py'"
+  # The assembled modulator's DR-009 component grades (issue #143): the
+  # sampled-data loop weights (STF, the second stage's differentiation, the
+  # leak pole), the Nyquist-split folding, the contributor grouping and the
+  # shared-bias bound, the per-corner grade on both sides of each line, the
+  # record-admission refusals (an errored corner, a missing value, an
+  # incomplete per-device decomposition, a spectrum the spot densities do not
+  # reproduce), the committed deck/request against the generator, the
+  # nodesets and reference-validity limits that keep the static operating
+  # point honest, and the committed record-i143.json's own consistency.
+  # Fixtures only: no fleet, no ngspice, no klt.
+  ".|python3 -I -m unittest discover -s sim/modulator-noise -p 'test_*.py'"
   # The post-layout comparison's inputs and record-admission gates (T1 item
   # 7, analog; issue #35): the schematic DUT is the LVS reference with one
   # line changed, the deck and request are the transient bench's, and the

@@ -84,7 +84,33 @@ in-band link beside the white `1/OSR` one, and derives an effective sampling
 capacitance per corner from the measured variance as a check on the drawn
 capacitor value. Issue #140 adds the accumulating read above and, from one
 local corner, the per-device and flicker/thermal split of the in-band
-amplifier noise. See `integrator-noise/README.md`.
+amplifier noise. See `integrator-noise/README.md`. For issue #143 the bench
+also carries the OTA **resize screen** (`screen_resize.py`, `screen-i143.json`:
+ten candidate geometries at the anchor, at the standalone and at the
+assembled bias, with the committed settling step on the same deck) and
+`record-i143-pair-w4.json`, the 45-corner grid on the widest input-pair
+candidate. **No resize is retained**; see its README, "The resize screen".
+
+`modulator-noise/` is DR-009's component grade on the **assembled** converter
+(issue #143, step 3 of 3 of #138): both OTAs' flicker against 1.43e-10 V²
+over [1.2207 Hz, 20 kHz], and their thermal + shot with the φ2 switches
+counted once against 4.5e-10 V², at every DR-002 corner. The sources are
+transistor level: `.noise` on the full modulator netlist at the assembled bias
+(the block's one 5 µA `ibias` is shared by both OTAs' `XMB1` diodes, 2.5 µA
+each), each stage read across its `Ci` as `integrator-noise` reads the first,
+and split per corner into flicker and thermal + shot by klt's native
+mechanism form. The clocked path is the linear sampled-data loop of
+`sim/bmodel/model.py` (`loop_model.py`): a first-stage increment goes through
+the STF, a second-stage one is differentiated once, slow 1/f keeps its own
+spectrum below fs/2 and only power above fs/2 folds. A companion transient
+reads the loaded φ2 pulse (the noise aperture) and the analog power. **No
+transistor-level transient-noise run backs the loop weights**, and the record
+says so. `python3 -I sim/modulator-noise/run_noise.py --probe` runs one corner
+of each variant locally; `--record --record-name record-<label>.json` is the
+grid. Fixture tests for the weights, the folding and the admission gates, no
+EDA tools: `python3 -I -m unittest discover -s sim/modulator-noise -p 'test_*.py'`.
+The result is [`modulator-noise/record-i143.json`](modulator-noise/record-i143.json),
+stated in [`modulator-noise/README.md`](modulator-noise/README.md#record).
 
 `comparator-decision/` closes the two checks DR-003 still owed on the vendored
 comparator and sources model B's quantizer parameters (issue #127). Both of its
@@ -135,7 +161,8 @@ and record-admission gates are covered by fixture tests, no EDA tools needed:
 
 `settling_common.py` holds the shared `klt sim` plumbing for the transistor-level
 benches (`ota-settling`, `integrator-settling`, `integrator-ci`, `ota-gain`,
-`ota-swing`, `integrator-noise`, `comparator-decision`, `modulator-tran`), plus the two toolchain helpers every
+`ota-swing`, `integrator-noise`, `comparator-decision`, `modulator-tran`,
+`modulator-noise`), plus the two toolchain helpers every
 local single-corner probe runner needs as well — `join_continuations()` (fold a
 netlist's `+` continuation lines back into the instance line that declares them)
 and `ngspice_version()` (match the `ngspice-\d+` token anywhere in `ngspice -v`
@@ -156,6 +183,7 @@ runner's own gates and derivations are covered the same way:
     python3 -I -m unittest discover -s sim/ota-gain -p 'test_*.py'
     python3 -I -m unittest discover -s sim/integrator-noise -p 'test_*.py'
     python3 -I -m unittest discover -s sim/comparator-decision -p 'test_*.py'
+    python3 -I -m unittest discover -s sim/modulator-noise -p 'test_*.py'
 
 `runner_test_common.py` is the test-side counterpart: the harness those
 per-bench runner tests share (loading a runner by path, the DR-002 corner ids,
