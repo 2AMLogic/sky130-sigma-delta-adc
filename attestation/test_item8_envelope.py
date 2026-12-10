@@ -33,19 +33,21 @@ _spec.loader.exec_module(env)
 
 REPORT = (ROOT / "measurements" / "characterization.md").read_text()
 GAP_ROW_PREFIX = "| Fmax at the other 35 DR-002 corners |"
+POWER_GAP_ROW_PREFIX = "| Power at the other 35 DR-002 corners |"
 RECORD = "spec/decisions/DR-008-digital-timing-corners.md"
+POWER_RECORD = "spec/decisions/DR-016-decimator-power-corner-set.md"
 
 
-def gap_row(text: str) -> str:
-    """The committed declared-gap row, verbatim."""
+def gap_row(text: str, prefix: str = GAP_ROW_PREFIX) -> str:
+    """A committed declared-gap row, verbatim."""
     for line in text.splitlines():
-        if line.startswith(GAP_ROW_PREFIX):
+        if line.startswith(prefix):
             return line
-    raise AssertionError(f"no row starting {GAP_ROW_PREFIX!r} in the report")
+    raise AssertionError(f"no row starting {prefix!r} in the report")
 
 
-def with_gap_row(replacement: str) -> str:
-    return REPORT.replace(gap_row(REPORT), replacement)
+def with_gap_row(replacement: str, prefix: str = GAP_ROW_PREFIX) -> str:
+    return REPORT.replace(gap_row(REPORT, prefix), replacement)
 
 
 def errors(text: str) -> list[str]:
@@ -61,16 +63,24 @@ class CommittedReport(unittest.TestCase):
     def test_report_parses_clean(self):
         self.assertEqual([], errors(REPORT))
 
-    def test_declared_gap_row_is_a_gap_citing_the_record(self):
+    def test_declared_gap_rows_are_gaps_citing_their_records(self):
         _, dec, cited, issues, _ = env.parse(REPORT)
         gaps = [d for d in dec if d["declared_gap"]]
-        self.assertEqual(1, len(gaps), "expected exactly one declared gap")
-        gap = gaps[0]
-        self.assertFalse(gap["evidenced"], "a declared gap is never evidenced")
-        self.assertEqual([RECORD], gap["records"])
-        self.assertEqual([], gap["issues"], "a declared gap names no closing issue")
-        self.assertIn(RECORD, cited, "the record must be bound into the envelope by sha256")
+        self.assertEqual(["Fmax at the other 35 DR-002 corners", "Power at the other 35 DR-002 corners"],
+                         [d["quantity"] for d in gaps])
+        for gap, record in zip(gaps, (RECORD, POWER_RECORD)):
+            self.assertFalse(gap["evidenced"], "a declared gap is never evidenced")
+            self.assertEqual([record], gap["records"])
+            self.assertEqual([], gap["issues"], "a declared gap names no closing issue")
+            self.assertIn(record, cited, "the record must be bound into the envelope by sha256")
         self.assertNotIn("131", issues, "the declared gap must not re-park on #131")
+
+    def test_a_power_gap_on_an_issue_is_refused_as_the_fmax_one_is(self):
+        bad = (f"{POWER_GAP_ROW_PREFIX} none | the points | none | "
+               f"declared-gap per `{POWER_RECORD}`, tracked at #35 |")
+        errs = [e for e in errors(with_gap_row(bad, POWER_GAP_ROW_PREFIX))
+                if "Power at the other 35" in e]
+        self.assertTrue(any("names no issue" in e for e in errs))
 
 
 class PassRule(unittest.TestCase):

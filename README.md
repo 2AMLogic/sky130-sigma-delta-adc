@@ -12,8 +12,9 @@ the digital side.
 The behavioural modulator model (B)
 and the decimation filter RTL are verified and recorded. The transistor-level
 schematics and netlists of the OTA, integrator, clock generator and modulator
-top are in `design/`; two analog layout cells and the routed decimator GDS are
-committed under `layout/`; and the sub-blocks carry 45-corner transistor-level
+top are in `design/`; the three analog layout cells, the assembled
+`modulator` layout and the routed decimator GDS are committed under
+`layout/`; and the sub-blocks carry 45-corner transistor-level
 records under `sim/`. The 4096-clock full-modulator simulation gives an
 in-band SNDR at each of the seven DR-002 anchor corners. The behavioural
 and transistor-level results differ by more than the 3 dB tolerance at
@@ -94,9 +95,11 @@ verified → transistor-level modulator simulated across PVT → layout
 DRC/LVS-clean → post-layout re-verification → shuttle seat → measured
 silicon. **Current position: spec ratified; behavioural modulator model and
 decimation filter verified; transistor-level sub-blocks designed and recorded
-across the DR-002 grid, with two analog layout cells and the routed decimator
-committed. The full-modulator SNDR cross-check is recorded at seven anchors.
-Analog layout DRC/LVS signoff and silicon measurements are still pending.**
+across the DR-002 grid, with the analog modulator layout and the routed
+decimator committed and both partitions LVS-clean against their netlists and
+DRC-clean under the pinned deck (no waiver since the comparator pin moved, DR-018) and checked for supply structure by `klt erc`. The
+full-modulator SNDR cross-check is recorded at seven anchors. The assembled
+top and silicon measurements are still pending.**
 
 ## T1 evidence
 
@@ -104,10 +107,12 @@ The block's T1 tier state is graded by `klt signoff`, not read by hand. The
 manifest is [`manifests/sky130-sigma-delta-adc.json`](manifests/sky130-sigma-delta-adc.json);
 the verdict of record is
 [`manifests/sky130-sigma-delta-adc.signoff.json`](manifests/sky130-sigma-delta-adc.signoff.json).
-CI re-renders it with the `klayout-tools` version pinned in
-[`.github/klt-version`](.github/klt-version) and fails on any difference.
+CI re-grades the manifest with the `klayout-tools` version pinned in
+[`.github/klt-version`](.github/klt-version) and fails when the committed
+record no longer reproduces (`klt signoff --check`, which names the drifted
+fields) or when the record's `build.version` is not that pin.
 The committed verdict grades 22 T1 rows — 11 items across the analog and
-digital partitions — as 12 met, 1 not applicable and 9 unmet; the per-item
+digital partitions — as 16 met, 1 not applicable and 5 unmet; the per-item
 state is in the record.
 Regenerate it with:
 

@@ -4,6 +4,63 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-09
+
+- **PR #518**: feat(layout): parasitic-annotated decimator STA and P_dig bench (T1 item 5 digital)
+- **PR #522**: feat(layout): gate and cite a waived-clean klt drc report for the assembled top
+- **Issue #31** (closed): T1 item 3 (DRC clean): klt drc clean on both partitions and the assembled ADC, coverage quoted
+- **Issue #524** (closed): run_drc.py: the top waiver gate's placement translation is only ever tested at a zero offset
+- **PR #521**: fix(attest): drop closed #122 from row 14 Remaining and regenerate envelope
+- **PR #519**: feat(layout): assemble the ADC top and decide the VDDA-to-VDDD crossing (DR-015)
+- **PR #514**: feat: add analog-partition ERC supply evidence for T1 item 11
+- **Issue #520** (closed): Re-grade characterization row 14 after #122's closure — main is red on the cited-issue gate (blocks PR #518)
+- **Issue #122** (closed): Assembled ADC top: one stream with the modulator and the decimator placed per DR-004, and the VDDA to VDDD crossing decided
+- **Issue #39** (closed): T1 item 11 (power delivery): klt erc supply spec for VDDA/VSSA and VDDD/VSSD, PDN and LVS power verdicts
+- **PR #516**: fix(sim): modulator-pex append-only refusal and scoped baseline claim
+- **PR #513**: feat(sim): post-layout klt pex of the modulator at the DR-002 anchors (T1 item 7, analog)
+- **PR #512**: feat(layout): add T1 item-3 DRC evidence for both partitions (DR-014)
+- **PR #510**: feat: add analog-partition LVS and refresh decimator LVS at klt 0.10.0
+- **PR #508**: feat(layout): assemble the modulator layout per DR-004 and attest it as T1 item 2 (analog)
+- **Issue #515** (closed): sim/modulator-pex: scope the schematic-leg-vs-baseline claim to the rows it covers, and refuse any existing --record-name target
+- **Issue #32** (closed): T1 item 4 (LVS clean): klt lvs match of the modulator against its schematic and the decimator against its gate-level netlist
+- **Issue #29** (closed): T1 item 2 (layout, analog partition): modulator layout per the DR-004 floorplan, generated GDS
+
+### 2026-12-08
+
+- **PR #507**: refactor(analog): share pin-header parsing and family bucketing in layout_common
+- **PR #505**: fix(ci): run the layout/analog/clkgen test suites in check-ci.sh
+- **PR #502**: refactor(layout): share orientation helpers between clkgen and integrator generators
+- **PR #501**: chore(loom): resync installed Loom to v0.20.112
+- **PR #498**: feat: generate the clkgen cell layout on the shared router
+- **PR #497**: chore(loom): resync installed Loom to v0.20.108
+- **Issue #504** (closed): Share extract pin-header parsing and family bucketing across the analog generators
+- **Issue #503** (closed): layout/analog/clkgen tests are never run by CI: unittest discover -s layout/analog does not recurse into the cell directory
+- **Issue #499** (closed): Consolidate duplicated orientation helpers between gen_clkgen and gen_integrator
+- **Issue #121** (closed): Analog layout 3/3: generated GDS of the non-overlapping clock generator cell (clkgen)
+
+### 2026-12-07
+
+- **PR #495**: refactor(attest): retire check_analog_netlists.py for native klt netlist --check
+- **PR #494**: refactor(analog): drop dead layout_common imports and their pin tests
+- **PR #493**: feat(ci): gate the signoff record with klt --check and a pin check
+- **PR #492**: chore(loom): resync installed Loom to v0.20.103
+- **PR #491**: refactor: reuse shared request defaults in swing and modulator-tran
+- **PR #488**: refactor(analog): pass the pinned routing column to the shared connectors
+- **PR #486**: chore(loom): resync installed Loom to v0.20.101
+- **PR #485**: chore: bump the klt pin to 0.10.0 and regenerate the envelopes and analog streams it touches
+- **Issue #489** (closed): Keep OTA swing and modulator transient request defaults in the shared builder
+- **Issue #487** (closed): Pass the integrator’s pinned routing column directly to the shared connectors
+- **Issue #483** (closed): signoff.yml: use the pinned klt's native signoff --check for the verdict of record instead of the hand-rolled render-and-cmp, and run it in check-ci.sh
+- **Issue #482** (closed): Drop the two re-export pin tests and the 11 dead imports they force into the analog layout generators
+- **Issue #474** (closed): Retire check_analog_netlists.py now that klt pin is 0.9.2 (native --check suffices)
+- **Issue #330** (closed): Bump the klt pin to the first release containing klayout-tools PR 6059, record the DR-008 re-read, and un-park #121 (clkgen layout)
+- **PR #484**: test: drop "not committed yet" skip guards from evidence pins
+- **PR #480**: refactor(layout): use klt's native drc --check/--rerun in run_drc.sh
+- **PR #478**: refactor: share MiM riser routing in layout_common.Router
+- **Issue #481** (closed): Drop the spent "not committed yet" skip guards: a missing record now skips six evidence pins green
+- **Issue #479** (closed): run_drc.sh: use the pinned klt's native drc --check/--rerun instead of the hand-rolled re-run-and-compare (as run_lvs.sh and run_erc.sh do)
+- **Issue #445** (closed): Consolidate duplicated MiM riser routing (connect_cap / connect) into layout_common.Router
+
 ### 2026-12-05
 
 - **PR #473**: chore(loom): resync installed Loom to v0.20.92

@@ -1,22 +1,303 @@
 {
   "block": "sky130-sigma-delta-adc",
   "kind": "mixed-signal",
+  "require_coverage_disclosure": true,
   "evidence": {
     "1.analog": {
       "file": "design/attest/item1-analog-envelope.json",
-      "content_hash": "sha256:fa03cad9c2753789917f21c68def23a824e804914966a64eb1463656270f84bd"
+      "content_hash": "sha256:9d5310304de4dcf778f401e1e0570ab4735abaabd549066e251f735655749611"
     },
     "1.digital": {
       "file": "design/attest/item1-digital-envelope.json",
       "content_hash": "sha256:33993650401a158a5be7c401bea565182977dc22983897f9cb48b73ffa472ff6"
     },
+    "2.analog": {
+      "file": "design/attest/item2-analog-envelope.json",
+      "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6"
+    },
     "2.digital": {
       "file": "design/attest/item2-digital-envelope.json",
       "content_hash": "sha256:211d42ef71f676bb26b16fb0feef6ed3db8fc9ec7c99033ce074e8a66458d676"
     },
+    "3.analog": {
+      "file": "layout/analog/drc-modulator-20261209T211532Z.report.json",
+      "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
+      "coverage_disclosed": {
+        "layers_in_stream_without_rules": [
+          "68/5"
+        ],
+        "rules_skipped": [
+          "areaid_re.ongrid.1",
+          "capm2.enclosing.via4.1",
+          "capm2.separation.via4.1",
+          "capm2.space.1",
+          "capm2.width.1",
+          "dnwell.angle.1",
+          "dnwell.ongrid.1",
+          "hvi.angle.1",
+          "hvi.ongrid.1",
+          "hvntm.angle.1",
+          "hvntm.ongrid.1",
+          "hvtp.angle.1",
+          "hvtp.ongrid.1",
+          "hvtr.angle.1",
+          "hvtr.ongrid.1",
+          "met4.enclosing.capm2.1",
+          "met4.enclosing.via4.1",
+          "met5.angle.1",
+          "met5.area.1",
+          "met5.enclosing.via4.1",
+          "met5.holes_area.1",
+          "met5.ongrid.1",
+          "met5.space.1",
+          "met5.width.1",
+          "mf.angle.1",
+          "mf.ongrid.1",
+          "ncm.angle.1",
+          "ncm.ongrid.1",
+          "nsm.angle.1",
+          "nsm.ongrid.1",
+          "nwell.enclosed.hvi.1",
+          "pad.angle.1",
+          "pad.ongrid.1",
+          "pwbm.angle.1",
+          "pwbm.ongrid.1",
+          "pwde.angle.1",
+          "pwde.ongrid.1",
+          "pwell_rs.angle.1",
+          "pwell_rs.ongrid.1",
+          "tunm.angle.1",
+          "tunm.ongrid.1",
+          "uhvi.angle.1",
+          "uhvi.ongrid.1",
+          "vhvi.angle.1",
+          "vhvi.ongrid.1",
+          "via4.angle.1",
+          "via4.ongrid.1",
+          "via4.space.1",
+          "via4.width.1",
+          "vpp.angle.1",
+          "vpp.ongrid.1"
+        ],
+        "deck_scope": [
+          "cap2m",
+          "capm",
+          "ct",
+          "difftap",
+          "li",
+          "licon",
+          "m1",
+          "m2",
+          "m3",
+          "m4",
+          "m5",
+          "npc",
+          "nsdm",
+          "nwell",
+          "poly",
+          "psdm",
+          "rpm",
+          "urpm",
+          "via",
+          "via2",
+          "via3",
+          "via4",
+          "x"
+        ]
+      }
+    },
     "3.digital": {
-      "file": "layout/digital/drc-decimator.report.json",
-      "content_hash": "sha256:211d42ef71f676bb26b16fb0feef6ed3db8fc9ec7c99033ce074e8a66458d676"
+      "file": "layout/digital/drc-decimator-20261209T030003Z.report.json",
+      "content_hash": "sha256:211d42ef71f676bb26b16fb0feef6ed3db8fc9ec7c99033ce074e8a66458d676",
+      "coverage_disclosed": {
+        "layers_in_stream_without_rules": [
+          "64/5",
+          "64/16",
+          "64/59",
+          "67/5",
+          "67/16",
+          "68/5",
+          "68/16",
+          "70/5",
+          "70/16",
+          "72/5",
+          "72/16",
+          "81/4",
+          "81/23",
+          "83/44",
+          "122/16",
+          "235/4",
+          "236/0"
+        ],
+        "rules_skipped": [
+          "areaid_re.ongrid.1",
+          "capm.enclosing.via3.1",
+          "capm.separation.via3.1",
+          "capm.space.1",
+          "capm.width.1",
+          "capm2.enclosing.via4.1",
+          "capm2.separation.via4.1",
+          "capm2.space.1",
+          "capm2.width.1",
+          "dnwell.angle.1",
+          "dnwell.ongrid.1",
+          "hvi.angle.1",
+          "hvi.ongrid.1",
+          "hvntm.angle.1",
+          "hvntm.ongrid.1",
+          "hvtr.angle.1",
+          "hvtr.ongrid.1",
+          "lvtn.angle.1",
+          "lvtn.ongrid.1",
+          "met3.enclosing.capm.1",
+          "met4.enclosing.capm2.1",
+          "mf.angle.1",
+          "mf.ongrid.1",
+          "ncm.angle.1",
+          "ncm.ongrid.1",
+          "nsm.angle.1",
+          "nsm.ongrid.1",
+          "nwell.enclosed.hvi.1",
+          "pad.angle.1",
+          "pad.ongrid.1",
+          "pwbm.angle.1",
+          "pwbm.ongrid.1",
+          "pwde.angle.1",
+          "pwde.ongrid.1",
+          "pwell_rs.angle.1",
+          "pwell_rs.ongrid.1",
+          "rpm.angle.1",
+          "rpm.ongrid.1",
+          "rpm.width.1",
+          "tunm.angle.1",
+          "tunm.ongrid.1",
+          "uhvi.angle.1",
+          "uhvi.ongrid.1",
+          "urpm.width.1",
+          "vhvi.angle.1",
+          "vhvi.ongrid.1",
+          "vpp.angle.1",
+          "vpp.ongrid.1"
+        ],
+        "deck_scope": [
+          "cap2m",
+          "capm",
+          "ct",
+          "difftap",
+          "li",
+          "licon",
+          "m1",
+          "m2",
+          "m3",
+          "m4",
+          "m5",
+          "npc",
+          "nsdm",
+          "nwell",
+          "poly",
+          "psdm",
+          "rpm",
+          "urpm",
+          "via",
+          "via2",
+          "via3",
+          "via4",
+          "x"
+        ]
+      }
+    },
+    "3.top": {
+      "file": "layout/top/drc-adc_top-20261209T211759Z.report.json",
+      "content_hash": "sha256:cfbf0adf93fa2f6df30f06263699ef5c345b9fa3295835219f85ed995ffc4a0f",
+      "coverage_disclosed": {
+        "layers_in_stream_without_rules": [
+          "64/5",
+          "64/16",
+          "64/59",
+          "67/5",
+          "67/16",
+          "68/5",
+          "68/16",
+          "70/5",
+          "70/16",
+          "72/5",
+          "72/16",
+          "81/4",
+          "81/23",
+          "83/44",
+          "122/16",
+          "235/4",
+          "236/0"
+        ],
+        "rules_skipped": [
+          "areaid_re.ongrid.1",
+          "capm2.enclosing.via4.1",
+          "capm2.separation.via4.1",
+          "capm2.space.1",
+          "capm2.width.1",
+          "dnwell.angle.1",
+          "dnwell.ongrid.1",
+          "hvi.angle.1",
+          "hvi.ongrid.1",
+          "hvntm.angle.1",
+          "hvntm.ongrid.1",
+          "hvtr.angle.1",
+          "hvtr.ongrid.1",
+          "met4.enclosing.capm2.1",
+          "mf.angle.1",
+          "mf.ongrid.1",
+          "ncm.angle.1",
+          "ncm.ongrid.1",
+          "nsm.angle.1",
+          "nsm.ongrid.1",
+          "nwell.enclosed.hvi.1",
+          "pad.angle.1",
+          "pad.ongrid.1",
+          "pwbm.angle.1",
+          "pwbm.ongrid.1",
+          "pwde.angle.1",
+          "pwde.ongrid.1",
+          "pwell_rs.angle.1",
+          "pwell_rs.ongrid.1",
+          "tunm.angle.1",
+          "tunm.ongrid.1",
+          "uhvi.angle.1",
+          "uhvi.ongrid.1",
+          "vhvi.angle.1",
+          "vhvi.ongrid.1",
+          "vpp.angle.1",
+          "vpp.ongrid.1"
+        ],
+        "deck_scope": [
+          "cap2m",
+          "capm",
+          "ct",
+          "difftap",
+          "li",
+          "licon",
+          "m1",
+          "m2",
+          "m3",
+          "m4",
+          "m5",
+          "npc",
+          "nsdm",
+          "nwell",
+          "poly",
+          "psdm",
+          "rpm",
+          "urpm",
+          "via",
+          "via2",
+          "via3",
+          "via4",
+          "x"
+        ]
+      }
+    },
+    "4.analog": {
+      "file": "layout/analog/lvs-modulator.report.json",
+      "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6"
     },
     "4.digital": {
       "file": "layout/digital/lvs-decimator.report.json",
@@ -46,6 +327,10 @@
       },
       {
         "file": "verification/decimator/fv-decimator.report.json"
+      },
+      {
+        "file": "layout/digital/sta-spef-decimator.report.json",
+        "content_hash": "sha256:4b5debdec2dfa7f4420e36bbeb1568963e0f0d4cc764183400563cee5e4ad890"
       }
     ],
     "6.digital": {
@@ -59,6 +344,10 @@
           "content_hash": "sha256:24d25d54f65c965655c13d8910d76b7b1bc1f6cf3dc974ff4d848a8582eea706"
         }
       }
+    },
+    "7.analog": {
+      "file": "sim/modulator-pex/report.json",
+      "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6"
     },
     "7.digital": [
       {
@@ -79,6 +368,16 @@
       "file": "attestation/item10-envelope.json",
       "content_hash": "sha256:5df1872c10391b1ba1b99dd03e2f71bdfbdfd0b623cd2ee2a4afba597597d863"
     },
+    "11.analog": [
+      {
+        "file": "layout/analog/erc-modulator.report.json",
+        "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6"
+      },
+      {
+        "file": "layout/analog/lvs-modulator.report.json",
+        "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6"
+      }
+    ],
     "11.digital": [
       {
         "file": "layout/digital/erc-decimator.report.json",

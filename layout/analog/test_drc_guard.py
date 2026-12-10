@@ -2,9 +2,11 @@
 python3 -I -m unittest discover -s layout/analog -p 'test_*.py'
 
 The guard lives once, in layout/analog/layout_common.py (issue #225 moved it
-in from the two generators); the case matrix below runs over that one
-definition. No klt, no PDK, no subprocess patching: the guard is a pure
-function on the report dict, fed synthetic `klt drc` reports.
+in from the two generators, and #377 moved its only call site into
+`draw_compose_and_drc`; no generator imports it since #482); the case matrix
+below runs over that one definition. No klt, no PDK, no subprocess patching:
+the guard is a pure function on the report dict, fed synthetic `klt drc`
+reports.
 
 What is pinned here:
 
@@ -21,30 +23,15 @@ What is pinned here:
 - The `{"error": ...}` shape (klt wrote nothing to stdout) has neither
   `status` nor `violation_count`, so both `.get()`s come back None -- the
   guard must raise, not TypeError.
-- Both generators carry the guard: each re-exports the one layout_common
-  definition (same object, no re-pasted copy), so the call sites resolve and
-  divergence cannot come back through an import.
 """
 import unittest
 
 import layout_common
-from layout_test_common import load_generator
 
 
-INTEGRATOR = load_generator("integrator/gen_integrator.py")
-OTA_FD = load_generator("ota_fd/gen_ota_fd.py")
 GUARD = layout_common.assert_drc_clean
 
 CLEAN = {"status": "clean", "violation_count": 0, "rule_counts": {}}
-
-
-class BothGeneratorsCarryTheGuardTests(unittest.TestCase):
-
-    def test_generators_reexport_the_shared_object(self):
-        for name, mod in (("gen_integrator", INTEGRATOR),
-                          ("gen_ota_fd", OTA_FD)):
-            with self.subTest(generator=name):
-                self.assertIs(mod.assert_drc_clean, GUARD)
 
 
 class DrcGuardTests(unittest.TestCase):

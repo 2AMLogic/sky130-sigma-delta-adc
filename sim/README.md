@@ -120,6 +120,19 @@ claim**: 1024 clocks is 8 output samples at OSR 128, which does not resolve the
 covered by fixture tests, no EDA tools needed:
 `python3 -I -m unittest discover -s sim/modulator-tran -p 'test_*.py'`.
 
+`modulator-pex/` is the post-layout verification of the modulator (T1 item 7,
+analog; issue #35): `klt pex` over `layout/analog/modulator.gds` re-runs that
+short transient on the netlist extracted from the layout at the DR-002
+**anchor set**, beside the same bench on the schematic and on a parasitic-free
+extraction, and reports one schematic-vs-extracted delta per corner and
+measurement, split into its device-representation and parasitic shares. It
+grades rows 5, 11 and 13 exactly as `modulator-tran/` does, post-layout. The
+decimation filter is not in the extracted stream and no digital activity
+drives anything, so it is the modulator's post-layout verification, not the
+mixed-signal one of spec row 14. See `modulator-pex/README.md`; its inputs
+and record-admission gates are covered by fixture tests, no EDA tools needed:
+`python3 -I -m unittest discover -s sim/modulator-pex -p 'test_*.py'`.
+
 `settling_common.py` holds the shared `klt sim` plumbing for the transistor-level
 benches (`ota-settling`, `integrator-settling`, `integrator-ci`, `ota-gain`,
 `ota-swing`, `integrator-noise`, `comparator-decision`, `modulator-tran`), plus the two toolchain helpers every

@@ -1,0 +1,101 @@
+{
+  "_comment": [
+    "Supply spec for the analog partition (issue #39): the klt erc half of T1",
+    "item 11 analog, on layout/analog/modulator.gds (top modulator). Shape",
+    "reused from the digital partition's layout/digital/erc_request.json (#333).",
+    "- Stackup: the conductor stack the stream draws, li1 to met4 (nothing",
+    "  above met4: no 71/44 via4, no 72/20 met5), poly as the gate role with",
+    "  its 65/20 active layer. The report's layers_in_stream_without_declaration",
+    "  is empty under --deck sky130: that is the measurement that this list",
+    "  covers every conducting layer the stream draws. The only label layer is",
+    "  68/5 (met1.pin): 79 texts, the placed cells' ports and the ten top ports.",
+    "- Supplies: the block is on vdda/vssa only (DR-004 item 1). The vendored",
+    "  comparator names the same two rails VDD and GND at its own ports. Those",
+    "  two names are deliberately not declared: item 11's no-PDN branch wants",
+    "  every kind: supply name paired under its own name in the LVS report's",
+    "  net_correspondence, and the rails' pin rows carry only vdda and vssa, so",
+    "  the alias form (VDD and GND declared same_net_as) grades",
+    "  lvs_supply_unproven (2AMLogic/klayout-tools#9563). The join is checked",
+    "  another way: `run_erc.sh --negative-controls` runs this spec with VDD",
+    "  and GND declared same_net_as (it must come out clean, and crossed or",
+    "  undeclared it must not), and the cited LVS compare pairs the",
+    "  comparator's supplies as VDDA and VSSA.",
+    "- nets[].roles is deliberately absent. The routing layers carry the 79",
+    "  internal nets that have no label, so no layer is a supply's own: made",
+    "  to own li1 to met4, each rail measures 79 unlabelled conductor islands",
+    "  (run_erc.sh --negative-controls, roles-claimed). The committed run",
+    "  therefore takes no unlabelled-remainder measurement (null in the",
+    "  report). What stands in its place: every",
+    "  top-level trunk lands on a labelled cell pin, so a severed supply shows",
+    "  as extra labelled islands (erc.unconnected_net), and every tap below",
+    "  must reach a labelled island of its rail.",
+    "- Ties join through a drawn 65/44 tap and a 66/44 licon1 cut to li1",
+    "  (through: licon1, the contact a sky130 tap is made with). 65/44 is",
+    "  tap-only, hence tap_is_dedicated.",
+    "- nwell_vdda: the 15 merged n-well polygons (64/20), each on its own, each",
+    "  with its single n+ tap. No deep n-well is drawn (no 64/18 in the",
+    "  stream; DR-004 item 2 defers it to a new record), so there is no",
+    "  isolation layer and no dnwell tie to declare.",
+    "- substrate_vssa: the p-substrate, asserted region by region (well_boxes)",
+    "  rather than as the complement of nwell, because one complement polygon",
+    "  passes as soon as any one tap anywhere reaches the rail. The regions are",
+    "  the five placed cells' extents (route-summary.json, cells.*.bbox_um)",
+    "  and the four bars of the guard ring's tap loop (2 um wide,",
+    "  2.83..531.94 x 13.38..760.02 outside, 4.83..529.94 x 15.38..758.02",
+    "  inside): six merged polygons, each of which must hold a p+ tap",
+    "  (tap_excludes drops the n+ taps inside the n-wells) that reaches vssa.",
+    "  Together they span every drawn tap (erc_coverage.well_assertion_coverage:",
+    "  uncovered_tap_fraction 0)."
+  ],
+  "stackup": [
+    {"name": "poly", "layer": "66/20", "role": "gate", "active_layer": "65/20"},
+    {"name": "li1", "layer": "67/20"},
+    {"name": "met1", "layer": "68/20", "label_layer": "68/5"},
+    {"name": "met2", "layer": "69/20"},
+    {"name": "met3", "layer": "70/20"},
+    {"name": "met4", "layer": "71/20"}
+  ],
+  "vias": [
+    {"name": "licon1", "layer": "66/44", "between": ["poly", "li1"]},
+    {"name": "mcon", "layer": "67/44", "between": ["li1", "met1"]},
+    {"name": "via1", "layer": "68/44", "between": ["met1", "met2"]},
+    {"name": "via2", "layer": "69/44", "between": ["met2", "met3"]},
+    {"name": "via3", "layer": "70/44", "between": ["met3", "met4"]}
+  ],
+  "nets": [
+    {"name": "vdda", "kind": "supply"},
+    {"name": "vssa", "kind": "supply"}
+  ],
+  "ties": [
+    {
+      "name": "nwell_vdda",
+      "well_layer": "64/20",
+      "tap_layer": "65/44",
+      "tap_is_dedicated": true,
+      "connect_to": "li1",
+      "through": "licon1",
+      "net": "vdda"
+    },
+    {
+      "name": "substrate_vssa",
+      "well_layer": null,
+      "well_boxes": [
+        [18.33, 436.7, 516.44, 750.02],
+        [18.33, 23.38, 516.44, 336.7],
+        [29.87, 382.315, 176.15, 430.7],
+        [185.0, 342.7, 225.78, 425.34],
+        [234.87, 388.315, 301.4, 430.7],
+        [2.83, 13.38, 4.83, 760.02],
+        [529.94, 13.38, 531.94, 760.02],
+        [2.83, 758.02, 531.94, 760.02],
+        [2.83, 13.38, 531.94, 15.38]
+      ],
+      "tap_layer": "65/44",
+      "tap_excludes": ["64/20"],
+      "tap_is_dedicated": true,
+      "connect_to": "li1",
+      "through": "licon1",
+      "net": "vssa"
+    }
+  ]
+}

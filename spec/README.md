@@ -66,6 +66,23 @@ delta-sigma ADC.
     analyses exactly the output samples it requests, with the tone coherent
     in that window; DR-007's short-window `sinc^3` figures are superseded
     (+0.0925 dB at −6 dBFS, N = 2^16) and no ratified row value changes
+  - [DR-014](decisions/DR-014-vendored-comparator-drc-waiver.md) — the vendored
+    comparator's own DRC markers are waived, exactly and gated, in the analog
+    partition's item-3 evidence; the deck is not relaxed and the waiver ends with
+    the pin move (#511)
+  - [DR-015](decisions/DR-015-domain-crossing.md) — how `bs` and the clock cross
+    from `VDDA` to `VDDD` at the assembled top: no level shifter where both rails
+    are one supply, the decimator's own root clock buffer is DR-004's buffer on
+    `VDDD`, and the bitstream crosses once on a shield tied to `vssa` only
+  - [DR-016](decisions/DR-016-decimator-power-corner-set.md) — the decimator's
+    power row is reported on the DR-008 corner set with its activity basis
+    named; the other 35 DR-002 points are a declared gap for it too
+  - [DR-017](decisions/DR-017-item7-digital-in-place-declared-gap.md) — the
+    post-layout grade with the decimator in place (DR-004 item 5, row 14) is a
+    declared gap for T1 item 7: no `klt` route runs it, and the manifest
+    declaration waits for a pin that grades it
+  - [DR-018](decisions/DR-018-comparator-pin-bump.md) — the comparator pin moves to
+    `67105a8dd507`; the DR-014 waiver is discharged and the item-3 reports are clean
 
 Pinned sibling references live in [`../reuse.lock.json`](../reuse.lock.json).
 

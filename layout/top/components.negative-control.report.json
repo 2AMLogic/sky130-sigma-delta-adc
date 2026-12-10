@@ -1,0 +1,883 @@
+{
+  "schema_version": 1,
+  "command": "klt components",
+  "file": "scratch adc_top_bridged.gds: the top plus the bridge",
+  "top": "adc_top_bridged",
+  "dbu_um": 0.001,
+  "conductors": [
+    {
+      "name": "li1",
+      "layer": [
+        67,
+        20
+      ]
+    },
+    {
+      "name": "met1",
+      "layer": [
+        68,
+        20
+      ]
+    },
+    {
+      "name": "met2",
+      "layer": [
+        69,
+        20
+      ]
+    },
+    {
+      "name": "met3",
+      "layer": [
+        70,
+        20
+      ]
+    },
+    {
+      "name": "met4",
+      "layer": [
+        71,
+        20
+      ]
+    },
+    {
+      "name": "met5",
+      "layer": [
+        72,
+        20
+      ]
+    }
+  ],
+  "vias": [
+    {
+      "name": "mcon",
+      "layer": [
+        67,
+        44
+      ],
+      "between": [
+        "li1",
+        "met1"
+      ]
+    },
+    {
+      "name": "via1",
+      "layer": [
+        68,
+        44
+      ],
+      "between": [
+        "met1",
+        "met2"
+      ]
+    },
+    {
+      "name": "via2",
+      "layer": [
+        69,
+        44
+      ],
+      "between": [
+        "met2",
+        "met3"
+      ]
+    },
+    {
+      "name": "via3",
+      "layer": [
+        70,
+        44
+      ],
+      "between": [
+        "met3",
+        "met4"
+      ]
+    },
+    {
+      "name": "via4",
+      "layer": [
+        71,
+        44
+      ],
+      "between": [
+        "met4",
+        "met5"
+      ]
+    }
+  ],
+  "label_layers": [
+    {
+      "name": "li1_label",
+      "layer": [
+        67,
+        5
+      ],
+      "conductor": "li1"
+    },
+    {
+      "name": "met1_label",
+      "layer": [
+        68,
+        5
+      ],
+      "conductor": "met1"
+    },
+    {
+      "name": "met2_label",
+      "layer": [
+        69,
+        5
+      ],
+      "conductor": "met2"
+    },
+    {
+      "name": "met3_label",
+      "layer": [
+        70,
+        5
+      ],
+      "conductor": "met3"
+    },
+    {
+      "name": "met4_label",
+      "layer": [
+        71,
+        5
+      ],
+      "conductor": "met4"
+    },
+    {
+      "name": "met5_label",
+      "layer": [
+        72,
+        5
+      ],
+      "conductor": "met5"
+    }
+  ],
+  "region_um": null,
+  "component_count": 17113,
+  "components": [
+    {
+      "id": "adc_top_bridged:0",
+      "cell": "adc_top_bridged",
+      "bbox_um": {
+        "left": 2.83,
+        "bottom": -361.765,
+        "right": 531.94,
+        "top": 760.02
+      },
+      "conductors": [
+        {
+          "name": "li1",
+          "layer": [
+            67,
+            20
+          ],
+          "shape_count": 25707,
+          "area_um2": 12641.345475
+        },
+        {
+          "name": "met1",
+          "layer": [
+            68,
+            20
+          ],
+          "shape_count": 20793,
+          "area_um2": 11202.8045
+        },
+        {
+          "name": "met2",
+          "layer": [
+            69,
+            20
+          ],
+          "shape_count": 2617,
+          "area_um2": 961.4496
+        },
+        {
+          "name": "met3",
+          "layer": [
+            70,
+            20
+          ],
+          "shape_count": 2559,
+          "area_um2": 1317.6148
+        },
+        {
+          "name": "met4",
+          "layer": [
+            71,
+            20
+          ],
+          "shape_count": 1043,
+          "area_um2": 7860.24485
+        },
+        {
+          "name": "met5",
+          "layer": [
+            72,
+            20
+          ],
+          "shape_count": 197,
+          "area_um2": 7880.968
+        }
+      ],
+      "vias": [
+        {
+          "name": "mcon",
+          "layer": [
+            67,
+            44
+          ],
+          "shape_count": 97513,
+          "area_um2": 1432.573
+        },
+        {
+          "name": "via1",
+          "layer": [
+            68,
+            44
+          ],
+          "shape_count": 4392,
+          "area_um2": 98.7075
+        },
+        {
+          "name": "via2",
+          "layer": [
+            69,
+            44
+          ],
+          "shape_count": 3394,
+          "area_um2": 135.76
+        },
+        {
+          "name": "via3",
+          "layer": [
+            70,
+            44
+          ],
+          "shape_count": 3496,
+          "area_um2": 139.84
+        },
+        {
+          "name": "via4",
+          "layer": [
+            71,
+            44
+          ],
+          "shape_count": 171,
+          "area_um2": 109.44
+        }
+      ],
+      "labels": [
+        "GND",
+        "VGND",
+        "VSSD",
+        "vssa"
+      ],
+      "touches_crop_boundary": false
+    },
+    {
+      "id": "adc_top_bridged:1",
+      "cell": "adc_top_bridged",
+      "bbox_um": {
+        "left": 7.83,
+        "bottom": 23.58,
+        "right": 301.2,
+        "top": 749.82
+      },
+      "conductors": [
+        {
+          "name": "li1",
+          "layer": [
+            67,
+            20
+          ],
+          "shape_count": 192,
+          "area_um2": 1291.6578
+        },
+        {
+          "name": "met1",
+          "layer": [
+            68,
+            20
+          ],
+          "shape_count": 191,
+          "area_um2": 317.0244
+        },
+        {
+          "name": "met2",
+          "layer": [
+            69,
+            20
+          ],
+          "shape_count": 86,
+          "area_um2": 698.1104
+        },
+        {
+          "name": "met3",
+          "layer": [
+            70,
+            20
+          ],
+          "shape_count": 25,
+          "area_um2": 4210.2754
+        },
+        {
+          "name": "met4",
+          "layer": [
+            71,
+            20
+          ],
+          "shape_count": 18,
+          "area_um2": 421.1267
+        }
+      ],
+      "vias": [
+        {
+          "name": "mcon",
+          "layer": [
+            67,
+            44
+          ],
+          "shape_count": 102,
+          "area_um2": 2.9478
+        },
+        {
+          "name": "via1",
+          "layer": [
+            68,
+            44
+          ],
+          "shape_count": 174,
+          "area_um2": 3.87
+        },
+        {
+          "name": "via2",
+          "layer": [
+            69,
+            44
+          ],
+          "shape_count": 14,
+          "area_um2": 0.56
+        },
+        {
+          "name": "via3",
+          "layer": [
+            70,
+            44
+          ],
+          "shape_count": 15,
+          "area_um2": 0.6
+        }
+      ],
+      "labels": [
+        "VDD",
+        "vdda"
+      ],
+      "touches_crop_boundary": false
+    },
+    {
+      "id": "adc_top_bridged:21",
+      "cell": "adc_top_bridged",
+      "bbox_um": {
+        "left": 33.0,
+        "bottom": -192.63,
+        "right": 526.94,
+        "top": 433.545
+      },
+      "conductors": [
+        {
+          "name": "li1",
+          "layer": [
+            67,
+            20
+          ],
+          "shape_count": 9,
+          "area_um2": 2.4543
+        },
+        {
+          "name": "met1",
+          "layer": [
+            68,
+            20
+          ],
+          "shape_count": 19,
+          "area_um2": 39.1716
+        },
+        {
+          "name": "met2",
+          "layer": [
+            69,
+            20
+          ],
+          "shape_count": 9,
+          "area_um2": 15.5074
+        },
+        {
+          "name": "met3",
+          "layer": [
+            70,
+            20
+          ],
+          "shape_count": 30,
+          "area_um2": 292.1577
+        },
+        {
+          "name": "met4",
+          "layer": [
+            71,
+            20
+          ],
+          "shape_count": 10,
+          "area_um2": 330.44085
+        },
+        {
+          "name": "met5",
+          "layer": [
+            72,
+            20
+          ],
+          "shape_count": 3,
+          "area_um2": 37.888
+        }
+      ],
+      "vias": [
+        {
+          "name": "mcon",
+          "layer": [
+            67,
+            44
+          ],
+          "shape_count": 7,
+          "area_um2": 0.2023
+        },
+        {
+          "name": "via1",
+          "layer": [
+            68,
+            44
+          ],
+          "shape_count": 12,
+          "area_um2": 0.27
+        },
+        {
+          "name": "via2",
+          "layer": [
+            69,
+            44
+          ],
+          "shape_count": 3,
+          "area_um2": 0.12
+        },
+        {
+          "name": "via3",
+          "layer": [
+            70,
+            44
+          ],
+          "shape_count": 7,
+          "area_um2": 0.28
+        },
+        {
+          "name": "via4",
+          "layer": [
+            71,
+            44
+          ],
+          "shape_count": 2,
+          "area_um2": 1.28
+        }
+      ],
+      "labels": [
+        "A",
+        "DIODE",
+        "clk"
+      ],
+      "touches_crop_boundary": false
+    },
+    {
+      "id": "adc_top_bridged:61",
+      "cell": "adc_top_bridged",
+      "bbox_um": {
+        "left": 167.785,
+        "bottom": -360.055,
+        "right": 517.845,
+        "top": -14.835
+      },
+      "conductors": [
+        {
+          "name": "li1",
+          "layer": [
+            67,
+            20
+          ],
+          "shape_count": 29676,
+          "area_um2": 6968.37885
+        },
+        {
+          "name": "met1",
+          "layer": [
+            68,
+            20
+          ],
+          "shape_count": 20520,
+          "area_um2": 10753.8432
+        },
+        {
+          "name": "met2",
+          "layer": [
+            69,
+            20
+          ],
+          "shape_count": 2304,
+          "area_um2": 437.6064
+        },
+        {
+          "name": "met3",
+          "layer": [
+            70,
+            20
+          ],
+          "shape_count": 2304,
+          "area_um2": 400.4352
+        },
+        {
+          "name": "met4",
+          "layer": [
+            71,
+            20
+          ],
+          "shape_count": 924,
+          "area_um2": 6589.44
+        },
+        {
+          "name": "met5",
+          "layer": [
+            72,
+            20
+          ],
+          "shape_count": 168,
+          "area_um2": 6721.152
+        }
+      ],
+      "vias": [
+        {
+          "name": "mcon",
+          "layer": [
+            67,
+            44
+          ],
+          "shape_count": 97408,
+          "area_um2": 1407.5456
+        },
+        {
+          "name": "via1",
+          "layer": [
+            68,
+            44
+          ],
+          "shape_count": 3840,
+          "area_um2": 86.4
+        },
+        {
+          "name": "via2",
+          "layer": [
+            69,
+            44
+          ],
+          "shape_count": 3072,
+          "area_um2": 122.88
+        },
+        {
+          "name": "via3",
+          "layer": [
+            70,
+            44
+          ],
+          "shape_count": 3072,
+          "area_um2": 122.88
+        },
+        {
+          "name": "via4",
+          "layer": [
+            71,
+            44
+          ],
+          "shape_count": 144,
+          "area_um2": 92.16
+        }
+      ],
+      "labels": [
+        "VDDD",
+        "VPWR"
+      ],
+      "touches_crop_boundary": false
+    },
+    {
+      "id": "adc_top_bridged:5446",
+      "cell": "adc_top_bridged",
+      "bbox_um": {
+        "left": 294.71,
+        "bottom": -211.67,
+        "right": 525.14,
+        "top": 435.845
+      },
+      "conductors": [
+        {
+          "name": "li1",
+          "layer": [
+            67,
+            20
+          ],
+          "shape_count": 11,
+          "area_um2": 5.725225
+        },
+        {
+          "name": "met1",
+          "layer": [
+            68,
+            20
+          ],
+          "shape_count": 22,
+          "area_um2": 4.9464
+        },
+        {
+          "name": "met2",
+          "layer": [
+            69,
+            20
+          ],
+          "shape_count": 11,
+          "area_um2": 15.3139
+        },
+        {
+          "name": "met3",
+          "layer": [
+            70,
+            20
+          ],
+          "shape_count": 8,
+          "area_um2": 114.9115
+        },
+        {
+          "name": "met4",
+          "layer": [
+            71,
+            20
+          ],
+          "shape_count": 4,
+          "area_um2": 308.41825
+        }
+      ],
+      "vias": [
+        {
+          "name": "mcon",
+          "layer": [
+            67,
+            44
+          ],
+          "shape_count": 7,
+          "area_um2": 0.2023
+        },
+        {
+          "name": "via1",
+          "layer": [
+            68,
+            44
+          ],
+          "shape_count": 10,
+          "area_um2": 0.225
+        },
+        {
+          "name": "via2",
+          "layer": [
+            69,
+            44
+          ],
+          "shape_count": 3,
+          "area_um2": 0.12
+        },
+        {
+          "name": "via3",
+          "layer": [
+            70,
+            44
+          ],
+          "shape_count": 5,
+          "area_um2": 0.2
+        }
+      ],
+      "labels": [
+        "A2",
+        "B",
+        "bs",
+        "din"
+      ],
+      "touches_crop_boundary": false
+    }
+  ],
+  "probes": [
+    {
+      "name": "bs_modulator_pad",
+      "layer": "met1",
+      "x_um": 524.64,
+      "y_um": 18.88,
+      "found": true,
+      "component_id": "adc_top_bridged:5446"
+    },
+    {
+      "name": "bs_run",
+      "layer": "met4",
+      "x_um": 524.64,
+      "y_um": -84.115,
+      "found": true,
+      "component_id": "adc_top_bridged:5446"
+    },
+    {
+      "name": "bs_decimator_pin",
+      "layer": "met3",
+      "x_um": 522.505,
+      "y_um": -187.105,
+      "found": true,
+      "component_id": "adc_top_bridged:5446"
+    },
+    {
+      "name": "clk_modulator_pad",
+      "layer": "met1",
+      "x_um": 526.44,
+      "y_um": 18.88,
+      "found": true,
+      "component_id": "adc_top_bridged:21"
+    },
+    {
+      "name": "clk_run",
+      "layer": "met4",
+      "x_um": 526.44,
+      "y_um": -84.115,
+      "found": true,
+      "component_id": "adc_top_bridged:21"
+    },
+    {
+      "name": "clk_decimator_pin",
+      "layer": "met3",
+      "x_um": 522.505,
+      "y_um": -173.505,
+      "found": true,
+      "component_id": "adc_top_bridged:21"
+    },
+    {
+      "name": "shield_tie",
+      "layer": "met1",
+      "x_um": 521.985,
+      "y_um": 14.38,
+      "found": true,
+      "component_id": "adc_top_bridged:0"
+    },
+    {
+      "name": "shield_west_wall",
+      "layer": "met4",
+      "x_um": 523.65,
+      "y_um": -84.115,
+      "found": true,
+      "component_id": "adc_top_bridged:0"
+    },
+    {
+      "name": "shield_east_wall",
+      "layer": "met4",
+      "x_um": 525.63,
+      "y_um": -84.115,
+      "found": true,
+      "component_id": "adc_top_bridged:0"
+    },
+    {
+      "name": "shield_plane",
+      "layer": "met3",
+      "x_um": 524.64,
+      "y_um": -84.115,
+      "found": true,
+      "component_id": "adc_top_bridged:0"
+    },
+    {
+      "name": "vdda_pin",
+      "layer": "met1",
+      "x_um": 8.33,
+      "y_um": 348.7,
+      "found": true,
+      "component_id": "adc_top_bridged:1"
+    },
+    {
+      "name": "vssa_pin",
+      "layer": "met1",
+      "x_um": 3.83,
+      "y_um": 386.7,
+      "found": true,
+      "component_id": "adc_top_bridged:0"
+    },
+    {
+      "name": "VDDD_strap",
+      "layer": "met5",
+      "x_um": 342.815,
+      "y_um": -334.325,
+      "found": true,
+      "component_id": "adc_top_bridged:61"
+    },
+    {
+      "name": "VSSD_strap",
+      "layer": "met5",
+      "x_um": 342.815,
+      "y_um": -347.925,
+      "found": true,
+      "component_id": "adc_top_bridged:0"
+    }
+  ],
+  "excerpt": "verbatim except that components carrying no rail label and named by no probe are omitted; component_count is the whole run's",
+  "bridge": {
+    "pad_um": [
+      529.565,
+      14.38
+    ],
+    "strap_um": [
+      167.78499999999997,
+      -348.72499999999997,
+      517.845,
+      -347.125
+    ],
+    "expected": "rail_separation fails: vssa and VSSD share a component"
+  },
+  "grade": {
+    "rail_separation": {
+      "method": "klt components over the li1/met1..met5 stack: the components carrying vdda/vssa and those carrying VDDD/VSSD must be disjoint, and every rail must be found",
+      "rail_components": {
+        "vdda": [
+          "adc_top_bridged:1"
+        ],
+        "vssa": [
+          "adc_top_bridged:0"
+        ],
+        "VDDD": [
+          "adc_top_bridged:61"
+        ],
+        "VSSD": [
+          "adc_top_bridged:0"
+        ]
+      },
+      "analog_components": [
+        "adc_top_bridged:0",
+        "adc_top_bridged:1"
+      ],
+      "digital_components": [
+        "adc_top_bridged:0",
+        "adc_top_bridged:61"
+      ],
+      "merged_components": [
+        "adc_top_bridged:0"
+      ],
+      "pass": false
+    },
+    "control_detected_the_bridge": true,
+    "pass": true
+  },
+  "input_sha256": "cfbf0adf93fa2f6df30f06263699ef5c345b9fa3295835219f85ed995ffc4a0f"
+}

@@ -1,0 +1,394 @@
+{
+  "top_cell": "adc_top",
+  "stream": "layout/top/adc_top.gds",
+  "tool": {
+    "klt": "0.10.0",
+    "git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "reinstall_spec": "klayout-tools==0.10.0",
+    "klayout": "0.30.13"
+  },
+  "pdk": "sky130A",
+  "inputs": {
+    "modulator": {
+      "file": "layout/analog/modulator.gds",
+      "cell": "modulator",
+      "sha256": "050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6"
+    },
+    "decimator": {
+      "file": "layout/digital/decimator.gds",
+      "cell": "decimator",
+      "sha256": "211d42ef71f676bb26b16fb0feef6ed3db8fc9ec7c99033ce074e8a66458d676"
+    }
+  },
+  "placement": {
+    "modulator": {
+      "origin": [
+        0.0,
+        0.0
+      ],
+      "orientation": "none",
+      "outline": [
+        2.705,
+        13.255,
+        532.065,
+        760.145
+      ]
+    },
+    "decimator": {
+      "origin": [
+        522.905,
+        -366.965
+      ],
+      "orientation": "mirror_x",
+      "die": [
+        162.685,
+        -366.965,
+        522.905,
+        -6.745
+      ]
+    },
+    "instances": [
+      "decimator__decimator",
+      "modulator__modulator",
+      "route__ROUTE$7"
+    ],
+    "route_cell": "route__ROUTE$7"
+  },
+  "outline_um": [
+    2.705,
+    -366.965,
+    532.065,
+    760.145
+  ],
+  "size_um": [
+    529.36,
+    1127.11
+  ],
+  "separation": {
+    "distance_um": 20.0,
+    "analog_edge_y": 13.255,
+    "digital_edge_y": -6.745,
+    "x_um": [
+      162.685,
+      522.905
+    ],
+    "note": "untouched substrate between the modulator's outline (its guard ring's psdm) and the decimator's die boundary; the two crossings and the shield pass through it"
+  },
+  "crossings": {
+    "bs": {
+      "from": {
+        "block": "modulator",
+        "pin": "bs",
+        "at_um": [
+          524.64,
+          18.88
+        ]
+      },
+      "to": {
+        "block": "decimator",
+        "pin": "din",
+        "at_um": [
+          522.505,
+          -187.105
+        ]
+      },
+      "layers": {
+        "run": "met4 (71/20)",
+        "via": "via3 (70/44)",
+        "landing": "met3 (70/20)"
+      },
+      "width_um": 0.49,
+      "run_um": 205.985,
+      "landing_um": 2.135,
+      "length_um": 208.12,
+      "x_um": [
+        524.395,
+        524.885
+      ]
+    },
+    "clk": {
+      "from": {
+        "block": "modulator",
+        "pin": "clk",
+        "at_um": [
+          526.44,
+          18.88
+        ]
+      },
+      "to": {
+        "block": "decimator",
+        "pin": "clk",
+        "at_um": [
+          522.505,
+          -173.505
+        ]
+      },
+      "layers": {
+        "run": "met4 (71/20)",
+        "via": "via3 (70/44)",
+        "landing": "met3 (70/20)"
+      },
+      "width_um": 0.49,
+      "run_um": 192.385,
+      "landing_um": 3.935,
+      "length_um": 196.32,
+      "x_um": [
+        526.195,
+        526.685
+      ]
+    }
+  },
+  "shield": {
+    "net": "vssa",
+    "tied_at_um": [
+      521.985,
+      14.38
+    ],
+    "tie": "an mcon on the modulator guard ring's li1 south bar, at one of the ring's own licon1 positions, up the pad stack the modulator's ring ties use",
+    "structure": {
+      "plane": "met3 (70/20) under the bitstream",
+      "walls": "met4 (71/20), one each side",
+      "joins": "via3 (70/44) arrays in both walls"
+    },
+    "walls_um": [
+      523.405,
+      -187.35,
+      523.895,
+      18.88,
+      525.385,
+      -187.35,
+      525.875,
+      18.88
+    ],
+    "plane_um": [
+      523.405,
+      -172.86,
+      525.875,
+      18.235,
+      523.405,
+      -186.46,
+      525.875,
+      -174.15
+    ],
+    "slot_um": [
+      523.405,
+      -174.15,
+      525.875,
+      -172.86
+    ],
+    "via3_count": 100,
+    "via3_pitch_um": 4.0,
+    "wall_gap_um": 0.5,
+    "die_gap_um": 0.5,
+    "length_um": 203.405,
+    "wall_length_um": 206.23
+  },
+  "ports": {
+    "modulator": [
+      "bs",
+      "clk",
+      "ibias",
+      "vcm",
+      "vdda",
+      "vinn",
+      "vinp",
+      "vrefn",
+      "vrefp",
+      "vssa"
+    ],
+    "decimator": [
+      "VDDD",
+      "VSSD",
+      "clk",
+      "din",
+      "dout[0]",
+      "dout[10]",
+      "dout[11]",
+      "dout[12]",
+      "dout[13]",
+      "dout[14]",
+      "dout[15]",
+      "dout[1]",
+      "dout[2]",
+      "dout[3]",
+      "dout[4]",
+      "dout[5]",
+      "dout[6]",
+      "dout[7]",
+      "dout[8]",
+      "dout[9]",
+      "dout_valid",
+      "rst"
+    ],
+    "top": [
+      "VDDD",
+      "VSSD",
+      "clk",
+      "dout[0]",
+      "dout[10]",
+      "dout[11]",
+      "dout[12]",
+      "dout[13]",
+      "dout[14]",
+      "dout[15]",
+      "dout[1]",
+      "dout[2]",
+      "dout[3]",
+      "dout[4]",
+      "dout[5]",
+      "dout[6]",
+      "dout[7]",
+      "dout[8]",
+      "dout[9]",
+      "dout_valid",
+      "ibias",
+      "rst",
+      "vcm",
+      "vdda",
+      "vinn",
+      "vinp",
+      "vrefn",
+      "vrefp",
+      "vssa"
+    ]
+  },
+  "route": {
+    "shape_count": 122,
+    "shapes_per_layer": {
+      "67/44": 1,
+      "68/20": 1,
+      "68/44": 1,
+      "69/20": 1,
+      "69/44": 1,
+      "70/20": 8,
+      "70/44": 103,
+      "71/20": 6
+    },
+    "clearance_check": {
+      "foreign_shapes_in_window": 67,
+      "required_contacts": {
+        "bs on decimator": 1,
+        "bs on modulator": 2,
+        "clk on decimator": 1,
+        "clk on modulator": 2
+      },
+      "same_net_pin_metal": {
+        "bs on decimator": 1,
+        "clk on decimator": 1
+      }
+    }
+  },
+  "evidence": {
+    "stream_sha256": "cfbf0adf93fa2f6df30f06263699ef5c345b9fa3295835219f85ed995ffc4a0f",
+    "drc": {
+      "method": "klt drc (sky130 deck) over the whole assembled stream: a marker within 2.0 um of any shape the top draws is the crossing's own and fails the flow; the rest are the partitions' own and are counted by region (none are left: the vendored comparator reports 0 alone, DR-018)",
+      "guard_um": 2.0,
+      "deck_violations": 0,
+      "crossing_violation_count": 0,
+      "crossing_violations": [],
+      "elsewhere": {},
+      "pass": true
+    },
+    "components": {
+      "pass": true,
+      "rail_separation": {
+        "method": "klt components over the li1/met1..met5 stack: the components carrying vdda/vssa and those carrying VDDD/VSSD must be disjoint, and every rail must be found",
+        "rail_components": {
+          "vdda": [
+            "adc_top:1"
+          ],
+          "vssa": [
+            "adc_top:0"
+          ],
+          "VDDD": [
+            "adc_top:62"
+          ],
+          "VSSD": [
+            "adc_top:61"
+          ]
+        },
+        "analog_components": [
+          "adc_top:0",
+          "adc_top:1"
+        ],
+        "digital_components": [
+          "adc_top:61",
+          "adc_top:62"
+        ],
+        "merged_components": [],
+        "pass": true
+      },
+      "crossing": {
+        "method": "klt components --probe at both ends and the middle of each crossing, at the shield's tie, walls and plane, and at each rail's labelled pin: probes share a component_id exactly when their metal is joined",
+        "probes": {
+          "bs_run": {
+            "component_id": "adc_top:5447",
+            "labels": [
+              "A2",
+              "B",
+              "bs",
+              "din"
+            ]
+          },
+          "clk_run": {
+            "component_id": "adc_top:21",
+            "labels": [
+              "A",
+              "DIODE",
+              "clk"
+            ]
+          },
+          "shield_plane": {
+            "component_id": "adc_top:0",
+            "labels": [
+              "GND",
+              "vssa"
+            ]
+          }
+        },
+        "checks": {
+          "bs_is_one_conductor": true,
+          "clk_is_one_conductor": true,
+          "shield_is_the_vssa_component": true,
+          "three_distinct_nets": true,
+          "bs_component_joins_bs_and_din": true,
+          "clk_component_joins_both_clk_labels": true
+        },
+        "pass": true
+      }
+    },
+    "negative_control": {
+      "rail_separation": {
+        "method": "klt components over the li1/met1..met5 stack: the components carrying vdda/vssa and those carrying VDDD/VSSD must be disjoint, and every rail must be found",
+        "rail_components": {
+          "vdda": [
+            "adc_top_bridged:1"
+          ],
+          "vssa": [
+            "adc_top_bridged:0"
+          ],
+          "VDDD": [
+            "adc_top_bridged:61"
+          ],
+          "VSSD": [
+            "adc_top_bridged:0"
+          ]
+        },
+        "analog_components": [
+          "adc_top_bridged:0",
+          "adc_top_bridged:1"
+        ],
+        "digital_components": [
+          "adc_top_bridged:0",
+          "adc_top_bridged:61"
+        ],
+        "merged_components": [
+          "adc_top_bridged:0"
+        ],
+        "pass": false
+      },
+      "control_detected_the_bridge": true,
+      "pass": true
+    }
+  }
+}

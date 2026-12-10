@@ -1,0 +1,3766 @@
+{
+  "schema_version": 3,
+  "file": {
+    "path": "layout/analog/comparator/comparator.gds",
+    "scope": "repo"
+  },
+  "deck": "$PDK_ROOT/ciel/sky130/versions/f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7/sky130A/libs.tech/klayout/drc/sky130A.lydrc",
+  "engine": "klayout",
+  "top": "gen_compose_0",
+  "environment": {
+    "klayout_binary": "/usr/bin/klayout",
+    "klayout_binary_sha256": "1e67b171e2582f584cff1e719244bc14a9f24dda04d3228cab1a1c0af4005395"
+  },
+  "deck_output": {
+    "stdout": "    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:675\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"isolated\" in: sky130A.lydrc:679\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.010s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:679\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\nOFFGRID-ANGLES section\n\"ongrid\" in: sky130A.lydrc:823\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:823\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:824\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:824\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:825\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:825\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:826\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:826\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:827\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:827\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:828\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.010s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:828\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:829\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:829\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:830\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:830\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:831\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:831\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:832\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:832\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:833\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:833\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:834\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:834\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:835\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:835\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:836\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:836\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:837\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:837\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:838\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:838\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:839\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:839\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:840\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:840\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"&\" in: sky130A.lydrc:841\n    Polygons (raw): 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"-\" in: sky130A.lydrc:841\n    Polygons (raw): 15 (flat)  15 (hierarchical)\n    Elapsed: 0.010s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:841\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:841\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"&\" in: sky130A.lydrc:842\n    Polygons (raw): 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"&\" in: sky130A.lydrc:842\n    Polygons (raw): 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:842\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:842\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"&\" in: sky130A.lydrc:843\n    Polygons (raw): 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"-\" in: sky130A.lydrc:843\n    Polygons (raw): 2 (flat)  2 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:843\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:843\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"&\" in: sky130A.lydrc:844\n    Polygons (raw): 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"&\" in: sky130A.lydrc:844\n    Polygons (raw): 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:844\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:844\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:845\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:845\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:846\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:846\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:847\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:847\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:848\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:848\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:849\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:849\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:850\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:850\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:851\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:851\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:852\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:852\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:853\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:853\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:854\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:854\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:855\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:855\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:856\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:856\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.010s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:857\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:857\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:858\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:858\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:859\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:859\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:860\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:860\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:861\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:861\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:862\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:862\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:863\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:863\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:864\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:864\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:865\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:865\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:866\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:866\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:867\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:867\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:868\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:868\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:869\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:869\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:870\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:870\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:871\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:871\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:872\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:872\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:873\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:873\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:874\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:874\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:875\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:875\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:876\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:876\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:877\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:877\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:878\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:878\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:879\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:879\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:880\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:880\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:881\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:881\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:882\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:882\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:883\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:883\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:884\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:884\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:885\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:885\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:886\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:886\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:887\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:887\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:888\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:888\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:889\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:889\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:890\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:890\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:891\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:891\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:892\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.010s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:892\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:893\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:893\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"with_angle\" in: sky130A.lydrc:894\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"output\" in: sky130A.lydrc:894\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 433.00M\n\"ongrid\" in: sky130A.lydrc:895\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 434.00M\n\"output\" in: sky130A.lydrc:895\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 434.00M\n\"with_angle\" in: sky130A.lydrc:896\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 434.00M\n\"output\" in: sky130A.lydrc:896\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 434.00M\n\"ongrid\" in: sky130A.lydrc:897\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 434.00M\n\"output\" in: sky130A.lydrc:897\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 434.00M\n\"with_angle\" in: sky130A.lydrc:898\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 434.00M\n\"output\" in: sky130A.lydrc:898\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.010s  Memory: 434.00M\n\"ongrid\" in: sky130A.lydrc:899\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 434.00M\n\"output\" in: sky130A.lydrc:899\n    Edge pairs: 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 434.00M\nWriting report database: <klt-drc-klayout-workdir>/report.lyrdb ..\nTotal elapsed: 0.620s  Memory: 434.00M",
+    "truncated": true,
+    "line_count": 1709
+  },
+  "dbu_um": 0.001,
+  "status": "violations",
+  "violation_count": 107,
+  "rule_counts": {
+    "m2.5": 46,
+    "via1.5a": 61
+  },
+  "coverage": {
+    "deck_layers": [],
+    "layers_checked": [],
+    "rule_categories": [
+      "areaid_re_OFFGRID",
+      "ct.1",
+      "ct.2",
+      "ct.4",
+      "ct_OFFGRID",
+      "ct_angle",
+      "diff_OFFGRID",
+      "diff_angle",
+      "dnwell_OFFGRID",
+      "dnwell_angle",
+      "hvi_OFFGRID",
+      "hvi_angle",
+      "hvntm_OFFGRID",
+      "hvntm_angle",
+      "hvtp_OFFGRID",
+      "hvtp_angle",
+      "hvtr_OFFGRID",
+      "hvtr_angle",
+      "li.1",
+      "li.1a",
+      "li.3",
+      "li.3a",
+      "li.5",
+      "li.6",
+      "li_OFFGRID",
+      "li_angle",
+      "licon_OFFGRID",
+      "licon_angle",
+      "lvtn_OFFGRID",
+      "lvtn_angle",
+      "m1.1",
+      "m1.2",
+      "m1.3ab",
+      "m1.4",
+      "m1.4a",
+      "m1.5",
+      "m1.6",
+      "m1.7",
+      "m1_OFFGRID",
+      "m1_angle",
+      "m2.1",
+      "m2.2",
+      "m2.3ab",
+      "m2.4",
+      "m2.5",
+      "m2.6",
+      "m2.7",
+      "m2.via",
+      "m2_OFFGRID",
+      "m2_angle",
+      "m3.1",
+      "m3.2",
+      "m3.3ab",
+      "m3.4",
+      "m3.6",
+      "m3.via2",
+      "m3_OFFGRID",
+      "m3_angle",
+      "m4.1",
+      "m4.2",
+      "m4.3",
+      "m4.4",
+      "m4.5ab",
+      "m4.via3",
+      "m4_OFFGRID",
+      "m4_angle",
+      "m5.1",
+      "m5.2",
+      "m5.3",
+      "m5.via4",
+      "m5_OFFGRID",
+      "m5_angle",
+      "mf_OFFGRID",
+      "mf_angle",
+      "ncm_OFFGRID",
+      "ncm_angle",
+      "npc_OFFGRID",
+      "npc_angle",
+      "nsdm_OFFGRID",
+      "nsdm_angle",
+      "nsm.1",
+      "nsm.2",
+      "nsm.3",
+      "nsm.4",
+      "nsm_OFFGRID",
+      "nsm_angle",
+      "nwell_OFFGRID",
+      "nwell_angle",
+      "pad.2",
+      "pad_OFFGRID",
+      "pad_angle",
+      "poly_OFFGRID",
+      "poly_angle",
+      "psdm_OFFGRID",
+      "psdm_angle",
+      "pwbm_OFFGRID",
+      "pwbm_angle",
+      "pwde_OFFGRID",
+      "pwde_angle",
+      "pwell_rs_OFFGRID",
+      "pwell_rs_angle",
+      "rpm_OFFGRID",
+      "rpm_angle",
+      "tap_OFFGRID",
+      "tap_angle",
+      "tunm_OFFGRID",
+      "tunm_angle",
+      "uhvi_OFFGRID",
+      "uhvi_angle",
+      "vhvi_OFFGRID",
+      "vhvi_angle",
+      "via.1a",
+      "via.1b",
+      "via.2",
+      "via.4a",
+      "via.4b",
+      "via.4c.5c",
+      "via1.5a",
+      "via1.5b",
+      "via2",
+      "via2.1a",
+      "via2.1b",
+      "via2.2",
+      "via2.4",
+      "via2.4a",
+      "via2.5",
+      "via2_OFFGRID",
+      "via2_angle",
+      "via3",
+      "via3.1a",
+      "via3.2",
+      "via3.4",
+      "via3.5",
+      "via3_OFFGRID",
+      "via3_angle",
+      "via4",
+      "via4.1a",
+      "via4.2",
+      "via4.4",
+      "via4_OFFGRID",
+      "via4_angle",
+      "via_OFFGRID",
+      "via_angle",
+      "vpp_OFFGRID",
+      "vpp_angle"
+    ],
+    "rules_checked": [
+      "m2.5",
+      "via1.5a"
+    ],
+    "layers_in_stream_without_rules": [],
+    "rules_skipped": [],
+    "voltage_domain_warnings": [],
+    "unchecked_rules": [],
+    "deck_scope": [],
+    "unmodeled_rules": [],
+    "isolation_only_rules": [],
+    "schema_version": 1,
+    "known": false,
+    "checked": [
+      "m2.5",
+      "via1.5a"
+    ],
+    "skipped": [],
+    "inapplicable": [],
+    "unknown": [
+      {
+        "id": "engine_execution:[\"klayout\"]",
+        "reason": "unmeasured_rule_execution"
+      }
+    ],
+    "nothing_checked": false,
+    "nothing_checked_reasons": []
+  },
+  "violations": [
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 1225,
+        "bottom": 9925,
+        "right": 1375,
+        "top": 10075
+      },
+      "polygon": [
+        [
+          1225,
+          9925
+        ],
+        [
+          1225,
+          10075
+        ],
+        [
+          1375,
+          10075
+        ],
+        [
+          1375,
+          9925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 1225,
+        "bottom": 44925,
+        "right": 1375,
+        "top": 45075
+      },
+      "polygon": [
+        [
+          1225,
+          44925
+        ],
+        [
+          1225,
+          45075
+        ],
+        [
+          1375,
+          45075
+        ],
+        [
+          1375,
+          44925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 3825,
+        "bottom": 45925,
+        "right": 3975,
+        "top": 46075
+      },
+      "polygon": [
+        [
+          3825,
+          45925
+        ],
+        [
+          3825,
+          46075
+        ],
+        [
+          3975,
+          46075
+        ],
+        [
+          3975,
+          45925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 3825,
+        "bottom": 74925,
+        "right": 3975,
+        "top": 75075
+      },
+      "polygon": [
+        [
+          3825,
+          74925
+        ],
+        [
+          3825,
+          75075
+        ],
+        [
+          3975,
+          75075
+        ],
+        [
+          3975,
+          74925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 4525,
+        "bottom": 40925,
+        "right": 4675,
+        "top": 41075
+      },
+      "polygon": [
+        [
+          4525,
+          40925
+        ],
+        [
+          4525,
+          41075
+        ],
+        [
+          4675,
+          41075
+        ],
+        [
+          4675,
+          40925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 4525,
+        "bottom": 48925,
+        "right": 4675,
+        "top": 49075
+      },
+      "polygon": [
+        [
+          4525,
+          48925
+        ],
+        [
+          4525,
+          49075
+        ],
+        [
+          4675,
+          49075
+        ],
+        [
+          4675,
+          48925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 5025,
+        "bottom": 44925,
+        "right": 5175,
+        "top": 45075
+      },
+      "polygon": [
+        [
+          5025,
+          44925
+        ],
+        [
+          5025,
+          45075
+        ],
+        [
+          5175,
+          45075
+        ],
+        [
+          5175,
+          44925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 5025,
+        "bottom": 51925,
+        "right": 5175,
+        "top": 52075
+      },
+      "polygon": [
+        [
+          5025,
+          51925
+        ],
+        [
+          5025,
+          52075
+        ],
+        [
+          5175,
+          52075
+        ],
+        [
+          5175,
+          51925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 9025,
+        "bottom": 44925,
+        "right": 9175,
+        "top": 45075
+      },
+      "polygon": [
+        [
+          9025,
+          44925
+        ],
+        [
+          9025,
+          45075
+        ],
+        [
+          9175,
+          45075
+        ],
+        [
+          9175,
+          44925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 9025,
+        "bottom": 53425,
+        "right": 9175,
+        "top": 53575
+      },
+      "polygon": [
+        [
+          9025,
+          53425
+        ],
+        [
+          9025,
+          53575
+        ],
+        [
+          9175,
+          53575
+        ],
+        [
+          9175,
+          53425
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 9525,
+        "bottom": 40925,
+        "right": 9675,
+        "top": 41075
+      },
+      "polygon": [
+        [
+          9525,
+          40925
+        ],
+        [
+          9525,
+          41075
+        ],
+        [
+          9675,
+          41075
+        ],
+        [
+          9675,
+          40925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 9525,
+        "bottom": 63925,
+        "right": 9675,
+        "top": 64075
+      },
+      "polygon": [
+        [
+          9525,
+          63925
+        ],
+        [
+          9525,
+          64075
+        ],
+        [
+          9675,
+          64075
+        ],
+        [
+          9675,
+          63925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 10025,
+        "bottom": 41425,
+        "right": 10175,
+        "top": 41575
+      },
+      "polygon": [
+        [
+          10025,
+          41425
+        ],
+        [
+          10025,
+          41575
+        ],
+        [
+          10175,
+          41575
+        ],
+        [
+          10175,
+          41425
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 10025,
+        "bottom": 64925,
+        "right": 10175,
+        "top": 65075
+      },
+      "polygon": [
+        [
+          10025,
+          64925
+        ],
+        [
+          10025,
+          65075
+        ],
+        [
+          10175,
+          65075
+        ],
+        [
+          10175,
+          64925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 12925,
+        "bottom": 39925,
+        "right": 13075,
+        "top": 40075
+      },
+      "polygon": [
+        [
+          12925,
+          39925
+        ],
+        [
+          12925,
+          40075
+        ],
+        [
+          13075,
+          40075
+        ],
+        [
+          13075,
+          39925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 12925,
+        "bottom": 49925,
+        "right": 13075,
+        "top": 50075
+      },
+      "polygon": [
+        [
+          12925,
+          49925
+        ],
+        [
+          12925,
+          50075
+        ],
+        [
+          13075,
+          50075
+        ],
+        [
+          13075,
+          49925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 13525,
+        "bottom": 11925,
+        "right": 13675,
+        "top": 12075
+      },
+      "polygon": [
+        [
+          13525,
+          11925
+        ],
+        [
+          13525,
+          12075
+        ],
+        [
+          13675,
+          12075
+        ],
+        [
+          13675,
+          11925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 13525,
+        "bottom": 40425,
+        "right": 13675,
+        "top": 40575
+      },
+      "polygon": [
+        [
+          13525,
+          40425
+        ],
+        [
+          13525,
+          40575
+        ],
+        [
+          13675,
+          40575
+        ],
+        [
+          13675,
+          40425
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 14025,
+        "bottom": 10925,
+        "right": 14175,
+        "top": 11075
+      },
+      "polygon": [
+        [
+          14025,
+          10925
+        ],
+        [
+          14025,
+          11075
+        ],
+        [
+          14175,
+          11075
+        ],
+        [
+          14175,
+          10925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 14025,
+        "bottom": 49425,
+        "right": 14175,
+        "top": 49575
+      },
+      "polygon": [
+        [
+          14025,
+          49425
+        ],
+        [
+          14025,
+          49575
+        ],
+        [
+          14175,
+          49575
+        ],
+        [
+          14175,
+          49425
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 17225,
+        "bottom": 31925,
+        "right": 17375,
+        "top": 32075
+      },
+      "polygon": [
+        [
+          17225,
+          31925
+        ],
+        [
+          17225,
+          32075
+        ],
+        [
+          17375,
+          32075
+        ],
+        [
+          17375,
+          31925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 17225,
+        "bottom": 49425,
+        "right": 17375,
+        "top": 49575
+      },
+      "polygon": [
+        [
+          17225,
+          49425
+        ],
+        [
+          17225,
+          49575
+        ],
+        [
+          17375,
+          49575
+        ],
+        [
+          17375,
+          49425
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 17825,
+        "bottom": 9925,
+        "right": 17975,
+        "top": 10075
+      },
+      "polygon": [
+        [
+          17825,
+          9925
+        ],
+        [
+          17825,
+          10075
+        ],
+        [
+          17975,
+          10075
+        ],
+        [
+          17975,
+          9925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 17825,
+        "bottom": 44425,
+        "right": 17975,
+        "top": 44575
+      },
+      "polygon": [
+        [
+          17825,
+          44425
+        ],
+        [
+          17825,
+          44575
+        ],
+        [
+          17975,
+          44575
+        ],
+        [
+          17975,
+          44425
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 19525,
+        "bottom": 35925,
+        "right": 19675,
+        "top": 36075
+      },
+      "polygon": [
+        [
+          19525,
+          35925
+        ],
+        [
+          19525,
+          36075
+        ],
+        [
+          19675,
+          36075
+        ],
+        [
+          19675,
+          35925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 19525,
+        "bottom": 74925,
+        "right": 19675,
+        "top": 75075
+      },
+      "polygon": [
+        [
+          19525,
+          74925
+        ],
+        [
+          19525,
+          75075
+        ],
+        [
+          19675,
+          75075
+        ],
+        [
+          19675,
+          74925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 20525,
+        "bottom": 11925,
+        "right": 20675,
+        "top": 12075
+      },
+      "polygon": [
+        [
+          20525,
+          11925
+        ],
+        [
+          20525,
+          12075
+        ],
+        [
+          20675,
+          12075
+        ],
+        [
+          20675,
+          11925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 20525,
+        "bottom": 61925,
+        "right": 20675,
+        "top": 62075
+      },
+      "polygon": [
+        [
+          20525,
+          61925
+        ],
+        [
+          20525,
+          62075
+        ],
+        [
+          20675,
+          62075
+        ],
+        [
+          20675,
+          61925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 21025,
+        "bottom": 10925,
+        "right": 21175,
+        "top": 11075
+      },
+      "polygon": [
+        [
+          21025,
+          10925
+        ],
+        [
+          21025,
+          11075
+        ],
+        [
+          21175,
+          11075
+        ],
+        [
+          21175,
+          10925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 21025,
+        "bottom": 53425,
+        "right": 21175,
+        "top": 53575
+      },
+      "polygon": [
+        [
+          21025,
+          53425
+        ],
+        [
+          21025,
+          53575
+        ],
+        [
+          21175,
+          53575
+        ],
+        [
+          21175,
+          53425
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 21725,
+        "bottom": 31925,
+        "right": 21875,
+        "top": 32075
+      },
+      "polygon": [
+        [
+          21725,
+          31925
+        ],
+        [
+          21725,
+          32075
+        ],
+        [
+          21875,
+          32075
+        ],
+        [
+          21875,
+          31925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 21725,
+        "bottom": 53925,
+        "right": 21875,
+        "top": 54075
+      },
+      "polygon": [
+        [
+          21725,
+          53925
+        ],
+        [
+          21725,
+          54075
+        ],
+        [
+          21875,
+          54075
+        ],
+        [
+          21875,
+          53925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 23325,
+        "bottom": 39925,
+        "right": 23475,
+        "top": 40075
+      },
+      "polygon": [
+        [
+          23325,
+          39925
+        ],
+        [
+          23325,
+          40075
+        ],
+        [
+          23475,
+          40075
+        ],
+        [
+          23475,
+          39925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 23325,
+        "bottom": 74925,
+        "right": 23475,
+        "top": 75075
+      },
+      "polygon": [
+        [
+          23325,
+          74925
+        ],
+        [
+          23325,
+          75075
+        ],
+        [
+          23475,
+          75075
+        ],
+        [
+          23475,
+          74925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 24425,
+        "bottom": 44925,
+        "right": 24575,
+        "top": 45075
+      },
+      "polygon": [
+        [
+          24425,
+          44925
+        ],
+        [
+          24425,
+          45075
+        ],
+        [
+          24575,
+          45075
+        ],
+        [
+          24575,
+          44925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 24425,
+        "bottom": 74925,
+        "right": 24575,
+        "top": 75075
+      },
+      "polygon": [
+        [
+          24425,
+          74925
+        ],
+        [
+          24425,
+          75075
+        ],
+        [
+          24575,
+          75075
+        ],
+        [
+          24575,
+          74925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 29225,
+        "bottom": 44925,
+        "right": 29375,
+        "top": 45075
+      },
+      "polygon": [
+        [
+          29225,
+          44925
+        ],
+        [
+          29225,
+          45075
+        ],
+        [
+          29375,
+          45075
+        ],
+        [
+          29375,
+          44925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 29225,
+        "bottom": 65925,
+        "right": 29375,
+        "top": 66075
+      },
+      "polygon": [
+        [
+          29225,
+          65925
+        ],
+        [
+          29225,
+          66075
+        ],
+        [
+          29375,
+          66075
+        ],
+        [
+          29375,
+          65925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 29725,
+        "bottom": 62925,
+        "right": 29875,
+        "top": 63075
+      },
+      "polygon": [
+        [
+          29725,
+          62925
+        ],
+        [
+          29725,
+          63075
+        ],
+        [
+          29875,
+          63075
+        ],
+        [
+          29875,
+          62925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 29725,
+        "bottom": 85925,
+        "right": 29875,
+        "top": 86075
+      },
+      "polygon": [
+        [
+          29725,
+          85925
+        ],
+        [
+          29725,
+          86075
+        ],
+        [
+          29875,
+          86075
+        ],
+        [
+          29875,
+          85925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 30825,
+        "bottom": 31925,
+        "right": 30975,
+        "top": 32075
+      },
+      "polygon": [
+        [
+          30825,
+          31925
+        ],
+        [
+          30825,
+          32075
+        ],
+        [
+          30975,
+          32075
+        ],
+        [
+          30975,
+          31925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 32825,
+        "bottom": 9925,
+        "right": 32975,
+        "top": 10075
+      },
+      "polygon": [
+        [
+          32825,
+          9925
+        ],
+        [
+          32825,
+          10075
+        ],
+        [
+          32975,
+          10075
+        ],
+        [
+          32975,
+          9925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 32825,
+        "bottom": 65425,
+        "right": 32975,
+        "top": 65575
+      },
+      "polygon": [
+        [
+          32825,
+          65425
+        ],
+        [
+          32825,
+          65575
+        ],
+        [
+          32975,
+          65575
+        ],
+        [
+          32975,
+          65425
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 36325,
+        "bottom": 31925,
+        "right": 36475,
+        "top": 32075
+      },
+      "polygon": [
+        [
+          36325,
+          31925
+        ],
+        [
+          36325,
+          32075
+        ],
+        [
+          36475,
+          32075
+        ],
+        [
+          36475,
+          31925
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 36325,
+        "bottom": 55425,
+        "right": 36475,
+        "top": 55575
+      },
+      "polygon": [
+        [
+          36325,
+          55425
+        ],
+        [
+          36325,
+          55575
+        ],
+        [
+          36475,
+          55575
+        ],
+        [
+          36475,
+          55425
+        ]
+      ]
+    },
+    {
+      "rule": "m2.5",
+      "description": "m2.5 : min. m2 enclosure of via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "m2.5",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 37825,
+        "bottom": 44425,
+        "right": 37975,
+        "top": 44575
+      },
+      "polygon": [
+        [
+          37825,
+          44425
+        ],
+        [
+          37825,
+          44575
+        ],
+        [
+          37975,
+          44575
+        ],
+        [
+          37975,
+          44425
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 1225,
+        "bottom": 9925,
+        "right": 1375,
+        "top": 10075
+      },
+      "polygon": [
+        [
+          1225,
+          9925
+        ],
+        [
+          1225,
+          10075
+        ],
+        [
+          1375,
+          10075
+        ],
+        [
+          1375,
+          9925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 3825,
+        "bottom": 45925,
+        "right": 3975,
+        "top": 46075
+      },
+      "polygon": [
+        [
+          3825,
+          45925
+        ],
+        [
+          3825,
+          46075
+        ],
+        [
+          3975,
+          46075
+        ],
+        [
+          3975,
+          45925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 3825,
+        "bottom": 65925,
+        "right": 3975,
+        "top": 66075
+      },
+      "polygon": [
+        [
+          3825,
+          65925
+        ],
+        [
+          3825,
+          66075
+        ],
+        [
+          3975,
+          66075
+        ],
+        [
+          3975,
+          65925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 3825,
+        "bottom": 74925,
+        "right": 3975,
+        "top": 75075
+      },
+      "polygon": [
+        [
+          3825,
+          74925
+        ],
+        [
+          3825,
+          75075
+        ],
+        [
+          3975,
+          75075
+        ],
+        [
+          3975,
+          74925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 4525,
+        "bottom": 40925,
+        "right": 4675,
+        "top": 41075
+      },
+      "polygon": [
+        [
+          4525,
+          40925
+        ],
+        [
+          4525,
+          41075
+        ],
+        [
+          4675,
+          41075
+        ],
+        [
+          4675,
+          40925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 4525,
+        "bottom": 44925,
+        "right": 4675,
+        "top": 45075
+      },
+      "polygon": [
+        [
+          4525,
+          44925
+        ],
+        [
+          4525,
+          45075
+        ],
+        [
+          4675,
+          45075
+        ],
+        [
+          4675,
+          44925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 4525,
+        "bottom": 48425,
+        "right": 4675,
+        "top": 48575
+      },
+      "polygon": [
+        [
+          4525,
+          48425
+        ],
+        [
+          4525,
+          48575
+        ],
+        [
+          4675,
+          48575
+        ],
+        [
+          4675,
+          48425
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 4525,
+        "bottom": 48925,
+        "right": 4675,
+        "top": 49075
+      },
+      "polygon": [
+        [
+          4525,
+          48925
+        ],
+        [
+          4525,
+          49075
+        ],
+        [
+          4675,
+          49075
+        ],
+        [
+          4675,
+          48925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 5025,
+        "bottom": 44925,
+        "right": 5175,
+        "top": 45075
+      },
+      "polygon": [
+        [
+          5025,
+          44925
+        ],
+        [
+          5025,
+          45075
+        ],
+        [
+          5175,
+          45075
+        ],
+        [
+          5175,
+          44925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 5025,
+        "bottom": 51925,
+        "right": 5175,
+        "top": 52075
+      },
+      "polygon": [
+        [
+          5025,
+          51925
+        ],
+        [
+          5025,
+          52075
+        ],
+        [
+          5175,
+          52075
+        ],
+        [
+          5175,
+          51925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 9025,
+        "bottom": 44925,
+        "right": 9175,
+        "top": 45075
+      },
+      "polygon": [
+        [
+          9025,
+          44925
+        ],
+        [
+          9025,
+          45075
+        ],
+        [
+          9175,
+          45075
+        ],
+        [
+          9175,
+          44925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 9025,
+        "bottom": 53425,
+        "right": 9175,
+        "top": 53575
+      },
+      "polygon": [
+        [
+          9025,
+          53425
+        ],
+        [
+          9025,
+          53575
+        ],
+        [
+          9175,
+          53575
+        ],
+        [
+          9175,
+          53425
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 9525,
+        "bottom": 40925,
+        "right": 9675,
+        "top": 41075
+      },
+      "polygon": [
+        [
+          9525,
+          40925
+        ],
+        [
+          9525,
+          41075
+        ],
+        [
+          9675,
+          41075
+        ],
+        [
+          9675,
+          40925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 9525,
+        "bottom": 44925,
+        "right": 9675,
+        "top": 45075
+      },
+      "polygon": [
+        [
+          9525,
+          44925
+        ],
+        [
+          9525,
+          45075
+        ],
+        [
+          9675,
+          45075
+        ],
+        [
+          9675,
+          44925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 9525,
+        "bottom": 48925,
+        "right": 9675,
+        "top": 49075
+      },
+      "polygon": [
+        [
+          9525,
+          48925
+        ],
+        [
+          9525,
+          49075
+        ],
+        [
+          9675,
+          49075
+        ],
+        [
+          9675,
+          48925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 9525,
+        "bottom": 63925,
+        "right": 9675,
+        "top": 64075
+      },
+      "polygon": [
+        [
+          9525,
+          63925
+        ],
+        [
+          9525,
+          64075
+        ],
+        [
+          9675,
+          64075
+        ],
+        [
+          9675,
+          63925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 10025,
+        "bottom": 41425,
+        "right": 10175,
+        "top": 41575
+      },
+      "polygon": [
+        [
+          10025,
+          41425
+        ],
+        [
+          10025,
+          41575
+        ],
+        [
+          10175,
+          41575
+        ],
+        [
+          10175,
+          41425
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 10025,
+        "bottom": 48425,
+        "right": 10175,
+        "top": 48575
+      },
+      "polygon": [
+        [
+          10025,
+          48425
+        ],
+        [
+          10025,
+          48575
+        ],
+        [
+          10175,
+          48575
+        ],
+        [
+          10175,
+          48425
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 10025,
+        "bottom": 53925,
+        "right": 10175,
+        "top": 54075
+      },
+      "polygon": [
+        [
+          10025,
+          53925
+        ],
+        [
+          10025,
+          54075
+        ],
+        [
+          10175,
+          54075
+        ],
+        [
+          10175,
+          53925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 10025,
+        "bottom": 62925,
+        "right": 10175,
+        "top": 63075
+      },
+      "polygon": [
+        [
+          10025,
+          62925
+        ],
+        [
+          10025,
+          63075
+        ],
+        [
+          10175,
+          63075
+        ],
+        [
+          10175,
+          62925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 10025,
+        "bottom": 64925,
+        "right": 10175,
+        "top": 65075
+      },
+      "polygon": [
+        [
+          10025,
+          64925
+        ],
+        [
+          10025,
+          65075
+        ],
+        [
+          10175,
+          65075
+        ],
+        [
+          10175,
+          64925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 12925,
+        "bottom": 39925,
+        "right": 13075,
+        "top": 40075
+      },
+      "polygon": [
+        [
+          12925,
+          39925
+        ],
+        [
+          12925,
+          40075
+        ],
+        [
+          13075,
+          40075
+        ],
+        [
+          13075,
+          39925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 12925,
+        "bottom": 44925,
+        "right": 13075,
+        "top": 45075
+      },
+      "polygon": [
+        [
+          12925,
+          44925
+        ],
+        [
+          12925,
+          45075
+        ],
+        [
+          13075,
+          45075
+        ],
+        [
+          13075,
+          44925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 12925,
+        "bottom": 49925,
+        "right": 13075,
+        "top": 50075
+      },
+      "polygon": [
+        [
+          12925,
+          49925
+        ],
+        [
+          12925,
+          50075
+        ],
+        [
+          13075,
+          50075
+        ],
+        [
+          13075,
+          49925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 13525,
+        "bottom": 11925,
+        "right": 13675,
+        "top": 12075
+      },
+      "polygon": [
+        [
+          13525,
+          11925
+        ],
+        [
+          13525,
+          12075
+        ],
+        [
+          13675,
+          12075
+        ],
+        [
+          13675,
+          11925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 13525,
+        "bottom": 40425,
+        "right": 13675,
+        "top": 40575
+      },
+      "polygon": [
+        [
+          13525,
+          40425
+        ],
+        [
+          13525,
+          40575
+        ],
+        [
+          13675,
+          40575
+        ],
+        [
+          13675,
+          40425
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 14025,
+        "bottom": 10925,
+        "right": 14175,
+        "top": 11075
+      },
+      "polygon": [
+        [
+          14025,
+          10925
+        ],
+        [
+          14025,
+          11075
+        ],
+        [
+          14175,
+          11075
+        ],
+        [
+          14175,
+          10925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 14025,
+        "bottom": 49425,
+        "right": 14175,
+        "top": 49575
+      },
+      "polygon": [
+        [
+          14025,
+          49425
+        ],
+        [
+          14025,
+          49575
+        ],
+        [
+          14175,
+          49575
+        ],
+        [
+          14175,
+          49425
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 17225,
+        "bottom": 31925,
+        "right": 17375,
+        "top": 32075
+      },
+      "polygon": [
+        [
+          17225,
+          31925
+        ],
+        [
+          17225,
+          32075
+        ],
+        [
+          17375,
+          32075
+        ],
+        [
+          17375,
+          31925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 17225,
+        "bottom": 49425,
+        "right": 17375,
+        "top": 49575
+      },
+      "polygon": [
+        [
+          17225,
+          49425
+        ],
+        [
+          17225,
+          49575
+        ],
+        [
+          17375,
+          49575
+        ],
+        [
+          17375,
+          49425
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 17825,
+        "bottom": 44425,
+        "right": 17975,
+        "top": 44575
+      },
+      "polygon": [
+        [
+          17825,
+          44425
+        ],
+        [
+          17825,
+          44575
+        ],
+        [
+          17975,
+          44575
+        ],
+        [
+          17975,
+          44425
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 19525,
+        "bottom": 35925,
+        "right": 19675,
+        "top": 36075
+      },
+      "polygon": [
+        [
+          19525,
+          35925
+        ],
+        [
+          19525,
+          36075
+        ],
+        [
+          19675,
+          36075
+        ],
+        [
+          19675,
+          35925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 19525,
+        "bottom": 53925,
+        "right": 19675,
+        "top": 54075
+      },
+      "polygon": [
+        [
+          19525,
+          53925
+        ],
+        [
+          19525,
+          54075
+        ],
+        [
+          19675,
+          54075
+        ],
+        [
+          19675,
+          53925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 20525,
+        "bottom": 11925,
+        "right": 20675,
+        "top": 12075
+      },
+      "polygon": [
+        [
+          20525,
+          11925
+        ],
+        [
+          20525,
+          12075
+        ],
+        [
+          20675,
+          12075
+        ],
+        [
+          20675,
+          11925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 20525,
+        "bottom": 36425,
+        "right": 20675,
+        "top": 36575
+      },
+      "polygon": [
+        [
+          20525,
+          36425
+        ],
+        [
+          20525,
+          36575
+        ],
+        [
+          20675,
+          36575
+        ],
+        [
+          20675,
+          36425
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 20525,
+        "bottom": 40425,
+        "right": 20675,
+        "top": 40575
+      },
+      "polygon": [
+        [
+          20525,
+          40425
+        ],
+        [
+          20525,
+          40575
+        ],
+        [
+          20675,
+          40575
+        ],
+        [
+          20675,
+          40425
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 20525,
+        "bottom": 61925,
+        "right": 20675,
+        "top": 62075
+      },
+      "polygon": [
+        [
+          20525,
+          61925
+        ],
+        [
+          20525,
+          62075
+        ],
+        [
+          20675,
+          62075
+        ],
+        [
+          20675,
+          61925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 21025,
+        "bottom": 10925,
+        "right": 21175,
+        "top": 11075
+      },
+      "polygon": [
+        [
+          21025,
+          10925
+        ],
+        [
+          21025,
+          11075
+        ],
+        [
+          21175,
+          11075
+        ],
+        [
+          21175,
+          10925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 21025,
+        "bottom": 44925,
+        "right": 21175,
+        "top": 45075
+      },
+      "polygon": [
+        [
+          21025,
+          44925
+        ],
+        [
+          21025,
+          45075
+        ],
+        [
+          21175,
+          45075
+        ],
+        [
+          21175,
+          44925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 21025,
+        "bottom": 49425,
+        "right": 21175,
+        "top": 49575
+      },
+      "polygon": [
+        [
+          21025,
+          49425
+        ],
+        [
+          21025,
+          49575
+        ],
+        [
+          21175,
+          49575
+        ],
+        [
+          21175,
+          49425
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 21025,
+        "bottom": 53425,
+        "right": 21175,
+        "top": 53575
+      },
+      "polygon": [
+        [
+          21025,
+          53425
+        ],
+        [
+          21025,
+          53575
+        ],
+        [
+          21175,
+          53575
+        ],
+        [
+          21175,
+          53425
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 21725,
+        "bottom": 44925,
+        "right": 21875,
+        "top": 45075
+      },
+      "polygon": [
+        [
+          21725,
+          44925
+        ],
+        [
+          21725,
+          45075
+        ],
+        [
+          21875,
+          45075
+        ],
+        [
+          21875,
+          44925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 21725,
+        "bottom": 53925,
+        "right": 21875,
+        "top": 54075
+      },
+      "polygon": [
+        [
+          21725,
+          53925
+        ],
+        [
+          21725,
+          54075
+        ],
+        [
+          21875,
+          54075
+        ],
+        [
+          21875,
+          53925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 23325,
+        "bottom": 39925,
+        "right": 23475,
+        "top": 40075
+      },
+      "polygon": [
+        [
+          23325,
+          39925
+        ],
+        [
+          23325,
+          40075
+        ],
+        [
+          23475,
+          40075
+        ],
+        [
+          23475,
+          39925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 23325,
+        "bottom": 49925,
+        "right": 23475,
+        "top": 50075
+      },
+      "polygon": [
+        [
+          23325,
+          49925
+        ],
+        [
+          23325,
+          50075
+        ],
+        [
+          23475,
+          50075
+        ],
+        [
+          23475,
+          49925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 24425,
+        "bottom": 44925,
+        "right": 24575,
+        "top": 45075
+      },
+      "polygon": [
+        [
+          24425,
+          44925
+        ],
+        [
+          24425,
+          45075
+        ],
+        [
+          24575,
+          45075
+        ],
+        [
+          24575,
+          44925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 24425,
+        "bottom": 64925,
+        "right": 24575,
+        "top": 65075
+      },
+      "polygon": [
+        [
+          24425,
+          64925
+        ],
+        [
+          24425,
+          65075
+        ],
+        [
+          24575,
+          65075
+        ],
+        [
+          24575,
+          64925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 24425,
+        "bottom": 74925,
+        "right": 24575,
+        "top": 75075
+      },
+      "polygon": [
+        [
+          24425,
+          74925
+        ],
+        [
+          24425,
+          75075
+        ],
+        [
+          24575,
+          75075
+        ],
+        [
+          24575,
+          74925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 29225,
+        "bottom": 44925,
+        "right": 29375,
+        "top": 45075
+      },
+      "polygon": [
+        [
+          29225,
+          44925
+        ],
+        [
+          29225,
+          45075
+        ],
+        [
+          29375,
+          45075
+        ],
+        [
+          29375,
+          44925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 29225,
+        "bottom": 63925,
+        "right": 29375,
+        "top": 64075
+      },
+      "polygon": [
+        [
+          29225,
+          63925
+        ],
+        [
+          29225,
+          64075
+        ],
+        [
+          29375,
+          64075
+        ],
+        [
+          29375,
+          63925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 29225,
+        "bottom": 65925,
+        "right": 29375,
+        "top": 66075
+      },
+      "polygon": [
+        [
+          29225,
+          65925
+        ],
+        [
+          29225,
+          66075
+        ],
+        [
+          29375,
+          66075
+        ],
+        [
+          29375,
+          65925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 29725,
+        "bottom": 62925,
+        "right": 29875,
+        "top": 63075
+      },
+      "polygon": [
+        [
+          29725,
+          62925
+        ],
+        [
+          29725,
+          63075
+        ],
+        [
+          29875,
+          63075
+        ],
+        [
+          29875,
+          62925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 29725,
+        "bottom": 85925,
+        "right": 29875,
+        "top": 86075
+      },
+      "polygon": [
+        [
+          29725,
+          85925
+        ],
+        [
+          29725,
+          86075
+        ],
+        [
+          29875,
+          86075
+        ],
+        [
+          29875,
+          85925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 32825,
+        "bottom": 9925,
+        "right": 32975,
+        "top": 10075
+      },
+      "polygon": [
+        [
+          32825,
+          9925
+        ],
+        [
+          32825,
+          10075
+        ],
+        [
+          32975,
+          10075
+        ],
+        [
+          32975,
+          9925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 32825,
+        "bottom": 24425,
+        "right": 32975,
+        "top": 24575
+      },
+      "polygon": [
+        [
+          32825,
+          24425
+        ],
+        [
+          32825,
+          24575
+        ],
+        [
+          32975,
+          24575
+        ],
+        [
+          32975,
+          24425
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 32825,
+        "bottom": 44925,
+        "right": 32975,
+        "top": 45075
+      },
+      "polygon": [
+        [
+          32825,
+          44925
+        ],
+        [
+          32825,
+          45075
+        ],
+        [
+          32975,
+          45075
+        ],
+        [
+          32975,
+          44925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 32825,
+        "bottom": 65425,
+        "right": 32975,
+        "top": 65575
+      },
+      "polygon": [
+        [
+          32825,
+          65425
+        ],
+        [
+          32825,
+          65575
+        ],
+        [
+          32975,
+          65575
+        ],
+        [
+          32975,
+          65425
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 36325,
+        "bottom": 31925,
+        "right": 36475,
+        "top": 32075
+      },
+      "polygon": [
+        [
+          36325,
+          31925
+        ],
+        [
+          36325,
+          32075
+        ],
+        [
+          36475,
+          32075
+        ],
+        [
+          36475,
+          31925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 36325,
+        "bottom": 44925,
+        "right": 36475,
+        "top": 45075
+      },
+      "polygon": [
+        [
+          36325,
+          44925
+        ],
+        [
+          36325,
+          45075
+        ],
+        [
+          36475,
+          45075
+        ],
+        [
+          36475,
+          44925
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 36325,
+        "bottom": 55425,
+        "right": 36475,
+        "top": 55575
+      },
+      "polygon": [
+        [
+          36325,
+          55425
+        ],
+        [
+          36325,
+          55575
+        ],
+        [
+          36475,
+          55575
+        ],
+        [
+          36475,
+          55425
+        ]
+      ]
+    },
+    {
+      "rule": "via1.5a",
+      "description": "via1.5a : min. m1 enclosure of 0.15um via of 2 opposite edges : 0.085um",
+      "check": "external",
+      "layer": "via1.5a",
+      "cell": "route__ROUTE",
+      "source_cell": null,
+      "source_path": null,
+      "bbox": {
+        "left": 37825,
+        "bottom": 44425,
+        "right": 37975,
+        "top": 44575
+      },
+      "polygon": [
+        [
+          37825,
+          44425
+        ],
+        [
+          37825,
+          44575
+        ],
+        [
+          37975,
+          44575
+        ],
+        [
+          37975,
+          44425
+        ]
+      ]
+    }
+  ],
+  "provenance": {
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.12",
+    "pdk": {
+      "name": "sky130A",
+      "source": "--pdk-root flag",
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "install": {
+        "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+        "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "via": "artifact-broker",
+        "synced": "2026-11-23T07:17:37Z"
+      },
+      "store_layout": "manager_family"
+    },
+    "deck": {
+      "name": "sky130A.lydrc",
+      "content_hash": "sha256:81cf4f998fc6fb6925ccc8618afba3dc8530058db1d0e31dc1f6ad5299e52372",
+      "released": false
+    },
+    "input": {
+      "content_hash": "sha256:53e3644202f0c0f8dc6617236cc6dfbd077e48e790b783b65d900b1bf3771362",
+      "role": "layout"
+    },
+    "klayout_version_mismatch": true,
+    "klayout_module_version": "0.30.13"
+  }
+}

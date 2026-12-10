@@ -18,8 +18,10 @@ klt 0.9.2 and 0.10.0 alike). A whole-file comparison therefore reported STALE fo
 netlist that was not stale, and the verdict followed the host's Yosys build rather
 than the design. The comparison drops exactly that first line when the file opens
 with a Yosys banner; every other line, and a fresh netlist by any other Yosys
-revision whose output differs at all, is still compared in full. The analog twin
-`check_analog_netlists.py` drops generator-environment comments for the same reason.
+revision whose output differs at all, is still compared in full. The analog
+netlists get the same treatment from the pinned klt itself: `klt netlist
+--check` reduces the `** sch_path:` / `** sym_path:` comments to file names and
+joins `+` continuation lines before comparing.
 """
 import argparse, hashlib, json, pathlib, re, shutil, subprocess, sys
 

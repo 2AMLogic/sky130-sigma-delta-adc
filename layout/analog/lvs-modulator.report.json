@@ -1,0 +1,1369 @@
+{
+  "schema_version": 3,
+  "engine": "klayout",
+  "layout": {
+    "path": "layout/analog/modulator.gds",
+    "scope": "repo"
+  },
+  "declared_pins": [
+    "bs",
+    "clk",
+    "ibias",
+    "vcm",
+    "vdda",
+    "vinn",
+    "vinp",
+    "vrefn",
+    "vrefp",
+    "vssa"
+  ],
+  "pin_source_cells": [
+    "route__ROUTE$6"
+  ],
+  "rename_declared_pins": true,
+  "reference": {
+    "path": "layout/analog/lvs_reference.spice",
+    "scope": "repo"
+  },
+  "top": "modulator",
+  "reference_top": "MODULATOR",
+  "reference_conversion": {
+    "form": "subckt-call",
+    "deck": "sky130",
+    "device_map": null
+  },
+  "parameter_tolerance": null,
+  "options": {
+    "combine_devices": true,
+    "combine_devices_per_circuit": null,
+    "combine_devices_max_attempts": 5,
+    "flatten_layout": false,
+    "flatten_reference": true,
+    "netgen_setup": null,
+    "parameter_tolerance": null,
+    "compare_parameters": {
+      "res_high_po": [
+        "L",
+        "W"
+      ],
+      "res_xhigh_po": [
+        "L",
+        "W"
+      ],
+      "sky130_fd_pr__model__cap_mim": [
+        "A",
+        "P"
+      ]
+    },
+    "power_connectivity": null,
+    "anchor_top_level_pins": true,
+    "strict_top_level_pin_count": true,
+    "compare_mos_flavour": true,
+    "ignore_mos_bulk": false,
+    "supply_nets": [
+      "VDDA",
+      "VSSA"
+    ],
+    "finfet_bulk": null,
+    "normalize_stacks": false
+  },
+  "hints_applied": null,
+  "constant_nets_applied": null,
+  "status": "match",
+  "power_connectivity": {
+    "status": "unchecked",
+    "reason": "reference.form is 'subckt-call', whose reference netlist carries its own power/ground pins and nets -- they take part in the ordinary compare, so this check (which exists to cover the signal-only 'gate-level-verilog' form) does not apply",
+    "power_pins": [],
+    "power_pins_derivation": null,
+    "instance_count": 0,
+    "expected_nets": null,
+    "unchecked_expected_pins": [],
+    "excluded_pins": [],
+    "well_pin_method": null,
+    "substrate_pin_method": null,
+    "findings": [],
+    "finding_count": 0
+  },
+  "body_verification": {
+    "status": "verified",
+    "reason": null,
+    "device_classes": [],
+    "device_count": 0,
+    "inspected_count": 208,
+    "findings": [],
+    "finding_count": 0
+  },
+  "top_level_pin_anchoring": {
+    "enabled": true,
+    "anchored_pin_count": 10
+  },
+  "device_parameter_coverage": [
+    {
+      "class": "nfet",
+      "device_kind": "mos",
+      "layout_devices": 83,
+      "reference_devices": 83,
+      "compared": [
+        "L",
+        "W"
+      ],
+      "not_compared": [
+        {
+          "parameter": "AS",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "AD",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "PS",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "PD",
+          "reason": "secondary"
+        }
+      ]
+    },
+    {
+      "class": "nfet__lvt",
+      "device_kind": "mos",
+      "layout_devices": 28,
+      "reference_devices": 28,
+      "compared": [
+        "L",
+        "W"
+      ],
+      "not_compared": [
+        {
+          "parameter": "AS",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "AD",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "PS",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "PD",
+          "reason": "secondary"
+        }
+      ]
+    },
+    {
+      "class": "pfet",
+      "device_kind": "mos",
+      "layout_devices": 69,
+      "reference_devices": 69,
+      "compared": [
+        "L",
+        "W"
+      ],
+      "not_compared": [
+        {
+          "parameter": "AS",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "AD",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "PS",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "PD",
+          "reason": "secondary"
+        }
+      ]
+    },
+    {
+      "class": "pfet__lvt",
+      "device_kind": "mos",
+      "layout_devices": 28,
+      "reference_devices": 28,
+      "compared": [
+        "L",
+        "W"
+      ],
+      "not_compared": [
+        {
+          "parameter": "AS",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "AD",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "PS",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "PD",
+          "reason": "secondary"
+        }
+      ]
+    },
+    {
+      "class": "res_high_po",
+      "device_kind": "resistor",
+      "layout_devices": 5,
+      "reference_devices": 5,
+      "compared": [
+        "L",
+        "W"
+      ],
+      "not_compared": [
+        {
+          "parameter": "R",
+          "reason": "placeholder_value"
+        },
+        {
+          "parameter": "A",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "P",
+          "reason": "secondary"
+        }
+      ]
+    },
+    {
+      "class": "res_xhigh_po",
+      "device_kind": "resistor",
+      "layout_devices": 4,
+      "reference_devices": 4,
+      "compared": [
+        "L",
+        "W"
+      ],
+      "not_compared": [
+        {
+          "parameter": "R",
+          "reason": "placeholder_value"
+        },
+        {
+          "parameter": "A",
+          "reason": "secondary"
+        },
+        {
+          "parameter": "P",
+          "reason": "secondary"
+        }
+      ]
+    },
+    {
+      "class": "sky130_fd_pr__model__cap_mim",
+      "device_kind": "capacitor",
+      "layout_devices": 18,
+      "reference_devices": 18,
+      "compared": [
+        "A",
+        "P"
+      ],
+      "not_compared": [
+        {
+          "parameter": "C",
+          "reason": "placeholder_value"
+        }
+      ]
+    }
+  ],
+  "mismatches_omitted": false,
+  "mismatch_count": 11,
+  "error_count": 0,
+  "category_counts": {
+    "device.geometry_not_compared": 2,
+    "device.parameter_excluded": 3,
+    "device.placeholder_value": 3,
+    "topology": 1,
+    "topology.flattened": 1,
+    "topology.top_level_pins_anchored": 1
+  },
+  "category_error_counts": {},
+  "counts": {
+    "nets": {
+      "layout": 105,
+      "reference": 105,
+      "matched": 105
+    },
+    "devices": {
+      "layout": 235,
+      "reference": 235,
+      "matched": 235
+    },
+    "pins": {
+      "layout": 10,
+      "reference": 10,
+      "matched": 10
+    }
+  },
+  "pin_set_difference": {
+    "deck_synthesized_layout_pins": [],
+    "layout_only_pins": [],
+    "layout_only_pins_count": 0,
+    "layout_only_pins_truncated": false,
+    "reference_only_pins": [],
+    "reference_only_pins_count": 0,
+    "reference_only_pins_truncated": false
+  },
+  "ignored_layers": [
+    {
+      "layer": 95,
+      "datatype": 20,
+      "shapes": 304
+    }
+  ],
+  "warnings": [],
+  "device_classes": [
+    "nfet",
+    "pfet",
+    "pnp",
+    "sky130_fd_pr__model__cap_mim",
+    "sky130_fd_pr__model__cap_mim_m4",
+    "resistor",
+    "diode_pw2nd_05v5",
+    "diode_pw2nd_05v5_lvt",
+    "diode_pw2nd_05v5_nvt",
+    "diode_pw2nd_11v0",
+    "diode_pd2nw_05v5",
+    "diode_pd2nw_05v5_lvt",
+    "diode_pd2nw_05v5_hvt",
+    "diode_pd2nw_11v0"
+  ],
+  "environment": {
+    "engine": "klayout",
+    "engine_version": "0.30.13",
+    "netgen_binary": null,
+    "layout_sha256": "050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
+    "reference_sha256": "c430bf08716ac173a1cec860c82d8cc939854f1371d43cf30350e949689f79b9",
+    "extracted_netlist": null
+  },
+  "provenance": {
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.13",
+    "pdk": null,
+    "deck": {
+      "name": "sky130",
+      "content_hash": "sha256:325e3e3961a67f0ea98be5aa5157fff686d63cad5943c2c18bcc8ac5d0f2f1fc",
+      "released": true
+    },
+    "input": {
+      "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
+      "role": "layout"
+    },
+    "klayout_version_mismatch": false
+  },
+  "mismatches": [
+    {
+      "category": "device.geometry_not_compared",
+      "severity": "warning",
+      "description": "device class 'res_high_po' is a resistor class, whose ['A', 'P'] parameter(s) KLayout declares *secondary*: kdb.NetlistComparer compares primary parameters only, so none of them took part in this compare and each is NOT verified -- this resistor's geometry could differ between the two sides by any amount and this run would still report 'match'. The compared parameter(s) were ['L', 'W']. Name them in options.compare_parameters to compare them (see docs/cli/lvs.md, 'device.geometry_not_compared')",
+      "side": "both",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": null,
+        "class": "res_high_po"
+      },
+      "property": null,
+      "details": {
+        "device_kind": "resistor",
+        "compared_parameters": [
+          "L",
+          "W"
+        ],
+        "not_compared_parameters": [
+          "A",
+          "P"
+        ],
+        "layout_devices": 5,
+        "reference_devices": 5
+      },
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.geometry_not_compared",
+      "severity": "warning",
+      "description": "device class 'res_xhigh_po' is a resistor class, whose ['A', 'P'] parameter(s) KLayout declares *secondary*: kdb.NetlistComparer compares primary parameters only, so none of them took part in this compare and each is NOT verified -- this resistor's geometry could differ between the two sides by any amount and this run would still report 'match'. The compared parameter(s) were ['L', 'W']. Name them in options.compare_parameters to compare them (see docs/cli/lvs.md, 'device.geometry_not_compared')",
+      "side": "both",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": null,
+        "class": "res_xhigh_po"
+      },
+      "property": null,
+      "details": {
+        "device_kind": "resistor",
+        "compared_parameters": [
+          "L",
+          "W"
+        ],
+        "not_compared_parameters": [
+          "A",
+          "P"
+        ],
+        "layout_devices": 4,
+        "reference_devices": 4
+      },
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.parameter_excluded",
+      "severity": "warning",
+      "description": "options.compare_parameters scoped device class 'res_high_po' to compare only ['L', 'W'] -- 'R' was excluded from this compare and is NOT verified; a 'match' does not confirm the two sides agree on it (see docs/cli/lvs.md, 'device.parameter_excluded')",
+      "side": "both",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": null,
+        "class": "res_high_po"
+      },
+      "property": null,
+      "details": {
+        "parameter": "R",
+        "compared_parameters": [
+          "L",
+          "W"
+        ]
+      },
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.parameter_excluded",
+      "severity": "warning",
+      "description": "options.compare_parameters scoped device class 'res_xhigh_po' to compare only ['L', 'W'] -- 'R' was excluded from this compare and is NOT verified; a 'match' does not confirm the two sides agree on it (see docs/cli/lvs.md, 'device.parameter_excluded')",
+      "side": "both",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": null,
+        "class": "res_xhigh_po"
+      },
+      "property": null,
+      "details": {
+        "parameter": "R",
+        "compared_parameters": [
+          "L",
+          "W"
+        ]
+      },
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.parameter_excluded",
+      "severity": "warning",
+      "description": "options.compare_parameters scoped device class 'sky130_fd_pr__model__cap_mim' to compare only ['A', 'P'] -- 'C' was excluded from this compare and is NOT verified; a 'match' does not confirm the two sides agree on it (see docs/cli/lvs.md, 'device.parameter_excluded')",
+      "side": "both",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": null,
+        "class": "sky130_fd_pr__model__cap_mim"
+      },
+      "property": null,
+      "details": {
+        "parameter": "C",
+        "compared_parameters": [
+          "A",
+          "P"
+        ]
+      },
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.placeholder_value",
+      "severity": "warning",
+      "description": "reference device class 'RES_HIGH_PO' was converted from a subcircuit call (request.reference.form: \"subckt-call\"), so its 'R' value is the literal 0 placeholder on all 5 reference instance(s) -- klt lvs has no PDK sheet-resistance/capacitance-per-area data to compute a real one. 'R' was therefore excluded from this compare on both sides (layout: 5 instance(s), R 2692.125020571429..21485.701280571426) and the two sides were paired on topology alone -- that dimension of the compare is not independently verified. Supply a reference in the plain-element form carrying real 'R' values to compare it (see docs/cli/lvs.md, 'device.placeholder_value')",
+      "side": "reference",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": null,
+        "class": "RES_HIGH_PO"
+      },
+      "property": null,
+      "details": {
+        "parameter": "R",
+        "device_kind": "resistor",
+        "reference_devices": 5,
+        "layout_devices": 5,
+        "layout_values": [
+          2692.125020571429,
+          5244.339080571428,
+          21485.701280571426
+        ]
+      },
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.placeholder_value",
+      "severity": "warning",
+      "description": "reference device class 'RES_XHIGH_PO' was converted from a subcircuit call (request.reference.form: \"subckt-call\"), so its 'R' value is the literal 0 placeholder on all 4 reference instance(s) -- klt lvs has no PDK sheet-resistance/capacitance-per-area data to compute a real one. 'R' was therefore excluded from this compare on both sides (layout: 4 instance(s), R 2000000) and the two sides were paired on topology alone -- that dimension of the compare is not independently verified. Supply a reference in the plain-element form carrying real 'R' values to compare it (see docs/cli/lvs.md, 'device.placeholder_value')",
+      "side": "reference",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": null,
+        "class": "RES_XHIGH_PO"
+      },
+      "property": null,
+      "details": {
+        "parameter": "R",
+        "device_kind": "resistor",
+        "reference_devices": 4,
+        "layout_devices": 4,
+        "layout_values": [
+          2000000.0
+        ]
+      },
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.placeholder_value",
+      "severity": "warning",
+      "description": "reference device class 'SKY130_FD_PR__MODEL__CAP_MIM' was converted from a subcircuit call (request.reference.form: \"subckt-call\"), so its 'C' value is the literal 0 placeholder on all 18 reference instance(s) -- klt lvs has no PDK sheet-resistance/capacitance-per-area data to compute a real one. 'C' was therefore excluded from this compare on both sides (layout: 18 instance(s), C 1.0534300000000001e-13..3.940872000000001e-12) and the two sides were paired on topology alone -- that dimension of the compare is not independently verified. Supply a reference in the plain-element form carrying real 'C' values to compare it (see docs/cli/lvs.md, 'device.placeholder_value')",
+      "side": "reference",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": null,
+        "class": "SKY130_FD_PR__MODEL__CAP_MIM"
+      },
+      "property": null,
+      "details": {
+        "parameter": "C",
+        "device_kind": "capacitor",
+        "reference_devices": 18,
+        "layout_devices": 18,
+        "layout_values": [
+          1.0534300000000001e-13,
+          9.998670000000001e-13,
+          1.9995766000000003e-12,
+          3.940872000000001e-12
+        ]
+      },
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "topology",
+      "severity": "warning",
+      "description": "device class has no counterpart on the other side, but no devices of this class were extracted either -- not a real topology mismatch: 'pnp'",
+      "side": "layout",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": null,
+        "class": "pnp"
+      },
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "topology.flattened",
+      "severity": "warning",
+      "description": "options.flatten_reference flattened the reference netlist before comparing: 5 circuit(s) were collapsed into 1 top-level circuit(s), substituting every subcircuit-call instance in place -- this compare verified topology only after removing the original hierarchy boundaries on this side (see docs/cli/lvs.md, \"topology.flattened\")",
+      "side": "reference",
+      "net": null,
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "topology.top_level_pins_anchored",
+      "severity": "warning",
+      "description": "10 top-level pin name(s) declared on both sides were anchored by name before comparing (options.anchor_top_level_pins): each one's layout net is asserted to match the reference net of the same-named pin, which the comparer's own topology-only net pairing does not otherwise require. Without it, two boundary nets with identical topology (e.g. two bits of a black-box macro's bus) are interchangeable and a swap between them compares clean -- see docs/cli/lvs.md, \"Top-level pin anchoring\"",
+      "side": "both",
+      "net": null,
+      "device": null,
+      "property": null,
+      "details": {
+        "pins": [
+          "BS",
+          "CLK",
+          "IBIAS",
+          "VCM",
+          "VDDA",
+          "VINN",
+          "VINP",
+          "VREFN",
+          "VREFP",
+          "VSSA"
+        ],
+        "pin_count": 10,
+        "pins_truncated": false
+      },
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    }
+  ],
+  "net_correspondence": [
+    {
+      "layout": "bs",
+      "layout_id": 67,
+      "reference": "BS",
+      "reference_id": 9,
+      "pin": true
+    },
+    {
+      "layout": "\\$68",
+      "layout_id": 66,
+      "reference": "BSN",
+      "reference_id": 20,
+      "pin": false
+    },
+    {
+      "layout": "clk",
+      "layout_id": 48,
+      "reference": "CLK",
+      "reference_id": 8,
+      "pin": true
+    },
+    {
+      "layout": "\\$51",
+      "layout_id": 49,
+      "reference": "CLK_C2A",
+      "reference_id": 44,
+      "pin": false
+    },
+    {
+      "layout": "\\$55",
+      "layout_id": 53,
+      "reference": "CLK_CLKB",
+      "reference_id": 29,
+      "pin": false
+    },
+    {
+      "layout": "\\$56",
+      "layout_id": 54,
+      "reference": "CLK_CORE1",
+      "reference_id": 30,
+      "pin": false
+    },
+    {
+      "layout": "\\$64",
+      "layout_id": 62,
+      "reference": "CLK_CORE2",
+      "reference_id": 42,
+      "pin": false
+    },
+    {
+      "layout": "\\$58",
+      "layout_id": 56,
+      "reference": "CLK_D1_0",
+      "reference_id": 34,
+      "pin": false
+    },
+    {
+      "layout": "\\$59",
+      "layout_id": 57,
+      "reference": "CLK_D1_1",
+      "reference_id": 35,
+      "pin": false
+    },
+    {
+      "layout": "\\$60",
+      "layout_id": 58,
+      "reference": "CLK_D1_2",
+      "reference_id": 36,
+      "pin": false
+    },
+    {
+      "layout": "\\$61",
+      "layout_id": 59,
+      "reference": "CLK_D1_3",
+      "reference_id": 37,
+      "pin": false
+    },
+    {
+      "layout": "\\$53",
+      "layout_id": 51,
+      "reference": "CLK_E1",
+      "reference_id": 33,
+      "pin": false
+    },
+    {
+      "layout": "\\$54",
+      "layout_id": 52,
+      "reference": "CLK_N1",
+      "reference_id": 38,
+      "pin": false
+    },
+    {
+      "layout": "\\$74",
+      "layout_id": 72,
+      "reference": "CLK_NCORE1_M",
+      "reference_id": 32,
+      "pin": false
+    },
+    {
+      "layout": "\\$75",
+      "layout_id": 73,
+      "reference": "CLK_NCORE2_M",
+      "reference_id": 43,
+      "pin": false
+    },
+    {
+      "layout": "\\$76",
+      "layout_id": 74,
+      "reference": "CLK_NPHI1_M",
+      "reference_id": 39,
+      "pin": false
+    },
+    {
+      "layout": "\\$63",
+      "layout_id": 61,
+      "reference": "CLK_P1D",
+      "reference_id": 41,
+      "pin": false
+    },
+    {
+      "layout": "\\$62",
+      "layout_id": 60,
+      "reference": "CLK_P1D_A",
+      "reference_id": 40,
+      "pin": false
+    },
+    {
+      "layout": "\\$57",
+      "layout_id": 55,
+      "reference": "CLK_P2D",
+      "reference_id": 31,
+      "pin": false
+    },
+    {
+      "layout": "\\$65",
+      "layout_id": 63,
+      "reference": "CLK_P2D_A",
+      "reference_id": 45,
+      "pin": false
+    },
+    {
+      "layout": "\\$44",
+      "layout_id": 42,
+      "reference": "CMP_CLKT",
+      "reference_id": 50,
+      "pin": false
+    },
+    {
+      "layout": "\\$48",
+      "layout_id": 46,
+      "reference": "CMP_OUTN1",
+      "reference_id": 47,
+      "pin": false
+    },
+    {
+      "layout": "\\$49",
+      "layout_id": 47,
+      "reference": "CMP_OUTP1",
+      "reference_id": 48,
+      "pin": false
+    },
+    {
+      "layout": "\\$45",
+      "layout_id": 43,
+      "reference": "CMP_TAIL2",
+      "reference_id": 49,
+      "pin": false
+    },
+    {
+      "layout": "\\$47",
+      "layout_id": 45,
+      "reference": "CMP_TAILP",
+      "reference_id": 46,
+      "pin": false
+    },
+    {
+      "layout": "dn",
+      "layout_id": 15,
+      "reference": "DN",
+      "reference_id": 19,
+      "pin": false
+    },
+    {
+      "layout": "\\$67",
+      "layout_id": 65,
+      "reference": "DNN",
+      "reference_id": 18,
+      "pin": false
+    },
+    {
+      "layout": "dp",
+      "layout_id": 1,
+      "reference": "DP",
+      "reference_id": 17,
+      "pin": false
+    },
+    {
+      "layout": "\\$66",
+      "layout_id": 64,
+      "reference": "DPN",
+      "reference_id": 16,
+      "pin": false
+    },
+    {
+      "layout": "\\$102",
+      "layout_id": 98,
+      "reference": "I1_BPI_N",
+      "reference_id": 57,
+      "pin": false
+    },
+    {
+      "layout": "\\$80",
+      "layout_id": 78,
+      "reference": "I1_BPI_P",
+      "reference_id": 51,
+      "pin": false
+    },
+    {
+      "layout": "\\$105",
+      "layout_id": 101,
+      "reference": "I1_BPR_N",
+      "reference_id": 61,
+      "pin": false
+    },
+    {
+      "layout": "\\$81",
+      "layout_id": 79,
+      "reference": "I1_BPR_P",
+      "reference_id": 55,
+      "pin": false
+    },
+    {
+      "layout": "\\$97",
+      "layout_id": 93,
+      "reference": "I1_OTA_CMX",
+      "reference_id": 75,
+      "pin": false
+    },
+    {
+      "layout": "\\$86",
+      "layout_id": 83,
+      "reference": "I1_OTA_CR",
+      "reference_id": 68,
+      "pin": false
+    },
+    {
+      "layout": "\\$90",
+      "layout_id": 87,
+      "reference": "I1_OTA_CS",
+      "reference_id": 74,
+      "pin": false
+    },
+    {
+      "layout": "\\$98",
+      "layout_id": 94,
+      "reference": "I1_OTA_CT",
+      "reference_id": 76,
+      "pin": false
+    },
+    {
+      "layout": "\\$89",
+      "layout_id": 86,
+      "reference": "I1_OTA_FA",
+      "reference_id": 65,
+      "pin": false
+    },
+    {
+      "layout": "\\$88",
+      "layout_id": 85,
+      "reference": "I1_OTA_FB",
+      "reference_id": 67,
+      "pin": false
+    },
+    {
+      "layout": "\\$101",
+      "layout_id": 97,
+      "reference": "I1_OTA_NZ",
+      "reference_id": 77,
+      "pin": false
+    },
+    {
+      "layout": "\\$96",
+      "layout_id": 92,
+      "reference": "I1_OTA_SA",
+      "reference_id": 71,
+      "pin": false
+    },
+    {
+      "layout": "\\$94",
+      "layout_id": 91,
+      "reference": "I1_OTA_SB",
+      "reference_id": 72,
+      "pin": false
+    },
+    {
+      "layout": "\\$93",
+      "layout_id": 90,
+      "reference": "I1_OTA_TAIL",
+      "reference_id": 66,
+      "pin": false
+    },
+    {
+      "layout": "\\$91",
+      "layout_id": 88,
+      "reference": "I1_OTA_VBPD",
+      "reference_id": 73,
+      "pin": false
+    },
+    {
+      "layout": "\\$92",
+      "layout_id": 89,
+      "reference": "I1_OTA_VCN",
+      "reference_id": 70,
+      "pin": false
+    },
+    {
+      "layout": "\\$87",
+      "layout_id": 84,
+      "reference": "I1_OTA_VCP",
+      "reference_id": 69,
+      "pin": false
+    },
+    {
+      "layout": "\\$77",
+      "layout_id": 75,
+      "reference": "I1_PHI1EB",
+      "reference_id": 64,
+      "pin": false
+    },
+    {
+      "layout": "\\$78",
+      "layout_id": 76,
+      "reference": "I1_PHI2B",
+      "reference_id": 63,
+      "pin": false
+    },
+    {
+      "layout": "\\$104",
+      "layout_id": 100,
+      "reference": "I1_RSEL_N",
+      "reference_id": 60,
+      "pin": false
+    },
+    {
+      "layout": "\\$79",
+      "layout_id": 77,
+      "reference": "I1_RSEL_P",
+      "reference_id": 54,
+      "pin": false
+    },
+    {
+      "layout": "inp",
+      "layout_id": 20,
+      "reference": "I1_SUMN",
+      "reference_id": 59,
+      "pin": false
+    },
+    {
+      "layout": "inn",
+      "layout_id": 34,
+      "reference": "I1_SUMP",
+      "reference_id": 53,
+      "pin": false
+    },
+    {
+      "layout": "\\$100",
+      "layout_id": 96,
+      "reference": "I1_TPI_N",
+      "reference_id": 58,
+      "pin": false
+    },
+    {
+      "layout": "\\$82",
+      "layout_id": 80,
+      "reference": "I1_TPI_P",
+      "reference_id": 52,
+      "pin": false
+    },
+    {
+      "layout": "\\$99",
+      "layout_id": 95,
+      "reference": "I1_TPR_N",
+      "reference_id": 62,
+      "pin": false
+    },
+    {
+      "layout": "\\$83",
+      "layout_id": 81,
+      "reference": "I1_TPR_P",
+      "reference_id": 56,
+      "pin": false
+    },
+    {
+      "layout": "\\$8",
+      "layout_id": 6,
+      "reference": "I2_BPI_N",
+      "reference_id": 84,
+      "pin": false
+    },
+    {
+      "layout": "\\$39",
+      "layout_id": 37,
+      "reference": "I2_BPI_P",
+      "reference_id": 78,
+      "pin": false
+    },
+    {
+      "layout": "\\$10",
+      "layout_id": 8,
+      "reference": "I2_BPR_N",
+      "reference_id": 88,
+      "pin": false
+    },
+    {
+      "layout": "\\$42",
+      "layout_id": 40,
+      "reference": "I2_BPR_P",
+      "reference_id": 82,
+      "pin": false
+    },
+    {
+      "layout": "\\$21",
+      "layout_id": 19,
+      "reference": "I2_OTA_CMX",
+      "reference_id": 102,
+      "pin": false
+    },
+    {
+      "layout": "\\$27",
+      "layout_id": 25,
+      "reference": "I2_OTA_CR",
+      "reference_id": 95,
+      "pin": false
+    },
+    {
+      "layout": "\\$26",
+      "layout_id": 24,
+      "reference": "I2_OTA_CS",
+      "reference_id": 101,
+      "pin": false
+    },
+    {
+      "layout": "\\$31",
+      "layout_id": 29,
+      "reference": "I2_OTA_CT",
+      "reference_id": 103,
+      "pin": false
+    },
+    {
+      "layout": "\\$33",
+      "layout_id": 31,
+      "reference": "I2_OTA_FA",
+      "reference_id": 92,
+      "pin": false
+    },
+    {
+      "layout": "\\$34",
+      "layout_id": 32,
+      "reference": "I2_OTA_FB",
+      "reference_id": 94,
+      "pin": false
+    },
+    {
+      "layout": "\\$20",
+      "layout_id": 18,
+      "reference": "I2_OTA_NZ",
+      "reference_id": 104,
+      "pin": false
+    },
+    {
+      "layout": "\\$28",
+      "layout_id": 26,
+      "reference": "I2_OTA_SA",
+      "reference_id": 98,
+      "pin": false
+    },
+    {
+      "layout": "\\$29",
+      "layout_id": 27,
+      "reference": "I2_OTA_SB",
+      "reference_id": 99,
+      "pin": false
+    },
+    {
+      "layout": "\\$32",
+      "layout_id": 30,
+      "reference": "I2_OTA_TAIL",
+      "reference_id": 93,
+      "pin": false
+    },
+    {
+      "layout": "\\$24",
+      "layout_id": 22,
+      "reference": "I2_OTA_VBPD",
+      "reference_id": 100,
+      "pin": false
+    },
+    {
+      "layout": "\\$25",
+      "layout_id": 23,
+      "reference": "I2_OTA_VCN",
+      "reference_id": 97,
+      "pin": false
+    },
+    {
+      "layout": "\\$37",
+      "layout_id": 35,
+      "reference": "I2_OTA_VCP",
+      "reference_id": 96,
+      "pin": false
+    },
+    {
+      "layout": "\\$11",
+      "layout_id": 9,
+      "reference": "I2_PHI1EB",
+      "reference_id": 91,
+      "pin": false
+    },
+    {
+      "layout": "\\$2",
+      "layout_id": 0,
+      "reference": "I2_PHI2B",
+      "reference_id": 90,
+      "pin": false
+    },
+    {
+      "layout": "\\$6",
+      "layout_id": 4,
+      "reference": "I2_RSEL_N",
+      "reference_id": 87,
+      "pin": false
+    },
+    {
+      "layout": "\\$41",
+      "layout_id": 39,
+      "reference": "I2_RSEL_P",
+      "reference_id": 81,
+      "pin": false
+    },
+    {
+      "layout": "inp",
+      "layout_id": 20,
+      "reference": "I2_SUMN",
+      "reference_id": 86,
+      "pin": false
+    },
+    {
+      "layout": "inn",
+      "layout_id": 34,
+      "reference": "I2_SUMP",
+      "reference_id": 80,
+      "pin": false
+    },
+    {
+      "layout": "\\$13",
+      "layout_id": 11,
+      "reference": "I2_TPI_N",
+      "reference_id": 85,
+      "pin": false
+    },
+    {
+      "layout": "\\$40",
+      "layout_id": 38,
+      "reference": "I2_TPI_P",
+      "reference_id": 79,
+      "pin": false
+    },
+    {
+      "layout": "\\$14",
+      "layout_id": 12,
+      "reference": "I2_TPR_N",
+      "reference_id": 89,
+      "pin": false
+    },
+    {
+      "layout": "\\$38",
+      "layout_id": 36,
+      "reference": "I2_TPR_P",
+      "reference_id": 83,
+      "pin": false
+    },
+    {
+      "layout": "ibias",
+      "layout_id": 28,
+      "reference": "IBIAS",
+      "reference_id": 7,
+      "pin": true
+    },
+    {
+      "layout": "\\$73",
+      "layout_id": 71,
+      "reference": "NQB_M",
+      "reference_id": 14,
+      "pin": false
+    },
+    {
+      "layout": "\\$70",
+      "layout_id": 68,
+      "reference": "NQ_M",
+      "reference_id": 10,
+      "pin": false
+    },
+    {
+      "layout": "outn|vinn|voutn",
+      "layout_id": 7,
+      "reference": "O1N",
+      "reference_id": 26,
+      "pin": false
+    },
+    {
+      "layout": "outp|vinp|voutp",
+      "layout_id": 41,
+      "reference": "O1P",
+      "reference_id": 25,
+      "pin": false
+    },
+    {
+      "layout": "VINN|outn|voutn",
+      "layout_id": 17,
+      "reference": "O2N",
+      "reference_id": 28,
+      "pin": false
+    },
+    {
+      "layout": "VINP|outp|voutp",
+      "layout_id": 33,
+      "reference": "O2P",
+      "reference_id": 27,
+      "pin": false
+    },
+    {
+      "layout": "OUTN|outn",
+      "layout_id": 50,
+      "reference": "OUTN",
+      "reference_id": 11,
+      "pin": false
+    },
+    {
+      "layout": "OUTP|outp",
+      "layout_id": 44,
+      "reference": "OUTP",
+      "reference_id": 15,
+      "pin": false
+    },
+    {
+      "layout": "CLK|phi1",
+      "layout_id": 16,
+      "reference": "PHI1",
+      "reference_id": 21,
+      "pin": false
+    },
+    {
+      "layout": "phi1b",
+      "layout_id": 2,
+      "reference": "PHI1B",
+      "reference_id": 22,
+      "pin": false
+    },
+    {
+      "layout": "phi1e",
+      "layout_id": 14,
+      "reference": "PHI1E",
+      "reference_id": 23,
+      "pin": false
+    },
+    {
+      "layout": "phi2",
+      "layout_id": 13,
+      "reference": "PHI2",
+      "reference_id": 24,
+      "pin": false
+    },
+    {
+      "layout": "\\$72",
+      "layout_id": 70,
+      "reference": "Q",
+      "reference_id": 12,
+      "pin": false
+    },
+    {
+      "layout": "\\$71",
+      "layout_id": 69,
+      "reference": "QB",
+      "reference_id": 13,
+      "pin": false
+    },
+    {
+      "layout": "vcm",
+      "layout_id": 10,
+      "reference": "VCM",
+      "reference_id": 6,
+      "pin": true
+    },
+    {
+      "layout": "vdda",
+      "layout_id": 21,
+      "reference": "VDDA",
+      "reference_id": 0,
+      "pin": true
+    },
+    {
+      "layout": "vinn",
+      "layout_id": 99,
+      "reference": "VINN",
+      "reference_id": 3,
+      "pin": true
+    },
+    {
+      "layout": "vinp",
+      "layout_id": 82,
+      "reference": "VINP",
+      "reference_id": 2,
+      "pin": true
+    },
+    {
+      "layout": "vrefn",
+      "layout_id": 3,
+      "reference": "VREFN",
+      "reference_id": 5,
+      "pin": true
+    },
+    {
+      "layout": "vrefp",
+      "layout_id": 5,
+      "reference": "VREFP",
+      "reference_id": 4,
+      "pin": true
+    },
+    {
+      "layout": "vssa",
+      "layout_id": 102,
+      "reference": "VSSA",
+      "reference_id": 1,
+      "pin": true
+    }
+  ]
+}

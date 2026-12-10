@@ -4,7 +4,6 @@
   "t1_item": 1,
   "description": "Analog partition: committed xschem schematic and symbol sources for the clock generator, OTA, integrator and top-level modulator, plus the SPICE netlists derived from them. The quantizer comparator is adopted by pinned reference (DR-003): reuse.lock.json and this repo's local glue are listed, but the vendored comparator.sch and comparator_core.spice are not -- they are pinned upstream artifacts, not sources of this block.",
   "sources": [
-    "design/attest/check_analog_netlists.py",
     "design/clkgen/clkgen.sch",
     "design/clkgen/clkgen.sym",
     "design/integrator/integrator.sch",
@@ -24,10 +23,14 @@
       "generator": "klt netlist",
       "check": {
         "argv": [
-          "python3",
-          "-I",
-          "design/attest/check_analog_netlists.py",
+          "klt",
+          "netlist",
           "design/clkgen/clkgen.sch",
+          "--rcfile",
+          "design/xschemrc",
+          "--block",
+          "--check",
+          "-o",
           "design/clkgen/clkgen.spice"
         ],
         "local_only": true
@@ -38,10 +41,14 @@
       "generator": "klt netlist",
       "check": {
         "argv": [
-          "python3",
-          "-I",
-          "design/attest/check_analog_netlists.py",
+          "klt",
+          "netlist",
           "design/ota/ota_fd.sch",
+          "--rcfile",
+          "design/xschemrc",
+          "--block",
+          "--check",
+          "-o",
           "design/ota/ota_fd.spice"
         ],
         "local_only": true
@@ -52,10 +59,14 @@
       "generator": "klt netlist",
       "check": {
         "argv": [
-          "python3",
-          "-I",
-          "design/attest/check_analog_netlists.py",
+          "klt",
+          "netlist",
           "design/integrator/integrator.sch",
+          "--rcfile",
+          "design/xschemrc",
+          "--block",
+          "--check",
+          "-o",
           "design/integrator/integrator.spice"
         ],
         "local_only": true
@@ -66,10 +77,14 @@
       "generator": "klt netlist",
       "check": {
         "argv": [
-          "python3",
-          "-I",
-          "design/attest/check_analog_netlists.py",
+          "klt",
+          "netlist",
           "design/modulator/modulator.sch",
+          "--rcfile",
+          "design/xschemrc",
+          "--block",
+          "--check",
+          "-o",
           "design/modulator/modulator.spice"
         ],
         "local_only": true

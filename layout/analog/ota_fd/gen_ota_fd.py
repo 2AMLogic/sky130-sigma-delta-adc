@@ -62,27 +62,26 @@ from pathlib import Path
 # run from any working directory.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from layout_common import (L_MET1_PIN,
-                           L_MET3, L_VIA2, L_VIA3,
-                           MET34_SPACE_UM, MET34_W_UM, PAD34_UM, PDK_VARIANT,
-                           VIA2_UM, VIA3_UM,
+from layout_common import (L_MET3, MET34_SPACE_UM, PDK_VARIANT,
                            Anchor, Rect, RouteError,
-                           Router as RouterBase, assert_drc_clean,
+                           Router as RouterBase,
+                           bucket_by_family,
                            collect_anchors as collect_cell_anchors,
                            compose_request, draw_compose_and_drc,
-                           extract_nets, finalize_routing, finish_net,
-                           gen_blocks, group_anchors_by_net, klt_pin,
-                           parse_extract_devices, ring_params, run, run_cli,
-                           snap)
+                           extract_nets, extract_pin_names, finalize_routing,
+                           finish_net, gen_blocks, group_anchors_by_net,
+                           klt_pin, parse_extract_devices, ring_params, run,
+                           run_cli, snap)
 
 # --- sky130A GDS layer numbers ------------------------------------------------
 # The router core's layers (L_MCON/L_MET1/L_MET2/L_VIA), the anchor
-# collection's port layers, the MiM-riser geometry constants
-# (L_MET1_PIN/L_VIA2/L_VIA3, VIA2_UM/VIA3_UM/MET34_*_UM/PAD34_UM, issue #377
-# -- drawn by the shared connect_cap since #445, so imported here for the
-# pin alone) and the net-finishing/compose/DRC helpers all come from
-# layout_common, imported here so the shared-table tests can pin that both
-# generators carry the one definition.
+# collection's port layers, the net-finishing/compose/DRC helpers and the
+# MiM-riser geometry constants (L_MET1_PIN/L_VIA2/L_VIA3,
+# VIA2_UM/VIA3_UM/MET34_W_UM/PAD34_UM, issue #377) all come from
+# layout_common.  The riser constants and the DRC guard are read there too:
+# connect_cap draws the risers since #445 and draw_compose_and_drc calls
+# assert_drc_clean (#377), so this generator imports only the names its own
+# body calls.
 
 # --- PDK pin (mirrors sim/pdk.json) -------------------------------------------
 TOP_CELL = "ota_fd"
@@ -446,13 +445,7 @@ def build(blocks, reports, origins, port_nets):
 
 # --- device-count evidence ----------------------------------------------------
 def count_check(combined: Counter) -> tuple[bool, dict]:
-    found: dict[str, int] = {}
-    other = dict(combined)
-    for family in EXPECTED_DEVICES:
-        hits = [k for k in combined if k.endswith(family)]
-        found[family] = sum(combined[k] for k in hits)
-        for k in hits:
-            other.pop(k, None)
+    found, other = bucket_by_family(combined, EXPECTED_DEVICES)
     ok = found == EXPECTED_DEVICES and not other
     return ok, {
         "expected": {**EXPECTED_DEVICES, "total": sum(EXPECTED_DEVICES.values())},
@@ -522,8 +515,7 @@ def flow(klt_cmd: list[str], pdk_root: Path, out_dir: Path,
     # The eight .subckt ports must come back out of the extractor as named
     # pins: that is what the met1.pin labels are for, and a label that landed
     # on metal the net does not own would silently go missing here.
-    pins_found = sorted(line.split()[-1] for line in netlist.splitlines()
-                        if line.startswith("* pin "))
+    pins_found = extract_pin_names(netlist)
     if pins_found != sorted(PIN_NETS):
         raise RuntimeError(
             f"extracted pins {pins_found} != the eight .subckt ports "

@@ -337,7 +337,7 @@ def run_cli(prog: str, cell_dir: Path, top_cell: str, flow_fn,
 
 
 # --- extracted-netlist parsing ------------------------------------------------
-def _symmetric_terminals(terminals: tuple[str, ...]) -> tuple[str, ...]:
+def symmetric_terminals(terminals: tuple[str, ...]) -> tuple[str, ...]:
     """Normalise a device's terminal order over the terminals it is symmetric in.
 
     A MOSFET's source and drain are interchangeable, and a multi-finger device
@@ -416,24 +416,44 @@ def _x_devices(netlist_text: str):
         yield model, tuple(tok[1:tok.index(model)])
 
 
-def parse_extract_devices(netlist_text: str) -> tuple[Counter, Counter]:
-    """Count extracted devices by model, merging parallel same-net devices.
+def combine_parallel_devices(pairs) -> tuple[Counter, Counter, dict[tuple[str, tuple[str, ...]], int]]:
+    """Count ``(model, terminals)`` devices raw, then merged like an LVS pass.
 
-    One drawn transistor is one line, so a ``splits=8`` leg appears as eight
+    One drawn transistor is one entry, so a ``splits=8`` leg appears as eight
     W=10 devices where the schematic declares one ``mult=8`` device, and a
     16-finger ``mos_array`` appears as 16.  Counting therefore merges devices
     sharing a model and all terminals -- what an LVS "combine parallel
-    devices" pass does -- and reports the raw counts beside the merged ones so
-    the merge is visible rather than silent.
+    devices" pass does -- over the terminals a device is symmetric in, and
+    reports the raw counts beside the merged ones so the merge is visible
+    rather than silent.
+
+    Returns ``(raw, combined, groups)``: the per-model entry count, the
+    per-model count after the merge, and ``groups`` with the entry count of
+    every ``(model, normalised terminals)`` group, so a caller can name the
+    groups the merge folded.  The top-level assembly (issue #29) runs this
+    one function over the flattened schematic as well as over the extracted
+    netlist, so both sides of its device-count comparison get the same
+    combine pass: flattened, the two integrators' OTAs each hold a
+    diode-connected ``ibias`` device with identical terminals, and a
+    combine pass folds that pair on the layout side too.
     """
     raw: Counter = Counter()
-    groups: set[tuple[str, tuple[str, ...]]] = set()
-    for model, terminals in _x_devices(netlist_text):
+    groups: dict[tuple[str, tuple[str, ...]], int] = {}
+    for model, terminals in pairs:
         raw[model] += 1
-        groups.add((model, _symmetric_terminals(terminals)))
+        key = (model, symmetric_terminals(tuple(terminals)))
+        groups[key] = groups.get(key, 0) + 1
     combined: Counter = Counter()
     for model, _terminals in groups:
         combined[model] += 1
+    return raw, combined, groups
+
+
+def parse_extract_devices(netlist_text: str) -> tuple[Counter, Counter]:
+    """Count extracted devices by model, merging parallel same-net devices
+    (see :func:`combine_parallel_devices`, which this runs over the
+    netlist's X-devices)."""
+    raw, combined, _groups = combine_parallel_devices(_x_devices(netlist_text))
     return raw, combined
 
 
@@ -443,6 +463,55 @@ def extract_nets(netlist_text: str) -> list[str]:
     for _model, terminals in _x_devices(netlist_text):
         nets.update(terminals)
     return sorted(nets)
+
+
+def extract_pin_names(netlist_text: str, *,
+                      grouped: bool = False) -> list[str] | list[list[str]]:
+    """The pin names `klt extract` reports, from its `* pin <names>` header.
+
+    One header line per extracted pin, naming the label texts that resolved
+    to it -- several, comma-joined, when more than one met1.pin label landed
+    on the same net (`* pin outn,voutn`).  The default returns each header's
+    name field as the extractor wrote it, sorted, so a shared pin comes back
+    as one `a,b` entry; ``grouped`` splits the field into its label texts and
+    returns one sorted entry per pin, sorted -- the form that keeps the
+    evidence that two differently-named labels share a net.
+
+    The three generators used to carry this as two functions and one inline
+    comprehension (issue #504).
+    """
+    names = [line.split()[-1] for line in netlist_text.splitlines()
+             if line.startswith("* pin ")]
+    if grouped:
+        return sorted(sorted(n.split(",")) for n in names)
+    return sorted(names)
+
+
+def bucket_by_family(counter: Counter,
+                     families) -> tuple[dict[str, int], dict[str, int]]:
+    """Sum a per-model counter onto model families, each named by its suffix.
+
+    The extractor spells a model in full (`sky130_fd_pr__nfet_01v8`) while a
+    cell's netlist table names the family (`nfet_01v8`), so a family is
+    whatever model name ends with it.  Returns the per-family sums, keyed in
+    ``families`` order, and the counts no family matched as a ``{model:
+    count}`` dict; what the sums are compared against, and how the unmatched
+    rest is spelled in the record, stays with each generator's own
+    ``count_check``.  A family with no model sums to 0 rather than going
+    missing, so a dropped device shows up as a count.  A model ending in two
+    families counts toward both: the family table is the caller's, and an
+    overlap in it is for the caller's comparison to see.
+
+    clkgen and gen_ota_fd used to carry the loop twice (issue #504).
+    """
+    found: dict[str, int] = {}
+    other = dict(counter)
+    for family in families:
+        hits = [k for k in counter if k.endswith(family)]
+        found[family] = sum(counter[k] for k in hits)
+        for k in hits:
+            other.pop(k, None)
+    return found, other
 
 
 # --- shared geometry and router core (issue #182) ------------------------------
@@ -741,7 +810,8 @@ class Router:
 
     # -- the ways a net reaches a block ---------------------------------------
     def connect_met1(self, a: Anchor,
-                     col_budget: int | None = None) -> tuple[float, float]:
+                     col_budget: int | None = None, *,
+                     pinned_col: float | None = None) -> tuple[float, float]:
         """Drop a met2 trunk onto this anchor.
 
         Cheapest first: a column that already lies inside the strap, so the
@@ -750,9 +820,16 @@ class Router:
         sideways -- the freedom a 0.42um-wide S/D pad row needs, where every
         net sits on the strap's own y and only a different y can get past a
         neighbour's pad.
+
+        ``pinned_col`` (#487, keyword-only) names the one column to try, in
+        place of the ``columns`` proposal and the budget for this call.  It
+        is still subject to the reservation and met1 checks, so a taken or
+        blocked column raises rather than moving on to another; offering
+        the next candidate is the caller's job.
         """
-        cols = self.columns(a.x0, a.x1, a.xmid)[
-            :self.COL_BUDGET if col_budget is None else col_budget]
+        cols = ([pinned_col] if pinned_col is not None
+                else self.columns(a.x0, a.x1, a.xmid)[
+                    :self.COL_BUDGET if col_budget is None else col_budget])
         for y in self.jog_tracks(a):
             for col in cols:
                 if nm(col) in self.used_cols:
@@ -778,7 +855,8 @@ class Router:
             f"{len(self.used_cols)} columns already taken, "
             f"{len(cols)} free within the budget")
 
-    def connect_cap(self, a: Anchor) -> tuple[float, float]:
+    def connect_cap(self, a: Anchor, *,
+                    pinned_col: float | None = None) -> tuple[float, float]:
         """A MiM terminal: a same-layer run out of the block, then a via
         stack down to met2.
 
@@ -795,6 +873,12 @@ class Router:
         follow in one order: the run and its wires on the riser's plane, the
         landing pad on met3, via3 (met4 only), via2, and the met2 pad -- the
         one riser rectangle ``TAG_METAL_BY_NET`` governs.
+
+        ``pinned_col`` (#487, keyword-only) names the one candidate to try,
+        in place of the ``columns`` proposal for this call.  The neighbour
+        and ``cap_free`` checks still apply, so a refused column raises
+        rather than moving on to another; offering the next candidate is
+        the caller's job.
         """
         if a.plane == "cap3":
             layer, store = L_MET3, self.met3
@@ -804,7 +888,9 @@ class Router:
             x_run = snap(a.x0)
         y_drop = snap(self.cap_escape_y(a))
         vert = Rect.vwire(x_run, a.y, y_drop, MET34_W_UM)
-        for col in self.columns(x_run - 2.0, x_run + 2.0, x_run):
+        cols = ([pinned_col] if pinned_col is not None
+                else self.columns(x_run - 2.0, x_run + 2.0, x_run))
+        for col in cols:
             if not self.neighbours_free(col):
                 continue
             horiz = Rect.hwire(x_run, col, y_drop, MET34_W_UM)
@@ -1032,6 +1118,77 @@ def collect_anchors(cells):
 L_MET1_PIN = (68, 5)
 L_VIA2 = (69, 44)
 L_VIA3 = (70, 44)
+
+# --- shared orientation maths (issue #499) --------------------------------------
+#: `klt gen-compose`'s own `blocks[].orientation` point transforms, mirrored
+#: here so a floorplan can reason about a placed block's bbox and ports
+#: without a round trip.  Kept identical to gen_compose's
+#: `_apply_orientation_um` / `_ORIENTATION_DIRECTION_MAP`;
+#: `check_orientation_agrees()` asserts it for every orientation listed.
+DIR_MAP = {
+    "none": {0: 0, 90: 90, 180: 180, 270: 270},
+    "mirror_x": {0: 180, 90: 90, 180: 0, 270: 270},
+    "mirror_y": {0: 0, 90: 270, 180: 180, 270: 90},
+    "rotate_180": {0: 180, 90: 270, 180: 0, 270: 90},
+}
+
+
+def orient_xy(x: float, y: float, orientation: str) -> tuple[float, float]:
+    if orientation == "mirror_x":
+        return -x, y
+    if orientation == "mirror_y":
+        return x, -y
+    if orientation == "rotate_180":
+        return -x, -y
+    return x, y
+
+
+def orient_bbox(bb: dict, orientation: str) -> dict:
+    x0, y0 = orient_xy(bb["x0"], bb["y0"], orientation)
+    x1, y1 = orient_xy(bb["x1"], bb["y1"], orientation)
+    return {"x0": min(x0, x1), "y0": min(y0, y1),
+            "x1": max(x0, x1), "y1": max(y0, y1)}
+
+
+def check_orientation_agrees(klt_cmd: list[str], out_dir: Path,
+                             report_file: str, bbox_um: dict) -> None:
+    """Assert the orientation maths above matches `klt gen-compose`'s.
+
+    A floorplan places flipped blocks by transforming their reported bbox
+    rather than round-tripping through the composer, so a divergence would
+    move geometry silently.  One throwaway compose of the generator report
+    ``out_dir/report_file`` (whose bbox is ``bbox_um``) in every orientation
+    pins them together.
+    """
+    orientations = list(DIR_MAP)
+    step = 40.0
+    request = {
+        "schema": "klt.gen_compose.request/1",
+        "pdk": {"variant": PDK_VARIANT},
+        "blocks": [{"id": f"o{i}", "generator_report": report_file,
+                    "orientation": o} for i, o in enumerate(orientations)],
+        "placement": {"strategy": "explicit",
+                      "order": [f"o{i}" for i in range(len(orientations))],
+                      "origins_um": {f"o{i}": {"x": step * i, "y": step * i}
+                                     for i in range(len(orientations))}},
+        "connectivity": [],
+        "options": {"cell_name": "orient_probe", "output": "orient_probe.gds"},
+    }
+    (out_dir / "orient.request.json").write_text(json.dumps(request, indent=2) + "\n")
+    r = run([*klt_cmd, "gen-compose", "orient.request.json", "--format", "json"],
+            cwd=out_dir)
+    composed = json.loads(r.stdout)
+    if composed.get("error"):
+        raise RuntimeError(f"orientation check: {composed['error']}")
+    for i, o in enumerate(orientations):
+        want = orient_bbox(bbox_um, o)
+        got = composed["blocks"][i]["bbox_um"]
+        for axis in ("x0", "x1", "y0", "y1"):
+            if abs(want[axis] + step * i - got[axis]) > 1e-6:
+                raise RuntimeError(
+                    f"orientation {o!r}: this script computes {want[axis]}, "
+                    f"klt gen-compose placed {got[axis]}")
+
 
 # --- rule-derived geometry (sky130 deck minimums plus margin) -----------------
 VIA2_UM = 0.20           # via2.1a exact size

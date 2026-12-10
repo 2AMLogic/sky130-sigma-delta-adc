@@ -169,9 +169,9 @@ means drawing two half-width units per device: W=8 x2 and W=2.5 x2. Total
 drawn width equals the schematic's and the device count is unchanged (the two
 units merge, below), but the *per-device* `W` in the layout is half the
 netlist's. This is the same trade the pinned sibling's input pair makes
-(schematic W=13 drawn as 2 x W=6.5). It is recorded here because **#32's LVS
-will see it** as a property difference unless its request compares total width
-rather than per-device `W`.
+(schematic W=13 drawn as 2 x W=6.5). It would matter to LVS only if the compare
+were per drawn device: the modulator-level LVS (#32) sets `combine_devices`, so
+the two half-`W` units sum to the schematic's `W` before `W` is compared.
 
 ## Matched pairs and how each was drawn
 
@@ -388,7 +388,10 @@ wrote over the previous stream):
   (`MCPS`/`MCPR`), a handful of unpaired nfet/pfet devices from the same
   cross-quad unit bookkeeping, and `inp`/`inn` reported merged/split. Those
   findings belong to **#32's** verdict; this probe neither settles nor
-  contradicts it.
+  contradicts it. #32's verdict is the modulator-level compare
+  (`layout/README.md`, "LVS (T1 item 4, analog)"), run with
+  `combine_devices` on: there every device of both OTA instances pairs, `W`
+  is compared after the fold, and none of this probe's findings appears.
 - Two warnings do name the MiM class, and between them they bound what the
   probe verified: the caps matched on **topology alone, pin permutation
   allowed** — neither capacitance nor plate area took part.
@@ -411,12 +414,12 @@ where that envelope belongs.
 - A **DRC-clean signoff** verdict: #31, against the deck and klt build it
   chooses. The 0-violation run above is this issue's evidence that the geometry
   is sane, not a tier claim.
-- An **LVS match**: #32. The extracted netlist does correspond device-for-device
-  and net-for-net to `design/ota/ota_fd.spice`, but no reference-vs-layout
-  signoff envelope is committed and no `match` verdict is claimed here — the
-  #146 plate probe above is a cell-level diagnostic whose own report is
-  `mismatch` on the differences the half-`W` groups above produce, and #32
-  will have to decide how to treat them.
-- **Parasitic extraction** (#35) and **power-delivery checks** (#39).
+- A **standalone LVS report**: the cell is compared, through its two
+  instances, inside the modulator-level LVS (#32, `match`); no report of its
+  own is committed. The #146 plate probe above stays a cell-level diagnostic
+  whose own report is `mismatch`, and it does not compare capacitor values.
+- **Parasitic extraction** (#35). **Power delivery** is checked only inside
+  the assembly: the modulator-level ERC (#39) covers this cell's tap rings; no
+  report of its own is committed.
 - Any **simulated or measured** result. Nothing here was simulated; no number on
   this page comes from ngspice.
