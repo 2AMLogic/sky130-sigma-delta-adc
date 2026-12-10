@@ -4,8 +4,20 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-10
+
+- **PR #199**: comparator-decision: settle the sf/1.620V/-40C trip corner by measurement (DR-012, grounds reporting)
+- **PR #175**: docs(spec): add DR-009 amplifier 1/f line to the 5.3 noise budget, total unchanged
+- **PR #529**: feat(layout): move the comparator pin to 67105a8dd507 and end the DR-014 DRC waiver
+- **Issue #150** (closed): comparator-decision: the trip staircase does not bracket the comparator's trip point at sf/1.620V/-40C
+- **Issue #142** (closed): Decision record: add an amplifier 1/f line to the spec 5.3 noise budget without changing the 80 dB total
+- **Issue #511** (closed): Bump the sky130-comparator pin: the successor layout stream is DRC-clean under the klt 0.10.0 deck, the pinned one carries 158 markers
+
 ### 2026-12-09
 
+- **PR #528**: docs: re-grade item-8 row 14 after analog DRC closure
+- **PR #525**: docs(spec): DR-017 declares digital-in-place post-layout grade a T1 item 7 gap
+- **Issue #527** (closed): Re-grade item-8 envelope row 14 after #31's closure — main is red on the cited-issue gate (blocks PRs #525, #526)
 - **PR #518**: feat(layout): parasitic-annotated decimator STA and P_dig bench (T1 item 5 digital)
 - **PR #522**: feat(layout): gate and cite a waived-clean klt drc report for the assembled top
 - **Issue #31** (closed): T1 item 3 (DRC clean): klt drc clean on both partitions and the assembled ADC, coverage quoted
