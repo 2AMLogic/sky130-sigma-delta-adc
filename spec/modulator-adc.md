@@ -65,7 +65,9 @@ decimated output record, with a single-tone input at the stated amplitude.
   coherent sampling of the input tone to an integer number of cycles in the
   record, stated per run.
 - **Bin bandwidth** — `fout / N` for `N` output samples, stated per run, with
-  the tone-bin and leakage-bin exclusion used.
+  the tone-bin and leakage-bin exclusion used. The unweighted reference
+  estimator excludes DC bins 0–4 and the tone bin ±4 from its noise sum.
+  Report the first retained noise-bin frequency with the result.
 - **Input amplitude** — stated per run in dBFS; "peak SNDR" is the maximum
   over an amplitude sweep, reported with the amplitude at which it occurs.
 
@@ -241,7 +243,7 @@ After discarding the first 12 output words on each path, both FFTs analyse
 65,536 outputs spanning 1639 cycles at 2000.73 Hz (1.220703 Hz/bin).
 The 4-term Blackman-Harris estimator integrates 0–20 kHz and excludes DC
 bins 0–4 and tone bins 1635–1643 from noise plus distortion.
-[Half-scale and −6 dBFS cross-check](../verification/decimator/xcheck-row11-20261203T200607Z.json)
+[Half-scale and −6 dBFS cross-check](../verification/decimator/xcheck-row11-20261207T095653Z.json)
 
 The historical #108 run used −6 dBFS (0.501187 · `VREF`). Its linear estimate
 is 88.23 dB. The simulated brick-wall reading of 4,194,304 modulator clocks
@@ -290,6 +292,12 @@ Assumptions, each stated so it can be challenged:
   and 6.14 × 10⁻¹⁰ V² (68.21 %) through the specified RTL model. The latter
   includes 16-bit rounding. Use that aggregate once when estimating the
   remaining budget. §5.1 gives the simulation conditions and record.
+- [DR-009](decisions/DR-009-flicker-allocation.md) splits the remaining
+  2.86 × 10⁻¹⁰ V² equally. Both integrator OTAs share a 1.43 × 10⁻¹⁰ V²
+  amplifier 1/f line over [1.2207 Hz, 20 kHz]. The other 1.43 × 10⁻¹⁰ V²
+  funds the remaining analog errors and the low-frequency reserve for
+  longer records. DR-009 gives the 45-corner first-stage baseline and
+  the converter-wide grading conditions for both OTAs.
 - Worst-case temperature 125 °C = 398.15 K, so `kT` = 5.497 × 10⁻²¹ J.
 - Sampled noise on a differential input, counting the input and the
   reference sampling phases and both sides: `4·kT / Cs`, spread over
