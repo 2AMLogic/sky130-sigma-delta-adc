@@ -10,6 +10,7 @@ source over the same 45-point grid.
 
     python3 -I sim/comparator-decision/make_request.py     # regenerate decks + requests
     python3 -I sim/comparator-decision/run_decision.py --probe loop   # one local corner
+    python3 -I sim/comparator-decision/run_trip_probe.py              # print the one-corner probe (#150)
     python3 -I sim/comparator-decision/run_decision.py --record      # the 45-point grid
 
 `run_decision.py` submits through `klt sim`, which sends the grid to the batch
@@ -87,8 +88,8 @@ exactly that, and only ever moves between one clock's phi1 and the next
 
 ## Staircase
 
-`STEP_V` is 500 µV, so **500 µV is the resolution of both the offset and the
-hysteresis width.** The sweep is deliberately offset by half a step, so no
+`STEP_V` commands a 500 µV step. The delivered step at each trip sets
+its staircase resolution. The sweep is deliberately offset by half a step, so no
 decision is ever taken on an exactly-zero differential: a latch at its own
 trip point is metastable, and a metastable clock in the middle of the ramp
 would be a bench artefact rather than a measurement.
@@ -110,20 +111,14 @@ failed to bracket the trip a graded failure rather than a quiet number:
 `span_up`/`span_dn`, `step_up`/`step_dn` (it moved, and in the intended
 direction).
 
-**The delivered step is not 500 µV at every corner, and that is not a
-failure.** The step is `(Cs/Ci)·o1d`, so it is only as large as the cell's
-charge transfer. At the low-supply, slow, cold corners that transfer
-collapses — the same corners `sim/integrator-settling` already records as
-unsettled at VDDA = 1.620 V — and the first fleet run measured a 5.6 µV step
-at `ss`/1.620 V/−40 °C against 500 µV at the fast corners, a factor of ~90.
-A narrower sweep in finer steps is a **finer** measurement inside a
-**narrower** bracket, not a wrong one, and what a trip point actually rests
-on is bracketing: `k_up`/`k_dn` say the decision changed strictly inside the
-swept clocks. So the direction gates are a floor at `SWEEP_FLOOR_V` = 2 µV —
-twice ngspice's default `vntol`, i.e. the smallest move that is a move rather
-than solver noise — and not an absolute span. An absolute span would have
-failed those corners for the *integrator's* behaviour rather than the
-comparator's.
+The delivered step depends on the charge transferred through the integrator
+cascade. On the historical grid, `ss`/1.620 V/−40 °C moved just +5.6 µV
+and −6.6 µV at its two flips. Both passed the 2 µV direction floor
+(`SWEEP_FLOOR_V`, twice ngspice's default `vntol`). A small step can
+bracket a trip when the sweep crosses it in both directions. A displaced
+sweep can miss it entirely. The grid tests the flips, clock windows, step
+and span on the delivered waveform. The separate settling bench uses a
+different stimulus.
 
 The record carries `staircase_step_V` per corner and a
 `resolution_range_V` naming the coarsest and finest corner, so no single
@@ -335,36 +330,54 @@ comparator's own outputs resolved in 5.38 ns and the SR latch in 5.05 ns on
 the same clock (the buffers are not the slow part; the latch regeneration at
 1.57 mV of overdrive is).
 
-### Systematic offset and hysteresis — bounded, not resolved
+### Systematic offset and hysteresis on the 2026-11-13 grid
 
 | | value | FS | corner |
 |---|---|---|---|
-| worst \|offset\| | **122 µV** | 1.0e-04 | `sf`/1.620 V/27 °C |
-| … resolution there (±step/2) | ±251 µV | ±2.1e-04 | |
-| hysteresis, upper bound | **697 µV** | 5.8e-04 | `fs`/1.980 V/−40 °C |
-| … lower bound | 0 | 0 | every corner |
+| largest \|offset\| **estimate** (staircase midpoint) | **121.6 µV** | 1.013e-04 | `sf`/1.620 V/27 °C |
+| … resolution there (±step/2) | ±251 µV | ±2.09e-04 | |
+| hysteresis, upper bound (rounded outward) | **697 µV** | 5.81e-04 | `fs`/1.980 V/−40 °C |
+| … lower bound at that corner | 0 | 0 | `fs`/1.980 V/−40 °C |
 | median hysteresis reading | 593 µV ≈ 1.19 steps | | |
 | staircase step | 502 µV (`sf`/1.800 V/125 °C) … 6.6 µV (`ss`/1.620 V/−40 °C) | | |
 
-Both quantities come out **below what this staircase can resolve**: every
-offset is smaller than its own ±step/2, and the median hysteresis reading is
-1.19 steps against the 1.00 step a comparator with no hysteresis at all
-would read. The honest statement is a bound, and it is the one to give model
-B: `comparator_offset` ≤ 1.0e-04 FS and `comparator_hysteresis` ≤ 5.8e-04 FS
-over the 44 bracketed corners. That is consistent with the topology — the
-comparator is symmetric and its latch is reset by `phi1` every clock, so it
-has no memory to carry hysteresis in.
+All 44 bracketed offset estimates are smaller than their respective ±step/2.
+The largest is 1.013e-04 FS ± 2.09e-04 FS. The hysteresis upper bound is
+5.81e-04 FS (rounded outward from 5.80717e-04). These are deterministic
+PVT figures from the historical modulator (SHA-256 `3a7b0cec…`). Model B
+uses these historical estimates and each corner's hysteresis upper bound.
+For example, the `ss`/1.620 V/−40 °C offset input corresponds to +0.994 µV
+with ±3.30 µV resolution. This corner passed both flip gates on a narrow
+sweep (+45/−59 µV spans), with singular-matrix and nonconvergence
+diagnostics. Its staircase hysteresis interval is 14.3–27.5 µV
+(rounded), the only positive lower endpoint among the 44 brackets.
 
-**One corner has no bracketed trip**: `sf`/1.620 V/−40 °C, where the decision
-never flipped on the way up (`flip_up` = 0) — the trip sits above the top of
-the ±2.25 mV sweep. It sets no headline number, it is named in
-`corners_without_a_bracketed_trip`, and it is why `record.json` has
-`pass: false` even though the decision-time claim passes at all 45 corners
-(`pass_by_claim` separates the two). Widening the sweep for it is
-[#150](https://github.com/2AMLogic/sky130-sigma-delta-adc/issues/150); note
-that it is also one of the corners where `sim/integrator-settling` records
-the integrator as unsettled, so the loop it sits in is not a working
-modulator there either.
+**One corner failed the historical trip gate.** At `sf`/1.620 V/−40 °C
+both the comparator and latched decision held low at all 24 sampled clocks.
+The graded rising sweep (clocks 4–12) went from −6.909 to −1.410 mV.
+The falling detector found an already-low decision as its window opened.
+That explains the three failures together: no rising flip, `k_dn = 12`
+outside the falling window, and a positive `step_dn` (+576.4 µV). With
+unknown hysteresis, staying low constrains only `h/2 − offset`. The
+corner contributes no offset or hysteresis bound. It remains filed in
+`record.json`, which reports 44/45 bracketed and `pass = false`. The
+decision-time claim passed at all 45 historical corners.
+[Historical probe](trip-probe-i150.json)
+
+The historical staircase missed its targets even though the matching #92
+standalone settling bench passed **both** integrator load cases at that
+corner. The widely cited 1.620 V settling failures belong to the earlier
+as-built cell. The held waveforms establish the stimulus the comparator
+received, while the physical cause of the displacement remains open.
+[Settling evidence and netlist comparison](../../spec/decisions/DR-012-comparator-trip-bracketing.md#which-settling-evidence-applies)
+
+**The revised modulator brackets this corner with the original sweep.**
+On modulator `d07a9014…`, the graded rising sweep went from −1.729 to
++2.209 mV and the falling span was −4.480 mV. Both outputs flipped up at
+clock 8 and down at clock 19. All bracket checks passed. This one-corner
+simulation supports retaining the staircase at this corner. A current
+grid-wide result requires a new run on that netlist.
+[Revised-netlist probe](trip-probe-i150-d07a9014.json)
 
 **About the committed record's own `pass_criterion` prose (2026-11-15):** it
 describes the `trip` gate as "the sweep spans at least +/-3.5 mV". That gate
@@ -423,7 +436,13 @@ of these, here or anywhere: this repo has no kickback row.
 | `request_loop.json`, `request_trip.json` | generated `klt sim` requests (DR-002 full grid) |
 | `run_decision.py` | submits, gates, derives, writes the record |
 | `test_run_decision.py` | fixture tests for the derivations and the gates |
-| `record.json` | the append-only record |
+| `record.json` | the append-only grid record |
+| `run_trip_probe.py` | runs one corner locally, prints the held nodes and applies the grid bracket checks |
+| `trip-probe-i150.json`, `trip-probe-i150-d07a9014.json` | historical and revised probes at the failed grid corner, respectively. Both committed files (append-only) predate the lag fix in `run_trip_probe.py`: their `designed_o1d_V` column and `o1d_held_minus_designed_V` list are aligned one clock early, so they show a spurious error at every `o1d` transition clock (e.g. clocks 0, 2, 12); only their plateau readings are used. The runner no longer reproduces their `probe_answers` schema either (the historical file uses `threshold_above_every_presented_value` / `max_o2d_presented_V`) |
+
+To save a probe, supply `--write --out <new-name>.json`. The historical
+probe reproduces all 14 comparable grid readings. The revised probe reports
+`cross_check: null` because its modulator differs from the grid's.
 
 `.partials/` (one completed variant, so a fleet capacity refusal on the other
 does not discard 45 corners) and `.artifacts/` (the raw `klt sim` report and
