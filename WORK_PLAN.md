@@ -3,7 +3,7 @@
 Backlog snapshot generated from GitHub labels by the Guide role. See the [roadmap](ROADMAP.md) for project direction. Only the region between the markers is machine-generated.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-09T15:58:40Z (snapshot; compare against live labels)_
+_Generated: 2026-12-09T20:57:49Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -41,16 +41,16 @@ _None._
 
 Issues currently being built (`loom:building`).
 
-- **#31**: T1 item 3 (DRC clean): klt drc clean on both partitions and the assembled ADC, coverage quoted
 - **#35**: T1 item 7 (post-layout verification): klt pex of the modulator with the decimator in place, and an SDF-annotated decimator re-run
 - **#142**: Decision record: add an amplifier 1/f line to the spec 5.3 noise budget without changing the 80 dB total
 - **#150**: comparator-decision: the trip staircase does not bracket the comparator's trip point at sf/1.620V/-40C
+- **#511**: Bump the sky130-comparator pin: the successor layout stream is DRC-clean under the klt 0.10.0 deck, the pinned one carries 158 markers
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-- **#522**: feat(layout): gate and cite a waived-clean klt drc report for the assembled top
+- **#525**: docs(spec): DR-017 declares digital-in-place post-layout grade a T1 item 7 gap
 
 ## Approved (Awaiting Merge)
 
@@ -65,11 +65,11 @@ PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-me
 Issues carrying `loom:curated`.
 
 - **#3**: Track the gap to T1 (klayout-tools design-evidence-tiers.md) *(curated)*
-- **#31**: T1 item 3 (DRC clean): klt drc clean on both partitions and the assembled ADC, coverage quoted *(curated)*
 - **#35**: T1 item 7 (post-layout verification): klt pex of the modulator with the decimator in place, and an SDF-annotated decimator re-run *(curated)*
 - **#142**: Decision record: add an amplifier 1/f line to the spec 5.3 noise budget without changing the 80 dB total *(curated)*
 - **#150**: comparator-decision: the trip staircase does not bracket the comparator's trip point at sf/1.620V/-40C *(curated)*
 - **#290**: DR-001 decision-record change: ratify the long-record cross-check leg that row 2's remaining evidence waits on *(curated)* *(held)*
+- **#511**: Bump the sky130-comparator pin: the successor layout stream is DRC-clean under the klt 0.10.0 deck, the pinned one carries 158 markers *(curated)*
 
 ## Proposed (Architect / Hermit)
 
@@ -88,7 +88,7 @@ _None._
 | Important | 3 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
 | In Progress (`loom:building`) | 4 |
-| Held, no other bucket | 14 |
+| Held, no other bucket | 13 |
 | PRs awaiting review | 1 |
 | Approved PRs awaiting merge | 3 |
 | Curated | 6 |

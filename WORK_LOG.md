@@ -6,6 +6,10 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ### 2026-12-09
 
+- **PR #518**: feat(layout): parasitic-annotated decimator STA and P_dig bench (T1 item 5 digital)
+- **PR #522**: feat(layout): gate and cite a waived-clean klt drc report for the assembled top
+- **Issue #31** (closed): T1 item 3 (DRC clean): klt drc clean on both partitions and the assembled ADC, coverage quoted
+- **Issue #524** (closed): run_drc.py: the top waiver gate's placement translation is only ever tested at a zero offset
 - **PR #521**: fix(attest): drop closed #122 from row 14 Remaining and regenerate envelope
 - **PR #519**: feat(layout): assemble the ADC top and decide the VDDA-to-VDDD crossing (DR-015)
 - **PR #514**: feat: add analog-partition ERC supply evidence for T1 item 11
