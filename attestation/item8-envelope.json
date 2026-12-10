@@ -6,7 +6,7 @@
   "summary": "T1 item 8 (Characterization report): spec rows 6 evidenced, 8 partial, 0 pending; decimator Fmax/area/power 5/7 evidenced, 2 declared gap",
   "source": "measurements/characterization.md",
   "metrics": {
-    "report_sha256": "sha256:acdd1a9c442b8b93085e1b29d207b8d6493a945335e08b190244d9b0e6202ce6",
+    "report_sha256": "sha256:4d6dcf3cef31af6f1d9bf0c55041e1967faeb1ae430b013241530693fc74df71",
     "spec_rows": [
       {
         "row": 1,
@@ -142,11 +142,13 @@
         "evidence": [
           "sim/modulator-pex/report.json",
           "layout/analog/modulator.gds",
-          "layout/digital/sta-spef-decimator.report.json"
+          "layout/digital/sta-spef-decimator.report.json",
+          "layout/analog/drc-modulator-20261209T211532Z.report.json",
+          "layout/digital/drc-decimator-20261209T030003Z.report.json",
+          "layout/top/drc-adc_top-20261209T211759Z.report.json"
         ],
         "issues": [
-          "35",
-          "511"
+          "35"
         ]
       }
     ],
@@ -225,11 +227,14 @@
     ],
     "evidence_sha256": {
       "layout/README.md": "sha256:b02ebfd184166a7217d436268434095ff018d139d27ee214f3234a73d03b0857",
+      "layout/analog/drc-modulator-20261209T211532Z.report.json": "sha256:28261008602cd1819a114e93c335fe9ac1b132632bd4c1bd85ce8b77e3491c86",
       "layout/analog/modulator.gds": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
       "layout/digital/decimator.gds": "sha256:211d42ef71f676bb26b16fb0feef6ed3db8fc9ec7c99033ce074e8a66458d676",
+      "layout/digital/drc-decimator-20261209T030003Z.report.json": "sha256:0c0b4cdef93ca3bca49564f0e633700612a3d96e53e5da533c006fc55c5ea13c",
       "layout/digital/power/power-decimator.json": "sha256:f2dbb7138eb92945e513bac20a7de304158a58c63c0593895d76af61c64ad4d2",
       "layout/digital/sta-decimator.report.json": "sha256:f39a9fcbc1220744fd0496aba1a68f366bcbe20aad736b8172032f05d06c57e2",
       "layout/digital/sta-spef-decimator.report.json": "sha256:7a1752072aa4219cd02bed4a48455c245650a42012d8d279dbc0e1d0147a56b0",
+      "layout/top/drc-adc_top-20261209T211759Z.report.json": "sha256:afe8dbc5d8efdf3e4823ba9ae0533e8bf6bce8404629fad61fb949dcf4103a81",
       "rtl/decimator.v": "sha256:2a77b51270910bdee6cfa421af221768bbd1dc0d9ca1afd69580b2f9c69b7376",
       "sim/bmodel/item5-model-run.json": "sha256:85a735f0eebc7997f912f00273ce76096300e9334b4787b6ebb1e62edc0b4646",
       "sim/bmodel/model.py": "sha256:fa93b8b16a8e04aa1256efefadf50480c786ef62f2fd7d4d6babbf52a3099299",
@@ -243,8 +248,7 @@
     "pending_issues": [
       "35",
       "138",
-      "148",
-      "511"
+      "148"
     ]
   }
 }
