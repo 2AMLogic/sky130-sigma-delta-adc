@@ -314,7 +314,14 @@ def group_of(instance):
     return "cell_switches_and_passives"
 
 
-def band_summary(block):
+# Bands whose per-device lists the screen keeps: the two the first-stage
+# estimate reads per device (the grading band and the power that folds). The
+# other bands keep their totals and device groups only, which is what made
+# the committed screen 3 MB before this cut.
+KEEP_DEVICE_BANDS = ("grade", "folded")
+
+
+def band_summary(block, keep_devices=True):
     """One band's flicker / thermal split, total and by device group, in V^2."""
     dev, mech = block["devices"], block["by_mechanism_V2"]
     flick = mech.get(rn.DEV_FLICKER, 0.0)
@@ -333,9 +340,9 @@ def band_summary(block):
             "closure_devices_rel": block["closure_devices_rel"],
             "closure_mechanisms_rel": block["closure_mechanisms_rel"],
             "by_group_V2": dict(sorted(by_group.items(), key=lambda kv: -kv[1])),
-            "devices_V2": dict(sorted(dev.items(), key=lambda kv: -kv[1])),
-            "flicker_by_device_V2": dict(sorted(block["flicker_by_device_V2"].items(),
-                                                key=lambda kv: -kv[1]))}
+            **({"devices_V2": dict(sorted(dev.items(), key=lambda kv: -kv[1])),
+                "flicker_by_device_V2": dict(sorted(block["flicker_by_device_V2"].items(),
+                                                    key=lambda kv: -kv[1]))} if keep_devices else {})}
 
 
 def project(bands_raw, referral_v, osr=OSR):
@@ -448,7 +455,8 @@ def screen_one(pdk_lib, name, overrides, ibias_a):
     s_log = run_ngspice(settling_deck(pdk_lib, ota, ibias_a))
     settle = _parse_settling(s_log)
     area, four_area = gate_area_um2(text)
-    bands = {f"{b}_{o}": band_summary(blocks[f"{b}_{o}"]) for b, *_ in BANDS for o, _ in OUTPUTS}
+    bands = {f"{b}_{o}": band_summary(blocks[f"{b}_{o}"], b in KEEP_DEVICE_BANDS and o == "nqci")
+             for b, *_ in BANDS for o, _ in OUTPUTS}
     caps = rn.drawn_caps()
     return {
         "overrides_W_L_um": {k: list(v) for k, v in overrides.items()},
