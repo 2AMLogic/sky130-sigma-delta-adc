@@ -528,9 +528,12 @@ class Record(unittest.TestCase):
         k1 = rn.drawn_ratio()
         poles, _ = rn.gain_poles()
         rows = rn.regrade(self.rec, k1, k1, poles, 1.0 / k1)
-        for cid in ("tt/1.800V/27C", "ss/1.980V/125C"):
-            for key in ("flicker_V2", "thermal_V2", "thermal_upper_V2", "thermal_verdict"):
-                self.assertEqual(rows[cid]["grade"][key], self.corners[cid]["grade"][key], (cid, key))
+        for cid, corner in self.corners.items():
+            actual = rows[cid]["grade"]
+            expected = corner["grade"]
+            for key in ("flicker_V2", "thermal_V2", "thermal_upper_V2"):
+                self.assertAlmostEqual(actual[key], expected[key], delta=1e-14 * expected[key], msg=(cid, key))
+            self.assertEqual(actual["thermal_verdict"], expected["thermal_verdict"], cid)
 
 
 if __name__ == "__main__":
