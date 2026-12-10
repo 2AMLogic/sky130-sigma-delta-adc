@@ -19,7 +19,7 @@
     "netlist_adaptation": null,
     "device_count": 396,
     "net_count": 105,
-    "netlist_sha256": "8abf20dc78f59272da2561d2015e5b026d1b313ce0f4d06de0da4508bca20b1f",
+    "netlist_sha256": "1a4d43b149d7f6567cc0f618734c15147fbdb8af609cf1126d22b5996f487edb",
     "model": {
       "capacitance": "net-to-ground for every net's own (non-coupled) area/perimeter, plus net-to-net for the vertical-overlap coupling `coupling` describes below -- a coupled net pair gets a direct capacitor between their two hub nodes, not just capacitors to the deck's ground/substrate net",
       "coupling": "vertical overlap (crossover) unconditionally -- where one net's conductor on an adjacent metal level sits directly over another *distinct* net's conductor, that overlap area is charged between the two nets instead of to ground (issue #760) -- plus lateral (same-layer, sidewall) coupling, but only for a net pair naming one of the caller's declared `--critical-net` nets (issue #976): facing-edge length within that layer's own minimum-spacing lookback is charged between the two nets, *additively* (not deducted from either net's substrate fringe term, unlike the vertical case -- a known simplification). Any same-layer pair with neither side named `--critical-net`, and fringe shielding in general, are still not modelled",
@@ -1067,8 +1067,8 @@
           }
         },
         {
-          "net": "\\$34",
-          "net_id": 34,
+          "net": "\\$33",
+          "net_id": 33,
           "rc_model": "lumped",
           "integrity": {
             "open": {
@@ -1116,8 +1116,8 @@
           }
         },
         {
-          "net": "\\$35",
-          "net_id": 35,
+          "net": "\\$34",
+          "net_id": 34,
           "rc_model": "lumped",
           "integrity": {
             "open": {
@@ -1496,8 +1496,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 9.118182,
-              "computed_ff": 9.118182,
+              "declared_ff": 10.219136,
+              "computed_ff": 10.219136,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -1545,8 +1545,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 4.373331,
-              "computed_ff": 4.373331,
+              "declared_ff": 3.954834,
+              "computed_ff": 3.954834,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -1557,8 +1557,8 @@
           }
         },
         {
-          "net": "\\$46",
-          "net_id": 46,
+          "net": "\\$47",
+          "net_id": 47,
           "rc_model": "lumped",
           "integrity": {
             "open": {
@@ -1594,8 +1594,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 4.013191,
-              "computed_ff": 4.013191,
+              "declared_ff": 4.439873,
+              "computed_ff": 4.439873,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -1643,8 +1643,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 8.966768,
-              "computed_ff": 8.966768,
+              "declared_ff": 9.903404,
+              "computed_ff": 9.903404,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -1692,8 +1692,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 8.435661,
-              "computed_ff": 8.435661,
+              "declared_ff": 9.292469,
+              "computed_ff": 9.292469,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -1986,8 +1986,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 5.196006,
-              "computed_ff": 5.196006,
+              "declared_ff": 15.697044,
+              "computed_ff": 15.697044,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -2035,8 +2035,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 5.193983,
-              "computed_ff": 5.193983,
+              "declared_ff": 5.196006,
+              "computed_ff": 5.196006,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -2182,8 +2182,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 5.273651,
-              "computed_ff": 5.273651,
+              "declared_ff": 5.193983,
+              "computed_ff": 5.193983,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -2231,8 +2231,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 5.198029,
-              "computed_ff": 5.198029,
+              "declared_ff": 5.273651,
+              "computed_ff": 5.273651,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -2280,8 +2280,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 5.277697,
-              "computed_ff": 5.277697,
+              "declared_ff": 5.198029,
+              "computed_ff": 5.198029,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -2329,8 +2329,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 6.512135,
-              "computed_ff": 6.512135,
+              "declared_ff": 5.277697,
+              "computed_ff": 5.277697,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -2378,8 +2378,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 5.210756,
-              "computed_ff": 5.210756,
+              "declared_ff": 6.512135,
+              "computed_ff": 6.512135,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -2427,8 +2427,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 15.697044,
-              "computed_ff": 15.697044,
+              "declared_ff": 5.210756,
+              "computed_ff": 5.210756,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -3652,8 +3652,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 14.521804,
-              "computed_ff": 14.521804,
+              "declared_ff": 13.2133,
+              "computed_ff": 13.2133,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -3701,8 +3701,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 13.2133,
-              "computed_ff": 13.2133,
+              "declared_ff": 14.521804,
+              "computed_ff": 14.521804,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -3995,8 +3995,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 124.938492,
-              "computed_ff": 124.938492,
+              "declared_ff": 125.447584,
+              "computed_ff": 125.447584,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -4044,8 +4044,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 1006.506113,
-              "computed_ff": 1006.506113,
+              "declared_ff": 1006.660747,
+              "computed_ff": 1006.660747,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -4093,8 +4093,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 19.072065,
-              "computed_ff": 19.072065,
+              "declared_ff": 19.335619,
+              "computed_ff": 19.335619,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -4106,7 +4106,7 @@
         },
         {
           "net": "OUTP|outp",
-          "net_id": 47,
+          "net_id": 46,
           "rc_model": "lumped",
           "integrity": {
             "open": {
@@ -4142,8 +4142,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 20.689919,
-              "computed_ff": 20.689919,
+              "declared_ff": 20.926117,
+              "computed_ff": 20.926117,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -4191,8 +4191,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 685.481516,
-              "computed_ff": 685.481516,
+              "declared_ff": 686.523876,
+              "computed_ff": 686.523876,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -4240,8 +4240,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 105.154114,
-              "computed_ff": 105.154114,
+              "declared_ff": 105.606425,
+              "computed_ff": 105.606425,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -4253,7 +4253,7 @@
         },
         {
           "net": "VINP|outp|voutp",
-          "net_id": 36,
+          "net_id": 35,
           "rc_model": "lumped",
           "integrity": {
             "open": {
@@ -4289,8 +4289,8 @@
             },
             "capacitance": {
               "status": "pass",
-              "declared_ff": 106.087337,
-              "computed_ff": 106.087337,
+              "declared_ff": 106.239601,
+              "computed_ff": 106.239601,
               "delta_ff": 0.0,
               "reason": null,
               "tolerance": {
@@ -4547,7 +4547,7 @@
         },
         {
           "net": "inn",
-          "net_id": 33,
+          "net_id": 36,
           "rc_model": "lumped",
           "integrity": {
             "open": {
@@ -5294,824 +5294,26 @@
           "environment": {
             "engine": "ngspice",
             "engine_version": "47",
-            "ngspice_binary": "/usr/local/bin/ngspice",
+            "ngspice_binary": null,
             "engine_host": "worker",
             "client_ngspice_binary": "/home/ubuntu/.local/bin/ngspice",
             "remote": {
-              "fleet": [
-                {
-                  "provider": "aws-batch-fleet",
-                  "job_id": "klt-sim-1b31e620d907",
-                  "image_profile": "sim",
-                  "region": "us-east-1",
-                  "instance_id": "i-011c5fb870357bc7b",
-                  "instance_type": "m7i.4xlarge",
-                  "availability_zone": "us-east-1b",
-                  "ami_id": "ami-01b98ef0fd8bb0910",
-                  "lifecycle": "spot",
-                  "spot": true,
-                  "state": "failed",
-                  "exit_code": "3",
-                  "concurrency": "1",
-                  "physical_cores": "8",
-                  "elapsed_seconds": 311,
-                  "client_submitted_at": "2026-12-09T04:46:47.079117Z",
-                  "client_launched_at": "2026-12-09T04:47:09.972475Z",
-                  "client_status_terminal_at": "2026-12-09T04:52:49.853111Z",
-                  "client_collected_at": "2026-12-09T04:52:50.663227Z",
-                  "runner_netlist_closure": [
-                    {
-                      "sha256": "b4b943bcda5e0bcae3e9b62c325964d479db20fd0cfe634a71527bdc8c1ab356"
-                    },
-                    {
-                      "sha256": "f9f0ed660ad48c9cd0ec6132cc5a9e615242777b0b9ba5b2d98da2ff1cff21d4"
-                    }
-                  ],
-                  "netlist_closure_verified_by": "worker",
-                  "runner_klt_version": "0.10.0",
-                  "client_klt_version": "0.10.0",
-                  "runner_compatibility": "match",
-                  "runner_request_features": {
-                    "required": [
-                      "measurements[].expr",
-                      "corners.units"
-                    ],
-                    "missing": [],
-                    "status": "supported"
-                  },
-                  "worker_environment": {
-                    "capture": "ok",
-                    "simulator": {
-                      "requested_binary": "ngspice",
-                      "binary_source": "PATH",
-                      "selected_path": "/usr/local/bin/ngspice",
-                      "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
-                      "version_probe": "ok",
-                      "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314"
-                    },
-                    "pdk": {
-                      "variant": "sky130A",
-                      "root": "/opt/pdk",
-                      "stamp_scheme": "sources-sha256",
-                      "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
-                      "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
-                      "models_staged": false,
-                      "stamp_scope": "executed",
-                      "install": null,
-                      "store_layout": "flat"
-                    },
-                    "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
-                    "omp_num_threads": null,
-                    "image_manifest": null,
-                    "model_inputs": null,
-                    "diagnostics": [],
-                    "pdk_stamp_comparison": {
-                      "status": "match"
-                    },
-                    "ngspice_init": {
-                      "source": "none",
-                      "lines": null,
-                      "sha256": null
-                    },
-                    "threads_per_worker": null,
-                    "engine_build_comparison": {
-                      "status": "match",
-                      "digest": "mismatch"
-                    }
-                  },
-                  "runner_model_inputs": null,
-                  "exit_reason": {
-                    "exit_code": 3,
-                    "report_status": "fail",
-                    "nothing_checked": false,
-                    "nothing_checked_reasons": [],
-                    "message": "klt sim exited 3 (a corner or measurement failed): aggregate status 'fail'; the job state is failed because of this verdict exit code, not a runner crash and not the whole-job ceiling (a ceiling kill reports state timeout, exit 124)",
-                    "units": {
-                      "total": 1,
-                      "by_status": {
-                        "fail": 1
-                      },
-                      "first_not_passed": [
-                        {
-                          "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
-                          "status": "fail",
-                          "code": "singular_matrix",
-                          "message": "Warning: singular matrix:  check node xmod.xi2.xota.xrcm1.xsky130_fd_pr__res_xhigh_po_0p35.ra"
-                        }
-                      ]
-                    }
-                  },
-                  "runner_models_lib_sha256": "17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
-                  "runner_corner_section_libs": null,
-                  "runner_osdi_preload": null,
-                  "resumed": false,
-                  "models_lib_comparison": {
-                    "status": "match"
-                  }
-                },
-                {
-                  "provider": "aws-batch-fleet",
-                  "job_id": "klt-sim-c0f2eba7d3ec",
-                  "image_profile": "sim",
-                  "region": "us-east-1",
-                  "instance_id": "i-01746557cb66b780d",
-                  "instance_type": "c7i.4xlarge",
-                  "availability_zone": "us-east-1c",
-                  "ami_id": "ami-01b98ef0fd8bb0910",
-                  "lifecycle": "spot",
-                  "spot": true,
-                  "state": "failed",
-                  "exit_code": "3",
-                  "concurrency": "1",
-                  "physical_cores": "8",
-                  "elapsed_seconds": 302,
-                  "client_submitted_at": "2026-12-09T04:46:47.081158Z",
-                  "client_launched_at": "2026-12-09T04:47:09.945391Z",
-                  "client_status_terminal_at": "2026-12-09T04:52:49.860647Z",
-                  "client_collected_at": "2026-12-09T04:52:50.664876Z",
-                  "runner_netlist_closure": [
-                    {
-                      "sha256": "b4b943bcda5e0bcae3e9b62c325964d479db20fd0cfe634a71527bdc8c1ab356"
-                    },
-                    {
-                      "sha256": "f9f0ed660ad48c9cd0ec6132cc5a9e615242777b0b9ba5b2d98da2ff1cff21d4"
-                    }
-                  ],
-                  "netlist_closure_verified_by": "worker",
-                  "runner_klt_version": "0.10.0",
-                  "client_klt_version": "0.10.0",
-                  "runner_compatibility": "match",
-                  "runner_request_features": {
-                    "required": [
-                      "measurements[].expr",
-                      "corners.units"
-                    ],
-                    "missing": [],
-                    "status": "supported"
-                  },
-                  "worker_environment": {
-                    "capture": "ok",
-                    "simulator": {
-                      "requested_binary": "ngspice",
-                      "binary_source": "PATH",
-                      "selected_path": "/usr/local/bin/ngspice",
-                      "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
-                      "version_probe": "ok",
-                      "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314"
-                    },
-                    "pdk": {
-                      "variant": "sky130A",
-                      "root": "/opt/pdk",
-                      "stamp_scheme": "sources-sha256",
-                      "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
-                      "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
-                      "models_staged": false,
-                      "stamp_scope": "executed",
-                      "install": null,
-                      "store_layout": "flat"
-                    },
-                    "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
-                    "omp_num_threads": null,
-                    "image_manifest": null,
-                    "model_inputs": null,
-                    "diagnostics": [],
-                    "pdk_stamp_comparison": {
-                      "status": "match"
-                    },
-                    "ngspice_init": {
-                      "source": "none",
-                      "lines": null,
-                      "sha256": null
-                    },
-                    "threads_per_worker": null,
-                    "engine_build_comparison": {
-                      "status": "match",
-                      "digest": "mismatch"
-                    }
-                  },
-                  "runner_model_inputs": null,
-                  "exit_reason": {
-                    "exit_code": 3,
-                    "report_status": "fail",
-                    "nothing_checked": false,
-                    "nothing_checked_reasons": [],
-                    "message": "klt sim exited 3 (a corner or measurement failed): aggregate status 'fail'; the job state is failed because of this verdict exit code, not a runner crash and not the whole-job ceiling (a ceiling kill reports state timeout, exit 124)",
-                    "units": {
-                      "total": 1,
-                      "by_status": {
-                        "fail": 1
-                      },
-                      "first_not_passed": [
-                        {
-                          "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
-                          "status": "fail",
-                          "code": "singular_matrix",
-                          "message": "Warning: singular matrix:  check node xmod.xi2.xota.xrz.ra"
-                        }
-                      ]
-                    }
-                  },
-                  "runner_models_lib_sha256": "17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
-                  "runner_corner_section_libs": null,
-                  "runner_osdi_preload": null,
-                  "resumed": false,
-                  "models_lib_comparison": {
-                    "status": "match"
-                  }
-                },
-                {
-                  "provider": "aws-batch-fleet",
-                  "job_id": "klt-sim-f3d0dd522b7b",
-                  "image_profile": "sim",
-                  "region": "us-east-1",
-                  "instance_id": "i-0a9ea67a8afad4980",
-                  "instance_type": "m7i.4xlarge",
-                  "availability_zone": "us-east-1c",
-                  "ami_id": "ami-01b98ef0fd8bb0910",
-                  "lifecycle": "spot",
-                  "spot": true,
-                  "state": "failed",
-                  "exit_code": "3",
-                  "concurrency": "1",
-                  "physical_cores": "8",
-                  "elapsed_seconds": 320,
-                  "client_submitted_at": "2026-12-09T04:46:47.081828Z",
-                  "client_launched_at": "2026-12-09T04:47:09.938325Z",
-                  "client_status_terminal_at": "2026-12-09T04:52:49.865304Z",
-                  "client_collected_at": "2026-12-09T04:52:50.657237Z",
-                  "runner_netlist_closure": [
-                    {
-                      "sha256": "b4b943bcda5e0bcae3e9b62c325964d479db20fd0cfe634a71527bdc8c1ab356"
-                    },
-                    {
-                      "sha256": "f9f0ed660ad48c9cd0ec6132cc5a9e615242777b0b9ba5b2d98da2ff1cff21d4"
-                    }
-                  ],
-                  "netlist_closure_verified_by": "worker",
-                  "runner_klt_version": "0.10.0",
-                  "client_klt_version": "0.10.0",
-                  "runner_compatibility": "match",
-                  "runner_request_features": {
-                    "required": [
-                      "measurements[].expr",
-                      "corners.units"
-                    ],
-                    "missing": [],
-                    "status": "supported"
-                  },
-                  "worker_environment": {
-                    "capture": "ok",
-                    "simulator": {
-                      "requested_binary": "ngspice",
-                      "binary_source": "PATH",
-                      "selected_path": "/usr/local/bin/ngspice",
-                      "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
-                      "version_probe": "ok",
-                      "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314"
-                    },
-                    "pdk": {
-                      "variant": "sky130A",
-                      "root": "/opt/pdk",
-                      "stamp_scheme": "sources-sha256",
-                      "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
-                      "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
-                      "models_staged": false,
-                      "stamp_scope": "executed",
-                      "install": null,
-                      "store_layout": "flat"
-                    },
-                    "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
-                    "omp_num_threads": null,
-                    "image_manifest": null,
-                    "model_inputs": null,
-                    "diagnostics": [],
-                    "pdk_stamp_comparison": {
-                      "status": "match"
-                    },
-                    "ngspice_init": {
-                      "source": "none",
-                      "lines": null,
-                      "sha256": null
-                    },
-                    "threads_per_worker": null,
-                    "engine_build_comparison": {
-                      "status": "match",
-                      "digest": "mismatch"
-                    }
-                  },
-                  "runner_model_inputs": null,
-                  "exit_reason": {
-                    "exit_code": 3,
-                    "report_status": "fail",
-                    "nothing_checked": false,
-                    "nothing_checked_reasons": [],
-                    "message": "klt sim exited 3 (a corner or measurement failed): aggregate status 'fail'; the job state is failed because of this verdict exit code, not a runner crash and not the whole-job ceiling (a ceiling kill reports state timeout, exit 124)",
-                    "units": {
-                      "total": 1,
-                      "by_status": {
-                        "fail": 1
-                      },
-                      "first_not_passed": [
-                        {
-                          "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
-                          "status": "fail",
-                          "code": "singular_matrix",
-                          "message": "Warning: singular matrix:  check node xmod.xi2.xota.nz"
-                        }
-                      ]
-                    }
-                  },
-                  "runner_models_lib_sha256": "17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
-                  "runner_corner_section_libs": null,
-                  "runner_osdi_preload": null,
-                  "resumed": false,
-                  "models_lib_comparison": {
-                    "status": "match"
-                  }
-                },
-                {
-                  "provider": "aws-batch-fleet",
-                  "job_id": "klt-sim-0850dc838f6f",
-                  "image_profile": "sim",
-                  "region": "us-east-1",
-                  "instance_id": "i-08f54cf91ab8c2c2c",
-                  "instance_type": "c7i.4xlarge",
-                  "availability_zone": "us-east-1a",
-                  "ami_id": "ami-01b98ef0fd8bb0910",
-                  "lifecycle": "spot",
-                  "spot": true,
-                  "state": "failed",
-                  "exit_code": "3",
-                  "concurrency": "1",
-                  "physical_cores": "8",
-                  "elapsed_seconds": 328,
-                  "client_submitted_at": "2026-12-09T04:52:50.810006Z",
-                  "client_launched_at": "2026-12-09T04:53:13.771197Z",
-                  "client_status_terminal_at": "2026-12-09T04:58:53.631805Z",
-                  "client_collected_at": "2026-12-09T04:58:54.449993Z",
-                  "runner_netlist_closure": [
-                    {
-                      "sha256": "b4b943bcda5e0bcae3e9b62c325964d479db20fd0cfe634a71527bdc8c1ab356"
-                    },
-                    {
-                      "sha256": "f9f0ed660ad48c9cd0ec6132cc5a9e615242777b0b9ba5b2d98da2ff1cff21d4"
-                    }
-                  ],
-                  "netlist_closure_verified_by": "worker",
-                  "runner_klt_version": "0.10.0",
-                  "client_klt_version": "0.10.0",
-                  "runner_compatibility": "match",
-                  "runner_request_features": {
-                    "required": [
-                      "measurements[].expr",
-                      "corners.units"
-                    ],
-                    "missing": [],
-                    "status": "supported"
-                  },
-                  "worker_environment": {
-                    "capture": "ok",
-                    "simulator": {
-                      "requested_binary": "ngspice",
-                      "binary_source": "PATH",
-                      "selected_path": "/usr/local/bin/ngspice",
-                      "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
-                      "version_probe": "ok",
-                      "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314"
-                    },
-                    "pdk": {
-                      "variant": "sky130A",
-                      "root": "/opt/pdk",
-                      "stamp_scheme": "sources-sha256",
-                      "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
-                      "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
-                      "models_staged": false,
-                      "stamp_scope": "executed",
-                      "install": null,
-                      "store_layout": "flat"
-                    },
-                    "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
-                    "omp_num_threads": null,
-                    "image_manifest": null,
-                    "model_inputs": null,
-                    "diagnostics": [],
-                    "pdk_stamp_comparison": {
-                      "status": "match"
-                    },
-                    "ngspice_init": {
-                      "source": "none",
-                      "lines": null,
-                      "sha256": null
-                    },
-                    "threads_per_worker": null,
-                    "engine_build_comparison": {
-                      "status": "match",
-                      "digest": "mismatch"
-                    }
-                  },
-                  "runner_model_inputs": null,
-                  "exit_reason": {
-                    "exit_code": 3,
-                    "report_status": "fail",
-                    "nothing_checked": false,
-                    "nothing_checked_reasons": [],
-                    "message": "klt sim exited 3 (a corner or measurement failed): aggregate status 'fail'; the job state is failed because of this verdict exit code, not a runner crash and not the whole-job ceiling (a ceiling kill reports state timeout, exit 124)",
-                    "units": {
-                      "total": 1,
-                      "by_status": {
-                        "fail": 1
-                      },
-                      "first_not_passed": [
-                        {
-                          "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
-                          "status": "fail",
-                          "code": "singular_matrix",
-                          "message": "Warning: singular matrix:  check node xmod.xcmp.xr_lp.ra"
-                        }
-                      ]
-                    }
-                  },
-                  "runner_models_lib_sha256": "17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
-                  "runner_corner_section_libs": null,
-                  "runner_osdi_preload": null,
-                  "resumed": false,
-                  "models_lib_comparison": {
-                    "status": "match"
-                  }
-                },
-                {
-                  "provider": "aws-batch-fleet",
-                  "job_id": "klt-sim-842bb2bb7d62",
-                  "image_profile": "sim",
-                  "region": "us-east-1",
-                  "instance_id": "i-03d6f299ba4b43664",
-                  "instance_type": "c7i.4xlarge",
-                  "availability_zone": "us-east-1c",
-                  "ami_id": "ami-01b98ef0fd8bb0910",
-                  "lifecycle": "spot",
-                  "spot": true,
-                  "state": "failed",
-                  "exit_code": "3",
-                  "concurrency": "1",
-                  "physical_cores": "8",
-                  "elapsed_seconds": 315,
-                  "client_submitted_at": "2026-12-09T04:52:50.813852Z",
-                  "client_launched_at": "2026-12-09T04:53:13.683343Z",
-                  "client_status_terminal_at": "2026-12-09T04:58:53.632502Z",
-                  "client_collected_at": "2026-12-09T04:58:54.441376Z",
-                  "runner_netlist_closure": [
-                    {
-                      "sha256": "b4b943bcda5e0bcae3e9b62c325964d479db20fd0cfe634a71527bdc8c1ab356"
-                    },
-                    {
-                      "sha256": "f9f0ed660ad48c9cd0ec6132cc5a9e615242777b0b9ba5b2d98da2ff1cff21d4"
-                    }
-                  ],
-                  "netlist_closure_verified_by": "worker",
-                  "runner_klt_version": "0.10.0",
-                  "client_klt_version": "0.10.0",
-                  "runner_compatibility": "match",
-                  "runner_request_features": {
-                    "required": [
-                      "measurements[].expr",
-                      "corners.units"
-                    ],
-                    "missing": [],
-                    "status": "supported"
-                  },
-                  "worker_environment": {
-                    "capture": "ok",
-                    "simulator": {
-                      "requested_binary": "ngspice",
-                      "binary_source": "PATH",
-                      "selected_path": "/usr/local/bin/ngspice",
-                      "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
-                      "version_probe": "ok",
-                      "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314"
-                    },
-                    "pdk": {
-                      "variant": "sky130A",
-                      "root": "/opt/pdk",
-                      "stamp_scheme": "sources-sha256",
-                      "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
-                      "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
-                      "models_staged": false,
-                      "stamp_scope": "executed",
-                      "install": null,
-                      "store_layout": "flat"
-                    },
-                    "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
-                    "omp_num_threads": null,
-                    "image_manifest": null,
-                    "model_inputs": null,
-                    "diagnostics": [],
-                    "pdk_stamp_comparison": {
-                      "status": "match"
-                    },
-                    "ngspice_init": {
-                      "source": "none",
-                      "lines": null,
-                      "sha256": null
-                    },
-                    "threads_per_worker": null,
-                    "engine_build_comparison": {
-                      "status": "match",
-                      "digest": "mismatch"
-                    }
-                  },
-                  "runner_model_inputs": null,
-                  "exit_reason": {
-                    "exit_code": 3,
-                    "report_status": "fail",
-                    "nothing_checked": false,
-                    "nothing_checked_reasons": [],
-                    "message": "klt sim exited 3 (a corner or measurement failed): aggregate status 'fail'; the job state is failed because of this verdict exit code, not a runner crash and not the whole-job ceiling (a ceiling kill reports state timeout, exit 124)",
-                    "units": {
-                      "total": 1,
-                      "by_status": {
-                        "fail": 1
-                      },
-                      "first_not_passed": [
-                        {
-                          "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
-                          "status": "fail",
-                          "code": "singular_matrix",
-                          "message": "Warning: singular matrix:  check node xmod.xi2.xota.nz"
-                        }
-                      ]
-                    }
-                  },
-                  "runner_models_lib_sha256": "17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
-                  "runner_corner_section_libs": null,
-                  "runner_osdi_preload": null,
-                  "resumed": false,
-                  "models_lib_comparison": {
-                    "status": "match"
-                  }
-                },
-                {
-                  "provider": "aws-batch-fleet",
-                  "job_id": "klt-sim-b5eb2bccd32b",
-                  "image_profile": "sim",
-                  "region": "us-east-1",
-                  "instance_id": "i-08745f9ba0f55e225",
-                  "instance_type": "c7i.4xlarge",
-                  "availability_zone": "us-east-1a",
-                  "ami_id": "ami-01b98ef0fd8bb0910",
-                  "lifecycle": "spot",
-                  "spot": true,
-                  "state": "failed",
-                  "exit_code": "3",
-                  "concurrency": "1",
-                  "physical_cores": "8",
-                  "elapsed_seconds": 314,
-                  "client_submitted_at": "2026-12-09T04:52:50.818286Z",
-                  "client_launched_at": "2026-12-09T04:53:13.725917Z",
-                  "client_status_terminal_at": "2026-12-09T04:58:53.627630Z",
-                  "client_collected_at": "2026-12-09T04:58:54.440046Z",
-                  "runner_netlist_closure": [
-                    {
-                      "sha256": "b4b943bcda5e0bcae3e9b62c325964d479db20fd0cfe634a71527bdc8c1ab356"
-                    },
-                    {
-                      "sha256": "f9f0ed660ad48c9cd0ec6132cc5a9e615242777b0b9ba5b2d98da2ff1cff21d4"
-                    }
-                  ],
-                  "netlist_closure_verified_by": "worker",
-                  "runner_klt_version": "0.10.0",
-                  "client_klt_version": "0.10.0",
-                  "runner_compatibility": "match",
-                  "runner_request_features": {
-                    "required": [
-                      "measurements[].expr",
-                      "corners.units"
-                    ],
-                    "missing": [],
-                    "status": "supported"
-                  },
-                  "worker_environment": {
-                    "capture": "ok",
-                    "simulator": {
-                      "requested_binary": "ngspice",
-                      "binary_source": "PATH",
-                      "selected_path": "/usr/local/bin/ngspice",
-                      "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
-                      "version_probe": "ok",
-                      "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314"
-                    },
-                    "pdk": {
-                      "variant": "sky130A",
-                      "root": "/opt/pdk",
-                      "stamp_scheme": "sources-sha256",
-                      "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
-                      "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
-                      "models_staged": false,
-                      "stamp_scope": "executed",
-                      "install": null,
-                      "store_layout": "flat"
-                    },
-                    "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
-                    "omp_num_threads": null,
-                    "image_manifest": null,
-                    "model_inputs": null,
-                    "diagnostics": [],
-                    "pdk_stamp_comparison": {
-                      "status": "match"
-                    },
-                    "ngspice_init": {
-                      "source": "none",
-                      "lines": null,
-                      "sha256": null
-                    },
-                    "threads_per_worker": null,
-                    "engine_build_comparison": {
-                      "status": "match",
-                      "digest": "mismatch"
-                    }
-                  },
-                  "runner_model_inputs": null,
-                  "exit_reason": {
-                    "exit_code": 3,
-                    "report_status": "fail",
-                    "nothing_checked": false,
-                    "nothing_checked_reasons": [],
-                    "message": "klt sim exited 3 (a corner or measurement failed): aggregate status 'fail'; the job state is failed because of this verdict exit code, not a runner crash and not the whole-job ceiling (a ceiling kill reports state timeout, exit 124)",
-                    "units": {
-                      "total": 1,
-                      "by_status": {
-                        "fail": 1
-                      },
-                      "first_not_passed": [
-                        {
-                          "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
-                          "status": "fail",
-                          "code": "singular_matrix",
-                          "message": "Warning: singular matrix:  check node xmod.xi2.xota.xrcm2.xsky130_fd_pr__res_xhigh_po_0p35.ra"
-                        }
-                      ]
-                    }
-                  },
-                  "runner_models_lib_sha256": "17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
-                  "runner_corner_section_libs": null,
-                  "runner_osdi_preload": null,
-                  "resumed": false,
-                  "models_lib_comparison": {
-                    "status": "match"
-                  }
-                },
-                {
-                  "provider": "aws-batch-fleet",
-                  "job_id": "klt-sim-1145f4b177f2",
-                  "image_profile": "sim",
-                  "region": "us-east-1",
-                  "instance_id": "i-0e9d47b039ff05281",
-                  "instance_type": "m7i.4xlarge",
-                  "availability_zone": "us-east-1d",
-                  "ami_id": "ami-01b98ef0fd8bb0910",
-                  "lifecycle": "spot",
-                  "spot": true,
-                  "state": "failed",
-                  "exit_code": "3",
-                  "concurrency": "1",
-                  "physical_cores": "8",
-                  "elapsed_seconds": 320,
-                  "client_submitted_at": "2026-12-09T04:58:54.711277Z",
-                  "client_launched_at": "2026-12-09T04:59:16.217975Z",
-                  "client_status_terminal_at": "2026-12-09T05:04:55.927246Z",
-                  "client_collected_at": "2026-12-09T05:04:56.679419Z",
-                  "runner_netlist_closure": [
-                    {
-                      "sha256": "b4b943bcda5e0bcae3e9b62c325964d479db20fd0cfe634a71527bdc8c1ab356"
-                    },
-                    {
-                      "sha256": "f9f0ed660ad48c9cd0ec6132cc5a9e615242777b0b9ba5b2d98da2ff1cff21d4"
-                    }
-                  ],
-                  "netlist_closure_verified_by": "worker",
-                  "runner_klt_version": "0.10.0",
-                  "client_klt_version": "0.10.0",
-                  "runner_compatibility": "match",
-                  "runner_request_features": {
-                    "required": [
-                      "measurements[].expr",
-                      "corners.units"
-                    ],
-                    "missing": [],
-                    "status": "supported"
-                  },
-                  "worker_environment": {
-                    "capture": "ok",
-                    "simulator": {
-                      "requested_binary": "ngspice",
-                      "binary_source": "PATH",
-                      "selected_path": "/usr/local/bin/ngspice",
-                      "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
-                      "version_probe": "ok",
-                      "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314"
-                    },
-                    "pdk": {
-                      "variant": "sky130A",
-                      "root": "/opt/pdk",
-                      "stamp_scheme": "sources-sha256",
-                      "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
-                      "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
-                      "models_staged": false,
-                      "stamp_scope": "executed",
-                      "install": null,
-                      "store_layout": "flat"
-                    },
-                    "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
-                    "omp_num_threads": null,
-                    "image_manifest": null,
-                    "model_inputs": null,
-                    "diagnostics": [],
-                    "pdk_stamp_comparison": {
-                      "status": "match"
-                    },
-                    "ngspice_init": {
-                      "source": "none",
-                      "lines": null,
-                      "sha256": null
-                    },
-                    "threads_per_worker": null,
-                    "engine_build_comparison": {
-                      "status": "match",
-                      "digest": "mismatch"
-                    }
-                  },
-                  "runner_model_inputs": null,
-                  "exit_reason": {
-                    "exit_code": 3,
-                    "report_status": "fail",
-                    "nothing_checked": false,
-                    "nothing_checked_reasons": [],
-                    "message": "klt sim exited 3 (a corner or measurement failed): aggregate status 'fail'; the job state is failed because of this verdict exit code, not a runner crash and not the whole-job ceiling (a ceiling kill reports state timeout, exit 124)",
-                    "units": {
-                      "total": 1,
-                      "by_status": {
-                        "fail": 1
-                      },
-                      "first_not_passed": [
-                        {
-                          "corner_id": "fs/vclk=1.800_vdda=1.800V/27C",
-                          "status": "fail",
-                          "code": "singular_matrix",
-                          "message": "Warning: singular matrix:  check node xmod.xcmp.clkt"
-                        }
-                      ]
-                    }
-                  },
-                  "runner_models_lib_sha256": "17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
-                  "runner_corner_section_libs": null,
-                  "runner_osdi_preload": null,
-                  "resumed": false,
-                  "models_lib_comparison": {
-                    "status": "match"
-                  }
-                }
-              ],
-              "image_profile": "sim",
-              "max_concurrent_jobs": 3,
-              "job_ceiling": {
-                "basis": "conservative_serial_bound",
-                "unit_count": 7,
-                "job_unit_count": 7,
-                "per_unit_timeout_s": 3300,
-                "overhead_s": 120.0,
-                "job_bound_s": 23220.0,
-                "max_job_seconds": 3600.0,
-                "max_job_seconds_source": "fleet_config",
-                "exceeds_ceiling": true,
-                "check": "warn",
-                "max_units_per_job": 1,
-                "recommended_hosts": 7,
-                "warning": "batch job bound 23220s (options.timeout_s 3300s x 7 units + 120s; a conservative fully-serial upper bound, not a runtime estimate) exceeds the fleet's whole-job ceiling of 3600s (max_job_seconds from fleet_config); a job still running at the ceiling is killed and every unit is reported batch_job_timeout. Set request.remote.hosts to at least 7 to run one job per shard of at most 1 units, each within the ceiling",
-                "image_profile": "sim",
-                "split": true,
-                "effective_hosts": 7
-              },
               "run": {
-                "declared_hosts": 1,
-                "rounds": 1,
+                "declared_hosts": null,
+                "rounds": null,
                 "observed_rounds": 1,
-                "history_coverage": "from_start",
-                "observed_launched_jobs": 7,
-                "first_launch": "2026-12-09T04:47:09.938325+00:00",
-                "last_terminal": "2026-12-09T05:04:55.927246+00:00",
+                "history_coverage": "partial",
+                "observed_launched_jobs": null,
+                "first_launch": null,
+                "last_terminal": null,
                 "completed_units": 7,
                 "total_units": 7,
                 "complete": true
               },
-              "job_ids": [
-                "klt-sim-1b31e620d907",
-                "klt-sim-c0f2eba7d3ec",
-                "klt-sim-f3d0dd522b7b",
-                "klt-sim-0850dc838f6f",
-                "klt-sim-842bb2bb7d62",
-                "klt-sim-b5eb2bccd32b",
-                "klt-sim-1145f4b177f2"
-              ],
-              "runner_compatibility": "match"
+              "models_lib_comparison": {
+                "status": "not_comparable",
+                "reason": "runner_hash_unavailable"
+              }
             }
           },
           "corners": [
@@ -6120,14 +5322,14 @@
               "status": "fail",
               "diagnostics": [
                 {
-                  "severity": "warning",
                   "code": "singular_matrix",
-                  "message": "Warning: singular matrix:  check node xmod.xi2.xota.xrcm1.xsky130_fd_pr__res_xhigh_po_0p35.ra"
+                  "message": "Warning: singular matrix:  check node xmod.xi2.xota.xrcm1.xsky130_fd_pr__res_xhigh_po_0p35.ra",
+                  "severity": "warning"
                 },
                 {
-                  "severity": "warning",
                   "code": "nonconvergence",
-                  "message": "Warning: Dynamic gmin stepping failed"
+                  "message": "Warning: Dynamic gmin stepping failed",
+                  "severity": "warning"
                 }
               ],
               "produced_value": true
@@ -6137,14 +5339,14 @@
               "status": "fail",
               "diagnostics": [
                 {
-                  "severity": "warning",
                   "code": "singular_matrix",
-                  "message": "Warning: singular matrix:  check node xmod.xi2.xota.xrz.ra"
+                  "message": "Warning: singular matrix:  check node xmod.xi2.xota.xrz.ra",
+                  "severity": "warning"
                 },
                 {
-                  "severity": "warning",
                   "code": "nonconvergence",
-                  "message": "Warning: Dynamic gmin stepping failed"
+                  "message": "Warning: Dynamic gmin stepping failed",
+                  "severity": "warning"
                 }
               ],
               "produced_value": true
@@ -6154,14 +5356,14 @@
               "status": "fail",
               "diagnostics": [
                 {
-                  "severity": "warning",
                   "code": "singular_matrix",
-                  "message": "Warning: singular matrix:  check node xmod.xi2.xota.nz"
+                  "message": "Warning: singular matrix:  check node xmod.xi2.xota.nz",
+                  "severity": "warning"
                 },
                 {
-                  "severity": "warning",
                   "code": "nonconvergence",
-                  "message": "Warning: Dynamic gmin stepping failed"
+                  "message": "Warning: Dynamic gmin stepping failed",
+                  "severity": "warning"
                 }
               ],
               "produced_value": true
@@ -6171,14 +5373,14 @@
               "status": "fail",
               "diagnostics": [
                 {
-                  "severity": "warning",
                   "code": "singular_matrix",
-                  "message": "Warning: singular matrix:  check node xmod.xcmp.xr_lp.ra"
+                  "message": "Warning: singular matrix:  check node xmod.xcmp.xr_lp.ra",
+                  "severity": "warning"
                 },
                 {
-                  "severity": "warning",
                   "code": "nonconvergence",
-                  "message": "Warning: Dynamic gmin stepping failed"
+                  "message": "Warning: Dynamic gmin stepping failed",
+                  "severity": "warning"
                 }
               ],
               "produced_value": true
@@ -6188,14 +5390,14 @@
               "status": "fail",
               "diagnostics": [
                 {
-                  "severity": "warning",
                   "code": "singular_matrix",
-                  "message": "Warning: singular matrix:  check node xmod.xi2.xota.nz"
+                  "message": "Warning: singular matrix:  check node xmod.xi2.xota.nz",
+                  "severity": "warning"
                 },
                 {
-                  "severity": "warning",
                   "code": "nonconvergence",
-                  "message": "Warning: Dynamic gmin stepping failed"
+                  "message": "Warning: Dynamic gmin stepping failed",
+                  "severity": "warning"
                 }
               ],
               "produced_value": true
@@ -6205,14 +5407,14 @@
               "status": "fail",
               "diagnostics": [
                 {
-                  "severity": "warning",
                   "code": "singular_matrix",
-                  "message": "Warning: singular matrix:  check node xmod.xi2.xota.xrcm2.xsky130_fd_pr__res_xhigh_po_0p35.ra"
+                  "message": "Warning: singular matrix:  check node xmod.xi2.xota.xrcm2.xsky130_fd_pr__res_xhigh_po_0p35.ra",
+                  "severity": "warning"
                 },
                 {
-                  "severity": "warning",
                   "code": "nonconvergence",
-                  "message": "Warning: Dynamic gmin stepping failed"
+                  "message": "Warning: Dynamic gmin stepping failed",
+                  "severity": "warning"
                 }
               ],
               "produced_value": true
@@ -6222,14 +5424,14 @@
               "status": "fail",
               "diagnostics": [
                 {
-                  "severity": "warning",
                   "code": "singular_matrix",
-                  "message": "Warning: singular matrix:  check node xmod.xcmp.clkt"
+                  "message": "Warning: singular matrix:  check node xmod.xcmp.clkt",
+                  "severity": "warning"
                 },
                 {
-                  "severity": "warning",
                   "code": "nonconvergence",
-                  "message": "Warning: Dynamic gmin stepping failed"
+                  "message": "Warning: Dynamic gmin stepping failed",
+                  "severity": "warning"
                 }
               ],
               "produced_value": true
@@ -6247,12 +5449,12 @@
               "fleet": [
                 {
                   "provider": "aws-batch-fleet",
-                  "job_id": "klt-sim-3df468e23f9c",
+                  "job_id": "klt-sim-50c46d2cf1cd",
                   "image_profile": "sim",
                   "region": "us-east-1",
-                  "instance_id": "i-0675ce7ffe977880c",
-                  "instance_type": "m7i.4xlarge",
-                  "availability_zone": "us-east-1b",
+                  "instance_id": "i-0909476970e077906",
+                  "instance_type": "c7i.4xlarge",
+                  "availability_zone": "us-east-1d",
                   "ami_id": "ami-01b98ef0fd8bb0910",
                   "lifecycle": "spot",
                   "spot": true,
@@ -6260,17 +5462,17 @@
                   "exit_code": "3",
                   "concurrency": "1",
                   "physical_cores": "8",
-                  "elapsed_seconds": 657,
-                  "client_submitted_at": "2026-12-09T05:04:57.635498Z",
-                  "client_launched_at": "2026-12-09T05:05:20.398548Z",
-                  "client_status_terminal_at": "2026-12-09T05:16:38.896596Z",
-                  "client_collected_at": "2026-12-09T05:16:39.719276Z",
+                  "elapsed_seconds": 801,
+                  "client_submitted_at": null,
+                  "client_launched_at": null,
+                  "client_status_terminal_at": "2026-12-09T22:36:15.267630Z",
+                  "client_collected_at": "2026-12-09T22:36:16.053135Z",
                   "runner_netlist_closure": [
                     {
                       "sha256": "a1a08c6e0d0b87245296621f4f699f8f704b0d80e776587307028e3c81355658"
                     },
                     {
-                      "sha256": "8abf20dc78f59272da2561d2015e5b026d1b313ce0f4d06de0da4508bca20b1f"
+                      "sha256": "1a4d43b149d7f6567cc0f618734c15147fbdb8af609cf1126d22b5996f487edb"
                     }
                   ],
                   "netlist_closure_verified_by": "worker",
@@ -6350,19 +5552,19 @@
                   "runner_models_lib_sha256": "17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
                   "runner_corner_section_libs": null,
                   "runner_osdi_preload": null,
-                  "resumed": false,
+                  "resumed": true,
                   "models_lib_comparison": {
                     "status": "match"
                   }
                 },
                 {
                   "provider": "aws-batch-fleet",
-                  "job_id": "klt-sim-453e552a5662",
+                  "job_id": "klt-sim-fc383c6b22df",
                   "image_profile": "sim",
                   "region": "us-east-1",
-                  "instance_id": "i-0b591e8d7b8036846",
-                  "instance_type": "m7i.4xlarge",
-                  "availability_zone": "us-east-1b",
+                  "instance_id": "i-0b3bad78c41163090",
+                  "instance_type": "c7i.4xlarge",
+                  "availability_zone": "us-east-1d",
                   "ami_id": "ami-01b98ef0fd8bb0910",
                   "lifecycle": "spot",
                   "spot": true,
@@ -6370,127 +5572,17 @@
                   "exit_code": "3",
                   "concurrency": "1",
                   "physical_cores": "8",
-                  "elapsed_seconds": 655,
-                  "client_submitted_at": "2026-12-09T05:04:57.642797Z",
-                  "client_launched_at": "2026-12-09T05:05:20.162486Z",
-                  "client_status_terminal_at": "2026-12-09T05:16:38.694155Z",
-                  "client_collected_at": "2026-12-09T05:16:39.538994Z",
+                  "elapsed_seconds": 813,
+                  "client_submitted_at": null,
+                  "client_launched_at": null,
+                  "client_status_terminal_at": "2026-12-09T22:36:18.642874Z",
+                  "client_collected_at": "2026-12-09T22:36:19.416508Z",
                   "runner_netlist_closure": [
                     {
                       "sha256": "a1a08c6e0d0b87245296621f4f699f8f704b0d80e776587307028e3c81355658"
                     },
                     {
-                      "sha256": "8abf20dc78f59272da2561d2015e5b026d1b313ce0f4d06de0da4508bca20b1f"
-                    }
-                  ],
-                  "netlist_closure_verified_by": "worker",
-                  "runner_klt_version": "0.10.0",
-                  "client_klt_version": "0.10.0",
-                  "runner_compatibility": "match",
-                  "runner_request_features": {
-                    "required": [
-                      "measurements[].expr",
-                      "corners.units"
-                    ],
-                    "missing": [],
-                    "status": "supported"
-                  },
-                  "worker_environment": {
-                    "capture": "ok",
-                    "simulator": {
-                      "requested_binary": "ngspice",
-                      "binary_source": "PATH",
-                      "selected_path": "/usr/local/bin/ngspice",
-                      "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
-                      "version_probe": "ok",
-                      "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314"
-                    },
-                    "pdk": {
-                      "variant": "sky130A",
-                      "root": "/opt/pdk",
-                      "stamp_scheme": "sources-sha256",
-                      "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
-                      "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
-                      "models_staged": false,
-                      "stamp_scope": "executed",
-                      "install": null,
-                      "store_layout": "flat"
-                    },
-                    "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
-                    "omp_num_threads": null,
-                    "image_manifest": null,
-                    "model_inputs": null,
-                    "diagnostics": [],
-                    "pdk_stamp_comparison": {
-                      "status": "match"
-                    },
-                    "ngspice_init": {
-                      "source": "none",
-                      "lines": null,
-                      "sha256": null
-                    },
-                    "threads_per_worker": null,
-                    "engine_build_comparison": {
-                      "status": "match",
-                      "digest": "mismatch"
-                    }
-                  },
-                  "runner_model_inputs": null,
-                  "exit_reason": {
-                    "exit_code": 3,
-                    "report_status": "fail",
-                    "nothing_checked": false,
-                    "nothing_checked_reasons": [],
-                    "message": "klt sim exited 3 (a corner or measurement failed): aggregate status 'fail'; the job state is failed because of this verdict exit code, not a runner crash and not the whole-job ceiling (a ceiling kill reports state timeout, exit 124)",
-                    "units": {
-                      "total": 1,
-                      "by_status": {
-                        "fail": 1
-                      },
-                      "first_not_passed": [
-                        {
-                          "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
-                          "status": "fail",
-                          "code": "nonconvergence",
-                          "message": "Warning: Dynamic gmin stepping failed"
-                        }
-                      ]
-                    }
-                  },
-                  "runner_models_lib_sha256": "17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
-                  "runner_corner_section_libs": null,
-                  "runner_osdi_preload": null,
-                  "resumed": false,
-                  "models_lib_comparison": {
-                    "status": "match"
-                  }
-                },
-                {
-                  "provider": "aws-batch-fleet",
-                  "job_id": "klt-sim-416d697a249f",
-                  "image_profile": "sim",
-                  "region": "us-east-1",
-                  "instance_id": "i-017c98247d6679149",
-                  "instance_type": "m7i.4xlarge",
-                  "availability_zone": "us-east-1a",
-                  "ami_id": "ami-01b98ef0fd8bb0910",
-                  "lifecycle": "spot",
-                  "spot": true,
-                  "state": "failed",
-                  "exit_code": "3",
-                  "concurrency": "1",
-                  "physical_cores": "8",
-                  "elapsed_seconds": 677,
-                  "client_submitted_at": "2026-12-09T05:04:57.638686Z",
-                  "client_launched_at": "2026-12-09T05:05:20.212531Z",
-                  "client_status_terminal_at": "2026-12-09T05:17:09.788960Z",
-                  "client_collected_at": "2026-12-09T05:17:10.659665Z",
-                  "runner_netlist_closure": [
-                    {
-                      "sha256": "a1a08c6e0d0b87245296621f4f699f8f704b0d80e776587307028e3c81355658"
-                    },
-                    {
-                      "sha256": "8abf20dc78f59272da2561d2015e5b026d1b313ce0f4d06de0da4508bca20b1f"
+                      "sha256": "1a4d43b149d7f6567cc0f618734c15147fbdb8af609cf1126d22b5996f487edb"
                     }
                   ],
                   "netlist_closure_verified_by": "worker",
@@ -6570,19 +5662,19 @@
                   "runner_models_lib_sha256": "17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
                   "runner_corner_section_libs": null,
                   "runner_osdi_preload": null,
-                  "resumed": false,
+                  "resumed": true,
                   "models_lib_comparison": {
                     "status": "match"
                   }
                 },
                 {
                   "provider": "aws-batch-fleet",
-                  "job_id": "klt-sim-da9208badb5b",
+                  "job_id": "klt-sim-1be13c20af15",
                   "image_profile": "sim",
                   "region": "us-east-1",
-                  "instance_id": "i-0da084bd682117a57",
+                  "instance_id": "i-0684640365e0e1834",
                   "instance_type": "m7i.4xlarge",
-                  "availability_zone": "us-east-1a",
+                  "availability_zone": "us-east-1b",
                   "ami_id": "ami-01b98ef0fd8bb0910",
                   "lifecycle": "spot",
                   "spot": true,
@@ -6590,17 +5682,17 @@
                   "exit_code": "3",
                   "concurrency": "1",
                   "physical_cores": "8",
-                  "elapsed_seconds": 668,
-                  "client_submitted_at": "2026-12-09T05:16:39.572022Z",
-                  "client_launched_at": "2026-12-09T05:17:01.580554Z",
-                  "client_status_terminal_at": "2026-12-09T05:28:50.721078Z",
-                  "client_collected_at": "2026-12-09T05:28:51.566974Z",
+                  "elapsed_seconds": 673,
+                  "client_submitted_at": null,
+                  "client_launched_at": null,
+                  "client_status_terminal_at": "2026-12-09T22:36:21.394882Z",
+                  "client_collected_at": "2026-12-09T22:36:22.172724Z",
                   "runner_netlist_closure": [
                     {
                       "sha256": "a1a08c6e0d0b87245296621f4f699f8f704b0d80e776587307028e3c81355658"
                     },
                     {
-                      "sha256": "8abf20dc78f59272da2561d2015e5b026d1b313ce0f4d06de0da4508bca20b1f"
+                      "sha256": "1a4d43b149d7f6567cc0f618734c15147fbdb8af609cf1126d22b5996f487edb"
                     }
                   ],
                   "netlist_closure_verified_by": "worker",
@@ -6680,19 +5772,19 @@
                   "runner_models_lib_sha256": "17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
                   "runner_corner_section_libs": null,
                   "runner_osdi_preload": null,
-                  "resumed": false,
+                  "resumed": true,
                   "models_lib_comparison": {
                     "status": "match"
                   }
                 },
                 {
                   "provider": "aws-batch-fleet",
-                  "job_id": "klt-sim-933e20483c68",
+                  "job_id": "klt-sim-dda2b1a2f2b4",
                   "image_profile": "sim",
                   "region": "us-east-1",
-                  "instance_id": "i-0aa8113375366f825",
+                  "instance_id": "i-0d06675468ec605a4",
                   "instance_type": "m7i.4xlarge",
-                  "availability_zone": "us-east-1c",
+                  "availability_zone": "us-east-1b",
                   "ami_id": "ami-01b98ef0fd8bb0910",
                   "lifecycle": "spot",
                   "spot": true,
@@ -6700,17 +5792,17 @@
                   "exit_code": "3",
                   "concurrency": "1",
                   "physical_cores": "8",
-                  "elapsed_seconds": 645,
-                  "client_submitted_at": "2026-12-09T05:16:39.751869Z",
-                  "client_launched_at": "2026-12-09T05:17:01.759333Z",
-                  "client_status_terminal_at": "2026-12-09T05:28:20.411342Z",
-                  "client_collected_at": "2026-12-09T05:28:21.280637Z",
+                  "elapsed_seconds": 646,
+                  "client_submitted_at": null,
+                  "client_launched_at": null,
+                  "client_status_terminal_at": "2026-12-09T22:36:24.155366Z",
+                  "client_collected_at": "2026-12-09T22:36:24.902615Z",
                   "runner_netlist_closure": [
                     {
                       "sha256": "a1a08c6e0d0b87245296621f4f699f8f704b0d80e776587307028e3c81355658"
                     },
                     {
-                      "sha256": "8abf20dc78f59272da2561d2015e5b026d1b313ce0f4d06de0da4508bca20b1f"
+                      "sha256": "1a4d43b149d7f6567cc0f618734c15147fbdb8af609cf1126d22b5996f487edb"
                     }
                   ],
                   "netlist_closure_verified_by": "worker",
@@ -6790,19 +5882,19 @@
                   "runner_models_lib_sha256": "17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
                   "runner_corner_section_libs": null,
                   "runner_osdi_preload": null,
-                  "resumed": false,
+                  "resumed": true,
                   "models_lib_comparison": {
                     "status": "match"
                   }
                 },
                 {
                   "provider": "aws-batch-fleet",
-                  "job_id": "klt-sim-22780e973b1e",
+                  "job_id": "klt-sim-b383ad1afe52",
                   "image_profile": "sim",
                   "region": "us-east-1",
-                  "instance_id": "i-058ee3f7b06d51e85",
-                  "instance_type": "c7i.4xlarge",
-                  "availability_zone": "us-east-1d",
+                  "instance_id": "i-048cf04fdd2ae1989",
+                  "instance_type": "m7i.4xlarge",
+                  "availability_zone": "us-east-1b",
                   "ami_id": "ami-01b98ef0fd8bb0910",
                   "lifecycle": "spot",
                   "spot": true,
@@ -6810,17 +5902,17 @@
                   "exit_code": "3",
                   "concurrency": "1",
                   "physical_cores": "8",
-                  "elapsed_seconds": 689,
-                  "client_submitted_at": "2026-12-09T05:17:10.691717Z",
-                  "client_launched_at": "2026-12-09T05:17:32.228613Z",
-                  "client_status_terminal_at": "2026-12-09T05:29:21.534637Z",
-                  "client_collected_at": "2026-12-09T05:29:22.469492Z",
+                  "elapsed_seconds": 705,
+                  "client_submitted_at": null,
+                  "client_launched_at": null,
+                  "client_status_terminal_at": "2026-12-09T22:36:26.868184Z",
+                  "client_collected_at": "2026-12-09T22:36:27.655127Z",
                   "runner_netlist_closure": [
                     {
                       "sha256": "a1a08c6e0d0b87245296621f4f699f8f704b0d80e776587307028e3c81355658"
                     },
                     {
-                      "sha256": "8abf20dc78f59272da2561d2015e5b026d1b313ce0f4d06de0da4508bca20b1f"
+                      "sha256": "1a4d43b149d7f6567cc0f618734c15147fbdb8af609cf1126d22b5996f487edb"
                     }
                   ],
                   "netlist_closure_verified_by": "worker",
@@ -6900,17 +5992,17 @@
                   "runner_models_lib_sha256": "17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
                   "runner_corner_section_libs": null,
                   "runner_osdi_preload": null,
-                  "resumed": false,
+                  "resumed": true,
                   "models_lib_comparison": {
                     "status": "match"
                   }
                 },
                 {
                   "provider": "aws-batch-fleet",
-                  "job_id": "klt-sim-2871d2296ceb",
+                  "job_id": "klt-sim-36fdeec47ebb",
                   "image_profile": "sim",
                   "region": "us-east-1",
-                  "instance_id": "i-09e6aaf3d1dbcf4f1",
+                  "instance_id": "i-000025166868f45c7",
                   "instance_type": "m7i.4xlarge",
                   "availability_zone": "us-east-1b",
                   "ami_id": "ami-01b98ef0fd8bb0910",
@@ -6920,17 +6012,17 @@
                   "exit_code": "3",
                   "concurrency": "1",
                   "physical_cores": "8",
-                  "elapsed_seconds": 658,
-                  "client_submitted_at": "2026-12-09T05:28:21.316180Z",
-                  "client_launched_at": "2026-12-09T05:28:44.058297Z",
-                  "client_status_terminal_at": "2026-12-09T05:40:02.785764Z",
-                  "client_collected_at": "2026-12-09T05:40:03.701765Z",
+                  "elapsed_seconds": 666,
+                  "client_submitted_at": null,
+                  "client_launched_at": null,
+                  "client_status_terminal_at": "2026-12-09T22:36:29.645903Z",
+                  "client_collected_at": "2026-12-09T22:36:30.421331Z",
                   "runner_netlist_closure": [
                     {
                       "sha256": "a1a08c6e0d0b87245296621f4f699f8f704b0d80e776587307028e3c81355658"
                     },
                     {
-                      "sha256": "8abf20dc78f59272da2561d2015e5b026d1b313ce0f4d06de0da4508bca20b1f"
+                      "sha256": "1a4d43b149d7f6567cc0f618734c15147fbdb8af609cf1126d22b5996f487edb"
                     }
                   ],
                   "netlist_closure_verified_by": "worker",
@@ -7010,52 +6102,158 @@
                   "runner_models_lib_sha256": "17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
                   "runner_corner_section_libs": null,
                   "runner_osdi_preload": null,
-                  "resumed": false,
+                  "resumed": true,
+                  "models_lib_comparison": {
+                    "status": "match"
+                  }
+                },
+                {
+                  "provider": "aws-batch-fleet",
+                  "job_id": "klt-sim-272965adb8c8",
+                  "image_profile": "sim",
+                  "region": "us-east-1",
+                  "instance_id": "i-0de969dd247020cc1",
+                  "instance_type": "m7i.4xlarge",
+                  "availability_zone": "us-east-1b",
+                  "ami_id": "ami-01b98ef0fd8bb0910",
+                  "lifecycle": "spot",
+                  "spot": true,
+                  "state": "failed",
+                  "exit_code": "3",
+                  "concurrency": "1",
+                  "physical_cores": "8",
+                  "elapsed_seconds": 700,
+                  "client_submitted_at": "2026-12-09T22:36:31.061155Z",
+                  "client_launched_at": "2026-12-09T22:36:51.061447Z",
+                  "client_status_terminal_at": "2026-12-09T22:49:07.748363Z",
+                  "client_collected_at": "2026-12-09T22:49:08.482640Z",
+                  "runner_netlist_closure": [
+                    {
+                      "sha256": "a1a08c6e0d0b87245296621f4f699f8f704b0d80e776587307028e3c81355658"
+                    },
+                    {
+                      "sha256": "1a4d43b149d7f6567cc0f618734c15147fbdb8af609cf1126d22b5996f487edb"
+                    }
+                  ],
+                  "netlist_closure_verified_by": "worker",
+                  "runner_klt_version": "0.10.0",
+                  "client_klt_version": "0.10.0",
+                  "runner_compatibility": "match",
+                  "runner_request_features": {
+                    "required": [
+                      "measurements[].expr",
+                      "corners.units"
+                    ],
+                    "missing": [],
+                    "status": "supported"
+                  },
+                  "worker_environment": {
+                    "capture": "ok",
+                    "simulator": {
+                      "requested_binary": "ngspice",
+                      "binary_source": "PATH",
+                      "selected_path": "/usr/local/bin/ngspice",
+                      "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
+                      "version_probe": "ok",
+                      "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314"
+                    },
+                    "pdk": {
+                      "variant": "sky130A",
+                      "root": "/opt/pdk",
+                      "stamp_scheme": "sources-sha256",
+                      "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
+                      "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+                      "models_staged": false,
+                      "stamp_scope": "executed",
+                      "install": null,
+                      "store_layout": "flat"
+                    },
+                    "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+                    "omp_num_threads": null,
+                    "image_manifest": null,
+                    "model_inputs": null,
+                    "diagnostics": [],
+                    "pdk_stamp_comparison": {
+                      "status": "match"
+                    },
+                    "ngspice_init": {
+                      "source": "none",
+                      "lines": null,
+                      "sha256": null
+                    },
+                    "threads_per_worker": null,
+                    "engine_build_comparison": {
+                      "status": "match",
+                      "digest": "mismatch"
+                    }
+                  },
+                  "runner_model_inputs": null,
+                  "exit_reason": {
+                    "exit_code": 3,
+                    "report_status": "fail",
+                    "nothing_checked": false,
+                    "nothing_checked_reasons": [],
+                    "message": "klt sim exited 3 (a corner or measurement failed): aggregate status 'fail'; the job state is failed because of this verdict exit code, not a runner crash and not the whole-job ceiling (a ceiling kill reports state timeout, exit 124)",
+                    "units": {
+                      "total": 1,
+                      "by_status": {
+                        "fail": 1
+                      },
+                      "first_not_passed": [
+                        {
+                          "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
+                          "status": "fail",
+                          "code": "dc_homotopy_recovery",
+                          "message": "DC operating point recovered via dynamic gmin stepping"
+                        }
+                      ]
+                    }
+                  },
+                  "runner_models_lib_sha256": "17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
+                  "runner_corner_section_libs": null,
+                  "runner_osdi_preload": null,
+                  "job_ceiling": {
+                    "basis": "conservative_serial_bound",
+                    "unit_count": 1,
+                    "job_unit_count": 1,
+                    "per_unit_timeout_s": 3300,
+                    "overhead_s": 120.0,
+                    "job_bound_s": 3420.0,
+                    "max_job_seconds": 3600.0,
+                    "max_job_seconds_source": "fleet_config",
+                    "exceeds_ceiling": false,
+                    "check": "warn",
+                    "max_units_per_job": 1,
+                    "recommended_hosts": 1,
+                    "image_profile": "sim",
+                    "split": false,
+                    "effective_hosts": 1
+                  },
                   "models_lib_comparison": {
                     "status": "match"
                   }
                 }
               ],
-              "image_profile": "sim",
-              "max_concurrent_jobs": 3,
-              "job_ceiling": {
-                "basis": "conservative_serial_bound",
-                "unit_count": 7,
-                "job_unit_count": 7,
-                "per_unit_timeout_s": 3300,
-                "overhead_s": 120.0,
-                "job_bound_s": 23220.0,
-                "max_job_seconds": 3600.0,
-                "max_job_seconds_source": "fleet_config",
-                "exceeds_ceiling": true,
-                "check": "warn",
-                "max_units_per_job": 1,
-                "recommended_hosts": 7,
-                "warning": "batch job bound 23220s (options.timeout_s 3300s x 7 units + 120s; a conservative fully-serial upper bound, not a runtime estimate) exceeds the fleet's whole-job ceiling of 3600s (max_job_seconds from fleet_config); a job still running at the ceiling is killed and every unit is reported batch_job_timeout. Set request.remote.hosts to at least 7 to run one job per shard of at most 1 units, each within the ceiling",
-                "image_profile": "sim",
-                "split": true,
-                "effective_hosts": 7
-              },
               "run": {
                 "declared_hosts": 1,
-                "rounds": 1,
-                "observed_rounds": 1,
+                "rounds": 2,
+                "observed_rounds": 2,
                 "history_coverage": "from_start",
-                "observed_launched_jobs": 7,
-                "first_launch": "2026-12-09T05:05:20.162486+00:00",
-                "last_terminal": "2026-12-09T05:40:02.785764+00:00",
+                "observed_launched_jobs": 8,
+                "first_launch": "2026-12-09T21:40:16.212598+00:00",
+                "last_terminal": "2026-12-09T22:49:07.748363+00:00",
                 "completed_units": 7,
                 "total_units": 7,
                 "complete": true
               },
               "job_ids": [
-                "klt-sim-3df468e23f9c",
-                "klt-sim-453e552a5662",
-                "klt-sim-416d697a249f",
-                "klt-sim-da9208badb5b",
-                "klt-sim-933e20483c68",
-                "klt-sim-22780e973b1e",
-                "klt-sim-2871d2296ceb"
+                "klt-sim-50c46d2cf1cd",
+                "klt-sim-fc383c6b22df",
+                "klt-sim-1be13c20af15",
+                "klt-sim-dda2b1a2f2b4",
+                "klt-sim-b383ad1afe52",
+                "klt-sim-36fdeec47ebb",
+                "klt-sim-272965adb8c8"
               ],
               "runner_compatibility": "match"
             }
@@ -7079,15 +6277,10 @@
               "status": "fail",
               "diagnostics": [
                 {
-                  "severity": "warning",
-                  "code": "nonconvergence",
-                  "message": "Warning: Dynamic gmin stepping failed"
-                },
-                {
                   "severity": "info",
                   "code": "dc_homotopy_recovery",
-                  "recovered_via": "true_gmin_stepping",
-                  "message": "DC operating point recovered via true gmin stepping after dynamic gmin stepping failed"
+                  "recovered_via": "dynamic_gmin_stepping",
+                  "message": "DC operating point recovered via dynamic gmin stepping"
                 }
               ],
               "produced_value": true
@@ -7187,14 +6380,14 @@
       "measurement": "p_ana",
       "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 0.0004783831332469701,
-      "extracted_value": 0.0005026085138626427,
-      "delta_pct": 5.064,
+      "extracted_value": 0.000501904458731298,
+      "delta_pct": 4.917,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
-      "device_only_value": 0.000495775359001844,
+      "device_only_value": 0.0004957753590018442,
       "representation_delta_pct": 3.636,
-      "parasitic_delta_pct": 1.378,
+      "parasitic_delta_pct": 1.236,
       "device_only_status": "pass"
     },
     {
@@ -7203,14 +6396,14 @@
       "measurement": "p_vdda",
       "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 0.00046648274357573993,
-      "extracted_value": 0.0004915169972076133,
-      "delta_pct": 5.367,
+      "extracted_value": 0.0004907136279437394,
+      "delta_pct": 5.194,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
-      "device_only_value": 0.00048351909652606255,
+      "device_only_value": 0.00048351909652606277,
       "representation_delta_pct": 3.652,
-      "parasitic_delta_pct": 1.654,
+      "parasitic_delta_pct": 1.488,
       "device_only_status": "pass"
     },
     {
@@ -7219,14 +6412,14 @@
       "measurement": "p_ref",
       "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 1.1900390149597562e-05,
-      "extracted_value": 1.1091516655030208e-05,
-      "delta_pct": -6.797,
+      "extracted_value": 1.1190830787578266e-05,
+      "delta_pct": -5.962,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.225626297154774e-05,
       "representation_delta_pct": 2.99,
-      "parasitic_delta_pct": -9.503,
+      "parasitic_delta_pct": -8.693,
       "device_only_status": "pass"
     },
     {
@@ -7235,14 +6428,14 @@
       "measurement": "p_vcm",
       "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 1.4149009167676328e-07,
-      "extracted_value": -8.530684203098284e-08,
-      "delta_pct": -160.292,
+      "extracted_value": -8.446982017353972e-08,
+      "delta_pct": -159.7,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 4.442208130926499e-08,
       "representation_delta_pct": -68.604,
-      "parasitic_delta_pct": -292.037,
+      "parasitic_delta_pct": -290.153,
       "device_only_status": "pass"
     },
     {
@@ -7251,14 +6444,14 @@
       "measurement": "e_vdda",
       "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 9.329654880844962e-08,
-      "extracted_value": 9.830339944152287e-08,
-      "delta_pct": 5.367,
+      "extracted_value": 9.814272558874778e-08,
+      "delta_pct": 5.194,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
-      "device_only_value": 9.670381940190239e-08,
+      "device_only_value": 9.670381940190244e-08,
       "representation_delta_pct": 3.652,
-      "parasitic_delta_pct": 1.654,
+      "parasitic_delta_pct": 1.488,
       "device_only_status": "pass"
     },
     {
@@ -7267,14 +6460,14 @@
       "measurement": "e_vrefp",
       "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 2.975303460194439e-09,
-      "extracted_value": 2.7684852637437783e-09,
-      "delta_pct": -6.951,
+      "extracted_value": 2.793311157369912e-09,
+      "delta_pct": -6.117,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 3.0667605274229965e-09,
       "representation_delta_pct": 3.074,
-      "parasitic_delta_pct": -9.726,
+      "parasitic_delta_pct": -8.917,
       "device_only_status": "pass"
     },
     {
@@ -7283,14 +6476,14 @@
       "measurement": "e_vrefn",
       "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": -5.952254278948493e-10,
-      "extracted_value": -5.501819327378824e-10,
-      "delta_pct": 7.567,
+      "extracted_value": -5.55144999854175e-10,
+      "delta_pct": 6.734,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -6.155079306620501e-10,
       "representation_delta_pct": -3.408,
-      "parasitic_delta_pct": 10.613,
+      "parasitic_delta_pct": 9.807,
       "device_only_status": "pass"
     },
     {
@@ -7299,14 +6492,14 @@
       "measurement": "e_vvcm",
       "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 2.8298018362331967e-11,
-      "extracted_value": -1.706136840639234e-11,
-      "delta_pct": -160.292,
+      "extracted_value": -1.6893964034977093e-11,
+      "delta_pct": -159.7,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 8.884416267935939e-12,
       "representation_delta_pct": -68.604,
-      "parasitic_delta_pct": -292.037,
+      "parasitic_delta_pct": -290.153,
       "device_only_status": "pass"
     },
     {
@@ -7315,14 +6508,14 @@
       "measurement": "o1_max",
       "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 1.572544,
-      "extracted_value": 1.634214,
-      "delta_pct": 3.922,
+      "extracted_value": 1.579964,
+      "delta_pct": 0.472,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.719867,
       "representation_delta_pct": 9.368,
-      "parasitic_delta_pct": -4.98,
+      "parasitic_delta_pct": -8.135,
       "device_only_status": "pass"
     },
     {
@@ -7331,14 +6524,14 @@
       "measurement": "o1_min",
       "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": -1.72906,
-      "extracted_value": -1.49932,
-      "delta_pct": 13.287,
+      "extracted_value": -1.51897,
+      "delta_pct": 12.151,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -1.73045,
       "representation_delta_pct": -0.08,
-      "parasitic_delta_pct": 13.357,
+      "parasitic_delta_pct": 12.221,
       "device_only_status": "pass"
     },
     {
@@ -7347,14 +6540,14 @@
       "measurement": "o1_swing_pp",
       "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 3.301601,
-      "extracted_value": 3.133535,
-      "delta_pct": -5.09,
+      "extracted_value": 3.098932,
+      "delta_pct": -6.139,
       "status": "fail",
       "schematic_status": "fail",
       "extracted_status": "fail",
       "device_only_value": 3.450314,
       "representation_delta_pct": 4.504,
-      "parasitic_delta_pct": -9.181,
+      "parasitic_delta_pct": -10.184,
       "device_only_status": "fail"
     },
     {
@@ -7363,14 +6556,14 @@
       "measurement": "o2_max",
       "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 0.9969625,
-      "extracted_value": 1.045211,
-      "delta_pct": 4.84,
+      "extracted_value": 0.9552172,
+      "delta_pct": -4.187,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.117317,
       "representation_delta_pct": 12.072,
-      "parasitic_delta_pct": -6.453,
+      "parasitic_delta_pct": -14.508,
       "device_only_status": "pass"
     },
     {
@@ -7379,14 +6572,14 @@
       "measurement": "o2_min",
       "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": -1.11685,
-      "extracted_value": -0.953505,
-      "delta_pct": 14.626,
+      "extracted_value": -0.908185,
+      "delta_pct": 18.683,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -1.15597,
       "representation_delta_pct": -3.503,
-      "parasitic_delta_pct": 17.515,
+      "parasitic_delta_pct": 21.435,
       "device_only_status": "pass"
     },
     {
@@ -7395,14 +6588,14 @@
       "measurement": "o2_swing_pp",
       "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 2.113808,
-      "extracted_value": 1.998715,
-      "delta_pct": -5.445,
+      "extracted_value": 1.863402,
+      "delta_pct": -11.846,
       "status": "fail",
       "schematic_status": "fail",
       "extracted_status": "fail",
       "device_only_value": 2.273289,
       "representation_delta_pct": 7.545,
-      "parasitic_delta_pct": -12.078,
+      "parasitic_delta_pct": -18.031,
       "device_only_status": "fail"
     },
     {
@@ -7411,14 +6604,14 @@
       "measurement": "o1p_max",
       "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 1.689575,
-      "extracted_value": 1.723749,
-      "delta_pct": 2.023,
+      "extracted_value": 1.696959,
+      "delta_pct": 0.437,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.766603,
       "representation_delta_pct": 4.559,
-      "parasitic_delta_pct": -2.426,
+      "parasitic_delta_pct": -3.942,
       "device_only_status": "pass"
     },
     {
@@ -7427,14 +6620,14 @@
       "measurement": "o1p_min",
       "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 0.02924315,
-      "extracted_value": 0.1503019,
-      "delta_pct": 413.973,
+      "extracted_value": 0.1458933,
+      "delta_pct": 398.897,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.03097169,
       "representation_delta_pct": 5.911,
-      "parasitic_delta_pct": 385.288,
+      "parasitic_delta_pct": 371.054,
       "device_only_status": "pass"
     },
     {
@@ -7443,14 +6636,14 @@
       "measurement": "o2p_max",
       "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 1.416398,
-      "extracted_value": 1.461322,
-      "delta_pct": 3.172,
+      "extracted_value": 1.425009,
+      "delta_pct": 0.608,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.477758,
       "representation_delta_pct": 4.332,
-      "parasitic_delta_pct": -1.112,
+      "parasitic_delta_pct": -3.57,
       "device_only_status": "pass"
     },
     {
@@ -7459,14 +6652,14 @@
       "measurement": "o2p_min",
       "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 0.3033607,
-      "extracted_value": 0.4041339,
-      "delta_pct": 33.219,
+      "extracted_value": 0.4083401,
+      "delta_pct": 34.605,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.2890439,
       "representation_delta_pct": -4.719,
-      "parasitic_delta_pct": 39.817,
+      "parasitic_delta_pct": 41.273,
       "device_only_status": "pass"
     },
     {
@@ -7491,14 +6684,14 @@
       "measurement": "bs_edges",
       "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 602,
-      "extracted_value": 602,
-      "delta_pct": 0.0,
+      "extracted_value": 608,
+      "delta_pct": 0.997,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 618,
       "representation_delta_pct": 2.658,
-      "parasitic_delta_pct": -2.589,
+      "parasitic_delta_pct": -1.618,
       "device_only_status": "pass"
     },
     {
@@ -7507,14 +6700,14 @@
       "measurement": "bs_mean",
       "corner_id": "tt/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 0.9002683088130011,
-      "extracted_value": 0.9003693184943711,
-      "delta_pct": 0.011,
+      "extracted_value": 0.9003784691617333,
+      "delta_pct": 0.012,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.9002118802925124,
       "representation_delta_pct": -0.006,
-      "parasitic_delta_pct": 0.017,
+      "parasitic_delta_pct": 0.019,
       "device_only_status": "pass"
     },
     {
@@ -7539,14 +6732,14 @@
       "measurement": "p_ana",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
       "schematic_value": 0.0004178902990206705,
-      "extracted_value": 0.0004385020590717576,
-      "delta_pct": 4.932,
+      "extracted_value": 0.00043802916698618165,
+      "delta_pct": 4.819,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
-      "device_only_value": 0.00043249387285126435,
+      "device_only_value": 0.0004324938728512643,
       "representation_delta_pct": 3.495,
-      "parasitic_delta_pct": 1.389,
+      "parasitic_delta_pct": 1.28,
       "device_only_status": "pass"
     },
     {
@@ -7555,14 +6748,14 @@
       "measurement": "p_vdda",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
       "schematic_value": 0.0004066202620678759,
-      "extracted_value": 0.0004272346534701997,
-      "delta_pct": 5.07,
+      "extracted_value": 0.000426620756928981,
+      "delta_pct": 4.919,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
-      "device_only_value": 0.0004210817598098125,
+      "device_only_value": 0.0004210817598098124,
       "representation_delta_pct": 3.557,
-      "parasitic_delta_pct": 1.461,
+      "parasitic_delta_pct": 1.315,
       "device_only_status": "pass"
     },
     {
@@ -7571,14 +6764,14 @@
       "measurement": "p_ref",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
       "schematic_value": 1.1270037370683398e-05,
-      "extracted_value": 1.1267405601571094e-05,
-      "delta_pct": -0.023,
+      "extracted_value": 1.1408410057192777e-05,
+      "delta_pct": 1.228,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.1412113473947317e-05,
       "representation_delta_pct": 1.261,
-      "parasitic_delta_pct": -1.268,
+      "parasitic_delta_pct": -0.032,
       "device_only_status": "pass"
     },
     {
@@ -7587,14 +6780,14 @@
       "measurement": "p_vcm",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
       "schematic_value": 3.3263816972522884e-07,
-      "extracted_value": 1.091544409823766e-07,
-      "delta_pct": -67.185,
+      "extracted_value": 1.1113195624536824e-07,
+      "delta_pct": -66.591,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 2.3283777432978787e-07,
       "representation_delta_pct": -30.003,
-      "parasitic_delta_pct": -53.12,
+      "parasitic_delta_pct": -52.271,
       "device_only_status": "pass"
     },
     {
@@ -7603,14 +6796,14 @@
       "measurement": "e_vdda",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
       "schematic_value": 8.132405249490111e-08,
-      "extracted_value": 8.544693069403995e-08,
-      "delta_pct": 5.07,
+      "extracted_value": 8.532415138579599e-08,
+      "delta_pct": 4.919,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
-      "device_only_value": 8.421635204618071e-08,
+      "device_only_value": 8.421635204618067e-08,
       "representation_delta_pct": 3.557,
-      "parasitic_delta_pct": 1.461,
+      "parasitic_delta_pct": 1.315,
       "device_only_status": "pass"
     },
     {
@@ -7619,14 +6812,14 @@
       "measurement": "e_vrefp",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
       "schematic_value": 2.8249153911223866e-09,
-      "extracted_value": 2.820242764147737e-09,
-      "delta_pct": -0.165,
+      "extracted_value": 2.8555353949278757e-09,
+      "delta_pct": 1.084,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 2.8629322409108944e-09,
       "representation_delta_pct": 1.346,
-      "parasitic_delta_pct": -1.491,
+      "parasitic_delta_pct": -0.258,
       "device_only_status": "pass"
     },
     {
@@ -7635,14 +6828,14 @@
       "measurement": "e_vrefn",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
       "schematic_value": -5.709079147315549e-10,
-      "extracted_value": -5.667616438335008e-10,
-      "delta_pct": 0.726,
+      "extracted_value": -5.73853383489344e-10,
+      "delta_pct": -0.516,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -5.80509543838772e-10,
       "representation_delta_pct": -1.682,
-      "parasitic_delta_pct": 2.368,
+      "parasitic_delta_pct": 1.147,
       "device_only_status": "pass"
     },
     {
@@ -7651,14 +6844,14 @@
       "measurement": "e_vvcm",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
       "schematic_value": 6.652763401155731e-11,
-      "extracted_value": 2.1830888196349167e-11,
-      "delta_pct": -67.185,
+      "extracted_value": 2.222639124911829e-11,
+      "delta_pct": -66.591,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 4.656755491042931e-11,
       "representation_delta_pct": -30.003,
-      "parasitic_delta_pct": -53.12,
+      "parasitic_delta_pct": -52.271,
       "device_only_status": "pass"
     },
     {
@@ -7667,14 +6860,14 @@
       "measurement": "o1_max",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
       "schematic_value": 1.476174,
-      "extracted_value": 1.445093,
-      "delta_pct": -2.106,
+      "extracted_value": 1.445643,
+      "delta_pct": -2.068,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.59332,
       "representation_delta_pct": 7.936,
-      "parasitic_delta_pct": -9.303,
+      "parasitic_delta_pct": -9.269,
       "device_only_status": "pass"
     },
     {
@@ -7683,14 +6876,14 @@
       "measurement": "o1_min",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
       "schematic_value": -1.50549,
-      "extracted_value": -1.48989,
-      "delta_pct": 1.036,
+      "extracted_value": -1.44274,
+      "delta_pct": 4.168,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -1.55088,
       "representation_delta_pct": -3.015,
-      "parasitic_delta_pct": 3.933,
+      "parasitic_delta_pct": 6.973,
       "device_only_status": "pass"
     },
     {
@@ -7699,14 +6892,14 @@
       "measurement": "o1_swing_pp",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
       "schematic_value": 2.981669,
-      "extracted_value": 2.934984,
-      "delta_pct": -1.566,
+      "extracted_value": 2.888387,
+      "delta_pct": -3.129,
       "status": "fail",
       "schematic_status": "fail",
       "extracted_status": "fail",
       "device_only_value": 3.144195,
       "representation_delta_pct": 5.451,
-      "parasitic_delta_pct": -6.654,
+      "parasitic_delta_pct": -8.136,
       "device_only_status": "fail"
     },
     {
@@ -7715,14 +6908,14 @@
       "measurement": "o2_max",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
       "schematic_value": 0.9257638,
-      "extracted_value": 0.8771199,
-      "delta_pct": -5.254,
+      "extracted_value": 0.9176532,
+      "delta_pct": -0.876,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.066989,
       "representation_delta_pct": 15.255,
-      "parasitic_delta_pct": -17.795,
+      "parasitic_delta_pct": -13.996,
       "device_only_status": "pass"
     },
     {
@@ -7731,14 +6924,14 @@
       "measurement": "o2_min",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
       "schematic_value": -0.915139,
-      "extracted_value": -0.944217,
-      "delta_pct": -3.177,
+      "extracted_value": -0.94849,
+      "delta_pct": -3.644,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -0.975805,
       "representation_delta_pct": -6.629,
-      "parasitic_delta_pct": 3.237,
+      "parasitic_delta_pct": 2.799,
       "device_only_status": "pass"
     },
     {
@@ -7747,14 +6940,14 @@
       "measurement": "o2_swing_pp",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
       "schematic_value": 1.840902,
-      "extracted_value": 1.821337,
-      "delta_pct": -1.063,
+      "extracted_value": 1.866143,
+      "delta_pct": 1.371,
       "status": "fail",
       "schematic_status": "fail",
       "extracted_status": "fail",
       "device_only_value": 2.042795,
       "representation_delta_pct": 10.967,
-      "parasitic_delta_pct": -10.841,
+      "parasitic_delta_pct": -8.648,
       "device_only_status": "fail"
     },
     {
@@ -7763,14 +6956,14 @@
       "measurement": "o1p_max",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
       "schematic_value": 1.599995,
-      "extracted_value": 1.595632,
-      "delta_pct": -0.273,
+      "extracted_value": 1.59557,
+      "delta_pct": -0.277,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.62506,
       "representation_delta_pct": 1.567,
-      "parasitic_delta_pct": -1.811,
+      "parasitic_delta_pct": -1.815,
       "device_only_status": "pass"
     },
     {
@@ -7779,14 +6972,14 @@
       "measurement": "o1p_min",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
       "schematic_value": 0.05992827,
-      "extracted_value": 0.1063924,
-      "delta_pct": 77.533,
+      "extracted_value": 0.1408017,
+      "delta_pct": 134.95,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.03648566,
       "representation_delta_pct": -39.118,
-      "parasitic_delta_pct": 191.601,
+      "parasitic_delta_pct": 285.91,
       "device_only_status": "pass"
     },
     {
@@ -7795,14 +6988,14 @@
       "measurement": "o2p_max",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
       "schematic_value": 1.378113,
-      "extracted_value": 1.382099,
-      "delta_pct": 0.289,
+      "extracted_value": 1.412296,
+      "delta_pct": 2.48,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.453406,
       "representation_delta_pct": 5.463,
-      "parasitic_delta_pct": -4.906,
+      "parasitic_delta_pct": -2.829,
       "device_only_status": "pass"
     },
     {
@@ -7811,14 +7004,14 @@
       "measurement": "o2p_min",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
       "schematic_value": 0.3278991,
-      "extracted_value": 0.3869917,
-      "delta_pct": 18.022,
+      "extracted_value": 0.39563,
+      "delta_pct": 20.656,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.3062264,
       "representation_delta_pct": -6.61,
-      "parasitic_delta_pct": 26.374,
+      "parasitic_delta_pct": 29.195,
       "device_only_status": "pass"
     },
     {
@@ -7843,14 +7036,14 @@
       "measurement": "bs_edges",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
       "schematic_value": 638,
-      "extracted_value": 600,
-      "delta_pct": -5.956,
+      "extracted_value": 620,
+      "delta_pct": -2.821,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 621,
       "representation_delta_pct": -2.665,
-      "parasitic_delta_pct": -3.382,
+      "parasitic_delta_pct": -0.161,
       "device_only_status": "pass"
     },
     {
@@ -7859,14 +7052,14 @@
       "measurement": "bs_mean",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/125C",
       "schematic_value": 0.8104361337599639,
-      "extracted_value": 0.8106992038997269,
-      "delta_pct": 0.032,
+      "extracted_value": 0.8106818979675718,
+      "delta_pct": 0.03,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.8089524451416721,
       "representation_delta_pct": -0.183,
-      "parasitic_delta_pct": 0.216,
+      "parasitic_delta_pct": 0.214,
       "device_only_status": "pass"
     },
     {
@@ -7891,14 +7084,14 @@
       "measurement": "p_ana",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
       "schematic_value": 0.00040769832983210625,
-      "extracted_value": 0.00042746917922907313,
-      "delta_pct": 4.849,
+      "extracted_value": 0.0004308047622458949,
+      "delta_pct": 5.668,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
-      "device_only_value": 0.00042927437846615414,
+      "device_only_value": 0.0004292743784661542,
       "representation_delta_pct": 5.292,
-      "parasitic_delta_pct": -0.421,
+      "parasitic_delta_pct": 0.357,
       "device_only_status": "pass"
     },
     {
@@ -7907,14 +7100,14 @@
       "measurement": "p_vdda",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
       "schematic_value": 0.00039684613732225065,
-      "extracted_value": 0.00041482419045733057,
-      "delta_pct": 4.53,
+      "extracted_value": 0.0004170437114678966,
+      "delta_pct": 5.09,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
-      "device_only_value": 0.0004088116443616485,
+      "device_only_value": 0.0004088116443616487,
       "representation_delta_pct": 3.015,
-      "parasitic_delta_pct": 1.471,
+      "parasitic_delta_pct": 2.014,
       "device_only_status": "pass"
     },
     {
@@ -7923,14 +7116,14 @@
       "measurement": "p_ref",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
       "schematic_value": 1.0852192917553701e-05,
-      "extracted_value": 1.2644988771735871e-05,
-      "delta_pct": 16.52,
+      "extracted_value": 1.3761050777982556e-05,
+      "delta_pct": 26.804,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 2.0462734533769998e-05,
       "representation_delta_pct": 88.559,
-      "parasitic_delta_pct": -38.205,
+      "parasitic_delta_pct": -32.751,
       "device_only_status": "pass"
     },
     {
@@ -7939,14 +7132,14 @@
       "measurement": "p_vcm",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
       "schematic_value": 1.1814195065688415e-07,
-      "extracted_value": -2.173371115245167e-07,
-      "delta_pct": -283.963,
+      "extracted_value": -2.0897610531191762e-07,
+      "delta_pct": -276.886,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 8.129806277091994e-09,
       "representation_delta_pct": -93.119,
-      "parasitic_delta_pct": -2773.337,
+      "parasitic_delta_pct": -2670.493,
       "device_only_status": "pass"
     },
     {
@@ -7955,14 +7148,14 @@
       "measurement": "e_vdda",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
       "schematic_value": 7.936922754382051e-08,
-      "extracted_value": 8.296483809146602e-08,
-      "delta_pct": 4.53,
+      "extracted_value": 8.340874229357943e-08,
+      "delta_pct": 5.09,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
-      "device_only_value": 8.176232895409041e-08,
+      "device_only_value": 8.176232895409045e-08,
       "representation_delta_pct": 3.015,
-      "parasitic_delta_pct": 1.471,
+      "parasitic_delta_pct": 2.014,
       "device_only_status": "pass"
     },
     {
@@ -7971,14 +7164,14 @@
       "measurement": "e_vrefp",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
       "schematic_value": 2.711143622938067e-09,
-      "extracted_value": 3.151059340257449e-09,
-      "delta_pct": 16.226,
+      "extracted_value": 3.4300855057899126e-09,
+      "delta_pct": 26.518,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 5.1206146977689115e-09,
       "representation_delta_pct": 88.873,
-      "parasitic_delta_pct": -38.463,
+      "parasitic_delta_pct": -33.014,
       "device_only_status": "pass"
     },
     {
@@ -7987,14 +7180,14 @@
       "measurement": "e_vrefn",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
       "schematic_value": -5.407050372569712e-10,
-      "extracted_value": -6.220615859103644e-10,
-      "delta_pct": -15.046,
+      "extracted_value": -6.778753501934378e-10,
+      "delta_pct": -25.369,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -1.0280677869224752e-09,
       "representation_delta_pct": -90.135,
-      "parasitic_delta_pct": 39.492,
+      "parasitic_delta_pct": 34.063,
       "device_only_status": "pass"
     },
     {
@@ -8003,14 +7196,14 @@
       "measurement": "e_vvcm",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
       "schematic_value": 2.3628390155070633e-11,
-      "extracted_value": -4.346742230456173e-11,
-      "delta_pct": -283.963,
+      "extracted_value": -4.179522106252219e-11,
+      "delta_pct": -276.886,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.6259612565662615e-12,
       "representation_delta_pct": -93.119,
-      "parasitic_delta_pct": -2773.337,
+      "parasitic_delta_pct": -2670.493,
       "device_only_status": "pass"
     },
     {
@@ -8019,14 +7212,14 @@
       "measurement": "o1_max",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
       "schematic_value": 1.57609,
-      "extracted_value": 1.423876,
-      "delta_pct": -9.658,
+      "extracted_value": 1.512742,
+      "delta_pct": -4.019,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.558421,
       "representation_delta_pct": -1.121,
-      "parasitic_delta_pct": -8.633,
+      "parasitic_delta_pct": -2.931,
       "device_only_status": "pass"
     },
     {
@@ -8035,14 +7228,14 @@
       "measurement": "o1_min",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
       "schematic_value": -1.5834,
-      "extracted_value": -1.52504,
-      "delta_pct": 3.686,
+      "extracted_value": -1.49347,
+      "delta_pct": 5.68,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -1.59505,
       "representation_delta_pct": -0.736,
-      "parasitic_delta_pct": 4.389,
+      "parasitic_delta_pct": 6.368,
       "device_only_status": "pass"
     },
     {
@@ -8051,14 +7244,14 @@
       "measurement": "o1_swing_pp",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
       "schematic_value": 3.159489,
-      "extracted_value": 2.948913,
-      "delta_pct": -6.665,
+      "extracted_value": 3.006213,
+      "delta_pct": -4.851,
       "status": "fail",
       "schematic_status": "fail",
       "extracted_status": "fail",
       "device_only_value": 3.153476,
       "representation_delta_pct": -0.19,
-      "parasitic_delta_pct": -6.487,
+      "parasitic_delta_pct": -4.67,
       "device_only_status": "fail"
     },
     {
@@ -8067,14 +7260,14 @@
       "measurement": "o2_max",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
       "schematic_value": 0.9811819,
-      "extracted_value": 0.8730868,
-      "delta_pct": -11.017,
+      "extracted_value": 0.965681,
+      "delta_pct": -1.58,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.9687871,
       "representation_delta_pct": -1.263,
-      "parasitic_delta_pct": -9.878,
+      "parasitic_delta_pct": -0.321,
       "device_only_status": "pass"
     },
     {
@@ -8083,14 +7276,14 @@
       "measurement": "o2_min",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
       "schematic_value": -1.05332,
-      "extracted_value": -0.993075,
-      "delta_pct": 5.72,
+      "extracted_value": -0.993725,
+      "delta_pct": 5.658,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -1.05291,
       "representation_delta_pct": 0.039,
-      "parasitic_delta_pct": 5.683,
+      "parasitic_delta_pct": 5.621,
       "device_only_status": "pass"
     },
     {
@@ -8099,14 +7292,14 @@
       "measurement": "o2_swing_pp",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
       "schematic_value": 2.034506,
-      "extracted_value": 1.866161,
-      "delta_pct": -8.274,
+      "extracted_value": 1.959406,
+      "delta_pct": -3.691,
       "status": "fail",
       "schematic_status": "fail",
       "extracted_status": "fail",
       "device_only_value": 2.021701,
       "representation_delta_pct": -0.629,
-      "parasitic_delta_pct": -7.694,
+      "parasitic_delta_pct": -3.081,
       "device_only_status": "fail"
     },
     {
@@ -8115,14 +7308,14 @@
       "measurement": "o1p_max",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
       "schematic_value": 1.63976,
-      "extracted_value": 1.594091,
-      "delta_pct": -2.785,
+      "extracted_value": 1.619102,
+      "delta_pct": -1.26,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.628834,
       "representation_delta_pct": -0.666,
-      "parasitic_delta_pct": -2.133,
+      "parasitic_delta_pct": -0.597,
       "device_only_status": "pass"
     },
     {
@@ -8131,14 +7324,14 @@
       "measurement": "o1p_min",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
       "schematic_value": 0.01191361,
-      "extracted_value": 0.08672669,
-      "delta_pct": 627.963,
+      "extracted_value": 0.1132827,
+      "delta_pct": 850.868,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.01538771,
       "representation_delta_pct": 29.161,
-      "parasitic_delta_pct": 463.61,
+      "parasitic_delta_pct": 636.189,
       "device_only_status": "pass"
     },
     {
@@ -8147,14 +7340,14 @@
       "measurement": "o2p_max",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
       "schematic_value": 1.403607,
-      "extracted_value": 1.392596,
-      "delta_pct": -0.784,
+      "extracted_value": 1.433013,
+      "delta_pct": 2.095,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.41075,
       "representation_delta_pct": 0.509,
-      "parasitic_delta_pct": -1.287,
+      "parasitic_delta_pct": 1.578,
       "device_only_status": "pass"
     },
     {
@@ -8163,14 +7356,14 @@
       "measurement": "o2p_min",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
       "schematic_value": 0.2598442,
-      "extracted_value": 0.3774248,
-      "delta_pct": 45.25,
+      "extracted_value": 0.3698318,
+      "delta_pct": 42.328,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.2640782,
       "representation_delta_pct": 1.629,
-      "parasitic_delta_pct": 42.922,
+      "parasitic_delta_pct": 40.046,
       "device_only_status": "pass"
     },
     {
@@ -8195,14 +7388,14 @@
       "measurement": "bs_edges",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
       "schematic_value": 606,
-      "extracted_value": 616,
-      "delta_pct": 1.65,
+      "extracted_value": 608,
+      "delta_pct": 0.33,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 646,
       "representation_delta_pct": 6.601,
-      "parasitic_delta_pct": -4.644,
+      "parasitic_delta_pct": -5.882,
       "device_only_status": "pass"
     },
     {
@@ -8211,14 +7404,14 @@
       "measurement": "bs_mean",
       "corner_id": "ss/vclk=1.620_vdda=1.620V/-40C",
       "schematic_value": 0.8103280448985332,
-      "extracted_value": 0.8109201002777652,
-      "delta_pct": 0.073,
+      "extracted_value": 0.8113966136607258,
+      "delta_pct": 0.132,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.8144518174030813,
       "representation_delta_pct": 0.509,
-      "parasitic_delta_pct": -0.434,
+      "parasitic_delta_pct": -0.375,
       "device_only_status": "pass"
     },
     {
@@ -8243,14 +7436,14 @@
       "measurement": "p_ana",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
       "schematic_value": 0.000542193329514768,
-      "extracted_value": 0.000569364357138723,
-      "delta_pct": 5.011,
+      "extracted_value": 0.0005696349529447253,
+      "delta_pct": 5.061,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.0005585849531178112,
       "representation_delta_pct": 3.023,
-      "parasitic_delta_pct": 1.93,
+      "parasitic_delta_pct": 1.978,
       "device_only_status": "pass"
     },
     {
@@ -8259,14 +7452,14 @@
       "measurement": "p_vdda",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
       "schematic_value": 0.0005296333243849412,
-      "extracted_value": 0.0005585207843901983,
-      "delta_pct": 5.454,
+      "extracted_value": 0.0005587161114414052,
+      "delta_pct": 5.491,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
-      "device_only_value": 0.0005457478236201536,
+      "device_only_value": 0.0005457478236201537,
       "representation_delta_pct": 3.043,
-      "parasitic_delta_pct": 2.34,
+      "parasitic_delta_pct": 2.376,
       "device_only_status": "pass"
     },
     {
@@ -8275,14 +7468,14 @@
       "measurement": "p_ref",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
       "schematic_value": 1.2560005672017514e-05,
-      "extracted_value": 1.084357274853544e-05,
-      "delta_pct": -13.666,
+      "extracted_value": 1.0918841503321363e-05,
+      "delta_pct": -13.067,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.2837130056237324e-05,
       "representation_delta_pct": 2.206,
-      "parasitic_delta_pct": -15.53,
+      "parasitic_delta_pct": -14.943,
       "device_only_status": "pass"
     },
     {
@@ -8291,14 +7484,14 @@
       "measurement": "p_vcm",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
       "schematic_value": 2.8541078969436057e-07,
-      "extracted_value": -1.5643160483855198e-07,
-      "delta_pct": -154.809,
+      "extracted_value": -1.553282677169621e-07,
+      "delta_pct": -154.423,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 9.254886628461429e-08,
       "representation_delta_pct": -67.573,
-      "parasitic_delta_pct": -269.026,
+      "parasitic_delta_pct": -267.834,
       "device_only_status": "pass"
     },
     {
@@ -8307,14 +7500,14 @@
       "measurement": "e_vdda",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
       "schematic_value": 1.0592666498292918e-07,
-      "extracted_value": 1.1170415687803997e-07,
-      "delta_pct": 5.454,
+      "extracted_value": 1.1174322228828099e-07,
+      "delta_pct": 5.491,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
-      "device_only_value": 1.0914956483317373e-07,
+      "device_only_value": 1.0914956483317377e-07,
       "representation_delta_pct": 3.043,
-      "parasitic_delta_pct": 2.34,
+      "parasitic_delta_pct": 2.376,
       "device_only_status": "pass"
     },
     {
@@ -8323,14 +7516,14 @@
       "measurement": "e_vrefp",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
       "schematic_value": 3.1443196319151555e-09,
-      "extracted_value": 2.704445581156067e-09,
-      "delta_pct": -13.989,
+      "extracted_value": 2.72329497655381e-09,
+      "delta_pct": -13.39,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 3.215432284828894e-09,
       "representation_delta_pct": 2.262,
-      "parasitic_delta_pct": -15.892,
+      "parasitic_delta_pct": -15.305,
       "device_only_status": "pass"
     },
     {
@@ -8339,14 +7532,14 @@
       "measurement": "e_vrefn",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
       "schematic_value": -6.323184950002094e-10,
-      "extracted_value": -5.357310314488429e-10,
-      "delta_pct": 15.275,
+      "extracted_value": -5.395266758894504e-10,
+      "delta_pct": 14.675,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -6.480062710140358e-10,
       "representation_delta_pct": -2.481,
-      "parasitic_delta_pct": 17.326,
+      "parasitic_delta_pct": 16.741,
       "device_only_status": "pass"
     },
     {
@@ -8355,14 +7548,14 @@
       "measurement": "e_vvcm",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
       "schematic_value": 5.7082157988523893e-11,
-      "extracted_value": -3.128632096767698e-11,
-      "delta_pct": -154.809,
+      "extracted_value": -3.1065653543735667e-11,
+      "delta_pct": -154.423,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.8509773273940933e-11,
       "representation_delta_pct": -67.573,
-      "parasitic_delta_pct": -269.026,
+      "parasitic_delta_pct": -267.834,
       "device_only_status": "pass"
     },
     {
@@ -8371,14 +7564,14 @@
       "measurement": "o1_max",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
       "schematic_value": 1.847004,
-      "extracted_value": 1.558902,
-      "delta_pct": -15.598,
+      "extracted_value": 1.582243,
+      "delta_pct": -14.335,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.666883,
       "representation_delta_pct": -9.752,
-      "parasitic_delta_pct": -6.478,
+      "parasitic_delta_pct": -5.078,
       "device_only_status": "pass"
     },
     {
@@ -8387,14 +7580,14 @@
       "measurement": "o1_min",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
       "schematic_value": -1.72748,
-      "extracted_value": -1.60808,
-      "delta_pct": 6.912,
+      "extracted_value": -1.63206,
+      "delta_pct": 5.524,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -1.7737,
       "representation_delta_pct": -2.676,
-      "parasitic_delta_pct": 9.338,
+      "parasitic_delta_pct": 7.986,
       "device_only_status": "pass"
     },
     {
@@ -8403,14 +7596,14 @@
       "measurement": "o1_swing_pp",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
       "schematic_value": 3.574487,
-      "extracted_value": 3.166983,
-      "delta_pct": -11.4,
+      "extracted_value": 3.214307,
+      "delta_pct": -10.076,
       "status": "fail",
       "schematic_status": "fail",
       "extracted_status": "fail",
       "device_only_value": 3.440586,
       "representation_delta_pct": -3.746,
-      "parasitic_delta_pct": -7.952,
+      "parasitic_delta_pct": -6.577,
       "device_only_status": "fail"
     },
     {
@@ -8419,14 +7612,14 @@
       "measurement": "o2_max",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
       "schematic_value": 1.283325,
-      "extracted_value": 0.8961132,
-      "delta_pct": -30.173,
+      "extracted_value": 0.9660193,
+      "delta_pct": -24.725,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.041337,
       "representation_delta_pct": -18.856,
-      "parasitic_delta_pct": -13.946,
+      "parasitic_delta_pct": -7.233,
       "device_only_status": "pass"
     },
     {
@@ -8435,14 +7628,14 @@
       "measurement": "o2_min",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
       "schematic_value": -1.10067,
-      "extracted_value": -0.954409,
-      "delta_pct": 13.288,
+      "extracted_value": -1.03579,
+      "delta_pct": 5.895,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -1.13966,
       "representation_delta_pct": -3.542,
-      "parasitic_delta_pct": 16.255,
+      "parasitic_delta_pct": 9.114,
       "device_only_status": "pass"
     },
     {
@@ -8451,14 +7644,14 @@
       "measurement": "o2_swing_pp",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
       "schematic_value": 2.383991,
-      "extracted_value": 1.850522,
-      "delta_pct": -22.377,
+      "extracted_value": 2.001811,
+      "delta_pct": -16.031,
       "status": "fail",
       "schematic_status": "fail",
       "extracted_status": "fail",
       "device_only_value": 2.180996,
       "representation_delta_pct": -8.515,
-      "parasitic_delta_pct": -15.152,
+      "parasitic_delta_pct": -8.216,
       "device_only_status": "fail"
     },
     {
@@ -8467,14 +7660,14 @@
       "measurement": "o1p_max",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
       "schematic_value": 1.855092,
-      "extracted_value": 1.711663,
-      "delta_pct": -7.732,
+      "extracted_value": 1.723449,
+      "delta_pct": -7.096,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.766717,
       "representation_delta_pct": -4.764,
-      "parasitic_delta_pct": -3.116,
+      "parasitic_delta_pct": -2.449,
       "device_only_status": "pass"
     },
     {
@@ -8483,14 +7676,14 @@
       "measurement": "o1p_min",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
       "schematic_value": 0.06011851,
-      "extracted_value": 0.124682,
-      "delta_pct": 107.394,
+      "extracted_value": 0.1132048,
+      "delta_pct": 88.303,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.04455502,
       "representation_delta_pct": -25.888,
-      "parasitic_delta_pct": 179.838,
+      "parasitic_delta_pct": 154.079,
       "device_only_status": "pass"
     },
     {
@@ -8499,14 +7692,14 @@
       "measurement": "o2p_max",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
       "schematic_value": 1.590827,
-      "extracted_value": 1.399069,
-      "delta_pct": -12.054,
+      "extracted_value": 1.429081,
+      "delta_pct": -10.167,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.444506,
       "representation_delta_pct": -9.198,
-      "parasitic_delta_pct": -3.146,
+      "parasitic_delta_pct": -1.068,
       "device_only_status": "pass"
     },
     {
@@ -8515,14 +7708,14 @@
       "measurement": "o2p_min",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
       "schematic_value": 0.3216877,
-      "extracted_value": 0.371096,
-      "delta_pct": 15.359,
+      "extracted_value": 0.3355055,
+      "delta_pct": 4.295,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.2962132,
       "representation_delta_pct": -7.919,
-      "parasitic_delta_pct": 25.28,
+      "parasitic_delta_pct": 13.265,
       "device_only_status": "pass"
     },
     {
@@ -8547,14 +7740,14 @@
       "measurement": "bs_edges",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
       "schematic_value": 594,
-      "extracted_value": 620,
-      "delta_pct": 4.377,
+      "extracted_value": 618,
+      "delta_pct": 4.04,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 610,
       "representation_delta_pct": 2.694,
-      "parasitic_delta_pct": 1.639,
+      "parasitic_delta_pct": 1.311,
       "device_only_status": "pass"
     },
     {
@@ -8563,14 +7756,14 @@
       "measurement": "bs_mean",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/-40C",
       "schematic_value": 0.9901424055565275,
-      "extracted_value": 0.9902226952954291,
-      "delta_pct": 0.008,
+      "extracted_value": 0.9902344073662397,
+      "delta_pct": 0.009,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.9900981137320685,
       "representation_delta_pct": -0.004,
-      "parasitic_delta_pct": 0.013,
+      "parasitic_delta_pct": 0.014,
       "device_only_status": "pass"
     },
     {
@@ -8595,14 +7788,14 @@
       "measurement": "p_ana",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
       "schematic_value": 0.0005873319617641447,
-      "extracted_value": 0.0006184291780212182,
-      "delta_pct": 5.295,
+      "extracted_value": 0.000617872664614483,
+      "delta_pct": 5.2,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
-      "device_only_value": 0.0006067168377376874,
+      "device_only_value": 0.0006067168377376876,
       "representation_delta_pct": 3.3,
-      "parasitic_delta_pct": 1.93,
+      "parasitic_delta_pct": 1.839,
       "device_only_status": "pass"
     },
     {
@@ -8611,14 +7804,14 @@
       "measurement": "p_vdda",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
       "schematic_value": 0.0005747036048048568,
-      "extracted_value": 0.0006074676654529091,
-      "delta_pct": 5.701,
+      "extracted_value": 0.0006067701884934982,
+      "delta_pct": 5.58,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.0005939831333601235,
       "representation_delta_pct": 3.355,
-      "parasitic_delta_pct": 2.27,
+      "parasitic_delta_pct": 2.153,
       "device_only_status": "pass"
     },
     {
@@ -8627,14 +7820,14 @@
       "measurement": "p_ref",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
       "schematic_value": 1.262835754662833e-05,
-      "extracted_value": 1.0961512568329366e-05,
-      "delta_pct": -13.199,
+      "extracted_value": 1.110247612100361e-05,
+      "delta_pct": -12.083,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.273370498428934e-05,
       "representation_delta_pct": 0.834,
-      "parasitic_delta_pct": -13.917,
+      "parasitic_delta_pct": -12.81,
       "device_only_status": "pass"
     },
     {
@@ -8643,14 +7836,14 @@
       "measurement": "p_vcm",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
       "schematic_value": 3.516311313289054e-07,
-      "extracted_value": 9.562945979876587e-08,
-      "delta_pct": -72.804,
+      "extracted_value": 9.777036750194724e-08,
+      "delta_pct": -72.195,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 2.736206770323518e-07,
       "representation_delta_pct": -22.185,
-      "parasitic_delta_pct": -65.05,
+      "parasitic_delta_pct": -64.268,
       "device_only_status": "pass"
     },
     {
@@ -8659,14 +7852,14 @@
       "measurement": "e_vdda",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
       "schematic_value": 1.1494072107590562e-07,
-      "extracted_value": 1.214935330905822e-07,
-      "delta_pct": 5.701,
+      "extracted_value": 1.213540376986994e-07,
+      "delta_pct": 5.58,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
-      "device_only_value": 1.1879662679081564e-07,
+      "device_only_value": 1.1879662679081566e-07,
       "representation_delta_pct": 3.355,
-      "parasitic_delta_pct": 2.27,
+      "parasitic_delta_pct": 2.153,
       "device_only_status": "pass"
     },
     {
@@ -8675,14 +7868,14 @@
       "measurement": "e_vrefp",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
       "schematic_value": 3.168333279608887e-09,
-      "extracted_value": 2.745453086471509e-09,
-      "delta_pct": -13.347,
+      "extracted_value": 2.7807287739409e-09,
+      "delta_pct": -12.234,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 3.1983606566929023e-09,
       "representation_delta_pct": 0.948,
-      "parasitic_delta_pct": -14.161,
+      "parasitic_delta_pct": -13.058,
       "device_only_status": "pass"
     },
     {
@@ -8691,14 +7884,14 @@
       "measurement": "e_vrefn",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
       "schematic_value": -6.426617677568386e-10,
-      "extracted_value": -5.531505728055282e-10,
-      "delta_pct": 13.928,
+      "extracted_value": -5.602335497401722e-10,
+      "delta_pct": 12.826,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -6.516196572885145e-10,
       "representation_delta_pct": -1.394,
-      "parasitic_delta_pct": 15.111,
+      "parasitic_delta_pct": 14.024,
       "device_only_status": "pass"
     },
     {
@@ -8707,14 +7900,14 @@
       "measurement": "e_vvcm",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
       "schematic_value": 7.032622633716738e-11,
-      "extracted_value": 1.9125891959332592e-11,
-      "delta_pct": -72.804,
+      "extracted_value": 1.955407350048332e-11,
+      "delta_pct": -72.195,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 5.4724135461453777e-11,
       "representation_delta_pct": -22.185,
-      "parasitic_delta_pct": -65.05,
+      "parasitic_delta_pct": -64.268,
       "device_only_status": "pass"
     },
     {
@@ -8723,14 +7916,14 @@
       "measurement": "o1_max",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
       "schematic_value": 1.788915,
-      "extracted_value": 1.631004,
-      "delta_pct": -8.827,
+      "extracted_value": 1.632328,
+      "delta_pct": -8.753,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.684267,
       "representation_delta_pct": -5.85,
-      "parasitic_delta_pct": -3.162,
+      "parasitic_delta_pct": -3.084,
       "device_only_status": "pass"
     },
     {
@@ -8739,14 +7932,14 @@
       "measurement": "o1_min",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
       "schematic_value": -1.66312,
-      "extracted_value": -1.6911,
-      "delta_pct": -1.682,
+      "extracted_value": -1.56387,
+      "delta_pct": 5.968,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -1.65848,
       "representation_delta_pct": 0.279,
-      "parasitic_delta_pct": -1.967,
+      "parasitic_delta_pct": 5.705,
       "device_only_status": "pass"
     },
     {
@@ -8755,14 +7948,14 @@
       "measurement": "o1_swing_pp",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
       "schematic_value": 3.45203,
-      "extracted_value": 3.322104,
-      "delta_pct": -3.764,
+      "extracted_value": 3.196202,
+      "delta_pct": -7.411,
       "status": "fail",
       "schematic_status": "fail",
       "extracted_status": "fail",
       "device_only_value": 3.342751,
       "representation_delta_pct": -3.166,
-      "parasitic_delta_pct": -0.618,
+      "parasitic_delta_pct": -4.384,
       "device_only_status": "fail"
     },
     {
@@ -8771,14 +7964,14 @@
       "measurement": "o2_max",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
       "schematic_value": 1.206038,
-      "extracted_value": 1.054675,
-      "delta_pct": -12.55,
+      "extracted_value": 1.054568,
+      "delta_pct": -12.559,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.076923,
       "representation_delta_pct": -10.706,
-      "parasitic_delta_pct": -2.066,
+      "parasitic_delta_pct": -2.076,
       "device_only_status": "pass"
     },
     {
@@ -8787,14 +7980,14 @@
       "measurement": "o2_min",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
       "schematic_value": -1.03919,
-      "extracted_value": -1.14167,
-      "delta_pct": -9.862,
+      "extracted_value": -0.95398,
+      "delta_pct": 8.2,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -1.01829,
       "representation_delta_pct": 2.011,
-      "parasitic_delta_pct": -12.116,
+      "parasitic_delta_pct": 6.315,
       "device_only_status": "pass"
     },
     {
@@ -8803,14 +7996,14 @@
       "measurement": "o2_swing_pp",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
       "schematic_value": 2.245225,
-      "extracted_value": 2.196343,
-      "delta_pct": -2.177,
+      "extracted_value": 2.008548,
+      "delta_pct": -10.541,
       "status": "fail",
       "schematic_status": "fail",
       "extracted_status": "fail",
       "device_only_value": 2.095208,
       "representation_delta_pct": -6.682,
-      "parasitic_delta_pct": 4.827,
+      "parasitic_delta_pct": -4.136,
       "device_only_status": "fail"
     },
     {
@@ -8819,14 +8012,14 @@
       "measurement": "o1p_max",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
       "schematic_value": 1.821896,
-      "extracted_value": 1.74282,
-      "delta_pct": -4.34,
+      "extracted_value": 1.743613,
+      "delta_pct": -4.297,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.768526,
       "representation_delta_pct": -2.929,
-      "parasitic_delta_pct": -1.454,
+      "parasitic_delta_pct": -1.409,
       "device_only_status": "pass"
     },
     {
@@ -8835,14 +8028,14 @@
       "measurement": "o1p_min",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
       "schematic_value": 0.08149744,
-      "extracted_value": 0.07795644,
-      "delta_pct": -4.345,
+      "extracted_value": 0.1412254,
+      "delta_pct": 73.288,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.09041913,
       "representation_delta_pct": 10.947,
-      "parasitic_delta_pct": -13.783,
+      "parasitic_delta_pct": 56.19,
       "device_only_status": "pass"
     },
     {
@@ -8851,14 +8044,14 @@
       "measurement": "o2p_max",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
       "schematic_value": 1.534196,
-      "extracted_value": 1.468298,
-      "delta_pct": -4.295,
+      "extracted_value": 1.468197,
+      "delta_pct": -4.302,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.482292,
       "representation_delta_pct": -3.383,
-      "parasitic_delta_pct": -0.944,
+      "parasitic_delta_pct": -0.951,
       "device_only_status": "pass"
     },
     {
@@ -8867,14 +8060,14 @@
       "measurement": "o2p_min",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
       "schematic_value": 0.3494983,
-      "extracted_value": 0.2973011,
-      "delta_pct": -14.935,
+      "extracted_value": 0.3773016,
+      "delta_pct": 7.955,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.3611769,
       "representation_delta_pct": 3.342,
-      "parasitic_delta_pct": -17.685,
+      "parasitic_delta_pct": 4.464,
       "device_only_status": "pass"
     },
     {
@@ -8899,14 +8092,14 @@
       "measurement": "bs_edges",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
       "schematic_value": 614,
-      "extracted_value": 601,
-      "delta_pct": -2.117,
+      "extracted_value": 617,
+      "delta_pct": 0.489,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 606,
       "representation_delta_pct": -1.303,
-      "parasitic_delta_pct": -0.825,
+      "parasitic_delta_pct": 1.815,
       "device_only_status": "pass"
     },
     {
@@ -8915,14 +8108,14 @@
       "measurement": "bs_mean",
       "corner_id": "ff/vclk=1.980_vdda=1.980V/125C",
       "schematic_value": 0.9903124117264364,
-      "extracted_value": 0.9887346421997009,
-      "delta_pct": -0.159,
+      "extracted_value": 0.9886975054017781,
+      "delta_pct": -0.163,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.9903073906158802,
       "representation_delta_pct": -0.001,
-      "parasitic_delta_pct": -0.159,
+      "parasitic_delta_pct": -0.163,
       "device_only_status": "pass"
     },
     {
@@ -8947,14 +8140,14 @@
       "measurement": "p_ana",
       "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 0.00047716444846417647,
-      "extracted_value": 0.0004995057791750834,
-      "delta_pct": 4.682,
+      "extracted_value": 0.0004996546797038004,
+      "delta_pct": 4.713,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.0004877630912960543,
       "representation_delta_pct": 2.221,
-      "parasitic_delta_pct": 2.407,
+      "parasitic_delta_pct": 2.438,
       "device_only_status": "pass"
     },
     {
@@ -8963,14 +8156,14 @@
       "measurement": "p_vdda",
       "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 0.0004649895859135503,
-      "extracted_value": 0.00048820799762568,
-      "delta_pct": 4.993,
+      "extracted_value": 0.0004883373356383981,
+      "delta_pct": 5.021,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.00047557041669470313,
       "representation_delta_pct": 2.275,
-      "parasitic_delta_pct": 2.657,
+      "parasitic_delta_pct": 2.685,
       "device_only_status": "pass"
     },
     {
@@ -8979,14 +8172,14 @@
       "measurement": "p_ref",
       "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 1.2174863027806772e-05,
-      "extracted_value": 1.1297781549408577e-05,
-      "delta_pct": -7.204,
+      "extracted_value": 1.1317344065397714e-05,
+      "delta_pct": -7.043,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.2192675089123881e-05,
       "representation_delta_pct": 0.146,
-      "parasitic_delta_pct": -7.34,
+      "parasitic_delta_pct": -7.179,
       "device_only_status": "pass"
     },
     {
@@ -8995,14 +8188,14 @@
       "measurement": "p_vcm",
       "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 4.796450559257961e-09,
-      "extracted_value": -2.449421930065926e-07,
-      "delta_pct": -5206.739,
+      "extracted_value": -2.469960212612074e-07,
+      "delta_pct": -5249.558,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -6.39764418009602e-08,
       "representation_delta_pct": -1433.829,
-      "parasitic_delta_pct": -282.863,
+      "parasitic_delta_pct": -286.073,
       "device_only_status": "pass"
     },
     {
@@ -9011,14 +8204,14 @@
       "measurement": "e_vdda",
       "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 9.299791727570287e-08,
-      "extracted_value": 9.764159952513581e-08,
-      "delta_pct": 4.993,
+      "extracted_value": 9.766746712767965e-08,
+      "delta_pct": 5.021,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 9.511408343405576e-08,
       "representation_delta_pct": 2.275,
-      "parasitic_delta_pct": 2.657,
+      "parasitic_delta_pct": 2.685,
       "device_only_status": "pass"
     },
     {
@@ -9027,14 +8220,14 @@
       "measurement": "e_vrefp",
       "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 3.036811815919147e-09,
-      "extracted_value": 2.8122900021953047e-09,
-      "delta_pct": -7.393,
+      "extracted_value": 2.81713633837739e-09,
+      "delta_pct": -7.234,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 3.045556142279126e-09,
       "representation_delta_pct": 0.288,
-      "parasitic_delta_pct": -7.659,
+      "parasitic_delta_pct": -7.5,
       "device_only_status": "pass"
     },
     {
@@ -9043,14 +8236,14 @@
       "measurement": "e_vrefn",
       "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": -6.018392079238886e-10,
-      "extracted_value": -5.527336923135651e-10,
-      "delta_pct": 8.159,
+      "extracted_value": -5.536675252979028e-10,
+      "delta_pct": 8.004,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -6.070211220156502e-10,
       "representation_delta_pct": -0.861,
-      "parasitic_delta_pct": 8.943,
+      "parasitic_delta_pct": 8.789,
       "device_only_status": "pass"
     },
     {
@@ -9059,14 +8252,14 @@
       "measurement": "e_vvcm",
       "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 9.592901110489e-13,
-      "extracted_value": -4.8988438601463335e-11,
-      "delta_pct": -5206.739,
+      "extracted_value": -4.939920425237062e-11,
+      "delta_pct": -5249.558,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -1.2795288373821754e-11,
       "representation_delta_pct": -1433.829,
-      "parasitic_delta_pct": -282.863,
+      "parasitic_delta_pct": -286.073,
       "device_only_status": "pass"
     },
     {
@@ -9075,14 +8268,14 @@
       "measurement": "o1_max",
       "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 1.762126,
-      "extracted_value": 1.646383,
-      "delta_pct": -6.568,
+      "extracted_value": 1.556456,
+      "delta_pct": -11.672,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.615361,
       "representation_delta_pct": -8.329,
-      "parasitic_delta_pct": 1.92,
+      "parasitic_delta_pct": -3.647,
       "device_only_status": "pass"
     },
     {
@@ -9091,14 +8284,14 @@
       "measurement": "o1_min",
       "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": -1.74635,
-      "extracted_value": -1.4914,
-      "delta_pct": 14.599,
+      "extracted_value": -1.62405,
+      "delta_pct": 7.003,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -1.78323,
       "representation_delta_pct": -2.112,
-      "parasitic_delta_pct": 16.365,
+      "parasitic_delta_pct": 8.926,
       "device_only_status": "pass"
     },
     {
@@ -9107,14 +8300,14 @@
       "measurement": "o1_swing_pp",
       "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 3.508481,
-      "extracted_value": 3.137788,
-      "delta_pct": -10.566,
+      "extracted_value": 3.180501,
+      "delta_pct": -9.348,
       "status": "fail",
       "schematic_status": "fail",
       "extracted_status": "fail",
       "device_only_value": 3.398596,
       "representation_delta_pct": -3.132,
-      "parasitic_delta_pct": -7.674,
+      "parasitic_delta_pct": -6.417,
       "device_only_status": "fail"
     },
     {
@@ -9123,14 +8316,14 @@
       "measurement": "o2_max",
       "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 1.186826,
-      "extracted_value": 1.113634,
-      "delta_pct": -6.167,
+      "extracted_value": 0.9738227,
+      "delta_pct": -17.947,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.9674763,
       "representation_delta_pct": -18.482,
-      "parasitic_delta_pct": 15.107,
+      "parasitic_delta_pct": 0.656,
       "device_only_status": "pass"
     },
     {
@@ -9139,14 +8332,14 @@
       "measurement": "o2_min",
       "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": -1.17787,
-      "extracted_value": -0.918867,
-      "delta_pct": 21.989,
+      "extracted_value": -1.08009,
+      "delta_pct": 8.301,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -1.23723,
       "representation_delta_pct": -5.04,
-      "parasitic_delta_pct": 25.732,
+      "parasitic_delta_pct": 12.701,
       "device_only_status": "pass"
     },
     {
@@ -9155,14 +8348,14 @@
       "measurement": "o2_swing_pp",
       "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 2.3647,
-      "extracted_value": 2.032501,
-      "delta_pct": -14.048,
+      "extracted_value": 2.053908,
+      "delta_pct": -13.143,
       "status": "fail",
       "schematic_status": "fail",
       "extracted_status": "fail",
       "device_only_value": 2.204708,
       "representation_delta_pct": -6.766,
-      "parasitic_delta_pct": -7.811,
+      "parasitic_delta_pct": -6.84,
       "device_only_status": "fail"
     },
     {
@@ -9171,14 +8364,14 @@
       "measurement": "o1p_max",
       "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 1.785927,
-      "extracted_value": 1.7267,
-      "delta_pct": -3.316,
+      "extracted_value": 1.68402,
+      "delta_pct": -5.706,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.718536,
       "representation_delta_pct": -3.773,
-      "parasitic_delta_pct": 0.475,
+      "parasitic_delta_pct": -2.008,
       "device_only_status": "pass"
     },
     {
@@ -9187,14 +8380,14 @@
       "measurement": "o1p_min",
       "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 0.02775707,
-      "extracted_value": 0.1576334,
-      "delta_pct": 467.904,
+      "extracted_value": 0.08857064,
+      "delta_pct": 219.092,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.009368368,
       "representation_delta_pct": -66.249,
-      "parasitic_delta_pct": 1582.613,
+      "parasitic_delta_pct": 845.422,
       "device_only_status": "pass"
     },
     {
@@ -9203,14 +8396,14 @@
       "measurement": "o2p_max",
       "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 1.511899,
-      "extracted_value": 1.490319,
-      "delta_pct": -1.427,
+      "extracted_value": 1.43012,
+      "delta_pct": -5.409,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.404708,
       "representation_delta_pct": -7.09,
-      "parasitic_delta_pct": 6.095,
+      "parasitic_delta_pct": 1.809,
       "device_only_status": "pass"
     },
     {
@@ -9219,14 +8412,14 @@
       "measurement": "o2p_min",
       "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 0.2749562,
-      "extracted_value": 0.3960368,
-      "delta_pct": 44.036,
+      "extracted_value": 0.3172553,
+      "delta_pct": 15.384,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.2422209,
       "representation_delta_pct": -11.906,
-      "parasitic_delta_pct": 63.502,
+      "parasitic_delta_pct": 30.978,
       "device_only_status": "pass"
     },
     {
@@ -9251,14 +8444,14 @@
       "measurement": "bs_edges",
       "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 588,
-      "extracted_value": 622,
-      "delta_pct": 5.782,
+      "extracted_value": 614,
+      "delta_pct": 4.422,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 580,
       "representation_delta_pct": -1.361,
-      "parasitic_delta_pct": 7.241,
+      "parasitic_delta_pct": 5.862,
       "device_only_status": "pass"
     },
     {
@@ -9267,14 +8460,14 @@
       "measurement": "bs_mean",
       "corner_id": "sf/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 0.9001723198350808,
-      "extracted_value": 0.900304355297577,
-      "delta_pct": 0.015,
+      "extracted_value": 0.9002648496721732,
+      "delta_pct": 0.01,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.9001672414946691,
       "representation_delta_pct": -0.001,
-      "parasitic_delta_pct": 0.015,
+      "parasitic_delta_pct": 0.011,
       "device_only_status": "pass"
     },
     {
@@ -9299,14 +8492,14 @@
       "measurement": "p_ana",
       "corner_id": "fs/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 0.0004810908677753402,
-      "extracted_value": 0.0005063698736144061,
-      "delta_pct": 5.255,
+      "extracted_value": 0.0005089709151204522,
+      "delta_pct": 5.795,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
-      "device_only_value": 0.0005058171116835193,
+      "device_only_value": 0.0005058171116835194,
       "representation_delta_pct": 5.14,
-      "parasitic_delta_pct": 0.109,
+      "parasitic_delta_pct": 0.624,
       "device_only_status": "pass"
     },
     {
@@ -9315,14 +8508,14 @@
       "measurement": "p_vdda",
       "corner_id": "fs/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 0.0004694039496114388,
-      "extracted_value": 0.0004953555665762979,
-      "delta_pct": 5.529,
+      "extracted_value": 0.0004978758245489115,
+      "delta_pct": 6.066,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
-      "device_only_value": 0.0004940253895739722,
+      "device_only_value": 0.0004940253895739724,
       "representation_delta_pct": 5.245,
-      "parasitic_delta_pct": 0.269,
+      "parasitic_delta_pct": 0.779,
       "device_only_status": "pass"
     },
     {
@@ -9331,14 +8524,14 @@
       "measurement": "p_ref",
       "corner_id": "fs/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 1.1686918644987274e-05,
-      "extracted_value": 1.1014307038110504e-05,
-      "delta_pct": -5.755,
+      "extracted_value": 1.1095090571547295e-05,
+      "delta_pct": -5.064,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.1791722615369673e-05,
       "representation_delta_pct": 0.897,
-      "parasitic_delta_pct": -6.593,
+      "parasitic_delta_pct": -5.908,
       "device_only_status": "pass"
     },
     {
@@ -9347,14 +8540,14 @@
       "measurement": "p_vcm",
       "corner_id": "fs/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 2.65364630325833e-07,
-      "extracted_value": -5.7844668271025165e-08,
-      "delta_pct": -121.798,
+      "extracted_value": -5.548022317294787e-08,
+      "delta_pct": -120.907,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.8147712728484587e-07,
       "representation_delta_pct": -31.612,
-      "parasitic_delta_pct": -131.874,
+      "parasitic_delta_pct": -130.571,
       "device_only_status": "pass"
     },
     {
@@ -9363,14 +8556,14 @@
       "measurement": "e_vdda",
       "corner_id": "fs/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 9.38807900161739e-08,
-      "extracted_value": 9.907111331525947e-08,
-      "delta_pct": 5.529,
+      "extracted_value": 9.957516490978259e-08,
+      "delta_pct": 6.066,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
-      "device_only_value": 9.880507801359331e-08,
+      "device_only_value": 9.880507801359335e-08,
       "representation_delta_pct": 5.245,
-      "parasitic_delta_pct": 0.269,
+      "parasitic_delta_pct": 0.779,
       "device_only_status": "pass"
     },
     {
@@ -9379,14 +8572,14 @@
       "measurement": "e_vrefp",
       "corner_id": "fs/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 2.927400100784614e-09,
-      "extracted_value": 2.751264500612164e-09,
-      "delta_pct": -6.017,
+      "extracted_value": 2.771543712584569e-09,
+      "delta_pct": -5.324,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 2.956559680354865e-09,
       "representation_delta_pct": 0.996,
-      "parasitic_delta_pct": -6.944,
+      "parasitic_delta_pct": -6.258,
       "device_only_status": "pass"
     },
     {
@@ -9395,14 +8588,14 @@
       "measurement": "e_vrefn",
       "corner_id": "fs/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": -5.90016369449789e-10,
-      "extracted_value": -5.484030929900557e-10,
-      "delta_pct": 7.053,
+      "extracted_value": -5.525255982751071e-10,
+      "delta_pct": 6.354,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -5.982151549222719e-10,
       "representation_delta_pct": -1.39,
-      "parasitic_delta_pct": 8.327,
+      "parasitic_delta_pct": 7.638,
       "device_only_status": "pass"
     },
     {
@@ -9411,14 +8604,14 @@
       "measurement": "e_vvcm",
       "corner_id": "fs/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 5.307292611994403e-11,
-      "extracted_value": -1.1568933654070338e-11,
-      "delta_pct": -121.798,
+      "extracted_value": -1.1096044634517643e-11,
+      "delta_pct": -120.907,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 3.6295425493295526e-11,
       "representation_delta_pct": -31.612,
-      "parasitic_delta_pct": -131.874,
+      "parasitic_delta_pct": -130.571,
       "device_only_status": "pass"
     },
     {
@@ -9427,14 +8620,14 @@
       "measurement": "o1_max",
       "corner_id": "fs/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 1.733207,
-      "extracted_value": 1.624784,
-      "delta_pct": -6.256,
+      "extracted_value": 1.624913,
+      "delta_pct": -6.248,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.698794,
       "representation_delta_pct": -1.986,
-      "parasitic_delta_pct": -4.357,
+      "parasitic_delta_pct": -4.349,
       "device_only_status": "pass"
     },
     {
@@ -9443,14 +8636,14 @@
       "measurement": "o1_min",
       "corner_id": "fs/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": -1.53959,
-      "extracted_value": -1.56666,
-      "delta_pct": -1.758,
+      "extracted_value": -1.58939,
+      "delta_pct": -3.235,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -1.59773,
       "representation_delta_pct": -3.776,
-      "parasitic_delta_pct": 1.945,
+      "parasitic_delta_pct": 0.522,
       "device_only_status": "pass"
     },
     {
@@ -9459,14 +8652,14 @@
       "measurement": "o1_swing_pp",
       "corner_id": "fs/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 3.272797,
-      "extracted_value": 3.191443,
-      "delta_pct": -2.486,
+      "extracted_value": 3.214299,
+      "delta_pct": -1.787,
       "status": "fail",
       "schematic_status": "fail",
       "extracted_status": "fail",
       "device_only_value": 3.296524,
       "representation_delta_pct": 0.725,
-      "parasitic_delta_pct": -3.188,
+      "parasitic_delta_pct": -2.494,
       "device_only_status": "fail"
     },
     {
@@ -9475,14 +8668,14 @@
       "measurement": "o2_max",
       "corner_id": "fs/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 1.169432,
-      "extracted_value": 1.061709,
-      "delta_pct": -9.212,
+      "extracted_value": 1.066745,
+      "delta_pct": -8.781,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.13882,
       "representation_delta_pct": -2.618,
-      "parasitic_delta_pct": -6.771,
+      "parasitic_delta_pct": -6.329,
       "device_only_status": "pass"
     },
     {
@@ -9491,14 +8684,14 @@
       "measurement": "o2_min",
       "corner_id": "fs/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": -0.915222,
-      "extracted_value": -0.997805,
-      "delta_pct": -9.023,
+      "extracted_value": -0.946325,
+      "delta_pct": -3.398,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": -1.0005,
       "representation_delta_pct": -9.318,
-      "parasitic_delta_pct": 0.269,
+      "parasitic_delta_pct": 5.415,
       "device_only_status": "pass"
     },
     {
@@ -9507,14 +8700,14 @@
       "measurement": "o2_swing_pp",
       "corner_id": "fs/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 2.084654,
-      "extracted_value": 2.059514,
-      "delta_pct": -1.206,
+      "extracted_value": 2.01307,
+      "delta_pct": -3.434,
       "status": "fail",
       "schematic_status": "fail",
       "extracted_status": "fail",
       "device_only_value": 2.139319,
       "representation_delta_pct": 2.622,
-      "parasitic_delta_pct": -3.73,
+      "parasitic_delta_pct": -5.901,
       "device_only_status": "fail"
     },
     {
@@ -9523,14 +8716,14 @@
       "measurement": "o1p_max",
       "corner_id": "fs/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 1.77131,
-      "extracted_value": 1.725609,
-      "delta_pct": -2.58,
+      "extracted_value": 1.725518,
+      "delta_pct": -2.585,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.757421,
       "representation_delta_pct": -0.784,
-      "parasitic_delta_pct": -1.81,
+      "parasitic_delta_pct": -1.815,
       "device_only_status": "pass"
     },
     {
@@ -9539,14 +8732,14 @@
       "measurement": "o1p_min",
       "corner_id": "fs/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 0.1230933,
-      "extracted_value": 0.1220513,
-      "delta_pct": -0.847,
+      "extracted_value": 0.1110291,
+      "delta_pct": -9.801,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.08447789,
       "representation_delta_pct": -31.371,
-      "parasitic_delta_pct": 44.477,
+      "parasitic_delta_pct": 31.43,
       "device_only_status": "pass"
     },
     {
@@ -9555,14 +8748,14 @@
       "measurement": "o2p_max",
       "corner_id": "fs/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 1.532922,
-      "extracted_value": 1.470852,
-      "delta_pct": -4.049,
+      "extracted_value": 1.472854,
+      "delta_pct": -3.919,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 1.50624,
       "representation_delta_pct": -1.741,
-      "parasitic_delta_pct": -2.349,
+      "parasitic_delta_pct": -2.217,
       "device_only_status": "pass"
     },
     {
@@ -9571,14 +8764,14 @@
       "measurement": "o2p_min",
       "corner_id": "fs/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 0.4091471,
-      "extracted_value": 0.3635993,
-      "delta_pct": -11.132,
+      "extracted_value": 0.3931053,
+      "delta_pct": -3.921,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.3569255,
       "representation_delta_pct": -12.764,
-      "parasitic_delta_pct": 1.87,
+      "parasitic_delta_pct": 10.137,
       "device_only_status": "pass"
     },
     {
@@ -9619,14 +8812,14 @@
       "measurement": "bs_mean",
       "corner_id": "fs/vclk=1.800_vdda=1.800V/27C",
       "schematic_value": 0.9002343782597755,
-      "extracted_value": 0.9004704334291751,
-      "delta_pct": 0.026,
+      "extracted_value": 0.9005414464359758,
+      "delta_pct": 0.034,
       "status": "pass",
       "schematic_status": "pass",
       "extracted_status": "pass",
       "device_only_value": 0.900281407348433,
       "representation_delta_pct": 0.005,
-      "parasitic_delta_pct": 0.021,
+      "parasitic_delta_pct": 0.029,
       "device_only_status": "pass"
     }
   ],
@@ -9899,7 +9092,7 @@
     "klt_version": "0.10.0",
     "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
     "klt_reinstall_spec": "klayout-tools==0.10.0",
-    "klayout_version": "0.30.14",
+    "klayout_version": "0.30.13",
     "pdk": {
       "name": "sky130A",
       "source": "--pdk-root flag",
@@ -9908,7 +9101,7 @@
         "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
         "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
         "via": "artifact-broker",
-        "synced": "2026-11-23T06:48:26Z"
+        "synced": "2026-11-23T06:50:51Z"
       },
       "store_layout": "manager_family"
     },
@@ -9925,16 +9118,16 @@
       "options_hash": "sha256:a433e944a4ca6fd4ae89a3d0239b2c0eb35742dd4ccc3b013da947e9d8c0913d"
     },
     "input": {
-      "content_hash": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
+      "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
       "role": "layout"
     },
-    "klayout_version_mismatch": true
+    "klayout_version_mismatch": false
   },
   "device_only_netlist": {
     "path": "sim/modulator-pex/modulator.pex.device-only.spice",
     "scope": "repo"
   },
-  "device_only_netlist_sha256": "sha256:ba8a833c7752a7cd53f0138e4b5d93042e4cb91b3682d3bd60a7221ff4602570",
+  "device_only_netlist_sha256": "sha256:b843aace121de480df1c3803758be334aa5e4d1995b44806d0513e79f1286594",
   "device_card_count": 396,
   "device_cards_match": false
 }

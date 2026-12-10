@@ -231,7 +231,7 @@ class TheReport(unittest.TestCase):
         self.assertEqual(REPORT["erc_coverage"]["well_assertion_coverage"], [{
             "id": TIE_ID.format(SUBSTRATE_TIE), "tap_layer": "65/44", "drawn_tap_area_um2": 7099.28,
             "uncovered_tap_area_um2": 0.0, "uncovered_tap_fraction": 0.0,
-            "extent_uncovered_fraction": 0.164208}])
+            "extent_uncovered_fraction": 0.164106}])
 
     def test_every_body_is_tied_to_exactly_one_rail(self):
         bodies = REPORT["provenance"]["substrate_bodies"]

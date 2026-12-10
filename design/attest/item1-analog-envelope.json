@@ -94,7 +94,7 @@
         "role": "source",
         "path": "reuse.lock.json",
         "passed": true,
-        "content_hash": "sha256:624a9fc1435634b3abd0924af782c28a43dd411eda67bd85a768a59ee896b437"
+        "content_hash": "sha256:60d0ed36c55923b25eeacce448025eed93696d9bfe8ba0c15bd3cf0d776085b1"
       },
       {
         "check": "present",
@@ -364,10 +364,10 @@
             "path": "reuse.lock.json",
             "scope": "repo"
           },
-          "content_hash": "sha256:624a9fc1435634b3abd0924af782c28a43dd411eda67bd85a768a59ee896b437"
+          "content_hash": "sha256:60d0ed36c55923b25eeacce448025eed93696d9bfe8ba0c15bd3cf0d776085b1"
         }
       ],
-      "content_hash": "sha256:69efc820b1d29a669f35edbfcafbbd3cded92901533942cf16812455d0d79ef6"
+      "content_hash": "sha256:9d5310304de4dcf778f401e1e0570ab4735abaabd549066e251f735655749611"
     }
   }
 }

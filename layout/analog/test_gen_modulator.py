@@ -783,8 +783,9 @@ class CommittedFloorplan(unittest.TestCase):
         self.assertEqual(EXTRACT["cell_streams"]["xcmp"]["sha256"], gm.CELL_STREAMS["xcmp"][2])
 
     def test_the_drc_verdict_is_the_vendored_comparators_own(self):
-        """The assembly adds no violation of its own; the comparator's are
-        recorded, not fixed (DR-003: imported by pin, never edited)."""
+        """The assembly adds no violation of its own, and the vendored
+        comparator has none alone under this deck (DR-003: imported by pin,
+        never edited)."""
         self.assertEqual(DRC["own_violation_count"], 0)
         vendored = DRC["vendored_comparator"]
         self.assertEqual(DRC["violation_count"], vendored["violations_in_the_assembly"])

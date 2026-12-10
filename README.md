@@ -97,8 +97,7 @@ silicon. **Current position: spec ratified; behavioural modulator model and
 decimation filter verified; transistor-level sub-blocks designed and recorded
 across the DR-002 grid, with the analog modulator layout and the routed
 decimator committed and both partitions LVS-clean against their netlists and
-DRC-clean under the pinned deck (the analog one with the vendored comparator's
-markers waived, DR-014) and checked for supply structure by `klt erc`. The
+DRC-clean under the pinned deck (no waiver since the comparator pin moved, DR-018) and checked for supply structure by `klt erc`. The
 full-modulator SNDR cross-check is recorded at seven anchors. The assembled
 top and silicon measurements are still pending.**
 

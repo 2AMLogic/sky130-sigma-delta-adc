@@ -29,7 +29,7 @@
     },
     "xcmp": {
       "file": "layout/analog/comparator/comparator.gds",
-      "sha256": "53e3644202f0c0f8dc6617236cc6dfbd077e48e790b783b65d900b1bf3771362"
+      "sha256": "d626061fb4c125432fdba3f8a35aa5c9ee541d0ade0266e65ad86c12cd56434c"
     }
   },
   "method": "klt extract --pins <the .subckt modulator ports> --rename-declared-pins --pin-source-cells <the top's ROUTE cell> over layout/analog/modulator.gds, which the extractor flattens through every placed cell (xi1, xi2, xclk, xcmp and the generated latch cell). merged_counts combines devices sharing a model and all terminals, an LVS combine-parallel-devices pass, and is compared with the X lines per model of the flattened reference netlists -- the three files a deck includes -- after the same combine pass (netlist_combined_counts; netlist_folded_devices names every group it folds). raw_counts, one entry per drawn transistor (every finger and every split counts one), and netlist_drawn_counts, the schematic's lines with m and mult expanded, are recorded beside it and not compared: a cell's own finger and split choice (the OTA's, the comparator's) decides both. The net count is compared with the flattened schematic's distinct terminal nets, the pins must be exactly the .subckt modulator ports, every port must be a device-terminal net, and the labels the cells carry in through their instances must group exactly as the schematic says (label_groups).",
@@ -415,7 +415,7 @@
         {
           "label": "inn",
           "nets": [
-            33,
+            36,
             85
           ],
           "count": 2
@@ -440,9 +440,9 @@
         {
           "label": "outp",
           "nets": [
-            36,
+            35,
             43,
-            47
+            46
           ],
           "count": 3
         },
@@ -473,7 +473,7 @@
         {
           "label": "voutp",
           "nets": [
-            36,
+            35,
             43
           ],
           "count": 2
@@ -1236,7 +1236,7 @@
         "layer": "metal1",
         "at_um": [
           223.25,
-          382.81
+          382.11
         ],
         "net": "phi1",
         "extracted_net": "CLK|phi1",
@@ -1256,7 +1256,7 @@
         "layer": "metal1",
         "at_um": [
           198.75,
-          387.81
+          388.61
         ],
         "net": "outn",
         "extracted_net": "OUTN|outn",
@@ -1275,8 +1275,8 @@
         "port": "outp",
         "layer": "metal1",
         "at_um": [
-          197.5,
-          378.81
+          198.25,
+          378.56
         ],
         "net": "outp",
         "extracted_net": "OUTP|outp",
@@ -1296,7 +1296,7 @@
         "layer": "metal1",
         "at_um": [
           188.55,
-          384.31
+          384.61
         ],
         "net": "vdda",
         "extracted_net": "vdda",
@@ -1316,7 +1316,7 @@
         "layer": "metal1",
         "at_um": [
           190.45,
-          383.31
+          383.61
         ],
         "net": "o2n",
         "extracted_net": "VINN|outn|voutn",
@@ -1338,7 +1338,7 @@
         "layer": "metal1",
         "at_um": [
           193.75,
-          383.31
+          383.61
         ],
         "net": "o2p",
         "extracted_net": "VINP|outp|voutp",
@@ -1360,7 +1360,7 @@
         "layer": "metal1",
         "at_um": [
           185.95,
-          383.31
+          383.61
         ],
         "net": "vssa",
         "extracted_net": "vssa",
@@ -1514,7 +1514,7 @@
     {
       "layer": 95,
       "datatype": 20,
-      "shapes": 286
+      "shapes": 304
     }
   ],
   "ignored_layers_note": {

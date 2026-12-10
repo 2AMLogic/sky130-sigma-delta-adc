@@ -150,7 +150,7 @@
         "drawn_tap_area_um2": 7099.28,
         "uncovered_tap_area_um2": 0.0,
         "uncovered_tap_fraction": 0.0,
-        "extent_uncovered_fraction": 0.164208
+        "extent_uncovered_fraction": 0.164106
       }
     ]
   },
@@ -159,7 +159,7 @@
     "klt_version": "0.10.0",
     "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
     "klt_reinstall_spec": "klayout-tools==0.10.0",
-    "klayout_version": "0.30.14",
+    "klayout_version": "0.30.13",
     "pdk": null,
     "deck": {
       "name": "sky130",
@@ -167,11 +167,11 @@
       "released": true
     },
     "input": {
-      "content_hash": "sha256:64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109",
+      "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
       "role": "layout"
     },
     "spec": {
-      "content_hash": "sha256:1a2658b9881e7cf62887bcaa94af97f37793eb8210189dca19597177353c0a85"
+      "content_hash": "sha256:2408bcbea4f4a2c1537cf915950be25dc3d65675344a242d0eb1f25ff6a2a240"
     },
     "devices": [
       {
@@ -267,7 +267,7 @@
       },
       {
         "kind": "well",
-        "id": "203300,366310,210200,401310",
+        "id": "203300,366610,210200,401640",
         "ties": [
           "nwell_vdda"
         ]
