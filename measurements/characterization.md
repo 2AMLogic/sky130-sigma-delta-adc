@@ -15,12 +15,8 @@ envelope that item 8 is graded on; see the CI step for what `--check` covers.
 
 **State as of this report: item 8 is not met.** Rows listed `partial` or `pending` wait on
 the loop-scaling and noise work (#148, #138), Monte Carlo and post-layout
-(#34, #35) and the uncovered STA corners (a declared gap under DR-008,
-`spec/decisions/DR-008-digital-timing-corners.md`). Analog DRC closed
-2026-12-09: the assembled top and the modulator partition are clean with the vendored
-comparator's 158 markers waived under DR-014
-(`spec/decisions/DR-014-vendored-comparator-drc-waiver.md`), which the bare comparator
-cell reports in full; the decimator partition is clean.
+(#34, #35), the uncovered STA corners (a declared gap under DR-008,
+`spec/decisions/DR-008-digital-timing-corners.md`).
 The item-5 tracker #33 closed 2026-11-17 on a Curator verdict of record
 (item 5 analog `unmet`, digital `met`); its remaining work is owned by #148
 and #138,
@@ -48,10 +44,10 @@ corner in the cited record, or the only one it has.
 | 8 | Passband ripple <= 0.1 dB | evidenced | analytic (0.0401 dB peak-to-peak) | `verification/decimator/record.json` | none |
 | 9 | Stopband >= 90 dB (alias bands), >= 75 dB (gaps) | evidenced | analytic (93.91 dB at 300 kHz alias bands, 79.20 dB at 284.5 kHz gaps) | `verification/decimator/record.json` | none |
 | 10 | CIC order >= 3, then FIR | evidenced | none (structure; CIC order 4, 41-tap FIR) | `rtl/decimator.v` | none |
-| 11 | Differential input <= 0.5 VREF | partial | all seven DR-002 anchors (swing measured and failing) | `sim/modulator-tran/record.json` (o1/o2_swing_pp fail the 1.39 Vpp section 5.4 bound at every anchor, worst 3.500 Vpp; #148), `sim/modulator-pex/report.json` (P: both fail the same bound on the extracted leg at every anchor, o1 worst 3.322 Vpp) | swing failure recorded, not fixed (#148); raw klt sim report not retained, so no envelope cites it; envelope credit also waits on #148 (klayout-tools issue 6027 upstream) |
+| 11 | Differential input <= 0.5 VREF | partial | all seven DR-002 anchors (swing measured and failing) | `sim/modulator-tran/record.json` (o1/o2_swing_pp fail the 1.39 Vpp section 5.4 bound at every anchor, worst 3.500 Vpp; #148), `sim/modulator-pex/report.json` (P: both fail the same bound on the extracted leg at every anchor, o1 worst 3.214 Vpp) | swing failure recorded, not fixed (#148); raw klt sim report not retained, so no envelope cites it; envelope credit also waits on #148 (klayout-tools issue 6027 upstream) |
 | 12 | Supply 1.62-1.98 V | partial | 1.62 V and 1.98 V anchors (transient ran) | `sim/modulator-tran/record.json` (seven anchors spanning the supply range; no row-12-tagged limit) | no row-12-tagged measurement in any committed envelope; the spec_row 12 tagging is deferred to the next justified re-run, owned by #148 |
-| 13 | P_ana <= 1 mW, P_dig reported | partial | ff/1.980V/125C (0.5804 mW, pass) | `sim/modulator-tran/record.json` (p_ana tagged row 13, pass at all seven anchors), `sim/modulator-pex/report.json` (P: p_ana passes on the extracted leg at all seven anchors, worst 0.6184 mW at ff/1.980V/125C, 4.7-5.3 % above the schematic leg), `layout/digital/power/power-decimator.json` (P_dig, simulated: 0.3940-0.6943 mW over the ten declared liberty corners under a stated activity basis, DR-016) | raw klt sim report not retained, so no envelope cites it; envelope credit waits on #148 (klayout-tools issue 6027 upstream); P_dig is reported on the ten DR-002 points that have a liberty stand-in and is a declared gap on the other 35 (DR-016) |
-| 14 | DRC + LVS clean, post-layout | partial | all seven DR-002 anchors (extracted leg) | `sim/modulator-pex/report.json` (P: the modulator alone, extracted from `layout/analog/modulator.gds` and re-simulated; the decimation filter is not in the stream), `layout/top/drc-adc_top-20261209T154945Z.report.json` (D: klt drc of the assembled top: status clean, 0 violations, 158 waived under `layout/analog/drc_waivers.json`, 0 unused waivers; the modulator and decimator partitions have their own clean reports, the modulator's clean with the vendored comparator's 158 markers waived under DR-014, which the bare comparator cell reports in full), `layout/digital/sta-spef-decimator.report.json` (the digital partition's post-route timing with its extracted parasitics: constrained, zero violations, at all ten declared corners) | post-layout with the decimation filter in place and a digital activity vector is not evidenced: a declared gap for T1 item 7 per `spec/decisions/DR-017-item7-digital-in-place-declared-gap.md` (no klt route; the assembled top stream exists), the row stays open under #35; DRC is met on the assembled top with the vendored comparator's 158 markers waived under DR-014 (T1 item 3 in the verdict of record) and LVS is met in both partitions (T1 item 4 in the verdict of record) |
+| 13 | P_ana <= 1 mW, P_dig reported | partial | ff/1.980V/125C (0.5804 mW, pass) | `sim/modulator-tran/record.json` (p_ana tagged row 13, pass at all seven anchors), `sim/modulator-pex/report.json` (P: p_ana passes on the extracted leg at all seven anchors, worst 0.6179 mW at ff/1.980V/125C, 4.7-5.8 % above the schematic leg), `layout/digital/power/power-decimator.json` (P_dig, simulated: 0.3940-0.6943 mW over the ten declared liberty corners under a stated activity basis, DR-016) | raw klt sim report not retained, so no envelope cites it; envelope credit waits on #148 (klayout-tools issue 6027 upstream); P_dig is reported on the ten DR-002 points that have a liberty stand-in and is a declared gap on the other 35 (DR-016) |
+| 14 | DRC + LVS clean, post-layout | partial | all seven DR-002 anchors (extracted leg) | `sim/modulator-pex/report.json` (P: the modulator alone, extracted from `layout/analog/modulator.gds` and re-simulated; the decimation filter is not in the stream), `layout/digital/sta-spef-decimator.report.json` (the digital partition's post-route timing with its extracted parasitics: constrained, zero violations, at all ten declared corners), `layout/analog/drc-modulator-20261209T211532Z.report.json` (the analog partition's DRC: clean, 0 violations, no waiver), `layout/digital/drc-decimator-20261209T030003Z.report.json` (the digital partition's DRC: clean, 0 violations, no waivers), `layout/top/drc-adc_top-20261209T211759Z.report.json` (the assembled top's DRC: clean, 0 violations, no waiver; no klt signoff row re-grades it, and the layout generator's DRC gate is its only check) | post-layout with the decimation filter in place and a digital activity vector is not evidenced: a declared gap for T1 item 7 per `spec/decisions/DR-017-item7-digital-in-place-declared-gap.md` (no klt route; the assembled top stream exists), the row stays open under #35; DRC is met with no waiver (T1 item 3 in the verdict of record) and LVS is met in both partitions (T1 item 4 in the verdict of record) |
 
 ### Notes on the cited records
 
@@ -195,20 +191,21 @@ corner in the cited record, or the only one it has.
 
 - **Rows 5, 11, 13, 14 (P, #35).** `sim/modulator-pex/report.json` is the
   analog partition's T1 item 7 evidence: `klt pex` (klt 0.10.0, klayout
-  0.30.14) of `layout/analog/modulator.gds` (sha256 `64c4af36…c109`), the
+  0.30.13) of `layout/analog/modulator.gds` (sha256 `050a0599…2ad6`), the
   short full-modulator transient re-run on the extracted netlist (396 devices
-  on 105 nets; 1539 star resistors, 806 capacitors; `body_bias.status:
+  on 105 nets; 1539 star resistors, 808 capacitors; `body_bias.status:
   "biased"`) at the seven DR-002 anchors, 1024 clocks each after 64 discarded,
   beside the same bench on the schematic and on a parasitic-free extraction.
   Post-layout simulated, transistor-level, an anchor subset; it computes no
   SNDR and makes no row 2 claim. Row 13 passes post-layout at every anchor:
-  0.4275-0.6184 mW against the 1 mW limit, 4.7-5.3 % above the schematic leg
+  0.4308-0.6179 mW against the 1 mW limit, 4.7-5.8 % above the schematic leg
   at each anchor, of which the device-only leg puts 2.2-5.3 % on the drawn
-  devices and junction areas as the extractor writes them and -0.4-2.4 % on
+  devices and junction areas as the extractor writes them and 0.4-2.4 % on
   the wiring. Row 11 fails post-layout at every anchor, as it does on the
-  schematic: 2.935-3.322 Vpp (integrator 1) and 1.821-2.196 Vpp (integrator 2)
+  schematic: 2.888-3.214 Vpp (integrator 1) and 1.863-2.054 Vpp (integrator 2)
   against the 1.39 Vpp figure, lower than the schematic leg at every anchor
-  and mostly in the parasitic share. Row 5 passes post-layout: phi1 rises
+  for integrator 1 and at six of seven for integrator 2, and mostly in the
+  parasitic share. Row 5 passes post-layout: phi1 rises
   1024 times at every anchor on every leg. The schematic leg reproduces
   `sim/modulator-tran/report.json` within 0.2-1.2 % on p_ana at every anchor;
   the swings and the bitstream counts differ by up to 7 % because the loop is

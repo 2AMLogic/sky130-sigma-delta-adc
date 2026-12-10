@@ -12,7 +12,7 @@
     "modulator": {
       "file": "layout/analog/modulator.gds",
       "cell": "modulator",
-      "sha256": "64c4af36f541c912f34a82e6da8d6fd1a3966e35121c570770691b1d9584c109"
+      "sha256": "050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6"
     },
     "decimator": {
       "file": "layout/digital/decimator.gds",
@@ -279,16 +279,14 @@
     }
   },
   "evidence": {
-    "stream_sha256": "a68dde9d32d3622f3a1cb7da108635c4c2019e00a3dbbe99250dad80c9d0ccaf",
+    "stream_sha256": "cfbf0adf93fa2f6df30f06263699ef5c345b9fa3295835219f85ed995ffc4a0f",
     "drc": {
-      "method": "klt drc (sky130 deck) over the whole assembled stream: a marker within 2.0 um of any shape the top draws is the crossing's own and fails the flow; the rest are the partitions' own (the analog partition's are the vendored comparator's, DR-014) and are counted by region",
+      "method": "klt drc (sky130 deck) over the whole assembled stream: a marker within 2.0 um of any shape the top draws is the crossing's own and fails the flow; the rest are the partitions' own and are counted by region (none are left: the vendored comparator reports 0 alone, DR-018)",
       "guard_um": 2.0,
-      "deck_violations": 158,
+      "deck_violations": 0,
       "crossing_violation_count": 0,
       "crossing_violations": [],
-      "elsewhere": {
-        "modulator": 158
-      },
+      "elsewhere": {},
       "pass": true
     },
     "components": {
