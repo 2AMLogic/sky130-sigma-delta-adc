@@ -50,6 +50,11 @@ ADMIT_KEY = {"loop": "tdec_frac", "trip": "v_trip_up"}
 
 PROCESS = ("tt", "ss", "ff", "sf", "fs")
 
+UNBRACKETED_DISPOSITION_LINKS = {
+    "sf/1.620V/-40C": {
+        "disposition": "spec/decisions/DR-012-comparator-trip-bracketing.md",
+        "probe": "sim/comparator-decision/trip-probe-i150.json"}}
+
 
 # --------------------------------------------------------------- derivations
 
@@ -334,8 +339,16 @@ def unbracketed_dispositions(corners):
     graded rows that actually failed, so a reader -- or a decision record --
     can tell a never-flipped sweep from a wrong-sign falling step without
     re-deriving them from `variants.trip.corners`.
+
+    A corner keyed in `UNBRACKETED_DISPOSITION_LINKS` carries that map's
+    pointers too, after `bracket_failures`: the decision record that
+    disposed of its reading and the probe behind it, both repo-relative.
+    They were added to the committed record.json by hand, so without this a
+    `--record` run on the same inputs dropped them (#202). Every other
+    unbracketed corner emits `bracket_failures` alone.
     """
-    return {cid: {"bracket_failures": bracket_failures(c)}
+    return {cid: {"bracket_failures": bracket_failures(c),
+                  **UNBRACKETED_DISPOSITION_LINKS.get(cid, {})}
             for cid, c in sorted(corners.items()) if not bracketed(c)}
 
 
