@@ -340,15 +340,19 @@ that still apply to #456.
   amplifier thermal line.
   **Aperture.** 97.66 ns is the *nominal* φ2 interval, the half-period of
   the 5.12 MHz input clock. It is not the grading aperture. The loaded φ2
-  pulse differs from it. At TT, 1.8 V, 27 °C, the review run of
-  `sim/modulator-load-check/modulator_load.cir` with ngspice 47 and the pinned
-  PDK reported a fourth rise at 695.286 ns and a fifth fall at 791.621 ns,
-  both at 0.9 V, giving 96.335 ns high. The effective noise aperture also
+  pulse differs from it, and no loaded pulse width is recorded here: the
+  committed deck `sim/modulator-load-check/modulator_load.cir` measures the
+  fourth rise and the fourth fall of φ2 (`t_phi2_rise`, `t_phi2_fall`), which
+  are not edges of one high pulse, so they give no paired-edge width. The effective noise aperture also
   depends on switch conduction. #143 uses the sampled transfer from the
   loaded φ2 waveform at each corner, or states a bound on the error of using
-  97.66 ns. [Recorded crossings](https://github.com/2AMLogic/sky130-sigma-delta-adc/pull/175#issuecomment-7403425867)
-  **Where φ2 switch noise is paid.** The phase-1 kT/C probe holds φ2 off, so
-  it covers the sampling switches only. The two integrate-phase probes
+  97.66 ns.
+  **Where φ2 switch noise is paid.** The phase-1 kT/C probe holds φ2 low,
+  which selects a circuit state; it sums voltages on four capacitors with the
+  whole integrator present, and the archive has no φ1 device split. Its 45
+  passes are therefore recorded as total φ1 probe power within the sampling
+  allocation, not as sampling-switch power alone. That observation is kept
+  separate from the rule below. The two integrate-phase probes
   (`ampq`) include the φ2 switches, and the archive assigns them to the
   amplifier half. Their sampled thermal contribution, across both stages,
   is therefore charged to the **amplifier thermal + shot** line
