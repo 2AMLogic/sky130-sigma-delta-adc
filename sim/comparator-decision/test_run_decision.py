@@ -259,6 +259,56 @@ class TripProbeCase(unittest.TestCase):
         # an unlagged schedule would publish a spurious error at a transition
         self.assertTrue(any(sched[k][2] != sched[k - 1][2] for k in range(1, len(rows))))
 
+    def test_main_saves_a_comparable_mismatch_and_exits_zero(self):
+        import run_trip_probe as probe
+
+        historical = json.loads((HERE / "trip-probe-i150.json").read_text())
+        vals = {f"{tag}_{r['clock']}": r[f"{tag}_held_V"]
+                for r in historical["per_clock"] for tag in ("o1d", "o2d", "dd", "cmpd")}
+        vals.update({k: historical["cross_check"][k]["probe"] for k in probe.FLIP_ROWS})
+        self.assertEqual(vals["flip_up"], 0.0, "the historical up sweep never went high")
+        vals["flip_up"] = 1.0
+        log = "\n".join(historical["diagnostics_seen"]) + "\n"
+        corner = historical["corner"]
+
+        tmp = pathlib.Path(tempfile.mkdtemp(prefix="test-trip-probe-"))
+        self.addCleanup(lambda: shutil.rmtree(tmp, ignore_errors=True))
+        here, work = tmp / "bench", tmp / "work"
+        here.mkdir()
+        work.mkdir()
+        shutil.copy2(HERE / "record.json", here / "record.json")
+        name = "trip-probe-mismatch.json"
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.ExitStack() as st:
+            st.enter_context(mock.patch.object(probe, "HERE", here))
+            st.enter_context(mock.patch.object(probe, "run", lambda deck, ng: (vals, log)))
+            st.enter_context(mock.patch.object(
+                probe, "netlist_hashes", lambda: historical["netlist_sha256"]))
+            st.enter_context(mock.patch.object(
+                probe, "ngspice_version", lambda: historical["ngspice"]))
+            st.enter_context(mock.patch.object(
+                probe, "pdk_stamp",
+                lambda variant, pdk_root: (pathlib.Path("/fake/pdk"), rtc.PIN["sources_stamp"])))
+            st.enter_context(mock.patch.object(probe.tempfile, "mkdtemp",
+                                               lambda *a, **k: str(work)))
+            st.enter_context(mock.patch.object(sys, "argv", [
+                "run_trip_probe.py", "--write", "--out", name,
+                "--corner", corner["process"], "--temp", str(corner["temperature_C"]),
+                "--vdda", str(corner["vdda_V"])]))
+            st.enter_context(contextlib.redirect_stdout(out))
+            st.enter_context(contextlib.redirect_stderr(err))
+            rc = probe.main()
+
+        self.assertEqual(rc, 0, err.getvalue())
+        saved = here / name
+        self.assertTrue(saved.exists(), "--write must save a run whose cross_check disagrees")
+        checks = json.loads(saved.read_text())["cross_check"]
+        self.assertIsNotNone(checks, "the replayed run is comparable with the grid")
+        self.assertEqual(len(checks), 14)
+        self.assertEqual([k for k, row in checks.items() if row["match"] is not True], ["flip_up"])
+        self.assertIs(checks["flip_up"]["match"], False)
+        self.assertEqual((checks["flip_up"]["record"], checks["flip_up"]["probe"]), (0.0, 1.0))
+
 
 class StaircaseCase(unittest.TestCase):
     """The trip variant's designed input, checked as arithmetic."""
