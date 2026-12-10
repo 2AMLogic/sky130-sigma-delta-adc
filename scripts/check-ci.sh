@@ -149,9 +149,10 @@ CHECKS=(
   # ngspice, no klt.
   ".|python3 -I -m unittest discover -s sim/modulator-tran -p 'test_*.py'"
   # The assembled modulator's DR-009 component grades (issue #143): the
-  # sampled-data loop weights (STF, the second stage's differentiation, the
-  # leak pole), the Nyquist-split folding, the contributor grouping and the
-  # shared-bias bound, the per-corner grade on both sides of each line, the
+  # sampled-data loop weights (one input reference for both stages, the
+  # committed decimator response, the leak pole), the Nyquist-split folding and
+  # its bracket, the contributor grouping and the shared-bias bound, the
+  # per-corner pass / fail / unresolved verdict on each line, the
   # record-admission refusals (an errored corner, a missing value, an
   # incomplete per-device decomposition, a spectrum the spot densities do not
   # reproduce), the committed deck/request against the generator, the

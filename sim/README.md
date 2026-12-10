@@ -101,8 +101,10 @@ each), each stage read across its `Ci` as `integrator-noise` reads the first,
 and split per corner into flicker and thermal + shot by klt's native
 mechanism form. The clocked path is the linear sampled-data loop of
 `sim/bmodel/model.py` (`loop_model.py`): a first-stage increment goes through
-the STF, a second-stage one is differentiated once, slow 1/f keeps its own
-spectrum below fs/2 and only power above fs/2 folds. A companion transient
+the one input reference (1 and (z−p)/k₂ on top of the common 1/k₁), the
+decimator's own response weights the spectrum, slow 1/f keeps its own
+spectrum below fs/2 and only power above fs/2 folds, bracketed because the
+static read does not say where above fs/2 it sits. A companion transient
 reads the loaded φ2 pulse (the noise aperture) and the analog power. **No
 transistor-level transient-noise run backs the loop weights**, and the record
 says so. `python3 -I sim/modulator-noise/run_noise.py --probe` runs one corner
@@ -110,11 +112,14 @@ of each variant locally; `--record --record-name record-<label>.json` is the
 grid. Fixture tests for the weights, the folding and the admission gates, no
 EDA tools: `python3 -I -m unittest discover -s sim/modulator-noise -p 'test_*.py'`.
 The result is [`modulator-noise/record-i143.json`](modulator-noise/record-i143.json):
-**the committed converter misses both amplifier lines — flicker at 45 of 45
-corners (7.6e-9 to 1.7e-8 V² against 1.43e-10, −17.3 to −20.7 dB) and thermal
-+ shot at 26 of 45 (2.7e-10 to 7.8e-10 V² against 4.5e-10)** — with the
-first integrator carrying 99.9 % of the flicker and 99.7 % of the thermal
-power. The same bench's first-stage screen shows an OTA resize buys at most
+**the committed converter misses the flicker line at 45 of 45 corners
+(7.7e-9 to 1.7e-8 V² against 1.43e-10, −17.3 to −20.7 dB, whichever way the
+folded power falls), and its thermal + shot verdict is unresolved at 45 of
+45: the point estimate (2.7e-10 to 7.8e-10 V² against 4.5e-10) is over the
+line at 26 corners, but the folded power's placement above fs/2 is not
+measured and the bracket around it spans the line at every corner. Reading
+the density in the image bands k·fs ± 20 kHz settles it.** The first
+integrator carries 99.9 % of the flicker and 99.7 % of the thermal power. The same bench's first-stage screen shows an OTA resize buys at most
 3.4 dB of that (`integrator-noise/README.md`, "The resize screen"), so the
 1/f line needs a flicker-cancelling technique, not a sizing change. Details
 in [`modulator-noise/README.md`](modulator-noise/README.md#record).

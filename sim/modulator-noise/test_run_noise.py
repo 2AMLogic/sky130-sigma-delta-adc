@@ -123,10 +123,52 @@ class LoopWeights(unittest.TestCase):
         self.assertAlmostEqual(abs(lm.stf(lm.BW_HZ, 0.5, 0.5)) ** 2, 1.0036, places=4)   # a 0.016 dB peak
 
     def test_the_second_stage_is_differentiated_once(self):
-        self.assertAlmostEqual(lm.weight(lm.BW_HZ, 2, 0.5, 0.5), 9.64e-3, places=5)
+        # one reference point: the runner applies 1/k1 once, so weight() adds |(z-p)/k2|^2
+        # (not |(z-p)/(k1*k2)|^2, which would count 1/k1 twice: 4x at k1 = 0.5)
+        z = lm._z(lm.BW_HZ)
+        want = abs((z - 1.0) / 0.5) ** 2 * lm.decimator_power(lm.BW_HZ)
+        self.assertAlmostEqual(lm.weight(lm.BW_HZ, 2, 0.5, 0.5), want, places=9)
+        self.assertAlmostEqual(lm.weight(lm.BW_HZ, 2, 0.5, 0.5), 2.4e-3, delta=2e-5)
         ratio = lm.weight(lm.BW_HZ, 2, 0.5, 0.5) / lm.weight(lm.F0_HZ, 2, 0.5, 0.5)
-        self.assertAlmostEqual(ratio, (lm.BW_HZ / lm.F0_HZ) ** 2, delta=ratio * 2e-4)
+        self.assertAlmostEqual(ratio, (lm.BW_HZ / lm.F0_HZ) ** 2, delta=ratio * 1e-2)   # the decimator's 0.04 dB ripple
         self.assertAlmostEqual(10 * math.log10(ratio), 84.3, delta=0.1)
+
+    def test_each_path_is_tested_against_the_recurrence_with_a_unit_increment(self):
+        """Drive the recurrence with a unit raw increment into each stage and compare the
+        steady-state output with the input-equivalent gain times the STF."""
+        k1 = k2 = 0.49971165
+        p = 0.9982
+        for f in (1.0e3, lm.BW_HZ):
+            z = lm._z(f)
+            d = lm._denominator(z, k1, k2, p)
+            out1, out2 = k2 / d, (z - p) / d                 # raw increment -> output
+            self.assertAlmostEqual(abs(out1 / lm.stf(f, k1, k2, p) - lm.input_equivalent_gain(f, 1, k1, k2, p)), 0,
+                                   delta=1e-9)
+            self.assertAlmostEqual(abs(out2 / lm.stf(f, k1, k2, p) - lm.input_equivalent_gain(f, 2, k1, k2, p)), 0,
+                                   delta=1e-9)
+            # weight() on top of the 1/k1 referral is exactly the input-equivalent power
+            for st in (1, 2):
+                g = abs(lm.input_equivalent_gain(f, st, k1, k2, p)) ** 2
+                self.assertAlmostEqual(lm.weight(f, st, k1, k2, p) / lm.decimator_power(f), g * k1 ** 2,
+                                       delta=g * 1e-12)
+
+    def test_the_decimator_response_is_applied_not_assumed_unity(self):
+        db = [10 * math.log10(lm.decimator_power(f)) for f in (1.0, 5e3, 1e4, 1.5e4, lm.BW_HZ)]
+        self.assertTrue(all(abs(x) < 0.03 for x in db))
+        self.assertTrue(any(abs(x) > 1e-4 for x in db))
+        self.assertAlmostEqual(lm.decimator_power(0.0), 1.0, places=3)
+
+    def test_the_fold_factor_and_the_aperture_mixture_bound(self):
+        self.assertAlmostEqual(lm.fold_upper_factor(), lm.FS_HZ / (lm.NYQ_HZ - lm.BW_HZ))
+        self.assertAlmostEqual(lm.fold_upper_factor(), 2.0157, places=3)
+        # the reviewer's counterexample: 97 % at 4 ns + 3 % at 150 ns infers ~8.9 ns and at 96 ns
+        # leaves 0.834 % un-built; the mixture bound must contain it (the single pole does not)
+        exact = 0.97 * math.exp(-2 * 96e-9 / 4e-9) + 0.03 * math.exp(-2 * 96e-9 / 150e-9)
+        tau = 0.97 * 4e-9 + 0.03 * 150e-9              # S0 / (4 P): the mean time constant
+        self.assertGreater(exact, 8e-3)
+        self.assertLess(lm.aperture_over_count(96e-9, tau), 1e-3)
+        self.assertGreaterEqual(lm.aperture_over_count_mixture_bound(96e-9, tau), exact)
+        self.assertIsNone(lm.aperture_over_count_mixture_bound(None, 1e-9))
 
     def test_a_leaky_integrator_lifts_the_second_stage_floor(self):
         p = lm.leak_pole(550.0)
@@ -220,17 +262,21 @@ class RunnerArithmetic(unittest.TestCase):
         self.assertLess(abs(graded()["stage1"]["flicker_shape_closure_rel"]), 5e-3)
         self.assertAlmostEqual(g["flicker_V2"], g["flicker_stage1_V2"] + g["flicker_stage2_V2"])
         self.assertAlmostEqual(g["flicker_margin_db"], 10 * math.log10(1.43e-10 / g["flicker_V2"]))
-        self.assertFalse(g["flicker_pass"])
+        self.assertEqual(g["flicker_verdict"], "fail")
         self.assertAlmostEqual(g["thermal_stage1_V2"], REF * (9.0e-12 + 1.4e-8 / 128), delta=REF * 1.1e-10 * 3e-3)
         self.assertAlmostEqual(g["thermal_V2"], g["thermal_stage1_V2"] + g["thermal_stage2_V2"])
         self.assertAlmostEqual(g["thermal_margin_db"], 10 * math.log10(4.5e-10 / g["thermal_V2"]))
         self.assertTrue(4.7e-10 < g["thermal_V2"] < 4.8e-10)    # the hand values sit just over the line
-        self.assertFalse(g["thermal_pass"])
+        # the estimate misses the line, but its lower bound (baseband alone) does not, and the
+        # upper bound (fold at 2.016x) is above it: the fold's placement decides, so unresolved
+        self.assertLess(g["thermal_lower_V2"], 4.5e-10)
+        self.assertGreater(g["thermal_upper_V2"], 4.5e-10)
+        self.assertEqual(g["thermal_verdict"], "unresolved")
 
     def test_the_grade_is_a_verdict_on_both_sides_of_the_line(self):
         g = graded(q_measurements(scale=0.05), q_measurements(scale=0.05))["grade"]
-        self.assertTrue(g["thermal_pass"])
-        self.assertFalse(g["flicker_pass"])         # 5 % of 1.1e-8 is still 16 x the line
+        self.assertEqual(g["thermal_verdict"], "pass")      # even the bound meets the line
+        self.assertEqual(g["flicker_verdict"], "fail")      # 5 % of 1.1e-8 is still 16 x the line
         self.assertGreater(g["flicker_margin_db"], graded()["grade"]["flicker_margin_db"])
 
     def test_a_leaky_loop_changes_the_second_stage_and_barely_the_first(self):
@@ -241,12 +287,26 @@ class RunnerArithmetic(unittest.TestCase):
     def test_the_shared_bias_cross_term_is_bounded_not_added(self):
         b = graded()["shared_bias_cross_term_bound"]
         self.assertGreater(b["flicker_V2"], 0.0)
-        self.assertLess(b["flicker_V2"], 1e-21)          # 2*sqrt(P1*P2) of 1e-21-scale sources
         self.assertGreater(b["thermal_V2"], 0.0)
-        self.assertLess(b["thermal_V2"], 1e-17)
+        g = graded()
+        # added to the upper bound only, never to the estimate
+        self.assertAlmostEqual(g["grade"]["thermal_with_cross_term_bound_V2"],
+                               g["grade"]["thermal_V2"] + b["thermal_V2"])
+
+    def test_a_diode_the_list_omits_cannot_zero_the_cross_term_bound(self):
+        """Neither list names an XMB1 source, but each omits power the diodes could hold."""
         none = graded(q_measurements(xmb1_fl=0.0, xmb1_th=0.0))["shared_bias_cross_term_bound"]
-        # a zero-valued leaf is not listed by klt, so nothing is shared: no excess
-        self.assertEqual(none, {"flicker_V2": 0.0, "thermal_V2": 0.0})
+        self.assertGreater(none["flicker_V2"], 0.0)
+        self.assertGreater(none["thermal_V2"], 0.0)
+
+    def test_the_cross_term_is_bounded_by_the_band_power_it_could_come_from(self):
+        g = graded()
+        b = g["shared_bias_cross_term_bound"]
+        # 2*sqrt(P1*P2) <= P1 + P2 <= every thermal/flicker power delivered by the two stages
+        self.assertLessEqual(b["thermal_V2"], 2.0 * (g["stage1"]["thermal_in_V2"] * lm.fold_upper_factor()
+                                                     + g["stage2"]["thermal_in_V2"] * lm.fold_upper_factor()))
+        self.assertLessEqual(b["flicker_V2"], 2.0 * (g["stage1"]["flicker_in_V2"] * lm.fold_upper_factor()
+                                                     + g["stage2"]["flicker_in_V2"] * lm.fold_upper_factor()))
 
     def test_the_loaded_pulse_width_and_the_aperture_bound(self):
         g = graded()
@@ -254,10 +314,13 @@ class RunnerArithmetic(unittest.TestCase):
         self.assertAlmostEqual(w["phi2_half"]["width_s"], 96.4e-9, delta=1e-15)
         self.assertAlmostEqual(w["phi2_cond"]["width_s"], 96.3e-9, delta=1e-15)
         self.assertEqual(len(w["phi2_cond"]["pulses_s"]), 3)
-        # tau = density^2 / (4 * power above fs/2) = 8.0 ns, taken times 3
+        # tau = density^2 / (4 * power above fs/2), the mean of any single-pole mixture
         th_flat = 9.0e-12 / (mk.BW_HZ - mk.F0_HZ)
-        self.assertAlmostEqual(g["aperture"]["tau_cl_bound_s"], 3 * th_flat / (4 * 1.4e-8), delta=1e-15)
-        self.assertLess(g["aperture"]["static_integral_over_count_bound"], 1e-3)
+        tau = th_flat / (4 * 1.4e-8)
+        self.assertAlmostEqual(g["aperture"]["tau_cl_mean_s"], tau, delta=1e-15)
+        self.assertAlmostEqual(g["aperture"]["static_integral_over_count_bound"],
+                               math.exp(-1.0) * tau / (2 * 96.3e-9), delta=1e-9)
+        self.assertLess(g["aperture"]["static_integral_over_count_bound"], 2e-2)
         self.assertAlmostEqual(g["aperture"]["nominal_phase_s"], mk.TPER / 2)
 
     def test_the_archive_link_folds_everything_above_the_band(self):
@@ -271,6 +334,7 @@ class RunnerArithmetic(unittest.TestCase):
         s = rn.summarize(rows)
         self.assertEqual(s["corner_count"], 2)
         self.assertEqual(s["flicker_fail_corners"], ["a", "b"])
+        self.assertEqual(s["flicker_unresolved_corners"], [])
         self.assertEqual(s["flicker_V2_range"][0]["corner_id"], "b")
         self.assertEqual(s["flicker_V2_range"][1]["corner_id"], "a")
         self.assertEqual(s["flicker_margin_db_range"][0]["corner_id"], "a")
@@ -387,49 +451,86 @@ class Record(unittest.TestCase):
             self.assertAlmostEqual(g["thermal_V2"], g["thermal_stage1_V2"] + g["thermal_stage2_V2"], msg=cid)
             self.assertAlmostEqual(g["flicker_margin_db"], 10 * math.log10(1.43e-10 / g["flicker_V2"]), msg=cid)
             self.assertAlmostEqual(g["thermal_margin_db"], 10 * math.log10(4.5e-10 / g["thermal_V2"]), msg=cid)
-            self.assertEqual(g["flicker_pass"], g["flicker_V2"] <= 1.43e-10, cid)
-            self.assertEqual(g["thermal_pass"], g["thermal_V2"] <= 4.5e-10, cid)
-            self.assertLess(r["aperture"]["static_integral_over_count_bound"], 1e-2, cid)
+            for tag, line in (("flicker", 1.43e-10), ("thermal", 4.5e-10)):
+                lo, est, up = g[f"{tag}_lower_V2"], g[f"{tag}_V2"], g[f"{tag}_upper_V2"]
+                self.assertLessEqual(lo, est, cid)
+                self.assertLessEqual(est, up, cid)
+                self.assertEqual(g[f"{tag}_verdict"], rn.verdict(lo, est, up, line), cid)
+            self.assertLess(r["aperture"]["static_integral_over_count_bound"], 3e-2, cid)
             self.assertGreater(r["aperture"]["phi2_loaded_widths"]["phi2_cond"]["width_s"], 50e-9, cid)
+
+    def test_the_record_carries_the_stimulus_per_variant_and_the_decimator_it_used(self):
+        c = self.rec["conditions"]
+        self.assertEqual(c["vin_pair_V"], {"q1": [1.2, 0.6], "q2": [1.2, 0.6], "clk": [0.93, 0.87]})
+        self.assertEqual(c["vin_diff_V"], {"q1": 0.6, "q2": 0.6, "clk": 0.06})
+        for v, (vp, vn) in c["vin_pair_V"].items():       # the decks say the same
+            text = (HERE / f"modulator_noise_{v}.cir").read_text()
+            self.assertRegex(text, rf"(?m)^Vinp vinp 0 {vp:g}\b")
+            self.assertRegex(text, rf"(?m)^Vinn vinn 0 {vn:g}\b")
+        L = self.rec["loop"]
+        self.assertEqual(L["loop_model_sha256"], sc.sha256(HERE / "loop_model.py"))
+        self.assertEqual(L["decimator_model_sha256"], sc.sha256(HERE.parents[1] / "verification/decimator/model.py"))
+        self.assertEqual(L["decimator_coef_sha256"], sc.sha256(HERE.parents[1] / "rtl/decimator_coef.v"))
 
     def test_the_summary_is_what_the_corners_say(self):
         s = self.rec["summary"]
         self.assertEqual(s["corner_count"], sc.GRID_POINTS)
-        self.assertEqual(s["flicker_fail_corners"],
-                         sorted(c for c, r in self.corners.items() if not r["grade"]["flicker_pass"]))
-        self.assertEqual(s["thermal_fail_corners"],
-                         sorted(c for c, r in self.corners.items() if not r["grade"]["thermal_pass"]))
+        for tag in ("flicker", "thermal"):
+            for name, word in (("fail", "fail"), ("unresolved", "unresolved"), ("pass", "pass")):
+                self.assertEqual(s[f"{tag}_{name}_corners"],
+                                 sorted(c for c, r in self.corners.items() if r["grade"][f"{tag}_verdict"] == word))
+            self.assertEqual(len(s[f"{tag}_fail_corners"]) + len(s[f"{tag}_unresolved_corners"])
+                             + len(s[f"{tag}_pass_corners"]), sc.GRID_POINTS)
         worst = max(self.corners, key=lambda c: self.corners[c]["grade"]["flicker_V2"])
         self.assertEqual(s["flicker_V2_range"][1]["corner_id"], worst)
 
     def test_the_verdict_is_pinned(self):
-        """What the run of 2026-12-10 measured on the committed converter: the
-        1/f line missed at every corner by at least 17 dB, the thermal + shot
-        line at 26 of 45 (all of them 27 C or 125 C), and the folded share of
-        the 1/f line. The README quotes these; the record is append-only, so
-        they can only move by replacing the file, in the same PR as this pin
+        """What the run of 2026-12-10 measured on the committed converter, propagated through
+        the reviewed loop model (one reference point, the decimator's response, the fold
+        bracket): the 1/f line missed at every corner by at least 17 dB, whichever way the
+        folded power falls; the thermal + shot verdict UNRESOLVED at all 45 corners (the
+        point estimate misses the line at the 26 corners at 27 C and 125 C, but the bracket
+        around the fold spans it everywhere). The README quotes these; the record is
+        append-only, so they can only move by replacing the file, in the same PR as this pin
         and those sentences."""
         s = self.rec["summary"]
         self.assertFalse(self.rec["pass"])
-        self.assertEqual((s["flicker_pass_count"], len(s["flicker_fail_corners"])), (0, 45))
-        self.assertEqual((s["thermal_pass_count"], len(s["thermal_fail_corners"])), (19, 26))
+        self.assertEqual((s["flicker_pass_count"], len(s["flicker_fail_corners"]),
+                          len(s["flicker_unresolved_corners"])), (0, 45, 0))
+        self.assertEqual((s["thermal_pass_count"], len(s["thermal_fail_corners"]),
+                          len(s["thermal_unresolved_corners"])), (0, 0, 45))
+        self.assertEqual(len(s["flicker_estimate_over_line_corners"]), 45)
+        self.assertEqual(len(s["thermal_estimate_over_line_corners"]), 26)
+        self.assertTrue(all(c.endswith(("27C", "125C")) for c in s["thermal_estimate_over_line_corners"]))
         self.assertEqual(s["flicker_V2_range"][0]["corner_id"], "sf/1.620V/-40C")
         self.assertEqual(s["flicker_V2_range"][1]["corner_id"], "fs/1.620V/125C")
-        self.assertAlmostEqual(s["flicker_margin_db_range"][0]["value"], -20.70, places=2)
-        self.assertAlmostEqual(s["flicker_margin_db_range"][1]["value"], -17.28, places=2)
+        self.assertAlmostEqual(s["flicker_margin_db_range"][0]["value"], -20.74, places=2)
+        self.assertAlmostEqual(s["flicker_margin_db_range"][1]["value"], -17.30, places=2)
         self.assertEqual(s["thermal_V2_range"][0]["corner_id"], "ss/1.620V/-40C")
         self.assertEqual(s["thermal_V2_range"][1]["corner_id"], "ss/1.980V/125C")
-        self.assertAlmostEqual(s["thermal_margin_db_range"][0]["value"], -2.40, places=2)
+        self.assertAlmostEqual(s["thermal_margin_db_range"][0]["value"], -2.41, places=2)
         self.assertAlmostEqual(s["thermal_margin_db_range"][1]["value"], 2.25, places=2)
-        self.assertTrue(all(c.endswith(("27C", "125C")) for c in s["thermal_fail_corners"]))
+        self.assertAlmostEqual(s["thermal_upper_V2_range"][0]["value"], 5.13e-10, delta=1e-12)
         a = self.corners["tt/1.800V/27C"]["grade"]
-        self.assertAlmostEqual(a["flicker_V2"], 1.1314e-8, delta=1e-12)
-        self.assertAlmostEqual(a["thermal_V2"], 4.996e-10, delta=5e-14)
+        self.assertAlmostEqual(a["flicker_V2"], 1.1362e-8, delta=1e-12)
+        self.assertAlmostEqual(a["thermal_V2"], 5.003e-10, delta=5e-14)
+        self.assertAlmostEqual(a["thermal_lower_V2"], 3.60e-11, delta=1e-13)
+        self.assertAlmostEqual(a["thermal_upper_V2"], 9.73e-10, delta=1e-12)
         folded = s["flicker_folded_in_V2_range"]
         self.assertAlmostEqual(folded[0]["value"] / 1.43e-10, 0.49, places=2)
         self.assertAlmostEqual(folded[1]["value"] / 1.43e-10, 0.92, places=2)
-        self.assertLess(s["shared_bias_cross_term_bound_max_V2"], 1e-20)
-        self.assertLess(s["aperture_over_count_bound_max"], 0.01)
+        self.assertLess(s["shared_bias_cross_term_bound_max_V2"], 5e-12)
+        self.assertLess(s["aperture_over_count_bound_max"], 0.025)
+        self.assertGreater(s["aperture_over_count_bound_max"], 0.02)
+
+    def test_the_record_regrades_from_its_own_measurements(self):
+        """regrade() on the record's own stage data gives the committed corner rows back."""
+        k1 = rn.drawn_ratio()
+        poles, _ = rn.gain_poles()
+        rows = rn.regrade(self.rec, k1, k1, poles, 1.0 / k1)
+        for cid in ("tt/1.800V/27C", "ss/1.980V/125C"):
+            for key in ("flicker_V2", "thermal_V2", "thermal_upper_V2", "thermal_verdict"):
+                self.assertEqual(rows[cid]["grade"][key], self.corners[cid]["grade"][key], (cid, key))
 
 
 if __name__ == "__main__":

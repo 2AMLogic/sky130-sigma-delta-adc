@@ -13,12 +13,15 @@ so, with D(z) = (z-p)(z-p+k2) + k1*k2,
 
     X2 = [ k1*k2*U + k2*N1 + (z-p)*N2 ] / D(z)
 
-- a first-stage increment N1 is referred to the converter input by 1/k1,
-  exactly as the signal is, and reaches the output through the STF
-  k1*k2/D(z): unity at DC, 0.9988 at 20 kHz for the drawn coefficients;
-- a second-stage increment N2 is likewise referred to ITS input by 1/k2 and
-  reaches the output through (z-p)/D(z), i.e. converter-input-referred through
-  (z-p)/(k1*k2): a first-order high pass, 84 dB down at the grading edge.
+- ONE reference point serves both stages: the converter input, the point the
+  signal transfer k1*k2/D(z) (the STF) is measured to. Dividing each raw
+  increment's output transfer by the STF gives its input-equivalent gain:
+  N1 (output transfer k2/D)       -> 1/k1,
+  N2 (output transfer (z-p)/D)    -> (z-p)/(k1*k2), a first-order high pass,
+  84 dB down at the grading edge. The runner applies the common 1/k1 once
+  (`referral_v`), so what `weight()` adds on top of it is 1 for stage 1 (its
+  increment is already input-equivalent; it does NOT additionally pass the
+  STF) and |(z-p)/k2|^2 for stage 2.
 
 Slow (1/f) source noise is not an i.i.d. per-cycle sequence: sampled at fs it
 keeps its own spectrum below fs/2, so the in-band contribution is the
@@ -39,11 +42,29 @@ OSR = 128                       # spec row 4
 F0_HZ = FOUT_HZ / 2.0 ** 16     # DR-009 grading-band lower edge, 1.2207 Hz
 NYQ_HZ = FS_HZ / 2.0
 
-# The decimator's passband weight. Row 8 bounds its ripple to 0.1 dB over
-# 0..BW and the row-11 cross-check puts its droop inside that; its exact
-# response is not re-derived here, so the weight is taken at its largest
-# passband value, unity, which can only over-state the in-band noise.
-DECIMATOR_WEIGHT = 1.0
+_DEC = None
+
+
+def decimator_power(f):
+    """|H(f)|^2 of the committed decimator, with the RTL's quantized coefficients.
+
+    verification/decimator/model.py:chain_mag (CIC x FIR, absolute gain, 1.0 at
+    DC). Its passband runs -0.0199 .. +0.0202 dB over 0..BW, so the weight is
+    neither unity nor a bound: it is applied frequency by frequency.
+    """
+    global _DEC
+    if _DEC is None:
+        import importlib.util
+        import pathlib
+        path = pathlib.Path(__file__).resolve().parents[2] / "verification/decimator/model.py"
+        spec = importlib.util.spec_from_file_location("_decimator_model_for_noise", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _DEC = (mod, mod.load_coefs(), {})
+    mod, coefs, cache = _DEC
+    if f not in cache:
+        cache[f] = mod.chain_mag(f, coefs) ** 2
+    return cache[f]
 
 
 def _z(f):
@@ -60,14 +81,27 @@ def stf(f, k1, k2, pole=1.0):
 
 
 def stage2_path(f, k1, k2, pole=1.0):
-    """Converter-input-equivalent of a unit second-stage increment (complex)."""
+    """Converter-input-equivalent of a unit RAW second-stage increment (complex)."""
     return (_z(f) - pole) / (k1 * k2)
 
 
+def input_equivalent_gain(f, stage, k1, k2, pole=1.0):
+    """Gain from a unit RAW increment of `stage` to the converter input (complex).
+
+    The raw increment's output transfer divided by the STF: 1/k1 and (z-p)/(k1*k2).
+    """
+    if stage == 1:
+        return 1.0 / k1
+    return stage2_path(f, k1, k2, pole)
+
+
 def weight(f, stage, k1, k2, pole=1.0):
-    """|loop gain|² from the referred increment of `stage` (1 or 2) to the output."""
-    h = stf(f, k1, k2, pole) if stage == 1 else stage2_path(f, k1, k2, pole)
-    return abs(h) ** 2 * DECIMATOR_WEIGHT
+    """Power weight applied to an increment ALREADY referred by 1/k1, times the decimator.
+
+    |input-equivalent gain * k1|^2: 1 for stage 1, |(z-p)/k2|^2 for stage 2.
+    """
+    h = input_equivalent_gain(f, stage, k1, k2, pole) * k1
+    return abs(h) ** 2 * decimator_power(f)
 
 
 def _log_grid(lo, hi, per_decade):
@@ -87,6 +121,22 @@ def white_shaped(var_above_nyquist, stage, k1, k2, pole=1.0, lo=F0_HZ, hi=BW_HZ,
     ws = [weight(f, stage, k1, k2, pole) for f in fs]
     integral = sum((ws[i] + ws[i + 1]) / 2.0 * (fs[i + 1] - fs[i]) for i in range(len(fs) - 1))
     return 2.0 * var_above_nyquist / FS_HZ * integral
+
+
+def fold_upper_factor(lo=F0_HZ, hi=BW_HZ):
+    """Most the folded in-band power can exceed the white (uniform-image) estimate.
+
+    The static `.noise` read gives only the TOTAL power above fs/2, not where it
+    sits: white_shaped() spreads it uniformly over the images, which is exact only
+    for a flat density. Assuming the density does not RISE above fs/2 (a
+    non-increasing S(f) there: an assumption, checkable only by reading the
+    density in the image bands k*fs +/- BW), every image density is at most the
+    mean density over the preceding L = fs/2 - BW, so the in-band density is at
+    most 2*P/L against the uniform P/(fs/2): a factor fs / (fs/2 - BW)
+    (2.016). Without that assumption the factor is unbounded (up to the weight
+    peak times fs/(2*BW)). The lower bound of the folded power is zero.
+    """
+    return FS_HZ / (NYQ_HZ - hi)
 
 
 def _interp_log_log(points, f):
@@ -138,3 +188,24 @@ def aperture_over_count(t_aperture_s, tau_cl_s):
     it over-counts the increment sampled at the end of the phase.
     """
     return math.exp(-2.0 * t_aperture_s / tau_cl_s) if t_aperture_s and tau_cl_s else None
+
+
+def aperture_over_count_mixture_bound(t_aperture_s, tau_mean_s):
+    """Upper bound on the over-count over ANY mixture of single-pole responses.
+
+    `aperture_over_count` is exact for one pole. The noise power and flat density
+    fix only the mean time constant tau_mean (= S0 / (4 P)); a mixture with the
+    same two numbers can hide a slow pole carrying little power but much of the
+    unbuilt variance (97 % at 4 ns + 3 % at 150 ns infers 8.9 ns and, at 96 ns,
+    misses 0.83 %, not the single-pole 4e-9). The most such a mixture can leave
+    unbuilt is the upper concave envelope of exp(-2T/tau) against tau at tau_mean:
+    the chord from the origin to the tangent point tau = 2T, so
+        e^-1 * tau_mean / (2T)        for tau_mean <= 2T,
+        exp(-2T / tau_mean)           above.
+    A response with a zero or higher-order structure is outside this class.
+    """
+    if not t_aperture_s or not tau_mean_s:
+        return None
+    if tau_mean_s <= 2.0 * t_aperture_s:
+        return math.exp(-1.0) * tau_mean_s / (2.0 * t_aperture_s)
+    return math.exp(-2.0 * t_aperture_s / tau_mean_s)

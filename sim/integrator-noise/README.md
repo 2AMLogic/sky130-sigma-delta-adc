@@ -429,8 +429,10 @@ with (a test checks that rule against every committed device first).
   gm/Id falls faster than the current rises), and the widest pair lowers it
   to 4.27e-10 V². The assembled bench reads the committed cell 7 % higher
   than this probe at the same corner (`sim/modulator-noise/record-i143.json`:
-  4.996e-10 V², −0.45 dB, and 26 of 45 corners over the line), so the
-  candidate was not graded there and no thermal pass is claimed for it.
+  5.003e-10 V², −0.46 dB, the point estimate over the line at 26 of 45
+  corners; the assembled thermal verdict is unresolved at all 45, the fold's
+  placement above fs/2 not being measured), so the candidate was not graded
+  there and no thermal pass is claimed for it.
 - **The assembled bias halves the OTA's current.** At 2.5 uA the committed
   OTA's 0.45 V step leaves **2.2 %** of its final value at the end of the
   97.66 ns phase (target 1e-4; 70 ns of it slewing) where it leaves 2.6e-7 at

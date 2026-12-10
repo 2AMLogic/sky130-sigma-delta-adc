@@ -350,7 +350,13 @@ def project(bands_raw, referral_v, osr=OSR):
 
     Referred to the integrator input by `referral_v` (1/C1), i.e. to the
     converter input through a unity signal transfer: the sizing estimate of
-    DR-009, not the assembled verdict.
+    DR-009, not the assembled verdict. The folded term is the uniform-image
+    estimate (power above fs/2 lands white at 1/OSR); where above fs/2 that
+    power sits is not measured, so it can be up to fs/(fs/2 - BW) = 2.016x
+    larger in band if the density does not rise above fs/2 (see
+    `sim/modulator-noise/loop_model.py:fold_upper_factor`), and it is not
+    bounded here. The screen ranks candidates against each other; it does
+    not grade a line.
 
     A sampled sequence folds only the source power above fs/2 (1/OSR of it
     lands in band); the power between BW and fs/2 stays at its own frequency,

@@ -89,34 +89,69 @@ everything above 20 kHz / OSR — as `archive_link_stage1`, for comparison with
 **The loop.** With D(z) = (z−p)(z−p+k₂) + k₁k₂ and the leak pole
 p = A/(A+1) taken per corner from the committed OTA DC-gain record:
 
-- a first-stage increment is converter-input-referred through the STF
-  k₁k₂/D(z): 1.000 at DC (0.994 with the leak), a 0.016 dB peak at 20 kHz;
-- a second-stage one through (z−p)/(k₁k₂): a first-order high pass, 84 dB down
-  at f₀ and −20.2 dB at 20 kHz.
+Both stages are referred to **one** point, the converter input the STF is
+measured to. A raw Ci increment's output transfer is k₂/D (stage 1) and
+(z−p)/D (stage 2); dividing each by the STF k₁k₂/D gives the input-equivalent
+gain 1/k₁ and (z−p)/(k₁k₂). The runner applies the common 1/k₁ once
+(`referral_v`), so the loop weight on top of it is **1** for stage 1 (its
+increment is already input-equivalent and does not pass the STF a second time)
+and |(z−p)/k₂|² for stage 2, a first-order high pass 84 dB down at f₀.
+`test_each_path_is_tested_against_the_recurrence_with_a_unit_increment` checks
+both against the recurrence.
 
 The 1/f spectrum is read at ten spot frequencies across the band, integrated
 log-log against the loop weight and scaled to the measured band integral; the
 unscaled residual is reported (`flicker_shape_closure_rel`, gated at 10 %).
-The decimator enters at unity passband weight (row 8 bounds its ripple to
-0.1 dB), which can only over-state the result.
+The decimator's response is applied frequency by frequency
+(`verification/decimator/model.py:chain_mag` with the RTL's quantized
+coefficients, −0.0199 to +0.0202 dB over 0..BW), not taken as unity.
+
+**Folding.** The static read gives the TOTAL power above fs/2, not where it
+sits, and a source at 5.121 MHz lands at 1 kHz while one at 5.150 MHz lands at
+30 kHz, outside the band. The point estimate spreads the power uniformly over
+the images (exact for a flat density). The folded term is **bracketed**:
+0 ≤ folded ≤ fs/(fs/2 − BW) = 2.016 × the estimate, the upper factor holding
+only if the density does not rise above fs/2 (an assumption this bench cannot
+check). A corner's verdict is `pass` only if the upper bound meets the line,
+`fail` only if the lower bound (baseband alone) misses it, else `unresolved`.
+The measurement that settles it is the density integrated over each image band
+[k·fs − 20 kHz, k·fs + 20 kHz], which the `.noise` decks do not report.
 
 **Shared bias.** The only node both OTAs share is `ibias`, so the only
 sources with a path through both stages are the two `XMB1` diodes. Their power
 is measured at each stage's probe; the path signs are not, so the coherent sum
 is bounded by the worst case (equal signs at the output) and the excess over
-the incoherent sum is reported as `shared_bias_cross_term_bound` and **not**
-added to the grade.
+the incoherent sum, 2·√(P₁P₂), is reported as `shared_bias_cross_term_bound`.
+Each Pᵢ is bounded from above — the XMB1 power the stage's contributor list
+shows **plus all the band power the list omits** (the committed lists hold
+160 leaves and omit about 1.75e-14 V² of folded thermal power, and name no
+XMB1 diode in either thermal list at 45 of 45 corners) — and the whole band
+power stands in for it where no list was kept (baseband thermal). The bound is
+added to each grade's upper bound, not to its estimate.
 
 **Aperture.** The loaded φ2 pulse is measured per corner at half supply and at
 1.3 V (about vcm + Vth of the lvt NMOS φ2 switches, where the integrate branch
 starts to conduct). The static `.noise` integral is the steady-state
 small-signal variance; a loop with time constant τ reaches 1 − e^(−2T/τ) of it
 T seconds after it closes. τ is derived per stage from the stage's own thermal
-spectrum (flat density² over four times the power above fs/2 = 1/(4·ENBW), the
-τ of a single-pole response), and the bound is taken with 3τ and the shorter,
-conduction-level width.
+spectrum (flat density² over four times the power above fs/2 = 1/(4·ENBW)).
+That fixes only a **mean** time constant: a mixture with the same density and
+power can hide a slow pole (97 % of the power at 4 ns and 3 % at 150 ns infers
+8.4 ns, and at a 96 ns aperture leaves 0.83 %, not the single pole's ~1e-5).
+The over-count is therefore bounded over *any mixture of single-pole
+responses* with that mean, e⁻¹·τ̄/(2T), at the shorter conduction-level width
+(`loop_model.aperture_over_count_mixture_bound`). It is a model bound inside
+that class, not a measurement of the OTA's loaded response; the tail of the
+loaded response (a transistor-level step or transient-noise run of the loaded
+phase) is what would settle it.
 
 ## Running
+
+`run_noise.py --regrade <record> --record-name <new>.json` re-propagates a
+committed record's own measurements (band integrals, spot densities,
+contributor lists, loaded pulse widths) through the current loop model with no
+simulation; `record-i143.json` was produced that way from the first run after
+review (`regraded_from` in the record names the prior file's hash).
 
     python3 -I sim/modulator-noise/make_request.py          # regenerate decks + requests
     python3 -I sim/modulator-noise/run_noise.py --probe     # 1 corner of each variant, local, no record
@@ -142,36 +177,54 @@ Unit tests (no EDA tools):
   / `klt-sim-db6bfe7d10aa`, q2 `klt-sim-697befd99b56` / `klt-sim-97ab9a675f77`
   / `klt-sim-00e34678a4aa`, clk `klt-sim-d9c50d338aa9` / `klt-sim-ec5d760b6fac`
   / `klt-sim-a679eb3ace51`), client and runner klt 0.10.0, ngspice 47, PDK
-  `open_pdks f6eeac7`. **Both DR-009 amplifier lines are missed by the
-  committed converter: flicker at 45 of 45 corners, thermal + shot at 26 of
-  45.** `--record` exits 1 on that verdict; it is not a failed run.
+  `open_pdks f6eeac7`. The first propagation was corrected after review
+  (one input reference for both stages, the decimator's response, the fold
+  bracket, the bounds below) and the committed numbers re-derived from the
+  same measurements; no simulation was re-run (`regraded_from`). **The
+  committed converter misses the DR-009 flicker line at 45 of 45 corners; its
+  thermal + shot verdict is unresolved at 45 of 45.** `--record` exits 1 on
+  that verdict; it is not a failed run.
   - **Amplifier 1/f, both OTAs, converter input, [1.2207 Hz, 20 kHz]:**
-    7.64e-9 V² (`sf`/1.620 V/−40 °C) to 1.68e-8 V² (`fs`/1.620 V/125 °C)
-    against 1.43e-10 V², i.e. **−17.3 to −20.7 dB**, no corner within 17 dB
-    of the line. At the anchor 1.131e-8 V², −19.0 dB. The first integrator
-    carries 99.90 % of it; the second, differentiated once by the loop,
-    0.092–0.099 %.
-  - **Amplifier thermal + shot, φ2 switches once:** 2.68e-10 V²
-    (`ss`/1.620 V/−40 °C) to 7.82e-10 V² (`ss`/1.980 V/125 °C) against
-    4.5e-10 V², i.e. **+2.2 to −2.4 dB: 19 of 45 corners pass**. Every −40 °C
-    corner passes and every 125 °C corner misses; at 27 °C every 1.800 V and
-    1.980 V corner misses, plus `fs`/1.620 V. At the anchor 4.996e-10 V²,
-    −0.45 dB. The first stage carries 99.7 %; its φ2 switches carry 2.3–13.3 %
-    of the first stage's folded part (3.8 % summed over the grid), counted
-    here once and not on the kT/C line.
+    7.68e-9 V² (`sf`/1.620 V/−40 °C) to 1.69e-8 V² (`fs`/1.620 V/125 °C)
+    against 1.43e-10 V², i.e. **−17.3 to −20.7 dB**. The lower bound
+    (baseband alone) is already 7.6e-9 V² and the upper bound (fold at its
+    bound, cross term) 1.7e-8 V², so the fail does not depend on where the
+    folded power falls. At the anchor 1.136e-8 V², −19.0 dB. The first
+    integrator carries 99.98 % of it; the second, through |(z−p)/k₂|²,
+    0.023–0.025 %.
+  - **Amplifier thermal + shot, φ2 switches once: unresolved at every corner.**
+    Point estimate (fold spread uniformly over the images): 2.68e-10 V²
+    (`ss`/1.620 V/−40 °C) to 7.84e-10 V² (`ss`/1.980 V/125 °C) against
+    4.5e-10 V², +2.2 to −2.4 dB, over the line at 26 corners (every 125 °C
+    corner, and at 27 °C every one but the four 1.620 V `ff`/`sf`/`ss`/`tt`
+    corners). The folded term is 88–94 % of it, and its placement above fs/2
+    is not measured: the bracket is [1.9e-11, 7.7e-11] V² (baseband alone) to
+    [5.1e-10, 1.5e-9] V² (fold at 2.016×, plus the cross term), about 1.9×
+    the estimate at the least, so no corner's bracket sits on one side of the
+    line. At the anchor 5.003e-10 V², −0.46 dB (bracket 3.6e-11 to
+    9.7e-10 V²). The first stage carries 99.92–99.93 %; its φ2 switches carry a
+    share of its folded part, counted here once and not on the kT/C line.
+    **The measurement that resolves it** is the thermal density integrated over
+    each image band [k·fs − 20 kHz, k·fs + 20 kHz]: it turns the factor
+    between 0 and 2.016 into a number.
   - **Folding alone is most of the 1/f line.** The source power above fs/2,
-    which no baseband cancellation removes, contributes 6.97e-11 to
-    1.31e-10 V² in band: 49–92 % of the 1.43e-10 V² line before any residual
-    baseband flicker. A flicker-cancelling OTA needs less noise above fs/2 as
-    well.
+    which no baseband cancellation removes, contributes 7.0e-11 to
+    1.31e-10 V² in band (estimate): 49–92 % of the 1.43e-10 V² line before any
+    residual baseband flicker. A flicker-cancelling OTA needs less noise above
+    fs/2 as well.
   - **Shared bias.** The two `XMB1` diodes are the only sources with a path
-    through both stages. Their worst-case coherent excess is bounded by
-    3.1e-21 V² over the grid, 1e-12 of the grade: their noise stays
-    common-mode inside each OTA on the nominal grid.
+    through both stages. Their coherent excess is bounded from above with the
+    power each contributor list omits included (neither thermal list names an
+    XMB1 diode at any corner, and each omits about 1.75e-14 V² of folded power
+    at the anchor): at most 4.5e-12 V² over the grid, 0.66 % of the thermal
+    estimate at the worst corner. It is in the upper bound, not the estimate.
   - **Aperture.** The loaded φ2 pulse is 95.5–96.9 ns wide at the conduction
-    level (97.66 ns nominal). With the per-corner closed-loop time constant
-    (6.3–13.0 ns over both stages) taken three times over, the static integral over-counts the
-    sampled variance by at most 0.73 % (0.03 dB), which cannot move a verdict.
+    level (97.66 ns nominal). With the per-corner mean closed-loop time
+    constant (6.3–13.0 ns) the static integral over-counts the sampled
+    variance by at most **2.5 % (0.11 dB)** over any mixture of single-pole
+    responses with that mean: a model bound, not a measurement of the OTA's
+    loaded response (see "Aperture" above). It lowers only the thermal lower
+    bound; the verdict does not depend on it.
   - **Analog power.** `p_ana_W` in the record is the mean power drawn from the
     `vdda` rail over two clock periods: 0.388 mW (`fs`/1.620 V/−40 °C) to
     0.657 mW (`fs`/1.980 V/125 °C). It excludes the reference current that
@@ -185,8 +238,11 @@ Unit tests (no EDA tools):
   extracted from the transistor-level converter: no transistor-level
   transient-noise or perturbation run confirms the STF or the second-stage
   shaping at the assembled bias.
-- **The decimator's response is not re-derived**: unity passband weight, and
-  its stopband assumed to reject everything outside 0..fout/2.
+- **The decimator's stopband** is assumed to reject everything outside
+  0..fout/2; its passband response is applied (not assumed unity).
+- **Where the noise above fs/2 sits** is not read: the folded term is
+  bracketed, and the thermal verdict is unresolved until the image-band
+  densities are.
 - **Small-signal about one operating point**: slew-limited phases and
   signal-dependent transconductance are not in the static φ2 read.
 - **Nominal grid, no mismatch**: a tail or bias device's noise stays

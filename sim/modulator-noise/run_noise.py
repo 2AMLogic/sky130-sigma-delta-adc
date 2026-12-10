@@ -68,7 +68,6 @@ AMP_THERMAL_LINE_V2 = 4.5e-10     # DR-009, both OTAs and their phi2 switches, o
 FLICKER = "flicker"
 COMPLETENESS_TOL = 1e-3           # klt's own: leaf power sum vs onoise_spectrum
 SHAPE_TOL = 0.10                  # spot-derived spectrum vs the band integral
-TAU_MARGIN = 3.0                  # aperture bound: tau taken this many times the derived value
 
 Q_KEYS = ("nz_tot", "nz_bb", "nz_audio", "nz_grade", "nz_sub", "nz_fold",
           "nz_rms_trunc1", "nz_rms_trunc2", "trunc_vs_total_rms_rel",
@@ -145,7 +144,7 @@ def leaf_summary(entry, depth=12):
                         for c in cons[:depth]]}
 
 
-def stage_grade(m, stage, k1, k2, pole, referral_v):
+def stage_grade(m, stage, k1, k2, pole, referral_v, leaves=None):
     """One stage's increments referred to the converter input and propagated."""
     g = referral_v ** 2
     band = {b: m[b]["value"] ** 2 for b in BANDS}
@@ -154,6 +153,7 @@ def stage_grade(m, stage, k1, k2, pole, referral_v):
     spots_fl = [(hz, m[f"fl_d{i:02d}"]["value"] * referral_v) for i, hz in enumerate(mk.SPOT_HZ, 1)]
     fl_base, fl_closure = lm.shaped(spots_fl, band["fl_grade"] * g, stage, k1, k2, pole)
     fl_fold = lm.white_shaped(band["fl_fold"] * g, stage, k1, k2, pole)
+    fold_factor = lm.fold_upper_factor()
     # Baseband thermal is white: its density is the band integral over the band.
     th_base = _white_baseband(band["th_bb"] * g, stage, k1, k2, pole)
     th_fold = lm.white_shaped(band["th_fold"] * g, stage, k1, k2, pole)
@@ -164,6 +164,9 @@ def stage_grade(m, stage, k1, k2, pole, referral_v):
         "flicker_baseband_in_V2": fl_base,
         "flicker_folded_in_V2": fl_fold,
         "flicker_in_V2": (fl_base + fl_fold) if fl_base is not None else None,
+        # Fold bounds (loop_model.fold_upper_factor): 0 <= folded <= factor * white estimate.
+        "flicker_folded_upper_V2": fl_fold * fold_factor,
+        "thermal_folded_upper_V2": th_fold * fold_factor,
         "thermal_baseband_in_V2": th_base,
         "thermal_folded_in_V2": th_fold,
         "thermal_in_V2": (th_base + th_fold) if th_base is not None else None,
@@ -173,8 +176,9 @@ def stage_grade(m, stage, k1, k2, pole, referral_v):
         # spectrum: its flat density squared over four times the power above
         # fs/2 is 1/(4*ENBW), the tau of a single-pole response.
         "tau_cl_s": closed_loop_tau(band["th_fold"], m["th_d10"]["value"]),
-        "leaves": {"fl_grade": leaf_summary(m["fl_grade"]), "fl_fold": leaf_summary(m["fl_fold"]),
-                   "th_fold": leaf_summary(m["th_fold"])},
+        "leaves": leaves if leaves is not None else {
+            "fl_grade": leaf_summary(m["fl_grade"]), "fl_fold": leaf_summary(m["fl_fold"]),
+            "th_fold": leaf_summary(m["th_fold"])},
     }
 
 
@@ -198,40 +202,79 @@ def _flatness(m, prefix):
 def shared_bias_bound(s1, s2):
     """The most the two paths from each shared-bias source can add coherently.
 
-    The only node both OTAs share is `ibias`, so the only sources reaching
-    the output through both stages are the two `XMB1` diodes on it. Their
-    power is measured at each stage's probe, in the same three bands the grade
-    uses; the path signs are not measured, so the coherent sum is bounded by
-    the worst case (equal signs at the output): for a source reaching the
-    output with P1 through stage 1 and P2 through stage 2, at most
-    (sqrt(P1) + sqrt(P2))^2 instead of P1 + P2, i.e. an excess of
-    2*sqrt(P1*P2). Each stage's band power is scaled by the share of that
-    band's power the propagation actually delivers (the stage-2 weight is not
-    unity: it is the ratio of the shaped in-band power to the band integral).
-    """
-    def delivered(st, band, key):
-        return st[key] / (st["measured_V2"][band] * st["referral_v"] ** 2)
+    The only node both OTAs share is `ibias`, so the only sources reaching the
+    output through both stages are the two `XMB1` diodes. For a source reaching
+    the output with P1 through stage 1 and P2 through stage 2 the coherent sum
+    is at most (sqrt(P1) + sqrt(P2))^2 instead of P1 + P2, an excess of
+    2*sqrt(P1*P2) (path signs are not measured; the worst case is taken).
 
-    out = {}
-    for tag, band, keys in (("flicker", "fl_grade", ("flicker_baseband_in_V2",) * 2),
-                            ("flicker", "fl_fold", ("flicker_folded_in_V2",) * 2),
-                            ("thermal", "th_fold", ("thermal_folded_in_V2",) * 2)):
-        l1, l2 = s1["leaves"][band] or {}, s2["leaves"][band] or {}
-        names = set(l1.get("shared_bias_leaves_V2", {})) | set(l2.get("shared_bias_leaves_V2", {}))
-        # A leaf missing from one stage's list is at most that list's smallest entry.
-        cap = {1: l1.get("smallest_listed_leaf_V2"), 2: l2.get("smallest_listed_leaf_V2")}
-        g = s1["referral_v"] ** 2
-        for n in sorted(names):
-            a = {st: (l.get("shared_bias_leaves_V2") or {}).get(n) for st, l in ((1, l1), (2, l2))}
-            a[1] = a[1] if a[1] is not None else cap[1]
-            a[2] = a[2] if a[2] is not None else cap[2]
-            if not a[1] or not a[2]:
-                continue
-            p1 = a[1] * g * delivered(s1, band, keys[0])
-            p2 = a[2] * g * delivered(s2, band, keys[0])
-            out.setdefault(tag, 0.0)
-            out[tag] += 2.0 * math.sqrt(p1 * p2)
-    return {"flicker_V2": out.get("flicker", 0.0), "thermal_V2": out.get("thermal", 0.0)}
+    Each Pi is bounded from ABOVE, so a diode the contributor list omitted
+    cannot make the bound zero: Pi = (XMB1 power listed for stage i) + (the
+    band's power the list omits, i.e. measured band total - listed total),
+    delivered through the stage's propagation. Where no leaf list was kept
+    (baseband thermal) the whole delivered band power stands in for Pi. Folded
+    terms carry the fold upper factor.
+    """
+    out = {"flicker": 0.0, "thermal": 0.0}
+    plan = (("flicker", "fl_grade", "flicker_baseband_in_V2", 1.0),
+            ("flicker", "fl_fold", "flicker_folded_in_V2", lm.fold_upper_factor()),
+            ("thermal", "th_fold", "thermal_folded_in_V2", lm.fold_upper_factor()),
+            ("thermal", "th_bb", "thermal_baseband_in_V2", 1.0))
+    for tag, band, key, factor in plan:
+        p = []
+        for st in (s1, s2):
+            measured = st["measured_V2"][band]
+            delivered = st[key] / (measured * st["referral_v"] ** 2)
+            leaves = st["leaves"].get(band)
+            if leaves is None:
+                up = measured
+            else:
+                listed_xmb1 = sum((leaves.get("shared_bias_leaves_V2") or {}).values())
+                up = min(measured, listed_xmb1 + max(measured - leaves["listed_V2"], 0.0))
+            p.append(up * st["referral_v"] ** 2 * delivered * factor)
+        out[tag] += 2.0 * math.sqrt(p[0] * p[1])
+    return {"flicker_V2": out["flicker"], "thermal_V2": out["thermal"]}
+
+
+def verdict(lower, estimate, upper, line):
+    """pass: even the upper bound meets the line; fail: even the lower bound misses it."""
+    if upper <= line:
+        return "pass"
+    if lower > line:
+        return "fail"
+    return "unresolved"
+
+
+def stage_inputs_from_record(old, referral_v):
+    """Rebuild a stage's `m` (and leaves) from a committed record's stage entry.
+
+    The record keeps every measured band integral, the ten referred spot densities,
+    the contributor summaries and the thermal time constant, which is all the
+    propagation reads: a record can be re-propagated through a corrected loop
+    model without re-running the simulator. Only the th_d01/th_d10 densities are
+    reconstructed (from tau and the flatness ratio), and only their ratio and the
+    derived tau are used.
+    """
+    m = {b: {"value": math.sqrt(v)} for b, v in old["measured_V2"].items()}
+    for i, hz in enumerate(mk.SPOT_HZ, 1):
+        m[f"fl_d{i:02d}"] = {"value": old["spectrum_flicker_V_per_rtHz"][f"{hz:g}"] / referral_v}
+    flat = math.sqrt(old["tau_cl_s"] * 4.0 * old["measured_V2"]["th_fold"])
+    m["th_d10"] = {"value": flat}
+    m["th_d01"] = {"value": flat / old["thermal_shape_flat_rel"]}
+    return m, old["leaves"]
+
+
+def regrade(rec, k1, k2, poles, referral_v):
+    """Every corner of a committed record, propagated again through the current loop model."""
+    rows = {}
+    for cid, old in rec["corners"].items():
+        sts = []
+        for n, name in ((1, "stage1"), (2, "stage2")):
+            m, leaves = stage_inputs_from_record(old[name], referral_v)
+            sts.append(stage_grade(m, n, k1, k2, poles.get(cid, 1.0), referral_v, leaves=leaves))
+        rows[cid] = assemble(sts[0], sts[1], old["aperture"]["phi2_loaded_widths"], referral_v,
+                             old["p_ana_W"])
+    return rows
 
 
 def grade(q1, q2, clk, k1, k2, pole, referral_v):
@@ -244,32 +287,49 @@ def grade(q1, q2, clk, k1, k2, pole, referral_v):
         w = pulses(r, f)
         widths[tag] = {"pulses_s": w, "width_s": (sum(w) / len(w)) if w else None,
                        "cycle_s": mk.TPER}
+    return assemble(s1, s2, widths, referral_v, clk["p_ana"]["value"])
+
+
+def assemble(s1, s2, widths, referral_v, p_ana_w):
     aperture = widths["phi2_cond"]["width_s"]
     taus = [x for x in (s1["tau_cl_s"], s2["tau_cl_s"]) if x is not None]
-    tau_bound = TAU_MARGIN * max(taus) if taus else None
+    tau_mean = max(taus) if taus else None
     shared = shared_bias_bound(s1, s2)
     fl = s1["flicker_in_V2"] + s2["flicker_in_V2"]
     th = s1["thermal_in_V2"] + s2["thermal_in_V2"]
     g = referral_v ** 2
     m1 = s1["measured_V2"]
-    over = lm.aperture_over_count(aperture, tau_bound)
+    over = lm.aperture_over_count_mixture_bound(aperture, tau_mean)
+    # Bracket: lower = baseband alone (folded power zero, the static integral
+    # over-counting by `over`); upper = fold at its bound, plus the shared-bias
+    # cross-term bound.
+    fl_lo = s1["flicker_baseband_in_V2"] + s2["flicker_baseband_in_V2"]
+    th_lo = (s1["thermal_baseband_in_V2"] + s2["thermal_baseband_in_V2"]) * (1.0 - (over or 0.0))
+    fl_up = fl_lo + sum(st["flicker_folded_in_V2"] for st in (s1, s2)) * lm.fold_upper_factor() + shared["flicker_V2"]
+    th_up = (s1["thermal_baseband_in_V2"] + s2["thermal_baseband_in_V2"]
+             + sum(st["thermal_folded_in_V2"] for st in (s1, s2)) * lm.fold_upper_factor()
+             + shared["thermal_V2"])
     return {
         "stage1": s1, "stage2": s2,
         "aperture": {"phi2_loaded_widths": widths,
                      "nominal_phase_s": mk.TPER / 2.0,
-                     "tau_cl_bound_s": tau_bound,
-                     "tau_margin": TAU_MARGIN,
-                     "static_integral_over_count_bound": over},
+                     "tau_cl_mean_s": tau_mean,
+                     "static_integral_over_count_bound": over,
+                     "bound_class": "any mixture of single-pole responses with the measured flat "
+                                    "density and power (loop_model.aperture_over_count_mixture_bound); "
+                                    "a model bound, not a measurement of the OTA's loaded response"},
         "shared_bias_cross_term_bound": shared,
         "grade": {
             "flicker_V2": fl, "flicker_line_V2": FLICKER_LINE_V2,
             "flicker_margin_db": _db(FLICKER_LINE_V2, fl),
-            "flicker_pass": fl <= FLICKER_LINE_V2,
+            "flicker_lower_V2": fl_lo, "flicker_upper_V2": fl_up,
+            "flicker_verdict": verdict(fl_lo, fl, fl_up, FLICKER_LINE_V2),
             "flicker_stage1_V2": s1["flicker_in_V2"], "flicker_stage2_V2": s2["flicker_in_V2"],
             "flicker_with_cross_term_bound_V2": fl + shared["flicker_V2"],
             "thermal_V2": th, "thermal_line_V2": AMP_THERMAL_LINE_V2,
             "thermal_margin_db": _db(AMP_THERMAL_LINE_V2, th),
-            "thermal_pass": th <= AMP_THERMAL_LINE_V2,
+            "thermal_lower_V2": th_lo, "thermal_upper_V2": th_up,
+            "thermal_verdict": verdict(th_lo, th, th_up, AMP_THERMAL_LINE_V2),
             "thermal_stage1_V2": s1["thermal_in_V2"], "thermal_stage2_V2": s2["thermal_in_V2"],
             "thermal_with_cross_term_bound_V2": th + shared["thermal_V2"],
             "thermal_static_integral_over_count_bound_V2": None if over is None else th * over,
@@ -280,7 +340,7 @@ def grade(q1, q2, clk, k1, k2, pole, referral_v):
             "flicker_V2": g * (m1["fl_bb"] + (m1["fl_sub"] + m1["fl_fold"]) / mk.OSR),
             "thermal_V2": g * (m1["th_bb"] + (m1["th_sub"] + m1["th_fold"]) / mk.OSR),
         },
-        "p_ana_W": clk["p_ana"]["value"],
+        "p_ana_W": p_ana_w,
     }
 
 
@@ -338,26 +398,39 @@ def summarize(rows):
             return b / a if a and b else None
         return _span([(ratio(r), cid) for cid, r in rows.items() if ratio(r) is not None])
 
-    def fails(key):
-        return sorted(cid for cid, r in rows.items() if r["grade"].get(key) is False)
+    def with_verdict(key, v):
+        return sorted(cid for cid, r in rows.items() if r["grade"].get(key) == v)
 
     def max_of(fn):
         vals = [fn(r) for r in rows.values()]
         vals = [v for v in vals if v is not None]
         return max(vals) if vals else None
 
-    f_fail, t_fail = fails("flicker_pass"), fails("thermal_pass")
+    f_fail, t_fail = with_verdict("flicker_verdict", "fail"), with_verdict("thermal_verdict", "fail")
+    f_unres, t_unres = with_verdict("flicker_verdict", "unresolved"), with_verdict("thermal_verdict", "unresolved")
+    f_pass, t_pass = with_verdict("flicker_verdict", "pass"), with_verdict("thermal_verdict", "pass")
     return {
         "corner_count": len(rows),
         "flicker_line_V2": FLICKER_LINE_V2, "thermal_line_V2": AMP_THERMAL_LINE_V2,
         "flicker_V2_range": grade_span("flicker_V2"), "flicker_margin_db_range": grade_span("flicker_margin_db"),
-        "flicker_fail_corners": f_fail, "flicker_pass_count": len(rows) - len(f_fail),
+        "flicker_fail_corners": f_fail, "flicker_unresolved_corners": f_unres,
+        "flicker_pass_corners": f_pass, "flicker_pass_count": len(f_pass),
+        "flicker_estimate_over_line_corners": sorted(
+            cid for cid, r in rows.items() if r["grade"]["flicker_V2"] > FLICKER_LINE_V2),
+        "flicker_upper_V2_range": grade_span("flicker_upper_V2"),
+        "flicker_lower_V2_range": grade_span("flicker_lower_V2"),
         "thermal_V2_range": grade_span("thermal_V2"), "thermal_margin_db_range": grade_span("thermal_margin_db"),
-        "thermal_fail_corners": t_fail, "thermal_pass_count": len(rows) - len(t_fail),
+        "thermal_fail_corners": t_fail, "thermal_unresolved_corners": t_unres,
+        "thermal_pass_corners": t_pass, "thermal_pass_count": len(t_pass),
+        "thermal_estimate_over_line_corners": sorted(
+            cid for cid, r in rows.items() if r["grade"]["thermal_V2"] > AMP_THERMAL_LINE_V2),
+        "thermal_upper_V2_range": grade_span("thermal_upper_V2"),
+        "thermal_lower_V2_range": grade_span("thermal_lower_V2"),
         "flicker_stage1_V2_range": grade_span("flicker_stage1_V2"),
         "flicker_stage2_over_stage1_range": ratio_span("flicker"),
         "thermal_stage2_over_stage1_range": ratio_span("thermal"),
         "flicker_folded_in_V2_range": stage_sum("flicker_folded_in_V2"),
+        "thermal_folded_in_V2_range": stage_sum("thermal_folded_in_V2"),
         "shared_bias_cross_term_bound_max_V2": max_of(
             lambda r: r["shared_bias_cross_term_bound"]["flicker_V2"]
             + r["shared_bias_cross_term_bound"]["thermal_V2"]),
@@ -369,14 +442,123 @@ def summarize(rows):
     }
 
 
+CONDITIONS = {"vcm_V": 0.9, "vrefp_V": 1.5, "vrefn_V": 0.3, "ibias_uA": 5,
+              # Per variant, as the decks drive them: the static-phi2 `.noise` decks (q1, q2)
+              # hold vinp/vinn at 1.2/0.6 V; the clocked deck (clk) at 0.93/0.87 V.
+              "vin_diff_V": {"q1": 0.6, "q2": 0.6, "clk": 0.06},
+              "vin_pair_V": {"q1": [1.2, 0.6], "q2": [1.2, 0.6], "clk": [0.93, 0.87]},
+              "corner_set": "DR-002 full grid, 5 process x 3 T x 3 Vdda"}
+DECIMATOR_MODEL = REPO / "verification/decimator/model.py"
+DECIMATOR_COEF = REPO / "rtl/decimator_coef.v"
+
+
+def loop_record(k1, k2, gain_sha):
+    return {"k1": k1, "k2": k2, "pole_source": "sim/ota-gain/record.json dc_gain_v_per_v",
+            "gain_record_sha256": gain_sha, "loop_model_sha256": sha256(HERE / "loop_model.py"),
+            "decimator_model_sha256": sha256(DECIMATOR_MODEL),
+            "decimator_coef_sha256": sha256(DECIMATOR_COEF)}
+
+
+def apply_model_text(rec):
+    """The method sentences that describe the propagation and what it leaves out."""
+    rec["method"]["propagation"] = (
+        "each stage's raw Ci increment is referred to the converter input once, by 1/k1 "
+        "(referral_v), the reference point the STF is measured to: input-equivalent gains are "
+        "1/k1 for stage 1 and (z-p)/(k1*k2) for stage 2 (the raw output transfers k2/D and "
+        "(z-p)/D over the STF k1*k2/D), so loop_model.weight() adds 1 for stage 1 and "
+        "|(z-p)/k2|^2 for stage 2 on top of that referral. The decimator's own response "
+        "(verification/decimator/model.py:chain_mag, the RTL's quantized coefficients, "
+        "-0.0199..+0.0202 dB over 0..BW) weights the spectrum frequency by frequency. Slow "
+        "1/f noise keeps its measured spectrum below fs/2 (ten spot densities across the band, "
+        "log-log interpolated, scaled to the measured band integral; the unscaled residual is "
+        f"reported as flicker_shape_closure_rel and gated at {SHAPE_TOL:g}).")
+    rec["method"]["fold"] = (
+        "only source power above fs/2 folds, and the static read gives its TOTAL, not where it "
+        "sits. The grade's point estimate spreads it uniformly over the images (exact for a "
+        "flat density). The folded term is bracketed: 0 <= folded <= fs/(fs/2 - BW) = 2.016 x "
+        "the estimate, the upper factor holding only if the density does not rise above fs/2 "
+        "(an ASSUMPTION; verifying it, or replacing it, needs the density read in the image "
+        "bands k*fs +/- BW, which this bench does not report). A corner is `pass` only if its "
+        "upper bound meets the line, `fail` only if its lower bound (baseband alone) misses it, "
+        "else `unresolved`.")
+    rec["method"]["shared_bias"] = (
+        "the only node both OTAs share is ibias, so the only sources with a path through both "
+        "stages are the two XMB1 diodes. The coherent sum is bounded by the worst case (equal "
+        "signs at the output): an excess of at most 2*sqrt(P1*P2), with each Pi the XMB1 power "
+        "the stage's contributor list shows PLUS all the band power the list omits (so a diode "
+        "outside the list cannot zero the bound), and the whole band power where no list was "
+        "kept (baseband thermal). Folded terms carry the fold factor. It is added to the "
+        "upper bound of each grade, not to the estimate.")
+    rec["method"]["aperture"] = (
+        "the loaded phi2 pulse width is measured per corner at half supply and at 1.3 V (about "
+        "vcm + Vth of the lvt NMOS phi2 switches). The static `.noise` integral is the "
+        "steady-state small-signal variance; the flat density and the power above fs/2 fix only a "
+        "MEAN time constant (S0/(4P)). The un-built share at the 1.3 V width is bounded over any "
+        "mixture of single-pole responses with that mean: e^-1 * tau_mean / (2T) "
+        "(loop_model.aperture_over_count_mixture_bound). It is a model bound inside that class "
+        "(no zeros, no higher-order tails), not a measurement of the OTA's loaded response, and "
+        "it only lowers the thermal lower bound.")
+    rec["leaves_out"] = [
+        "the clocked path is the linear sampled-data loop with drawn coefficients, not extracted "
+        "from the transistor-level converter: no transistor-level transient-noise or "
+        "perturbation run confirms the STF or the second-stage shaping at the assembled bias",
+        "where the noise above fs/2 sits: the images' densities are not read, so the folded term "
+        "is bracketed (method.fold) and the amplifier thermal verdict is unresolved wherever the "
+        "line falls inside that bracket. The measurement that settles it: the thermal and "
+        "flicker density integrated over each image band [k*fs - BW, k*fs + BW]",
+        "the loaded response beyond a single-pole mixture: the aperture bound is a model bound; "
+        "settling it needs a transistor-level step or transient-noise run of the loaded phase",
+        "the shared-bias cross term is an upper bound on its magnitude: path signs are not "
+        "measured",
+        "large-signal operation: the static phi2 read is small-signal about one operating "
+        "point, so slew-limited phases and signal-dependent transconductance are not in it",
+        "mismatch: nominal grid, no Monte Carlo, so a tail or bias device's noise stays "
+        "common-mode inside an OTA; mismatch would let part of it reach the differential output",
+        "reference and bias noise at the boundary (DR-005: ideal and noiseless), clock jitter, "
+        "comparator and clkgen noise graded here only as they appear at the two Ci probes",
+        "layout parasitics (DR-001 item 4, post-layout)",
+    ]
+    return rec
+
+
+def regrade_record(src_path, out_path):
+    """Re-propagate a committed record's own measurements through the current loop model."""
+    src = json.load(open(src_path))
+    k1 = k2 = drawn_ratio()
+    poles, gain_sha = gain_poles()
+    rows = regrade(src, k1, k2, poles, 1.0 / k1)
+    summary = summarize(rows)
+    rec = dict(src)
+    rec["loop"] = loop_record(k1, k2, gain_sha)
+    rec["conditions"] = CONDITIONS
+    rec["summary"], rec["corners"] = summary, rows
+    rec["pass"] = all(not summary[k] for k in ("flicker_fail_corners", "flicker_unresolved_corners",
+                                               "thermal_fail_corners", "thermal_unresolved_corners"))
+    rec["method"] = dict(src["method"])
+    rec["regraded_from"] = {
+        "note": ("the measured band integrals, spot densities, contributor lists and loaded pulse "
+                 "widths are the first run's, unchanged; only the propagation (loop_model.py, the "
+                 "decimator weight, the bounds) was corrected after review. No simulation was re-run."),
+        "previous_record_sha256": sha256(src_path)}
+    apply_model_text(rec)
+    out_path.write_text(json.dumps(rec, indent=2) + "\n")
+    return rec
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pdk-root")
     ap.add_argument("--probe", action="store_true", help="one tt/27C/1.8V corner of each variant, local, no record")
     ap.add_argument("--record", action="store_true", help="write the record (append-only)")
     ap.add_argument("--record-name", default="record.json")
+    ap.add_argument("--regrade", metavar="RECORD", help="re-propagate a committed record's own measurements "
+                    "through the current loop model into --record-name (no simulation)")
     ap.add_argument("--hosts", type=int, metavar="N", help="klt sim --hosts N, per variant")
     a = ap.parse_args()
+    if a.regrade:
+        rec = regrade_record(pathlib.Path(a.regrade), HERE / a.record_name)
+        print(json.dumps(rec["summary"], indent=2))
+        return 0
     pin = json.load(open(REPO / "sim/pdk.json"))
     _, stamp = require_pinned_stamp(pin, a.pdk_root)
     out = HERE / a.record_name
@@ -456,32 +638,6 @@ def main():
                                                ("baseband", (mk.F_LO, mk.BW_HZ)),
                                                ("sub_nyquist", (mk.BW_HZ, mk.NYQ_HZ)),
                                                ("folded", (mk.NYQ_HZ, mk.F_HI)))},
-            "propagation": (
-                "each stage's increments go through the clocked loop (loop_model.py): a first-"
-                "stage increment is converter-input-referred through the STF, a second-stage one "
-                "through (z-p)/(k1*k2), a first-order high pass. Slow 1/f noise keeps its measured "
-                "spectrum below fs/2 and is integrated against that weight (ten spot densities "
-                "across the band, log-log interpolated, scaled to the measured band integral; the "
-                "unscaled residual is reported as flicker_shape_closure_rel and gated at "
-                f"{SHAPE_TOL:g}); only source power above fs/2 folds, landing white at 1/OSR "
-                "through the same weight. The decimator enters at unity passband weight (row 8 "
-                "bounds its ripple to 0.1 dB), which can only over-state the result."),
-            "shared_bias": ("the only node both OTAs share is ibias, so the only sources with a "
-                            "path through both stages are the two XMB1 diodes. Their power is "
-                            "measured at each stage; the path signs are not, so the coherent sum "
-                            "is bounded by the worst case (equal signs at the output) and the "
-                            "excess over the incoherent sum is reported as "
-                            "shared_bias_cross_term_bound, not added to the grade."),
-            "aperture": ("the loaded phi2 pulse width is measured per corner at half supply and "
-                         "at 1.3 V (about vcm + Vth of the lvt NMOS phi2 switches, where the "
-                         "integrate branch starts to conduct). The static `.noise` integral is "
-                         "the steady-state small-signal variance; a loop with time constant tau "
-                         "reaches 1 - exp(-2T/tau) of it T after it closes. Per stage and corner, "
-                         "tau is derived from the stage's own thermal spectrum (flat density "
-                         "squared over four times the power above fs/2 = 1/(4*ENBW), the tau of a "
-                         "single-pole response; at the anchor 7.7 ns, matching the linear part of "
-                         "the settling step at the same bias), taken times "
-                         f"{TAU_MARGIN:g} as the bound, with the shorter, conduction-level width."),
             "integrator_leak": ("the loop pole p = A/(A+1) is taken per corner from the committed "
                                 "OTA DC-gain record (sim/ota-gain/record.json, standalone 5 uA "
                                 "bias); with finite gain a second-stage increment is not infinitely "
@@ -494,24 +650,8 @@ def main():
         "lines": {"from": "spec/decisions/DR-009-flicker-allocation.md (target column)",
                   "flicker_both_otas_V2": FLICKER_LINE_V2, "amplifier_thermal_and_shot_V2": AMP_THERMAL_LINE_V2,
                   "band_Hz": [lm.F0_HZ, lm.BW_HZ]},
-        "loop": {"k1": k1, "k2": k2, "pole_source": "sim/ota-gain/record.json dc_gain_v_per_v",
-                 "gain_record_sha256": gain_sha, "loop_model_sha256": sha256(HERE / "loop_model.py")},
-        "leaves_out": [
-            "the clocked path is the linear sampled-data loop with drawn coefficients, not extracted "
-            "from the transistor-level converter: no transistor-level transient-noise or "
-            "perturbation run confirms the STF or the second-stage shaping at the assembled bias",
-            "the decimator's own response is not re-derived: unity passband weight (row 8's 0.1 dB "
-            "ripple bound), and its stopband is assumed to reject everything outside 0..fout/2",
-            "large-signal operation: the static phi2 read is small-signal about one operating "
-            "point, so slew-limited phases and signal-dependent transconductance are not in it",
-            "mismatch: nominal grid, no Monte Carlo, so a tail or bias device's noise stays "
-            "common-mode inside an OTA; mismatch would let part of it reach the differential output",
-            "reference and bias noise at the boundary (DR-005: ideal and noiseless), clock jitter, "
-            "comparator and clkgen noise graded here only as they appear at the two Ci probes",
-            "layout parasitics (DR-001 item 4, post-layout)",
-        ],
-        "conditions": {"vcm_V": 0.9, "vrefp_V": 1.5, "vrefn_V": 0.3, "ibias_uA": 5,
-                       "vin_diff_V": 0.06, "corner_set": "DR-002 full grid, 5 process x 3 T x 3 Vdda"},
+        "loop": loop_record(k1, k2, gain_sha),
+        "conditions": CONDITIONS,
         "pdk_sources_stamp": stamp,
         "pdk_pin": {"file": "sim/pdk.json", "open_pdks_revision": pin["open_pdks_revision"]},
         "ngspice": env.get("engine_version", "unknown"),
@@ -526,8 +666,10 @@ def main():
         "comparator_netlist_sha256": sha256(REPO / "design/modulator/comparator/comparator.spice"),
         "summary": summary,
         "corners": rows,
-        "pass": all(not summary[k] for k in ("flicker_fail_corners", "thermal_fail_corners")),
+        "pass": all(not summary[k] for k in ("flicker_fail_corners", "flicker_unresolved_corners",
+                                              "thermal_fail_corners", "thermal_unresolved_corners")),
     }
+    apply_model_text(rec)
     if a.record:
         out.write_text(json.dumps(rec, indent=2) + "\n")
         print(f"wrote {out}", file=sys.stderr)
