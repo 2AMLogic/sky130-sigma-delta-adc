@@ -944,13 +944,12 @@ class CandidateRecord(unittest.TestCase):
             self.assertEqual(self.rec["candidate"]["committed_deck_sha256"][v],
                              sc.sha256(HERE / f"integrator_noise_{v}.cir"), v)
             self.assertEqual(self.rec["request_sha256"][v], sc.sha256(HERE / f"request_{v}.json"), v)
-            # the deck that ran is the committed one with two includes rewritten
-            staged = (HERE / f"integrator_noise_{v}.cir").read_text().replace(
-                rn.OTA_INCLUDE, f'.include "{self.CANDIDATE.resolve()}"').replace(
-                rn.INTEGRATOR_INCLUDE,
-                f'.include "{(rn.REPO / "design/integrator/integrator.spice").resolve()}"')
-            self.assertEqual(self.rec["deck_sha256"][v],
-                             __import__("hashlib").sha256(staged.encode()).hexdigest(), v)
+            # the deck that ran is the committed one with two includes rewritten. The
+            # literal `deck_sha256` embeds the producing checkout's absolute paths, so
+            # it is not asserted against a re-derivation (it differs on every other
+            # checkout); the repo-relative rendering is, and is checkout-independent.
+            self.assertEqual(self.rec["candidate"]["staged_deck_repo_relative_sha256"][v],
+                             rn.repo_relative_staged_sha256(v, self.rec["candidate"]["ota_netlist"]), v)
 
     def test_the_device_split_quotes_the_candidate_geometry(self):
         devs = {d["design_instance"]: d for d in

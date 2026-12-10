@@ -8644,6 +8644,12 @@
     "retained": false,
     "note": "taken with --ota-netlist: a sizing candidate for issue #143, not design/ota/ota_fd.spice. The decks that ran are the committed decks with the OTA include rewritten to the candidate and the integrator include to the committed cell's absolute path; their hashes are in deck_sha256, the committed ones in committed_deck_sha256.",
     "committed_ota_netlist_sha256": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977",
+    "staged_deck_repo_relative_sha256": {
+      "ktc": "0f208506b6fa5948e980668f02712b47bef064164850c40e0f32d24df887a06d",
+      "amp": "5c73710908002119f274eb46e534b640c4708a0810d278d1796584c71d03ade6",
+      "ampq": "7e39e77f7ed88c395abf16b8295cc147fef738490c4a7ff074282c891c92d647"
+    },
+    "staged_deck_repo_relative_note": "deck_sha256 hashes the deck with absolute include paths, so only the checkout that ran it can re-derive it; this is the same deck with both includes spelled repo-relative, re-derivable anywhere.",
     "committed_deck_sha256": {
       "ktc": "f03d2a846464eaed3240ee19d98aed7d819049787ab23b7a33562149251ed234",
       "amp": "e72c9e7b0211ace0abd66c6712b612845042752d9f99c5b2a73706b6087c6d39",

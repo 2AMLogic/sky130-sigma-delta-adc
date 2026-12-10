@@ -7,7 +7,7 @@ grid. --probe runs one tt/27C/1.8V corner of each locally (bench debugging, no
 record). See README.md for the method, the unit conversions and what is left
 out.
 """
-import argparse, json, math, pathlib, re, shutil, subprocess, sys, tempfile
+import argparse, hashlib, json, math, pathlib, re, shutil, subprocess, sys, tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -744,6 +744,20 @@ def stage_candidate(ota_path, tmp):
     return stage
 
 
+def repo_relative_staged_sha256(variant, ota_label):
+    """Hash of the staged deck with both rewritten includes spelled repo-relative.
+
+    `stage_candidate` writes absolute include paths, so the hash of the deck
+    that literally ran (`deck_sha256`) is only reproducible on the checkout
+    path that produced it. This rendering substitutes the repo-relative
+    candidate label and committed integrator path, so any checkout re-derives it.
+    """
+    deck = (HERE / f"integrator_noise_{variant}.cir").read_text()
+    staged = deck.replace(OTA_INCLUDE, f'.include "{ota_label}"').replace(
+        INTEGRATOR_INCLUDE, '.include "design/integrator/integrator.spice"')
+    return hashlib.sha256(staged.encode()).hexdigest()
+
+
 def _dig(d, path):
     for k in path:
         if not isinstance(d, dict):
@@ -1026,6 +1040,11 @@ def main():
                      "include to the committed cell's absolute path; their hashes are in "
                      "deck_sha256, the committed ones in committed_deck_sha256."),
             "committed_ota_netlist_sha256": sha256(REPO / "design/ota/ota_fd.spice"),
+            "staged_deck_repo_relative_sha256": {
+                v: repo_relative_staged_sha256(v, label) for v in mk.VARIANTS},
+            "staged_deck_repo_relative_note": ("deck_sha256 hashes the deck with absolute include "
+                     "paths, so only the checkout that ran it can re-derive it; this is the same "
+                     "deck with both includes spelled repo-relative, re-derivable anywhere."),
             "committed_deck_sha256": {v: sha256(HERE / f"integrator_noise_{v}.cir") for v in mk.VARIANTS},
         }
     if a.record:
