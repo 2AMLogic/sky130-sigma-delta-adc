@@ -8,6 +8,7 @@ V^2 -> FS^2 conversion, the two in-band links and the OSR factor between
 them, kT/C -> Cs_eff, the per-corner budget verdicts -- and that a partial or
 unmeasured grid is refused as a record.
 """
+import json
 import math
 import pathlib
 import sys
@@ -894,3 +895,87 @@ class PostSwitchRecord(unittest.TestCase):
         self.assertEqual(worst, "ss/1.800V/125C")
         self.assertAlmostEqual(self.ktc(worst)["inband_V2"], 1.5386e-10, delta=5e-15)
         self.assertAlmostEqual(self.corners[worst]["verdict"]["ktc_margin_db"], 4.66, places=2)
+
+class CandidateStaging(unittest.TestCase):
+    """`--ota-netlist`: the committed bench on a sizing candidate (issue #143)."""
+
+    CANDIDATE = HERE / "candidates" / "i143-pair-w4.spice"
+
+    def test_the_staged_decks_rewrite_the_includes_and_leave_the_requests_alone(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            stage = rn.stage_candidate(self.CANDIDATE, td)
+            ota = str(self.CANDIDATE.resolve())
+            cell = str((rn.REPO / "design/integrator/integrator.spice").resolve())
+            for v in mkn.VARIANTS:
+                committed = (HERE / f"integrator_noise_{v}.cir").read_text()
+                staged = (stage / f"integrator_noise_{v}.cir").read_text()
+                self.assertEqual(staged, committed.replace(
+                    rn.OTA_INCLUDE, f'.include "{ota}"').replace(
+                    rn.INTEGRATOR_INCLUDE, f'.include "{cell}"'), v)
+                self.assertEqual((stage / f"request_{v}.json").read_bytes(),
+                                 (HERE / f"request_{v}.json").read_bytes(), v)
+            self.assertEqual(sorted(x.name for x in stage.iterdir()),
+                             sorted([*(f"integrator_noise_{v}.cir" for v in mkn.VARIANTS),
+                                     *(f"request_{v}.json" for v in mkn.VARIANTS)]))
+
+
+class CandidateRecord(unittest.TestCase):
+    """The committed record-i143-pair-w4.json: the pair-w4 candidate on the 45-corner grid."""
+
+    REC = HERE / "record-i143-pair-w4.json"
+    CANDIDATE = HERE / "candidates" / "i143-pair-w4.spice"
+    BASE = HERE / "record-i456.json"
+
+    @classmethod
+    def setUpClass(cls):
+        if not cls.REC.exists():
+            raise unittest.SkipTest("record-i143-pair-w4.json not committed yet")
+        cls.rec = json.loads(cls.REC.read_text())
+        cls.base = json.loads(cls.BASE.read_text())
+
+    def test_the_record_names_the_candidate_and_the_cell_it_ran_on(self):
+        self.assertEqual(self.rec["ota_netlist_sha256"], sc.sha256(self.CANDIDATE))
+        self.assertNotEqual(self.rec["ota_netlist_sha256"], self.rec["candidate"]["committed_ota_netlist_sha256"])
+        self.assertEqual(self.rec["candidate"]["ota_netlist"], "sim/integrator-noise/candidates/i143-pair-w4.spice")
+        self.assertFalse(self.rec["candidate"]["retained"])
+        self.assertEqual(self.rec["integrator_netlist_sha256"], self.base["integrator_netlist_sha256"])
+        for v in mkn.VARIANTS:
+            self.assertEqual(self.rec["candidate"]["committed_deck_sha256"][v],
+                             sc.sha256(HERE / f"integrator_noise_{v}.cir"), v)
+            self.assertEqual(self.rec["request_sha256"][v], sc.sha256(HERE / f"request_{v}.json"), v)
+            # the deck that ran is the committed one with two includes rewritten. The
+            # literal `deck_sha256` embeds the producing checkout's absolute paths, so
+            # it is not asserted against a re-derivation (it differs on every other
+            # checkout); the repo-relative rendering is, and is checkout-independent.
+            self.assertEqual(self.rec["candidate"]["staged_deck_repo_relative_sha256"][v],
+                             rn.repo_relative_staged_sha256(v, self.rec["candidate"]["ota_netlist"]), v)
+
+    def test_the_device_split_quotes_the_candidate_geometry(self):
+        devs = {d["design_instance"]: d for d in
+                self.rec["device_split"]["blocks"]["inband_nqci"]["devices_to_coverage"]}
+        self.assertEqual((devs["XM1"]["W_um"], devs["XM1"]["L_um"]), (64.0, 0.5))
+        self.assertEqual((devs["XMN1"]["W_um"], devs["XMN1"]["L_um"]), (2.0, 0.5))
+        self.assertEqual(devs["XM1"]["netlist"], "sim/integrator-noise/candidates/i143-pair-w4.spice")
+
+    def test_the_switch_part_is_unchanged_and_the_amplifier_part_improved(self):
+        improve = []
+        for cid in CORNER_IDS:
+            k_new = self.rec["corners"][cid]["ktc"]["inband_V2"]
+            k_old = self.base["corners"][cid]["ktc"]["inband_V2"]
+            self.assertAlmostEqual(k_new / k_old, 1.0, delta=2e-4, msg=cid)
+            improve.append(10.0 * math.log10(self.base["corners"][cid]["ampq"]["inband_V2"]
+                                             / self.rec["corners"][cid]["ampq"]["inband_V2"]))
+        self.assertGreater(min(improve), 2.7)
+        self.assertLess(max(improve), 3.9)
+
+    def test_the_total_still_misses_at_every_corner_by_less(self):
+        s = self.rec["summary"]
+        self.assertEqual(sorted(s["total_thermal_accumulated_fail_corners"]), sorted(CORNER_IDS))
+        self.assertEqual(s["ktc_pass_count"], sc.GRID_POINTS)
+        lo, hi = (x["value"] for x in s["total_thermal_accumulated_margin_db_range"])
+        self.assertAlmostEqual(lo, -10.01, places=2)
+        self.assertAlmostEqual(hi, -6.03, places=2)
+        for cid in CORNER_IDS:
+            v = self.rec["corners"][cid]["verdict"]["total_thermal_accumulated_margin_db"]
+            self.assertLess(v, 0.0, cid)

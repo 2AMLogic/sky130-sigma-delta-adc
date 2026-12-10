@@ -1,0 +1,118 @@
+{
+  "netlist": "modulator_noise_clk.cir",
+  "engine": "ngspice",
+  "backend": "batch",
+  "models": {
+    "pdk": "sky130A",
+    "lib": "libs.tech/ngspice/sky130.lib.spice"
+  },
+  "corners": {
+    "process": [
+      "tt",
+      "ss",
+      "ff",
+      "sf",
+      "fs"
+    ],
+    "supply_v": {
+      "vdda": [
+        1.62,
+        1.8,
+        1.98
+      ]
+    },
+    "temperature_c": [
+      -40,
+      27,
+      125
+    ]
+  },
+  "analysis": {
+    "kind": "tran",
+    "args": "1e-10 1.27953125e-06 0 1e-10"
+  },
+  "measurements": [
+    {
+      "name": "x_phi2_half_rise",
+      "unit": "s",
+      "crossings": {
+        "signal": "v(xmod.phi2)",
+        "level": {
+          "frac_of": "vdda",
+          "fraction": 0.5
+        },
+        "edge": "rise",
+        "from": 6.9359375e-07,
+        "to": 1.27953125e-06,
+        "max": 20
+      }
+    },
+    {
+      "name": "x_phi2_half_fall",
+      "unit": "s",
+      "crossings": {
+        "signal": "v(xmod.phi2)",
+        "level": {
+          "frac_of": "vdda",
+          "fraction": 0.5
+        },
+        "edge": "fall",
+        "from": 6.9359375e-07,
+        "to": 1.27953125e-06,
+        "max": 20
+      }
+    },
+    {
+      "name": "x_phi2_cond_rise",
+      "unit": "s",
+      "crossings": {
+        "signal": "v(xmod.phi2)",
+        "level": 1.3,
+        "edge": "rise",
+        "from": 6.9359375e-07,
+        "to": 1.27953125e-06,
+        "max": 20
+      }
+    },
+    {
+      "name": "x_phi2_cond_fall",
+      "unit": "s",
+      "crossings": {
+        "signal": "v(xmod.phi2)",
+        "level": 1.3,
+        "edge": "fall",
+        "from": 6.9359375e-07,
+        "to": 1.27953125e-06,
+        "max": 20
+      }
+    },
+    {
+      "name": "p_ana",
+      "unit": "W",
+      "cycle_mean": {
+        "signal": "v(pana)",
+        "align": "v(clk)-0.5*v(vdda)",
+        "level": 0.0,
+        "edge": "rise",
+        "from": 6.9359375e-07,
+        "cycles": 2
+      }
+    },
+    {
+      "name": "vdda_v",
+      "expr": "v(vdda)[0]",
+      "unit": "V"
+    }
+  ],
+  "options": {
+    "ngspice_init": [
+      "set numdgt=12"
+    ],
+    "timeout_s": 900,
+    "keep_artifacts": false
+  },
+  "batch": {
+    "poll_timeout_s": 7200,
+    "capacity_wait_s": 600
+  }
+}
