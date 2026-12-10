@@ -85,8 +85,9 @@ def build_corner(corner_id):
     ci_gain_bound = ci["derived"]["per_corner"][c]["ci_gain_error_bound"]
     ktc = noise["corners"][c]["verdict"]["model_b_equiv_ktc_noise_var_fs2_accumulated"]
     ktc_static = noise["corners"][c]["verdict"]["model_b_equiv_ktc_noise_var_fs2_static"]
-    cmp_off = comp["derived"]["per_corner"][c]["comparator_offset_FS"]
-    cmp_hyst = comp["derived"]["per_corner"][c]["comparator_hysteresis_FS"]
+    trip = comp["derived"]["per_corner"][c]
+    cmp_off = trip["comparator_offset_FS"]
+    cmp_hyst = trip["comparator_hysteresis_FS"]
 
     params = {
         "dc_gain": dc_gain,
@@ -115,8 +116,8 @@ def build_corner(corner_id):
             "integrate phase, relative to the settled step, on the #92-switch-"
             "fixed cell; variant int1 is stage-phasing case B (0.1 pF load), "
             "which is the phasing the assembled delaying loop presents "
-            "(sim/integrator-settling/README.md). This record is the one whose "
-            "integrator_netlist_sha256 matches the tree.",
+            "(sim/integrator-settling/README.md). Its integrator_netlist_sha256 "
+            "identifies the standalone cell used for this input.",
         ),
         "ci_offset": src(
             "sim/integrator-ci/record.json", f"derived.per_corner.{c}.ci_offset_fs", ci_off,
@@ -145,17 +146,16 @@ def build_corner(corner_id):
         "comparator_offset": src(
             "sim/comparator-decision/record.json",
             f"derived.per_corner.{c}.comparator_offset_FS", cmp_off,
-            "input-referred offset from the staircase trip points "
-            "(v_trip_up + v_trip_dn)/2, resolved to +/- half the staircase "
-            "step at each corner (the per-corner quantization block).",
+            "Systematic offset estimate -(v_trip_up + v_trip_dn)/2 on modulator "
+            f"{comp['netlist_sha256']['design/modulator/modulator.spice'][:8]}. "
+            "Staircase resolution at this corner is +/- "
+            f"{trip['quantization']['offset_half_width_V'] * 1e6:.3g} uV.",
         ),
         "comparator_hysteresis": src(
             "sim/comparator-decision/record.json",
             f"derived.per_corner.{c}.comparator_hysteresis_FS", cmp_hyst,
-            "v_trip_up - v_trip_dn: an UPPER BOUND on the hysteresis width "
-            "(a comparator with none reads one whole staircase step); the "
-            "lower bound is 0. The upper bound is the conservative value for "
-            "model B (sim/comparator-decision/README.md, model_b_units).",
+            "Model B uses the staircase upper bound v_trip_up - v_trip_dn. "
+            "The per-corner quantization block records both endpoints.",
         ),
     }
 

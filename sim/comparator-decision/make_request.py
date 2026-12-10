@@ -291,17 +291,10 @@ def trip_measurements():
         ms.append(e(f"tdec_{tag}", f"tflip_{tag} - tphi1_{tag}", "s"))
     # Direction checks: the staircase has to move, and the right way.
     #
-    # Deliberately NOT a check that it moved by the designed STEP_V. The step
-    # the cell delivers is (Cs/Ci) * o1d, and at the low-supply / slow / cold
-    # corners the switched-capacitor charge transfer collapses -- the same
-    # corners sim/integrator-settling already records as unsettled at
-    # VDDA = 1.620 V. There the staircase shrinks by orders of magnitude,
-    # which makes the sweep NARROWER and its resolution FINER; it does not
-    # make it wrong. What has to hold for a trip point to mean anything is
-    # that the decision changed (flip_*) strictly inside the swept clocks
-    # (k_*), which is bracketing, and those are graded above. Demanding an
-    # absolute span on top of that would have failed a corner for the
-    # integrator's behaviour rather than the comparator's.
+    # Grade the delivered motion. On the historical grid even the narrow
+    # ss/1.620V/-40C sweep crosses the trip in both directions. The local
+    # step sets its resolution. The flip and clock gates above determine
+    # whether that range actually brackets the trip.
     ms.append(e("span_up",
                 f"{held('v(o2d)', tedge(TRIP_UP_LAST) + W_HOLD[0], tedge(TRIP_UP_LAST) + W_HOLD[1])}"
                 f" - {held('v(o2d)', tedge(TRIP_UP_FIRST) + W_HOLD[0], tedge(TRIP_UP_FIRST) + W_HOLD[1])}",
