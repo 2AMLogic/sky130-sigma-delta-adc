@@ -24,7 +24,11 @@ What is pinned here:
 - that an unbracketed corner reports WHICH bracket grounds it failed
   (`bracket_failures`), that a corner bracketed only by the sweep's own edge
   (margin 0) still counts, and that 44/45 bracketed corners keep the record
-  at `pass = false`.
+  at `pass = false`;
+- that the committed `record.json`'s `unbracketed_corner_dispositions` block
+  is what the generator emits for that record's own corners -- decision
+  record and probe pointers included, in the committed key order -- so a
+  `--record` run on the same inputs cannot drop them.
 """
 import contextlib
 import io
@@ -209,6 +213,62 @@ class DerivationCase(unittest.TestCase):
         self.assertEqual(RUNNER.worst(c, "x", sign=-1), ("d", -9.0))
         self.assertEqual(RUNNER.worst_abs(c, "x"), ("d", -9.0))
         self.assertEqual(RUNNER.worst({"a": {"x": None}}, "x"), (None, None))
+
+
+class UnbracketedDispositionCase(unittest.TestCase):
+    """`unbracketed_dispositions()` against the committed record and synthetic corners."""
+
+    ANNOTATED = "sf/1.620V/-40C"
+    PLAIN = "tt/1.800V/27C"
+    maxDiff = None
+
+    def committed(self):
+        record = json.loads((HERE / "record.json").read_text())
+        return record, record["derived"]["unbracketed_corner_dispositions"]
+
+    def unbracketed(self):
+        bad = trip_corner()
+        bad["flip_dn"] = 0.0
+        return bad
+
+    def expected(self, failures):
+        _record, committed = self.committed()
+        pointers = {k: v for k, v in committed[self.ANNOTATED].items() if k != "bracket_failures"}
+        return {"bracket_failures": failures, **pointers}
+
+    def test_the_committed_block_is_regenerated_from_the_committed_corners(self):
+        record, committed = self.committed()
+        got = RUNNER.unbracketed_dispositions(record["variants"]["trip"]["corners"])
+        self.assertEqual(got, committed)
+        self.assertEqual(json.dumps(got), json.dumps(committed))
+
+    def test_the_committed_pointers_are_repo_relative_and_resolve_to_files(self):
+        _record, committed = self.committed()
+        entry = committed[self.ANNOTATED]
+        self.assertEqual(list(entry), ["bracket_failures", "disposition", "probe"])
+        for key in ("disposition", "probe"):
+            self.assertFalse(pathlib.Path(entry[key]).is_absolute(), key)
+            self.assertTrue((HERE.parents[1] / entry[key]).is_file(), entry[key])
+
+    def test_an_annotated_corner_carries_the_pointers_after_its_own_grounds(self):
+        got = RUNNER.unbracketed_dispositions({self.ANNOTATED: self.unbracketed()})
+        self.assertEqual(got, {self.ANNOTATED: self.expected(["flip_dn"])})
+        self.assertEqual(list(got[self.ANNOTATED]), ["bracket_failures", "disposition", "probe"])
+
+    def test_an_unannotated_corner_reports_its_grounds_alone(self):
+        got = RUNNER.unbracketed_dispositions({self.ANNOTATED: self.unbracketed(),
+                                               self.PLAIN: self.unbracketed()})
+        self.assertEqual(got, {self.ANNOTATED: self.expected(["flip_dn"]),
+                               self.PLAIN: {"bracket_failures": ["flip_dn"]}})
+        self.assertEqual(list(got[self.PLAIN]), ["bracket_failures"])
+
+    def test_a_bracketed_corner_contributes_no_entry_even_when_annotated(self):
+        self.assertEqual(RUNNER.unbracketed_dispositions({self.ANNOTATED: trip_corner(),
+                                                          self.PLAIN: trip_corner()}), {})
+
+    def test_an_annotated_corner_absent_from_the_grid_contributes_no_entry(self):
+        self.assertEqual(RUNNER.unbracketed_dispositions({self.PLAIN: self.unbracketed()}),
+                         {self.PLAIN: {"bracket_failures": ["flip_dn"]}})
 
 
 # ----------------------------------------------------------- bench geometry
@@ -596,8 +656,12 @@ class RunnerCase(unittest.TestCase):
         self.assertFalse(pc["bracketed"])
         self.assertEqual(pc["bracket_failures"], ["flip_up", "k_dn", "step_dn"])
         self.assertEqual(d["unbracketed_corner_dispositions"],
-                         {"sf/1.620V/-40C": {"bracket_failures":
-                                             ["flip_up", "k_dn", "step_dn"]}})
+                         {"sf/1.620V/-40C": {
+                             "bracket_failures": ["flip_up", "k_dn", "step_dn"],
+                             "disposition": "spec/decisions/DR-012-comparator-trip-bracketing.md",
+                             "probe": "sim/comparator-decision/trip-probe-i150.json"}})
+        self.assertEqual(list(d["unbracketed_corner_dispositions"]["sf/1.620V/-40C"]),
+                         ["bracket_failures", "disposition", "probe"])
         self.assertNotEqual(d["comparator_offset"]["binding_corner"],
                             "sf/1.620V/-40C")
         self.assertNotEqual(d["comparator_hysteresis"]["binding_corner"],
