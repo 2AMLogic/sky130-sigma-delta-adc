@@ -422,12 +422,15 @@ with (a test checks that rule against every committed device first).
   the largest improvement, 4.6 dB — and fails the 1e-4 settling target
   (3.5e-4 at 5 uA, 208 ns to 1e-4).
 - **Thermal + shot is on its line already.** Read with only the power above
-  fs/2 folded, the committed cell's first-stage thermal noise is 5.16e-10 V²
-  (5 uA) / 4.66e-10 V² (assembled) against 4.5e-10 V²: a 0.6 / 0.15 dB miss
-  at the anchor before the second stage and PVT. More current makes it worse
-  (5.48e-10 V² at 10 uA: gm/Id falls faster than the current rises); the
-  widest pair is the only screened geometry under the line at the assembled
-  bias (4.27e-10 V², +0.23 dB).
+  fs/2 folded, this standalone probe puts the committed cell's first-stage
+  thermal noise at 5.16e-10 V² (5 uA) / 4.66e-10 V² (at the assembled bias,
+  2.5 uA) against 4.5e-10 V²: 0.59 / 0.15 dB over at the anchor, before the
+  second stage and PVT. More current makes it worse (5.48e-10 V² at 10 uA:
+  gm/Id falls faster than the current rises), and the widest pair lowers it
+  to 4.27e-10 V². The assembled bench reads the committed cell 7 % higher
+  than this probe at the same corner (`sim/modulator-noise/record-i143.json`:
+  4.996e-10 V², −0.45 dB, and 26 of 45 corners over the line), so the
+  candidate was not graded there and no thermal pass is claimed for it.
 - **The assembled bias halves the OTA's current.** At 2.5 uA the committed
   OTA's 0.45 V step leaves **2.2 %** of its final value at the end of the
   97.66 ns phase (target 1e-4; 70 ns of it slewing) where it leaves 2.6e-7 at
