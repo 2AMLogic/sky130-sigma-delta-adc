@@ -109,8 +109,15 @@ says so. `python3 -I sim/modulator-noise/run_noise.py --probe` runs one corner
 of each variant locally; `--record --record-name record-<label>.json` is the
 grid. Fixture tests for the weights, the folding and the admission gates, no
 EDA tools: `python3 -I -m unittest discover -s sim/modulator-noise -p 'test_*.py'`.
-The result is [`modulator-noise/record-i143.json`](modulator-noise/record-i143.json),
-stated in [`modulator-noise/README.md`](modulator-noise/README.md#record).
+The result is [`modulator-noise/record-i143.json`](modulator-noise/record-i143.json):
+**the committed converter misses both amplifier lines — flicker at 45 of 45
+corners (7.6e-9 to 1.7e-8 V² against 1.43e-10, −17.3 to −20.7 dB) and thermal
++ shot at 26 of 45 (2.7e-10 to 7.8e-10 V² against 4.5e-10)** — with the
+first integrator carrying 99.9 % of the flicker and 99.7 % of the thermal
+power. The same bench's first-stage screen shows an OTA resize buys at most
+3.4 dB of that (`integrator-noise/README.md`, "The resize screen"), so the
+1/f line needs a flicker-cancelling technique, not a sizing change. Details
+in [`modulator-noise/README.md`](modulator-noise/README.md#record).
 
 `comparator-decision/` closes the two checks DR-003 still owed on the vendored
 comparator and sources model B's quantizer parameters (issue #127). Both of its

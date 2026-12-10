@@ -147,7 +147,7 @@ class LoopWeights(unittest.TestCase):
     def test_ten_spots_reproduce_a_power_law_integral_and_the_weight_scales_it(self):
         pts = [(hz, 1e-5 * (hz / lm.F0_HZ) ** (-SLOPE / 2)) for hz in mk.SPOT_HZ]
         exact = 1e-10 * lm.F0_HZ ** SLOPE * (lm.BW_HZ ** (1 - SLOPE) - lm.F0_HZ ** (1 - SLOPE)) / (1 - SLOPE)
-        value, closure = lm.shaped(pts, exact, 2, 0.5, 0.5)
+        _shaped, closure = lm.shaped(pts, exact, 2, 0.5, 0.5)
         self.assertLess(abs(closure), 2e-3)             # the spot interpolation of the pure power law
         flat, _ = lm.shaped([(lm.F0_HZ, 1.0), (lm.BW_HZ, 1.0)], 2.0e-12, 1, 0.5, 0.5)
         self.assertAlmostEqual(flat, 2.0e-12, delta=2.0e-12 * 3e-3)   # the STF peak at 20 kHz
@@ -374,7 +374,7 @@ class Record(unittest.TestCase):
         for key, path in (("modulator_netlist_sha256", "design/modulator/modulator.spice"),
                           ("ota_netlist_sha256", "design/ota/ota_fd.spice"),
                           ("comparator_netlist_sha256", "design/modulator/comparator/comparator.spice")):
-            self.assertEqual(self.rec[key], sc.sha256(mk.REPO / path))
+            self.assertEqual(self.rec[key], sc.sha256(HERE.parents[1] / path))
         self.assertEqual(self.rec["pdk_sources_stamp"],
                          "open_pdks " + self.rec["pdk_pin"]["open_pdks_revision"])
         self.assertEqual(self.rec["source"], "T")
@@ -401,6 +401,35 @@ class Record(unittest.TestCase):
                          sorted(c for c, r in self.corners.items() if not r["grade"]["thermal_pass"]))
         worst = max(self.corners, key=lambda c: self.corners[c]["grade"]["flicker_V2"])
         self.assertEqual(s["flicker_V2_range"][1]["corner_id"], worst)
+
+    def test_the_verdict_is_pinned(self):
+        """What the run of 2026-12-10 measured on the committed converter: the
+        1/f line missed at every corner by at least 17 dB, the thermal + shot
+        line at 26 of 45 (all of them 27 C or 125 C), and the folded share of
+        the 1/f line. The README quotes these; the record is append-only, so
+        they can only move by replacing the file, in the same PR as this pin
+        and those sentences."""
+        s = self.rec["summary"]
+        self.assertFalse(self.rec["pass"])
+        self.assertEqual((s["flicker_pass_count"], len(s["flicker_fail_corners"])), (0, 45))
+        self.assertEqual((s["thermal_pass_count"], len(s["thermal_fail_corners"])), (19, 26))
+        self.assertEqual(s["flicker_V2_range"][0]["corner_id"], "sf/1.620V/-40C")
+        self.assertEqual(s["flicker_V2_range"][1]["corner_id"], "fs/1.620V/125C")
+        self.assertAlmostEqual(s["flicker_margin_db_range"][0]["value"], -20.70, places=2)
+        self.assertAlmostEqual(s["flicker_margin_db_range"][1]["value"], -17.28, places=2)
+        self.assertEqual(s["thermal_V2_range"][0]["corner_id"], "ss/1.620V/-40C")
+        self.assertEqual(s["thermal_V2_range"][1]["corner_id"], "ss/1.980V/125C")
+        self.assertAlmostEqual(s["thermal_margin_db_range"][0]["value"], -2.40, places=2)
+        self.assertAlmostEqual(s["thermal_margin_db_range"][1]["value"], 2.25, places=2)
+        self.assertTrue(all(c.endswith(("27C", "125C")) for c in s["thermal_fail_corners"]))
+        a = self.corners["tt/1.800V/27C"]["grade"]
+        self.assertAlmostEqual(a["flicker_V2"], 1.1314e-8, delta=1e-12)
+        self.assertAlmostEqual(a["thermal_V2"], 4.996e-10, delta=5e-14)
+        folded = s["flicker_folded_in_V2_range"]
+        self.assertAlmostEqual(folded[0]["value"] / 1.43e-10, 0.49, places=2)
+        self.assertAlmostEqual(folded[1]["value"] / 1.43e-10, 0.92, places=2)
+        self.assertLess(s["shared_bias_cross_term_bound_max_V2"], 1e-20)
+        self.assertLess(s["aperture_over_count_bound_max"], 0.01)
 
 
 if __name__ == "__main__":

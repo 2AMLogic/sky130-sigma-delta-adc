@@ -45,7 +45,7 @@ target.
 |---|---|---|---|
 | `q1` | `.noise`, static φ2 | `v(nqci1)` | integrator 1's increments, both mechanisms, four bands |
 | `q2` | `.noise`, static φ2 | `v(nqci2)` | the same for integrator 2 |
-| `clk` | transient, real clock | φ2 crossings, `i(vdda)` | the loaded φ2 pulse width (the noise aperture) and the assembled analog power |
+| `clk` | transient, real clock | φ2 crossings, `i(vdda)` | the loaded φ2 pulse width (the noise aperture) and the power drawn from the vdda rail |
 
 A small-signal `.noise` run needs a static clock state, so `q1`/`q2` hold
 `clk` low, which makes the real clkgen hold φ1 low and φ2 high with its delay
@@ -126,7 +126,7 @@ The runner refuses a PDK whose `SOURCES` stamp differs from `sim/pdk.json`
 (exit 2), refuses to overwrite a record (append-only) and never falls back to
 a local grid. Each variant is one `klt sim` request over the 45-point DR-002
 grid, submitted with `--wait-for-capacity 600`; the job ids are in the
-record's `remote` and `batch_receipt`. `--hosts 3` keeps each job at 15 units,
+record's `remote` block (`job_ids`, `fleet`). `--hosts 3` keeps each job at 15 units,
 inside the fleet's whole-job ceiling. Before anything is written the runner
 refuses a corner whose klt decomposition is incomplete, a missing
 measurement, or a spot spectrum that does not reproduce its band integral.
@@ -138,10 +138,44 @@ Unit tests (no EDA tools):
 ## Record
 
 - [`record-i143.json`](record-i143.json) — the committed OTA (`7f4724e9…`),
-  2026-12-10, batch fleet, client and runner klt 0.10.0, ngspice 47, PDK
-  `open_pdks f6eeac7`. **Both lines miss at all 45 corners.** Numbers are in
-  the record's `summary`; the plain statement is in
-  [`sim/README.md`](../README.md) and in the PR that carried this bench.
+  2026-12-10, batch fleet (q1 `klt-sim-90b943b9b6bb` / `klt-sim-7d5b789b21c7`
+  / `klt-sim-db6bfe7d10aa`, q2 `klt-sim-697befd99b56` / `klt-sim-97ab9a675f77`
+  / `klt-sim-00e34678a4aa`, clk `klt-sim-d9c50d338aa9` / `klt-sim-ec5d760b6fac`
+  / `klt-sim-a679eb3ace51`), client and runner klt 0.10.0, ngspice 47, PDK
+  `open_pdks f6eeac7`. **Both DR-009 amplifier lines are missed by the
+  committed converter: flicker at 45 of 45 corners, thermal + shot at 26 of
+  45.** `--record` exits 1 on that verdict; it is not a failed run.
+  - **Amplifier 1/f, both OTAs, converter input, [1.2207 Hz, 20 kHz]:**
+    7.64e-9 V² (`sf`/1.620 V/−40 °C) to 1.68e-8 V² (`fs`/1.620 V/125 °C)
+    against 1.43e-10 V², i.e. **−17.3 to −20.7 dB**, no corner within 17 dB
+    of the line. At the anchor 1.131e-8 V², −19.0 dB. The first integrator
+    carries 99.90 % of it; the second, differentiated once by the loop,
+    0.092–0.099 %.
+  - **Amplifier thermal + shot, φ2 switches once:** 2.68e-10 V²
+    (`ss`/1.620 V/−40 °C) to 7.82e-10 V² (`ss`/1.980 V/125 °C) against
+    4.5e-10 V², i.e. **+2.2 to −2.4 dB: 19 of 45 corners pass**. Every −40 °C
+    corner passes and every 125 °C corner misses; at 27 °C every 1.800 V and
+    1.980 V corner misses, plus `fs`/1.620 V. At the anchor 4.996e-10 V²,
+    −0.45 dB. The first stage carries 99.7 %; its φ2 switches carry 2.3–13.3 %
+    of the first stage's folded part (3.8 % summed over the grid), counted
+    here once and not on the kT/C line.
+  - **Folding alone is most of the 1/f line.** The source power above fs/2,
+    which no baseband cancellation removes, contributes 6.97e-11 to
+    1.31e-10 V² in band: 49–92 % of the 1.43e-10 V² line before any residual
+    baseband flicker. A flicker-cancelling OTA needs less noise above fs/2 as
+    well.
+  - **Shared bias.** The two `XMB1` diodes are the only sources with a path
+    through both stages. Their worst-case coherent excess is bounded by
+    3.1e-21 V² over the grid, 1e-12 of the grade: their noise stays
+    common-mode inside each OTA on the nominal grid.
+  - **Aperture.** The loaded φ2 pulse is 95.5–96.9 ns wide at the conduction
+    level (97.66 ns nominal). With the per-corner closed-loop time constant
+    (6.3–13.0 ns over both stages) taken three times over, the static integral over-counts the
+    sampled variance by at most 0.73 % (0.03 dB), which cannot move a verdict.
+  - **Analog power.** `p_ana_W` in the record is the mean power drawn from the
+    `vdda` rail over two clock periods: 0.388 mW (`fs`/1.620 V/−40 °C) to
+    0.657 mW (`fs`/1.980 V/125 °C). It excludes the reference current that
+    spec row 13's `P_ana` includes and is not graded here.
 
 ## Limits
 

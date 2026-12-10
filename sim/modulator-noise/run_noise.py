@@ -378,7 +378,7 @@ def main():
     ap.add_argument("--hosts", type=int, metavar="N", help="klt sim --hosts N, per variant")
     a = ap.parse_args()
     pin = json.load(open(REPO / "sim/pdk.json"))
-    root, stamp = require_pinned_stamp(pin, a.pdk_root)
+    _, stamp = require_pinned_stamp(pin, a.pdk_root)
     out = HERE / a.record_name
     if refuse_existing_output(a.record, out):
         return 2
