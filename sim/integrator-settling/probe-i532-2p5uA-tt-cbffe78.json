@@ -1,0 +1,119 @@
+{
+  "fixture": "Integrator settling bench (issue #53): full integrator cell + ota_fd, integrate phase, 0.45 V per-side output step",
+  "result_kind": "simulated (ngspice, transistor-level netlists of design/integrator + design/ota/ota_fd; not the behavioural model)",
+  "conditions": {
+    "ibias_uA": 2.5,
+    "vcm_V": 0.9,
+    "vrefp_V": 1.5,
+    "vrefn_V": 0.3,
+    "vin_diff_V": 0.6,
+    "dn": 1,
+    "phase_ns": 97.66,
+    "sample_after_phi2_midedge_ns": 97.66,
+    "reset": "bench-only ideal 1 ohm switches across Ci until 31 ns (cell has none)",
+    "clocks": "behavioural rail-to-rail on Vdda, 200 ps edges, no non-overlap generator",
+    "loads_per_side": {
+      "int1": "0.1 pF (stage phasing case B)",
+      "int2": "1.1 pF (case A bound)"
+    },
+    "corner_set": "nominal probe only, tt/1.800V/27C"
+  },
+  "pass_criterion": "err_phase <= 1e-4 (residual error at 97.66 ns after the phi2 edge, relative to the settled differential step) at every corner, plus the two reference-validity gates",
+  "pdk_sources_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "pdk_pin": {
+    "file": "sim/pdk.json",
+    "open_pdks_revision": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+  },
+  "klt": "klt 0.10.0",
+  "integrator_netlist_sha256": "6857c4ca5422d9736e6e18a898ab873a7fab9cc1bc89e3e395abe55ab66e1c9d",
+  "ota_netlist_sha256": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977",
+  "variants": {
+    "int1": {
+      "summary": {
+        "corner_count": 1,
+        "pass": 0,
+        "fail": 1,
+        "worst_err_phase": [
+          0.0009074652,
+          "tt/1.800V/27C"
+        ],
+        "err_phase_misses": [
+          "tt/1.800V/27C"
+        ]
+      },
+      "corners": {
+        "tt/1.800V/27C": {
+          "status": "fail",
+          "vod_pre": 1.107208e-10,
+          "vod_end": 0.8947221,
+          "step_dv": 0.8947221,
+          "vod_phase": 0.8939102,
+          "err_phase": 0.0009074652,
+          "t_1e4": 1.12882e-07,
+          "t_1e3": 9.688198e-08,
+          "t_1e2": 7.938198e-08,
+          "slope_pk": 527750700.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 2.834399e-06,
+          "step_err_vs_ideal": 0.005864313,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        }
+      },
+      "pass": false,
+      "ngspice": "47",
+      "engine_host": "local",
+      "remote": null,
+      "deck_sha256": "ab29f89e85740c5060efb651c476ff47f2db1b50cca30a4cd0d5cda436cc14cb",
+      "integrator_netlist_sha256": "6857c4ca5422d9736e6e18a898ab873a7fab9cc1bc89e3e395abe55ab66e1c9d",
+      "ota_netlist_sha256": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977",
+      "grid_request_sha256": "8feeacce8db03d0bcb2eb033696a5234bf09b77883aed4704f850f12af1fc259"
+    },
+    "int2": {
+      "summary": {
+        "corner_count": 1,
+        "pass": 0,
+        "fail": 1,
+        "worst_err_phase": [
+          0.05164577,
+          "tt/1.800V/27C"
+        ],
+        "err_phase_misses": [
+          "tt/1.800V/27C"
+        ]
+      },
+      "corners": {
+        "tt/1.800V/27C": {
+          "status": "fail",
+          "vod_pre": 1.107208e-10,
+          "vod_end": 0.8947199,
+          "step_dv": 0.8947199,
+          "vod_phase": 0.8485114,
+          "err_phase": 0.05164577,
+          "t_1e4": 1.808209e-07,
+          "t_1e3": 1.517209e-07,
+          "t_1e2": 1.205209e-07,
+          "slope_pk": 379320000.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 6.582201e-07,
+          "step_err_vs_ideal": 0.00586682,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        }
+      },
+      "pass": false,
+      "ngspice": "47",
+      "engine_host": "local",
+      "remote": null,
+      "deck_sha256": "d00d661b2fdc73cbb43f388487c960e171eb05e84bd473254620f4a7c467d27f",
+      "integrator_netlist_sha256": "6857c4ca5422d9736e6e18a898ab873a7fab9cc1bc89e3e395abe55ab66e1c9d",
+      "ota_netlist_sha256": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977",
+      "grid_request_sha256": "46be0faa5faa7e84820c0283eef2c1ba72b0a94e1b2086026406f85138243090"
+    }
+  },
+  "pass": false
+}

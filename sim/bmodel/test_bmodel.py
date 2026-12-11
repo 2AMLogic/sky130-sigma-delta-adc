@@ -570,6 +570,33 @@ class Params(unittest.TestCase):
             model.validate_params(p)
 
 
+class StageSettlingCrossCheck(unittest.TestCase):
+    def test_signed_transfer_and_invalid_settled_reference(self):
+        from xcheck_settling import transfer_fraction
+
+        point = dict(end_ripple_rel=0, step_err_vs_ideal=0, err_phase=0.05,
+                     vod_end=-1, vod_phase=-1.05, step_dv=-1)
+        self.assertAlmostEqual(transfer_fraction(point), 1.05)
+        self.assertAlmostEqual(transfer_fraction(dict(point, vod_phase=-0.95)), 0.95)
+        with self.assertRaisesRegex(ValueError, "validity gate"):
+            transfer_fraction(dict(point, end_ripple_rel=0.1))
+
+    def test_stage_factors_replace_scalar_settling(self):
+        params = dict(ideal(), settling_error=0.75)
+        _, x1, x2 = model.modulate_with_states([0], params, stage_transfer=(0.8, 0.4))
+        self.assertAlmostEqual(x1[0], 0.4)
+        self.assertAlmostEqual(x2[0], 0.2)
+
+    def test_assembled_bias_record_cannot_be_substituted_or_extrapolated(self):
+        from xcheck_settling import compare
+
+        bench = HERE.parent / "integrator-settling"
+        with self.assertRaisesRegex(ValueError, "shared bias"):
+            compare(bench / "record-i147.json", nominal_only=True)
+        with self.assertRaisesRegex(ValueError, "missing settling corners"):
+            compare(bench / "probe-i532-2p5uA-tt-cbffe78.json", nominal_only=False)
+
+
 class AppendOnly(unittest.TestCase):
     def test_second_write_fails_and_leaves_file_unchanged(self):
         with tempfile.TemporaryDirectory() as td:

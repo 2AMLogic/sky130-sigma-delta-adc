@@ -237,6 +237,20 @@ def cross_check_status(xcheck_path, corner_id):
     return "none (corner absent from the cross-check record)"
 
 
+def xcheck_samples(t, params, *, stage_transfer=None):
+    """Simulate B on the transistor bench's input, in the side file's precision."""
+    n = int(t["n_clocks"])
+    u = np.asarray(t["u_diff_v"], dtype=np.float64) / FS_VOLTS
+    if len(u) != n:
+        raise ValueError(f"n_clocks {n} but {len(u)} input samples")
+    y, x1, x2 = model.modulate_with_states(u, params, stage_transfer=stage_transfer)
+    return {
+        "y": [int(v) for v in y],
+        "x1_fs": [round(float(v), 9) for v in x1],
+        "x2_fs": [round(float(v), 9) for v in x2],
+    }
+
+
 def run_xcheck_side(corner_path, t_samples_path, out_path):
     """Cross-check mode: run B on the T transient's own input sequence.
 
@@ -252,11 +266,7 @@ def run_xcheck_side(corner_path, t_samples_path, out_path):
     with open(t_samples_path) as f:
         t = json.load(f)
     n = int(t["n_clocks"])
-    u = np.asarray(t["u_diff_v"], dtype=np.float64) / FS_VOLTS
-    if len(u) != n:
-        raise ValueError(f"{t_samples_path}: n_clocks {n} but {len(u)} input samples")
-    params = corner["params"]
-    y, x1, x2 = model.modulate_with_states(u, params)
+    samples = xcheck_samples(t, corner["params"])
     doc = {
         "source": "B (cross-check side)",
         "result_kind": "simulated (behavioural model B on the transistor-level transient's committed input sequence)",
@@ -270,9 +280,7 @@ def run_xcheck_side(corner_path, t_samples_path, out_path):
         "fs_volts": FS_VOLTS,
         "initial_state": "zero (model B's own start-up; the T window itself starts 64 clocks in -- both facts recorded, sample-wise comparison is reported-not-gated in xcheck.py)",
         "input": "u[n] = u_diff_v[n] / 1.2 from the T samples file, unmodified",
-        "y": [int(v) for v in y],
-        "x1_fs": [round(float(v), 9) for v in x1],
-        "x2_fs": [round(float(v), 9) for v in x2],
+        **samples,
         "numpy": np.__version__,
         **git_state(),
         **code_state(),

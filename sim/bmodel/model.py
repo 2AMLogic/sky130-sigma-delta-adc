@@ -113,7 +113,7 @@ def modulate(u, params, rng=None):
     return out
 
 
-def modulate_with_states(u, params, rng=None):
+def modulate_with_states(u, params, rng=None, *, stage_transfer=None):
     """The loop of ``modulate``, also returning the post-update states.
 
     Returns ``(y, x1, x2)`` where ``x1[n]``/``x2[n]`` are the integrator
@@ -122,15 +122,20 @@ def modulate_with_states(u, params, rng=None):
     end of the phi2 integrate phase), so a cross-check compares ``x1[n]``
     against the sampled ``o1d_v[n]/1.2`` directly (sim/modulator-tran/README
     "samples/"). One loop implementation serves both entry points so the
-    traced and untraced bitstreams cannot drift.
+    traced and untraced bitstreams cannot drift. For a settling attribution
+    run, stage_transfer supplies the two simulated fractions of the settled
+    step transferred by the sampling instant. These replace the common
+    (1 - settling_error) factor.
     """
     p = validate_params(params)
     if rng is None:
         rng = np.random.default_rng(p["seed"])
     a = p["dc_gain"]
     pole = 1.0 if a is None else a / (a + 1.0)
-    k1 = C1 * (1.0 + p["ci_gain_error"]) * (1.0 - p["settling_error"])
-    k2 = C2 * (1.0 + p["ci_gain_error"]) * (1.0 - p["settling_error"])
+    transfer1, transfer2 = ((1.0 - p["settling_error"],) * 2
+                            if stage_transfer is None else stage_transfer)
+    k1 = C1 * (1.0 + p["ci_gain_error"]) * transfer1
+    k2 = C2 * (1.0 + p["ci_gain_error"]) * transfer2
     u = np.asarray(u, dtype=np.float64)
     # Per-clock additive term on integrator 1 (input, offset, kT/C), vectorised.
     d1 = k1 * u + p["ci_offset"]

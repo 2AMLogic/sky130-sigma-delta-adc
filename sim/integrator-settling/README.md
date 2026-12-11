@@ -6,8 +6,12 @@ with `design/ota/ota_fd.spice`; not the behavioural model). Question: does the
 integrator cell, with both sampling caps on the summing node (beta = 0.496,
 hand-calc in `design/integrator/SIZING.md`)?
 
-**Answer: for `int1` (case B), yes, after the issue #92 switch fix; for `int2`
+**At the standalone 5 µA point, for `int1` (case B), yes, after the issue #92 switch fix; for `int2`
 (the case-A load bound), no.**
+
+At the assembled 2.5 µA per OTA, both stages miss at tt, 1.800 V and 27 °C.
+The nominal probe gives 9.075e-4 for `int1` and 5.165e-2 for `int2`. The
+table below contains the earlier 5 µA sweeps. [Assembled-bias decision and results](../../spec/decisions/DR-005-corrigendum-01.md)
 
 | Record | Cell | `int1` | `int2` | Vdda = 1.620 V |
 |---|---|---|---|---|
@@ -36,7 +40,8 @@ stated in `design/integrator/SIZING.md` and nothing about it relaxes DR-005.
 ## Bench (`integrator_settling.cir.tmpl` -> `integrator_settling_{int1,int2}.cir`)
 
 The full cell, including switch Ron and the DAC cap on the summing node.
-Boundary (DR-005): VCM 0.9 V, VREFP/VREFN 1.5/0.3 V, ibias 5 uA, all ideal.
+The isolated cell receives ideal VCM 0.9 V, VREFP/VREFN 1.5/0.3 V and the
+per-OTA current selected by `--ibias-ua` (default 5 µA).
 Stimulus: vin diff +0.6 V and `dn` = 1 (y = -1), the worst-case first-integrator
 step: ideal charge transfer `0.5 * (0.6 + 1.2)` = 0.9 V differential
 (0.45 V per side, the same step as `sim/ota-settling`).
@@ -321,6 +326,24 @@ record (above). Comparing the two:
   unchanged by the B-model threshold.
 
 ## Running
+
+Run the assembled-bias grid on a batch-enabled host, then grade the seven DR-001 anchors.
+
+```sh
+python3 -I sim/integrator-settling/run_settling.py --ibias-ua 2.5 --record \
+  --record-name record-i532-2p5uA-cbffe78.json
+python3 -I sim/bmodel/xcheck_settling.py \
+  --settling-record sim/integrator-settling/record-i532-2p5uA-cbffe78.json \
+  --record sim/bmodel/xcheck-settling-i532-2p5uA-cbffe78.json
+```
+
+The runner returns 1 after writing a complete record with a failing stage.
+A failed submission writes no record. The comparison requires the record at
+the assembled bias and uses the stage residuals only where the settled
+reference passes both validity gates. For the tt-only comparison, add
+`--probe both` to the settling command and `--nominal-only` to the cross-check.
+Use new output names for each run. The local probe stamps the parent
+45-corner request hash as `grid_request_sha256` beside the simulated deck hash.
 
     python3 -I sim/integrator-settling/make_request.py              # regenerate decks + requests
     python3 -I sim/integrator-settling/run_settling.py --probe int1 # 1 corner, local

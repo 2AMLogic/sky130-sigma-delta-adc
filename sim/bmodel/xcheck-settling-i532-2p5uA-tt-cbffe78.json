@@ -1,0 +1,243 @@
+{
+  "result_kind": "simulated, model B versus transistor-level samples",
+  "scope": "nominal only",
+  "method": "Replace the common settling factor with each stage's signed transfer at 97.66 ns. The fixed factors describe one 0.9 V differential step. Stage 2 uses the 1.1 pF load bound. This sensitivity does not model how slew varies with step amplitude.",
+  "estimator": "DR-001 corrigendum 01, 4096 clocks, nominal -6 dBFS, 15 kHz, 4-term Blackman-Harris, 1250 Hz/bin, noise bins 5..7, signal bins 8..16, 3 dB gate at seeds 1..20",
+  "ibias_uA_per_ota": 2.5,
+  "input_sha256": {
+    "sim/bmodel/xcheck-record-long-dc-excluded.json": "sha256:b41e18afcd5cfcbf147849cf446f5be8d3266cb49a7e63c7c8ae4ced54122f43",
+    "sim/modulator-tran/record-long.json": "sha256:08f87829f9ad830e3df6a2dd78811e01d5a8aa481602ec5476751245ddcf1fb7",
+    "sim/integrator-settling/probe-i532-2p5uA-tt-cbffe78.json": "sha256:3501e24d66c6f25c8f700866bb438bc5956e9e4a9d311c90c2b3517ca19015a9"
+  },
+  "code_sha256": {
+    "sim/bmodel/model.py": "b26724a5b840ea492d69b73101d346c379523c8b3dbd47e4c9dee221e634c75d",
+    "sim/bmodel/sndr.py": "0e221613c37b0edaa7dbeb5165e4bd4ad302de7d39b4a374eb963a6f4b295573",
+    "sim/bmodel/run.py": "3a2751e861292d39a2aa015bac645107a213c640b40b4fd06ecae5d7274d5f30",
+    "sim/bmodel/xcheck.py": "801bc0c12e6c33ce402fc796a5067ab4fe8fe2a4cf97de21ea5a95d4ea364132",
+    "sim/bmodel/xcheck_settling.py": "5b8bd990cc1a3fa9335272a349684fe067c0f3cb099339e81a6ca2b855016130"
+  },
+  "numpy": "1.26.4",
+  "corners": {
+    "ff/1.980V/125C": {
+      "corner_params_sha256": "sha256:b691400949e4d01e12d82402f459d3a1b585e0ebe0a4e8e6e14dcbe43e45b330",
+      "before": {
+        "b_seed1_sndr_db": 75.33961709089712,
+        "t_sndr_db": 95.81490427710035,
+        "seed1_delta_db": -20.475287186203232,
+        "ensemble_delta_db": {
+          "min": -20.63665081258533,
+          "max": -9.708003497156028
+        },
+        "seeds_within_3db": 0,
+        "sndr_verdict": "robust_fail",
+        "span_10pct": {
+          "pass": false,
+          "limit_rel": 0.1,
+          "o1_rel": 0.05399456076081739,
+          "o2_rel": 0.12254598771407614
+        },
+        "duty_0p05": {
+          "pass": true,
+          "limit": 0.05,
+          "b": 0.0,
+          "t": 0.0
+        }
+      },
+      "after": null,
+      "reason": "outside nominal-only settling probe"
+    },
+    "ff/1.980V/-40C": {
+      "corner_params_sha256": "sha256:704382cdc57884774e63dda1d0e9770e0ffb1daba89b459866b412fab319fed3",
+      "before": {
+        "b_seed1_sndr_db": 76.72552175803017,
+        "t_sndr_db": 97.17814484135343,
+        "seed1_delta_db": -20.45262308332326,
+        "ensemble_delta_db": {
+          "min": -20.768686067774624,
+          "max": -9.077011634773413
+        },
+        "seeds_within_3db": 0,
+        "sndr_verdict": "robust_fail",
+        "span_10pct": {
+          "pass": true,
+          "limit_rel": 0.1,
+          "o1_rel": 0.005369240893066936,
+          "o2_rel": 0.016030601698331655
+        },
+        "duty_0p05": {
+          "pass": true,
+          "limit": 0.05,
+          "b": 0.0,
+          "t": 0.0
+        }
+      },
+      "after": null,
+      "reason": "outside nominal-only settling probe"
+    },
+    "fs/1.800V/27C": {
+      "corner_params_sha256": "sha256:425f4d97ae7b318097e706e1b88ed5b1295fecaaee04525b752dc186761444aa",
+      "before": {
+        "b_seed1_sndr_db": 75.1161173723647,
+        "t_sndr_db": 93.22223187648441,
+        "seed1_delta_db": -18.106114504119716,
+        "ensemble_delta_db": {
+          "min": -18.89509004451554,
+          "max": -8.021030461553892
+        },
+        "seeds_within_3db": 0,
+        "sndr_verdict": "robust_fail",
+        "span_10pct": {
+          "pass": true,
+          "limit_rel": 0.1,
+          "o1_rel": 0.02377328187660439,
+          "o2_rel": 0.009658966781423596
+        },
+        "duty_0p05": {
+          "pass": true,
+          "limit": 0.05,
+          "b": -0.00048828125,
+          "t": 0.0
+        }
+      },
+      "after": null,
+      "reason": "outside nominal-only settling probe"
+    },
+    "sf/1.800V/27C": {
+      "corner_params_sha256": "sha256:bcf4d8591d61302700d5d84d87d366844cc9b7fb0782938b240116b7e24d400f",
+      "before": {
+        "b_seed1_sndr_db": 76.99682042216901,
+        "t_sndr_db": 84.96769878893859,
+        "seed1_delta_db": -7.970878366769583,
+        "ensemble_delta_db": {
+          "min": -9.01692765108362,
+          "max": 3.549312528579236
+        },
+        "seeds_within_3db": 6,
+        "sndr_verdict": "indeterminate",
+        "span_10pct": {
+          "pass": true,
+          "limit_rel": 0.1,
+          "o1_rel": 0.046363510496192514,
+          "o2_rel": 0.09336633854671272
+        },
+        "duty_0p05": {
+          "pass": true,
+          "limit": 0.05,
+          "b": 0.0,
+          "t": 0.0
+        }
+      },
+      "after": null,
+      "reason": "outside nominal-only settling probe"
+    },
+    "ss/1.620V/125C": {
+      "corner_params_sha256": "sha256:8382e6709cea03eb76a15ec6c2390cd5ab89076a776ac45aab56ba1584f908ab",
+      "before": {
+        "b_seed1_sndr_db": 75.25843076554733,
+        "t_sndr_db": 65.7571842744638,
+        "seed1_delta_db": 9.501246491083535,
+        "ensemble_delta_db": {
+          "min": 8.742713929668298,
+          "max": 20.321803775764508
+        },
+        "seeds_within_3db": 0,
+        "sndr_verdict": "robust_fail",
+        "span_10pct": {
+          "pass": false,
+          "limit_rel": 0.1,
+          "o1_rel": 0.22447761496028754,
+          "o2_rel": 0.3042697098161039
+        },
+        "duty_0p05": {
+          "pass": true,
+          "limit": 0.05,
+          "b": -0.00048828125,
+          "t": 0.0
+        }
+      },
+      "after": null,
+      "reason": "outside nominal-only settling probe"
+    },
+    "ss/1.620V/-40C": {
+      "corner_params_sha256": "sha256:a1422d83340a3e37ecb1c576ab9e1996f703f4f36b798eefb897e78c18550fbc",
+      "before": {
+        "b_seed1_sndr_db": 75.85400515096599,
+        "t_sndr_db": 60.9486982736733,
+        "seed1_delta_db": 14.905306877292688,
+        "ensemble_delta_db": {
+          "min": 14.483762035342991,
+          "max": 26.06359444060081
+        },
+        "seeds_within_3db": 0,
+        "sndr_verdict": "robust_fail",
+        "span_10pct": {
+          "pass": false,
+          "limit_rel": 0.1,
+          "o1_rel": 0.17467506788236872,
+          "o2_rel": 0.22248222827186068
+        },
+        "duty_0p05": {
+          "pass": true,
+          "limit": 0.05,
+          "b": -0.00048828125,
+          "t": 0.0
+        }
+      },
+      "after": null,
+      "reason": "outside nominal-only settling probe"
+    },
+    "tt/1.800V/27C": {
+      "corner_params_sha256": "sha256:1dce527bec3adac8122305a08ca15bf7b18da4bea89977e3b2e8f3b7df6ffa3a",
+      "before": {
+        "b_seed1_sndr_db": 75.688748780139,
+        "t_sndr_db": 82.77132899011986,
+        "seed1_delta_db": -7.082580209980861,
+        "ensemble_delta_db": {
+          "min": -7.737605492742944,
+          "max": 5.099795345334826
+        },
+        "seeds_within_3db": 11,
+        "sndr_verdict": "indeterminate",
+        "span_10pct": {
+          "pass": false,
+          "limit_rel": 0.1,
+          "o1_rel": 0.06987996095785162,
+          "o2_rel": 0.16295623157733075
+        },
+        "duty_0p05": {
+          "pass": true,
+          "limit": 0.05,
+          "b": -0.00048828125,
+          "t": 0.0
+        }
+      },
+      "after": {
+        "b_seed1_sndr_db": 75.72170157413441,
+        "t_sndr_db": 82.77132899011986,
+        "seed1_delta_db": -7.049627415985441,
+        "ensemble_delta_db": {
+          "min": -7.049627415985441,
+          "max": 5.118368093885977
+        },
+        "seeds_within_3db": 10,
+        "sndr_verdict": "indeterminate",
+        "span_10pct": {
+          "pass": true,
+          "limit_rel": 0.1,
+          "o1_rel": 0.015018666499594444,
+          "o2_rel": 0.01705425188405393
+        },
+        "duty_0p05": {
+          "pass": true,
+          "limit": 0.05,
+          "b": -0.00048828125,
+          "t": 0.0
+        }
+      },
+      "stage_transfer_int1_int2": [
+        0.9990925348,
+        0.94835423
+      ]
+    }
+  }
+}

@@ -232,7 +232,7 @@ def ensemble_verdict(deltas, limit_db):
     return "indeterminate", n_within
 
 
-def seed_ensemble(t_samples, params, sndr_t, edge, tone_bin, sndr_committed):
+def seed_ensemble(t_samples, params, sndr_t, edge, tone_bin, sndr_committed, *, stage_transfer=None):
     """The B side's in-band SNDR over the model's noise-seed ensemble.
 
     The committed B side is one draw of the model's seeded noise
@@ -248,7 +248,7 @@ def seed_ensemble(t_samples, params, sndr_t, edge, tone_bin, sndr_committed):
     u = np.asarray(t_samples["u_diff_v"], dtype=np.float64) / FS_VOLTS
     vals = []
     for seed in range(1, SEED_ENSEMBLE_N + 1):
-        y, _, _ = bmodel.modulate_with_states(u, dict(params, seed=seed))
+        y, _, _ = bmodel.modulate_with_states(u, dict(params, seed=seed), stage_transfer=stage_transfer)
         *_, v, _ = inband_sndr(spectrum(y), edge, tone_bin)
         if v is None:  # unreachable where the SNDR leg is computable
             raise ValueError("seed ensemble hit a spectrum with no in-band "
@@ -304,11 +304,24 @@ def compare_corner(corner_path, b_side_path, t_samples_path, long=False):
     with open(t_samples_path) as f:
         t = json.load(f)
 
+    return {
+        "corner_params_file": rel_path(corner_path),
+        "corner_params_sha256": sha256(corner_path),
+        "b_side_file": rel_path(b_side_path),
+        "b_side_sha256": sha256(b_side_path),
+        "t_samples_file": rel_path(t_samples_path),
+        "t_samples_sha256": sha256(t_samples_path),
+        **compare_samples(corner, b, t, long),
+    }
+
+
+def compare_samples(corner, b, t, long, *, stage_transfer=None):
+    """Grade paired B and T samples, using the same settling at every B seed."""
     n = int(t["n_clocks"])
     yb = np.asarray(b["y"], dtype=np.float64)
     yt = np.asarray(t["y"], dtype=np.float64)
     if len(yb) != n or len(yt) != n:
-        raise ValueError(f"{corner_path}: B side has {len(yb)} clocks, T side "
+        raise ValueError(f"{corner['corner_id']}: B side has {len(yb)} clocks, T side "
                          f"{len(yt)}, committed window {n}")
     x1b = np.asarray(b["x1_fs"], dtype=np.float64)
     x2b = np.asarray(b["x2_fs"], dtype=np.float64)
@@ -373,7 +386,7 @@ def compare_corner(corner_path, b_side_path, t_samples_path, long=False):
                          n_noise_bins, sndr.DC_EXCL_BINS)),
         }
         sndr_leg["seed_ensemble"] = seed_ensemble(
-            t, corner["params"], sndr_t, edge, tone_bin, sndr_b)
+            t, corner["params"], sndr_t, edge, tone_bin, sndr_b, stage_transfer=stage_transfer)
         sndr_leg["verdict"] = sndr_leg["seed_ensemble"]["verdict"]
         legs = {
             "sndr_inband_3db": sndr_leg,
@@ -417,12 +430,6 @@ def compare_corner(corner_path, b_side_path, t_samples_path, long=False):
     return {
         "corner_id": corner["corner_id"],
         "dr002_set": "anchor",
-        "corner_params_file": rel_path(corner_path),
-        "corner_params_sha256": sha256(corner_path),
-        "b_side_file": rel_path(b_side_path),
-        "b_side_sha256": sha256(b_side_path),
-        "t_samples_file": rel_path(t_samples_path),
-        "t_samples_sha256": sha256(t_samples_path),
         "record_length_clocks": n,
         "window": "Blackman-Harris 4-term",
         "bin_bw_hz": fs / n,

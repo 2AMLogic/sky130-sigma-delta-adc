@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Regenerate the two deck/request pairs (int1, int2). See README.md."""
+from decimal import Decimal
 import json, pathlib, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -32,10 +33,17 @@ MEASUREMENTS = settling_measurements(
     ideal_dv=IDEAL_DV, err_max=ERR_MAX, ripple_max=RIPPLE_MAX, ideal_tol=IDEAL_TOL)
 
 
-if __name__ == "__main__":
-    tmpl = (HERE / "integrator_settling.cir.tmpl").read_text()
+def write_inputs(directory, ibias_ua):
+    """Render both stage fixtures at the nominal current into one OTA."""
+    bias = format(Decimal(str(ibias_ua)).normalize(), "f")
+    tmpl = (HERE / "integrator_settling.cir.tmpl").read_text().replace("@IBIAS_UA@", bias)
     for v, d in VARIANTS.items():
         deck = f"integrator_settling_{v}.cir"
-        (HERE / deck).write_text(tmpl.replace("@VARIANT@", v).replace("@LOAD@", d["load"])
-                                 .replace("@LOADNOTE@", d["note"]))
-        (HERE / f"request_{v}.json").write_text(json.dumps(request(deck, MEASUREMENTS, T_END, timeout_s=60, poll_timeout_s=7200), indent=2) + "\n")
+        (directory / deck).write_text(tmpl.replace("@VARIANT@", v).replace("@LOAD@", d["load"])
+                                     .replace("@LOADNOTE@", d["note"]))
+        req = request(deck, MEASUREMENTS, T_END, timeout_s=60, poll_timeout_s=7200)
+        (directory / f"request_{v}.json").write_text(json.dumps(req, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    write_inputs(HERE, 5)

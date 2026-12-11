@@ -16,6 +16,7 @@ submit fails is never served from .partials/ — the run refuses with exit 1 and
 writes no record — while reuse of a partial for a variant *not* requested this
 invocation still works.
 """
+import hashlib
 import json
 import pathlib
 import sys
@@ -159,6 +160,33 @@ class Probe(RunnerCase):
         self.assertEqual(self.calls, ["int1"], "a probe runs only its own variant")
         self.assertFalse((self.partials / "int1.json").exists(),
                          "a probe must not write a partial")
+
+
+class AssembledBias(RunnerCase):
+    def test_grid_and_probe_stamp_the_bias_in_the_deck_and_record(self):
+        for v in self.VARIANTS:
+            self.write_partial(v)
+        one = measured_corners(n=1, status="fail", err_phase=0.02)
+        submits = {f"{v}-2.5uA": (report(status="fail"), one) for v in self.VARIANTS}
+        rc, _, err = self.run_main(["--ibias-ua", "2.5", "--probe", "both", "--record"], submits)
+        self.assertEqual(rc, 1, err)
+        rec = self.record()
+        self.assertEqual(rec["conditions"]["ibias_uA"], 2.5)
+        self.assertIn("nominal probe only", rec["conditions"]["corner_set"])
+        for v, result in rec["variants"].items():
+            text = (HERE / self.deck_name(v)).read_text().replace("ibias 5", "ibias 2.5")
+            self.assertEqual(result["deck_sha256"], hashlib.sha256(text.encode()).hexdigest())
+            self.assertEqual(result["summary"]["err_phase_misses"], list(one))
+            self.assertEqual(result["grid_request_sha256"], SC.sha256(HERE / f"request_{v}.json"))
+            self.assertFalse((self.partials / f"{v}-2.5uA.json").exists())
+
+    def test_five_microamp_partial_cannot_supply_half_bias_grid(self):
+        self.write_partial("int1")
+        submits = {"int2-2.5uA": (report(), measured_corners())}
+        rc, _, err = self.run_main(["--ibias-ua", "2.5", "--variant", "int2", "--record"], submits)
+        self.assertEqual(rc, 1)
+        self.assertIn("no result for int1", err)
+        self.assertNoRecord()
 
 
 class CommittedRecordI129(unittest.TestCase):

@@ -6,14 +6,13 @@ common-mode sense), 1.8 V core devices only. Schematic `ota_fd.sch`, symbol `ota
 `vdda vssa inp inn outp outn vcm ibias`.
 
 **Labelling.** *spec* = a ratified row/section; *DR-n* = a decision record;
-*hand-calc* = arithmetic here, not simulated. The only simulation is the
-single-point operating-point **smoke check** in `sim/ota-op-smoke/` (tt, 27 C,
-1.8 V), which shows the bias point is sane, and the 45-corner step-settling
-record in `sim/ota-settling/` (below). Both are *simulated*, never measured.
-The smoke check is not a gain, GBW, PSRR, swing or noise result, and no Monte
-Carlo has been run. "Probe" numbers (single-corner `ngspice` runs used while
-sizing) are design aids, not recorded evidence. Everything marked "not
-simulated" below is owed to later T-tier evidence.
+*hand-calc* = arithmetic here, not simulated. The historical OTA smoke and full-grid settling benches below
+drive one OTA at 5 µA. The assembled block drives two OTAs from that same
+total current. At tt, 1.800 V and 27 °C, the isolated OTA step fixture leaves
+2.236% of the step at 2.5 µA and 2.592e-7 at 5 µA, simulated. The loaded
+integrator results are in the bias decision. [Bias screen](../../sim/integrator-noise/screen-i143.json) ·
+[DR-005 corrigendum 01](../../spec/decisions/DR-005-corrigendum-01.md)
+
 `sky130-opamp` numbers are sanity bounds only (DR-003).
 
 ## Boundary inputs (DR-005)
@@ -21,7 +20,8 @@ simulated" below is owed to later T-tier evidence.
 | Input | Value | Source |
 |---|---|---|
 | `VCM` (inputs, `vcm` pin) | 0.9 V | DR-005 |
-| `ibias` into `MB1` | 5 uA, +/-10 % assumed | DR-005 |
+| Modulator `ibias` | 5 µA total, ±10% source accuracy | DR-005 corrigendum 01 |
+| Current into each `MB1` | 2.5 µA nominal in the assembled block | two matched bias diodes |
 | Supply `vdda` | 1.8 V (+/-10 %) | spec row 12 |
 
 ## Requirement trace to the 97.7 ns phase (hand-calc, not simulated)
@@ -50,9 +50,10 @@ simulated" below is owed to later T-tier evidence.
   `tau = CL,eff / (beta * gm)` gives
   `gm >= 2.11 pF / (0.496 * 10.6 ns)` = **402 uS** (case A) and
   `gm >= 1.11 pF / (0.496 * 10.6 ns)` = **211 uS** (case B), against the
-  **257 uS** the beta = 0.66 trace asked for. Both are met by the 631 uS the
-  cell has; the beta correction raises the case-A requirement by 1.6x, it does
-  not break the sizing. (`design/integrator/SIZING.md` quotes 449 / 236 uS for
+  **257 uS** the beta = 0.66 trace asked for. The beta correction raises the
+  case-A requirement by 1.6x. At the standalone
+  5 µA point, 631 µS meets both requirements. At the assembled bias, 366.6 µS
+  meets only case B in this linear estimate. (`design/integrator/SIZING.md` quotes 449 / 236 uS for
   the same two cases: that table charges the switch time constant to the OTA
   budget first, leaving `tau <= 9.45 ns`. Same calculation, different split.)
 - **`ota_fd` itself is unchanged by issue #92.** The 1.620 V non-settling the
@@ -62,7 +63,7 @@ simulated" below is owed to later T-tier evidence.
   integrator bench (simulated, one corner each; bench
   `sim/integrator-settling/run_variants.py`, results in `variants-i92.json`).
   `ota_fd.spice` is byte-for-byte the netlist `sim/ota-settling/record-i51-rcm2M-cff100f.json` passed 45/45 on,
-  `sha256` `7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977`, so **that record still stands and `sim/ota-settling` was not
+  `sha256` `7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977`, so **that standalone 5 µA record still stands and `sim/ota-settling` was not
   re-run** -- there is nothing in this block for it to re-measure.
   `sim/integrator-settling/record-i92.json` carries the same digest in its
   `ota_netlist_sha256` field.
@@ -70,9 +71,9 @@ simulated" below is owed to later T-tier evidence.
   device at gm/Id ~ 15 gives gm ~ 270-300 uS (hand-calc from a single-device
   gm/Id probe); at 300 uS: tau = 9 ns, 10.8 tau in 97.7 ns, linear settling
   error ~ 2e-5. That linear-only estimate omitted slew; the settling record
-  (below) is what sized the final currents. Current design: `Iin` = ~36 uA
+  (below) is what sized the final currents. At 5 µA bias, `Iin` = ~36 uA
   (smoke OP) per input device, `gm(M1)` ~ 631 uS.
-- **Step settling / slew: simulated, PASSES at all 45 corners.**
+- **Standalone step settling at 5 µA passes at all 45 simulated corners.**
   `sim/ota-settling/record-i51-rcm2M-cff100f.json` (transistor-level,
   ngspice, DR-002 full grid as one `klt sim` request on the batch fleet, job
   `klt-sim-3d1c5abb801b`; see its `notes` for the fleet caveats): with the
@@ -119,24 +120,26 @@ nominal; step 3 of the operator ruling on #148 applies (the simulated result
 does not back the per-node section 5.4 clarification, reported there, no
 decision record written).
 
-## Power (from the smoke check; sanity only)
+## Assembled bias and power
 
-`I(vdda)` ~ 172 uA (incl. the 5 uA `ibias`) = ~310 uW per OTA at tt, 27 C,
-1.8 V; two integrators ~ 0.62 mW of the 1 mW `P_ana` row (spec row 13, not
-relaxed). That leaves ~0.38 mW for the comparator, clocking and anything else
-analog. The earlier 100 uA (181 uW) sizing did not close settling; the extra
-current is the tail doubling and the 2x branch currents above (the CMFB and
-bias legs are unchanged, ~25 uA of the total). The smoke-check `I(vdda)` band
-was edited from 50-150 uA to 100-250 uA for this reason (recorded in
-`sim/ota-op-smoke/run_op.py`). Corner power (ff / 1.98 V will be highest):
-**not simulated**. If the comparator and clocking budget cannot fit in the
-remaining ~0.38 mW at the worst corner, that is a PO-level decision (spec row
-13 needs a decision record to change), not something this sizing settles.
+At tt, 1.800 V and 27 °C the simulated input-pair device `gm` is 366.6 µS
+at the assembled 2.5 µA bias and 631.1 µS at the standalone 5 µA point.
+VDDA draw per OTA, including the bias, is 86.2 µA (155 µW) and 172.4 µA
+(310 µW), respectively. The assembled long transient gives 0.478 mW at tt
+including the reference sources, against the 1 mW row-13 target.
+[Bias sweep](../../sim/integrator-noise/screen-i143.json) ·
+[Assembled power and load comparison](../../spec/decisions/DR-005-corrigendum-01.md)
+
+The earlier 100 µA (181 µW) sizing missed settling. Doubling the tail and
+branch currents produced the 172 µA standalone design point. The CMFB and
+bias legs account for about 25 µA of that total. The standalone smoke bench
+accepts 100–250 µA at its 5 µA input. [Smoke bench](../../sim/ota-op-smoke/run_op.py)
 
 ## Device sizes
 
-All `L` and `W` in um; `W` is per finger, `nf` = 1. Currents are the design
-intent from the ratios; "OP" is the smoke-check value.
+Dimensions are in µm. Widths are per finger, with `nf` = 1. The currents below
+use mirror ratios at the standalone 5 µA point. “OP” gives the simulated
+smoke-check value.
 
 | Device | W / L x mult | Role | Source of size |
 |---|---|---|---|

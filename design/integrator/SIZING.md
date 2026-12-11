@@ -27,6 +27,18 @@ transmission gate's Ron against the voltage it passes, five skews at 1.620 V/
 -40 C). All simulated, none measured. Noise, gain and SNDR results still do not
 exist; everything marked "not simulated" is owed to later T-tier evidence.
 
+## Assembled bias and phase-end error
+
+The modulator supplies one 5 µA current to both OTA bias diodes. Each
+integrator must therefore meet 1e-4 in 97.66 ns at 2.5 µA nominal per OTA.
+For a 0.9 V differential step at tt, 1.800 V and 27 °C, the simulated
+first-stage residual is 9.075e-4 with 0.1 pF per side (112.9 ns to 1e-4).
+The second-stage residual is 5.165e-2 with the 1.1 pF per-side load bound
+(180.8 ns). Both settled references pass the ripple and final-step checks.
+The earlier 45-corner sweeps below used 5 µA per OTA. The corresponding
+assembled-bias grid is pending. [Nominal probe](../../sim/integrator-settling/probe-i532-2p5uA-tt-cbffe78.json) ·
+[Bias decision](../../spec/decisions/DR-005-corrigendum-01.md)
+
 ## Structure
 
 Per side (p shown; n is the mirror image with the DAC rails swapped):
@@ -546,7 +558,7 @@ constants, so the total time constant must be <= 10.6 ns. Non-overlap and the
   Series load of `Ci`: `Ci (2 Cs + Cp) / (Ci + 2 Cs + Cp)` = 1.01 pF, plus
   about 0.1 pF output parasitics.
 
-Recomputed at `gm(M1)` = **631.1 uS** (`sim/ota-op-smoke/record.json`), the
+Recomputed for the standalone 5 µA fixture at `gm(M1)` = **631.1 uS** (`sim/ota-op-smoke/record.json`), the
 value on `main` since #51 doubled the tail and branch currents. The 302 uS
 column is kept because the rest of this section was written against it, and
 because it is what the pre-#51 trace used -- it is **not** the current device.
