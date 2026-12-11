@@ -14,15 +14,15 @@ only items 1, 9 and 10), so the pin-compatible form is the bare generic
 envelope that item 8 is graded on; see the CI step for what `--check` covers.
 
 **State as of this report: item 8 is not met.** Rows listed `partial` or `pending` wait on
-the loop-scaling and noise work (#148, #138), Monte Carlo and post-layout
-(#34, #35), the uncovered STA corners (a declared gap under DR-008,
+loop scaling (#148), first-stage flicker cancellation (#533), ratification of
+the long-record DR-001 cross-check (#290), Monte Carlo and post-layout
+(#34, #35), and the uncovered STA corners (a declared gap under DR-008,
 `spec/decisions/DR-008-digital-timing-corners.md`).
 The item-5 tracker #33 closed 2026-11-17 on a Curator verdict of record
-(item 5 analog `unmet`, digital `met`); its remaining work is owned by #148
-and #138,
-with Monte Carlo (#34) and post-layout (#35) out of its scope, and the
-per-row mapping below carries that verdict. This report records that state;
-it does not relax a spec row.
+(item 5 analog `unmet`, digital `met`). Its remaining circuit work covers
+integrator swing (#148) and first-stage flicker cancellation and verification
+in the assembled modulator (#533). Monte Carlo (#34) and post-layout (#35)
+are outside item 5. The per-row mapping below carries the item-5 verdict.
 
 ## Per-row characterization
 
@@ -35,8 +35,8 @@ corner in the cited record, or the only one it has.
 | Row | Parameter | Verdict | Binding corner | Evidence | Remaining |
 |---|---|---|---|---|---|
 | 1 | Signal bandwidth 20 kHz | partial | none (band is the analysis configuration every record stamps) | `sim/bmodel/item5-model-run.json` (B, rows 1 and 4, all seven DR-002 anchors; band 0-20 kHz) | T-level band evidence waits on the bench re-run (#148); post-layout: pending (#35) |
-| 2 | Peak SNDR >= 80 dB | partial | ss/1.620V/125C (71.35 dB) | `sim/bmodel/item5-model-run.json`, `sim/bmodel/xcheck-record.json` (B with T-extracted corner parameters; 65,534 analysed sinc³ outputs per FFT, the pre-#114 window) | every B number uncross-checked (DR-001 cross-check incomplete at the 1024-clock T record; the long-record cross-check leg needs a DR-001 decision-record change), all seven anchors 6.8-8.7 dB under target, parameters invalidated while #148 and #138 are open |
-| 3 | 2nd-order single-bit SC modulator | partial | all seven DR-002 anchors (1024-clock transient) | `sim/modulator-tran/record.json`, `sim/bmodel/xcheck-record.json`, `sim/bmodel/model.py` | long-record T behaviour and the DR-001 in-band SNDR leg (not computable at 1024 clocks) wait on the bench re-run (#148) and the noise fix that invalidates today's parameters (#138) |
+| 2 | Peak SNDR >= 80 dB | partial | ss/1.620V/125C (71.35 dB) | `sim/bmodel/item5-model-run.json`, `sim/bmodel/xcheck-record.json` (B with T-extracted corner parameters; 65,534 analysed sinc³ outputs per FFT, the pre-#114 window) | All seven B peaks fall 6.8–8.7 dB below target. The 1024-clock T record cannot resolve in-band SNDR, and the long-record cross-check method awaits DR-001 ratification (#290). Re-extract the parameters and repeat the cross-check and sweeps when loop scaling (#148) or first-stage flicker cancellation (#533) changes the circuit. |
+| 3 | 2nd-order single-bit SC modulator | partial | all seven DR-002 anchors (1024-clock transient) | `sim/modulator-tran/record.json`, `sim/bmodel/xcheck-record.json`, `sim/bmodel/model.py` | The 1024-clock transient leaves the DR-001 in-band SNDR leg incomplete. Re-run the long T transient and cross-check on the assembled circuit when loop scaling (#148) or first-stage flicker cancellation (#533) changes it. |
 | 4 | OSR 128 | evidenced | all seven DR-002 anchors (B) | `sim/bmodel/item5-model-run.json` (rows 1 and 4) | none |
 | 5 | Modulator clock 5.12 MHz | partial | all seven DR-002 anchors (1024 clock edges) | `sim/modulator-tran/record.json` (phi1_edges, bs_edges pass at every anchor), `sim/modulator-pex/report.json` (P: phi1_edges 1024 and bs_edges within limits on the extracted leg at all seven anchors) | raw klt sim report not retained, so no envelope cites it; envelope credit waits on #148 (or upstream klt row-scoped citation credit, klayout-tools issue 6027) |
 | 6 | Output rate 80 kSps | evidenced | tt/27C/1.80V (RTL sim) | `verification/decimator/record.json` | none for function; corner timing evidenced at the ten declared liberty corners (`layout/digital/sta-decimator.report.json`), which DR-008 sets as the digital partition's corner set; the other 35 DR-002 points are a declared gap under DR-008, not evidenced and not closable by a further STA run |
@@ -81,10 +81,13 @@ corner in the cited record, or the only one it has.
   results the spec asks the model to provide; the rows the envelope does
   carry are 1 and 4 (band and OSR configuration). The ideal-parameter record
   below remains the DR-001 item 1 baseline. #148 (integrator swing) and #138
-  (integrator-1 thermal noise over the 5.3 budget) were open when these
-  numbers were recorded at tree commit 9fa9dd8; either landing changes the
-  parameters and requires a re-run of `make_corners.py`, the cross-check and
-  the sweeps.
+  (first-integrator noise investigation) were open when these numbers were
+  recorded at tree commit 9fa9dd8. The subsequent OTA resize screen retained
+  the original sizing. The assembled baseline in
+  `sim/modulator-noise/record-i143.json` exceeds the DR-009 flicker allocation
+  by 17.3–20.7 dB at all 45 corners. The recorded sweeps describe the original
+  circuit. A change under #148 or #533 requires a re-run of `make_corners.py`,
+  the cross-check and the sweeps.
 - **Row 2's cross-check (#128).** `sim/bmodel/xcheck-record.json`: model B,
   loaded with each anchor's corner parameters, run on the committed
   per-clock input sequence of the short T transient
@@ -112,16 +115,16 @@ corner in the cited record, or the only one it has.
   reported `incomplete` (never passed): DR-001's in-band SNDR leg is not
   computable at this record length. Sample-wise bitstream agreement is
   recorded but not gated (a single-bit loop is chaotic;
-  `sim/modulator-tran/README.md`). Lengthening the T record is a DR-001
-  decision-record change and is not done here.
+  `sim/modulator-tran/README.md`).
 - **Row 3 (#128 update).** The assembled modulator's transistor-level
   behaviour is now recorded beyond the tt load check:
   `sim/modulator-tran/record.json` ran the full netlist stack
   (`design/modulator/modulator.spice` with the cell netlists) at all seven
   DR-002 anchors for 1024 clocks, and `sim/bmodel/xcheck-record.json`
-  compares model B against those bitstreams and integrator waveforms. Still
-  partial: no long-record T transient exists, so row 2's DR-001 cross-check
-  remains incomplete (the first-revisit item DR-001 itself flags).
+  compares model B against those bitstreams and integrator waveforms. A later
+  4096-clock transient (`sim/modulator-tran/record-long.json`) covers the
+  original circuit. Its use for row 2's SNDR cross-check awaits ratification
+  of DR-001 corrigendum 01 (#290).
 - **Rows 5, 11, 12, 13 (T, #125 through #128).**
   `sim/modulator-tran/record.json`: ngspice, seven DR-002 anchors, 1024
   clocks each, every measurement carrying `limits` and a `spec_row` tag. Row
