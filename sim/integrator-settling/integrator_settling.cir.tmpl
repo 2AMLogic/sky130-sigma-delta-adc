@@ -3,7 +3,7 @@
 * Variant: @VARIANT@. Circuit under test: design/integrator/integrator.spice
 * (the full cell: switches, 1 pF Cs x2 on the summing node, 2 pF Ci, DAC mux)
 * with design/ota/ota_fd.spice.
-* Boundary (DR-005): VCM 0.9 V, VREFP/VREFN 1.5/0.3 V, ibias 5 uA, all ideal.
+* Boundary (DR-005): VCM 0.9 V, VREFP/VREFN 1.5/0.3 V, ibias @IBIAS_UA@ uA, all ideal.
 * Stimulus (worst-case first-integrator step): vin diff = +0.6 V
 * (1.2/0.6 V), dn = 1 (y = -1, rsel_p - rsel_n = +1.2 V), so the ideal
 * charge transfer is 0.5 * (0.6 + 1.2) = 0.9 V differential at the output.
@@ -22,7 +22,7 @@ Vrefp vrefp 0 1.5
 Vrefn vrefn 0 0.3
 Vinp vinp 0 1.2
 Vinn vinn 0 0.6
-Ibias vdda ibias 5u
+Ibias vdda ibias @IBIAS_UA@u
 Bphi1 phi1 0 V='v(vdda)*(1 - min(max((time-29.9n)/0.2n,0),1))'
 Bphi1b phi1b 0 V='v(vdda) - v(phi1)'
 Bphi1e phi1e 0 V='v(vdda)*(1 - min(max((time-27.9n)/0.2n,0),1))'

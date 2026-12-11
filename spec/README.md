@@ -21,6 +21,8 @@ delta-sigma ADC.
     substrate and clock separation; post-layout grading plan
   - [DR-005](decisions/DR-005-reference-bias-boundary.md) — reference and
     bias boundary
+  - [DR-005 corrigendum 01](decisions/DR-005-corrigendum-01.md) — 5 µA shared at
+    the block boundary, with 2.5 µA nominally into each OTA
   - [DR-006](decisions/DR-006-decimation-stopband-reading.md) — decimation
     stopband (row 9) graded in the alias bands, with a gap floor
   - [DR-006 corrigendum 01](decisions/DR-006-corrigendum-01.md) — corrects
