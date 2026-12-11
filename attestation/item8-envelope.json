@@ -6,7 +6,7 @@
   "summary": "T1 item 8 (Characterization report): spec rows 6 evidenced, 8 partial, 0 pending; decimator Fmax/area/power 5/7 evidenced, 2 declared gap",
   "source": "measurements/characterization.md",
   "metrics": {
-    "report_sha256": "sha256:4d6dcf3cef31af6f1d9bf0c55041e1967faeb1ae430b013241530693fc74df71",
+    "report_sha256": "sha256:5916a405f36b826f71506836a4147eed8411cd66c551cb956d7007399f4981ac",
     "spec_rows": [
       {
         "row": 1,
@@ -27,8 +27,9 @@
           "sim/bmodel/xcheck-record.json"
         ],
         "issues": [
-          "138",
-          "148"
+          "148",
+          "290",
+          "533"
         ]
       },
       {
@@ -40,8 +41,8 @@
           "sim/bmodel/model.py"
         ],
         "issues": [
-          "138",
-          "148"
+          "148",
+          "533"
         ]
       },
       {
@@ -247,8 +248,9 @@
     },
     "pending_issues": [
       "35",
-      "138",
-      "148"
+      "148",
+      "290",
+      "533"
     ]
   }
 }
