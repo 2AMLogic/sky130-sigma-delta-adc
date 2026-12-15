@@ -4,8 +4,25 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-13
+
+- **PR #540**: chore(loom): resync installed Loom to v0.20.125
+
+### 2026-12-11
+
+- **PR #536**: feat(sim): characterize nominal integrator settling at the shared OTA bias
+- **PR #538**: fix: cite open characterization blockers for rows 2 and 3
+- **Issue #537** (closed): Re-grade characterization rows 2 and 3 after #138's closure — main is red on the cited-issue gate (blocks PR #536)
+
 ### 2026-12-10
 
+- **PR #535**: feat(sim): OTA resize stops 17 dB short of the DR-009 1/f line; 45-corner assembled grades (#143)
+- **PR #530**: test(comparator-decision): trip probe saves cross-check mismatches
+- **PR #534**: fix(comparator-decision): generate the unbracketed-corner pointers
+- **Issue #138** (closed): First-integrator flicker noise: analysis, DR-009 allocation, and OTA resize screen
+- **Issue #143** (closed): First integrator: evaluate an OTA resize against the §5.3 noise budget and re-run OTA-dependent benches
+- **Issue #409** (closed): comparator-decision: test that the trip probe saves comparable mismatches
+- **Issue #202** (closed): comparator-decision: make record.json's unbracketed-corner pointers regenerable from run_decision.py
 - **PR #199**: comparator-decision: settle the sf/1.620V/-40C trip corner by measurement (DR-012, grounds reporting)
 - **PR #175**: docs(spec): add DR-009 amplifier 1/f line to the 5.3 noise budget, total unchanged
 - **PR #529**: feat(layout): move the comparator pin to 67105a8dd507 and end the DR-014 DRC waiver
