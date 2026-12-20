@@ -4,6 +4,19 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-19
+
+- **Issue #301** (closed): judge.md's merge-tree conflict recipe silently reports zero conflicts on git >= 2.38
+
+### 2026-12-17
+
+- **PR #545**: Bump Repo Skills 0.26.1 -> 0.29.20
+
+### 2026-12-16
+
+- **PR #544**: chore(loom): resync installed Loom to v0.20.144
+- **PR #542**: chore(loom): resync installed Loom to v0.20.136
+
 ### 2026-12-13
 
 - **PR #540**: chore(loom): resync installed Loom to v0.20.125
