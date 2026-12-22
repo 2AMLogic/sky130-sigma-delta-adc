@@ -10,6 +10,9 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 ### 2026-12-22
 
+- **PR #553**: refactor(sim): derive transient and PEX scalar names from the cards
+- **PR #551**: chore(loom): resync installed Loom to v0.20.165
+- **Issue #550** (closed): Derive transient and PEX scalar measurement names from the modulator bench
 - **PR #547**: chore(loom): resync installed Loom to v0.20.164
 
 ### 2026-12-19
