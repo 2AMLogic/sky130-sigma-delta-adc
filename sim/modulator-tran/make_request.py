@@ -184,18 +184,20 @@ def crossings(name, signal, edge, limits=None, spec_row=None, unit=None,
     return m
 
 
-def measurements(n_rec=N_REC):
-    """The request's measurement list for an n_rec-clock record.
+def scalar_measurements(n_rec=N_REC):
+    """The full modulator's scalar measurement cards for an n_rec-clock record.
 
-    With the default n_rec the output is byte-identical to the committed
-    request's measurements (same formulas, same module constants); the long
-    bench passes N_REC_LONG. Per-clock limits and window arguments follow the
-    record length; nothing else moves.
+    Defined once here (issue #550): the transient bench's own request carries
+    them first, the post-layout bench's generator rewrites their nodes onto
+    the DUT's ports (sim/modulator-pex/make_request.py), and both runners take
+    their row names from them (KEYS, below). With the default n_rec the cards
+    are byte-identical to the committed request's; the long bench passes
+    N_REC_LONG, which moves the window arguments and the per-clock limits and
+    nothing else -- the names never depend on n_rec.
     """
     t_rec_from, t_rec0, t_rec1, _ = window(n_rec)
-    rec_clocks = tuple(range(N_SETTLE, N_SETTLE + n_rec))
     mask = time_window(t_rec0, t_rec1)
-    ms = [
+    return [
         # --- what was actually simulated (reference validity, not a spec row)
         e("vdda_v", "v(vdda)[0]", "V"),
 
@@ -246,18 +248,43 @@ def measurements(n_rec=N_REC):
         cycle_mean("v(bs)", "V", name="bs_mean",
                    t_rec_from=t_rec_from, n_rec=n_rec),
     ]
-    # --- per-clock held samples: the bitstream and both integrator outputs,
-    # one value per recorded clock at the stated instant. These are .meas
-    # cards rather than a waveform artifact so they come back inline in the
-    # report from the batch fleet, with no artifact retrieval (#128 needs
-    # them, DR-001 item 3 grades the model on them).
-    for k in rec_clocks:
+
+
+def sample_measurements(n_rec=N_REC):
+    """The per-clock held-sample cards for an n_rec-clock record.
+
+    The bitstream and both integrator outputs, one value per recorded clock
+    at the stated instant: 3 * n_rec cards. These are .meas cards rather than
+    a waveform artifact so they come back inline in the report from the batch
+    fleet, with no artifact retrieval (#128 needs them, DR-001 item 3 grades
+    the model on them). They stay this bench's: the post-layout request does
+    not carry them.
+    """
+    ms = []
+    for k in range(N_SETTLE, N_SETTLE + n_rec):
         t = sample_time(k)
         for tag, vec in (("sb", "v(bs)"), ("s1", "v(o1d)"), ("s2", "v(o2d)")):
             name = f"{tag}_{k:05d}"
             ms.append({"name": name, "unit": "V",
                        "spice": f".meas tran {name} FIND {vec} AT={t:.12e}"})
     return ms
+
+
+def measurements(n_rec=N_REC):
+    """The request's measurement list for an n_rec-clock record.
+
+    The scalar cards first and the per-clock cards after them, which is the
+    order the committed request has always carried (a scalar block followed by
+    one block of 3 * n_rec sample cards).
+    """
+    return scalar_measurements(n_rec) + sample_measurements(n_rec)
+
+
+# The scalar rows, by name and in request order. Derived from the cards, not
+# hand-listed: run_tran.py carries these into the per-corner summary and
+# gates on every one of them being present, so a scalar added to the cards
+# above is extracted and required without a second edit.
+KEYS = tuple(m["name"] for m in scalar_measurements())
 
 
 SAVE_VECTORS = [

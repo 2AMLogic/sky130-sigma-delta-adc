@@ -10,6 +10,10 @@ sys.path.insert(0, str(HERE))
 import make_request as mk  # noqa: E402
 
 INCLUDE_RE = re.compile(r"^\s*\.i(?:nclude|nc)\b", re.IGNORECASE)
+# The per-clock sample series by name: `sb_`/`s1_`/`s2_` and the clock index.
+# This copy is the fixture's own, so the check that the post-layout request
+# carries none of them does not depend on how either generator picks its cards.
+SAMPLE_RE = re.compile(r"^(sb|s1|s2)_\d{5}$")
 PORTS = {"bs", "clk", "ibias", "vcm", "vdda", "vinn", "vinp", "vrefn", "vrefp", "vssa"}
 OBSERVED = {"phi1", "o1n", "o1p", "o2n", "o2p"}
 
@@ -99,11 +103,17 @@ class Request(unittest.TestCase):
             self.assertEqual(self.pex["batch"][key], self.tran["batch"][key], key)
 
     def test_measurements_are_the_transient_scalars_observed_at_the_ports(self):
-        samples = [m for m in self.tran["measurements"] if mk.SAMPLE_RE.match(m["name"])]
-        scalars = [m for m in self.tran["measurements"] if not mk.SAMPLE_RE.match(m["name"])]
+        samples = [m for m in self.tran["measurements"] if SAMPLE_RE.match(m["name"])]
+        scalars = [m for m in self.tran["measurements"] if not SAMPLE_RE.match(m["name"])]
         self.assertEqual(len(samples), 3 * mk.tran.N_REC)
+        self.assertEqual({m["name"].split("_")[0] for m in samples}, {"sb", "s1", "s2"})
         self.assertEqual(self.pex["measurements"], rename(scalars))
         self.assertEqual(len(self.pex["measurements"]), 22)
+        # None of the three per-clock series reaches the post-layout request.
+        names = [m["name"] for m in self.pex["measurements"]]
+        for tag in ("sb", "s1", "s2"):
+            self.assertFalse([n for n in names if n.startswith(tag + "_")], tag)
+        self.assertFalse([m for m in self.pex["measurements"] if "spice" in m])
 
     def test_limits_and_spec_rows_survive(self):
         graded = {m["name"]: (m.get("limits"), m.get("spec_row")) for m in self.pex["measurements"]

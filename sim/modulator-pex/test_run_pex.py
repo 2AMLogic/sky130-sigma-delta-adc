@@ -74,6 +74,23 @@ class CommittedReport(unittest.TestCase):
             self.assertEqual(rows[name], {("fail", "fail", "fail")}, name)
 
 
+class ScalarRows(unittest.TestCase):
+    def test_keys_are_this_request_s_card_names_in_order(self):
+        # Derived from the post-layout request's own cards, never hand-listed
+        # (issue #550), so a card the generator adds is admitted by name here
+        # without a second edit.
+        request = json.loads((HERE / mk.REQUEST).read_text())
+        self.assertEqual(rp.KEYS, tuple(m["name"] for m in request["measurements"]))
+        self.assertEqual(rp.KEYS, tuple(m["name"] for m in mk.measurements()))
+        self.assertEqual(len(rp.KEYS), 22)
+        self.assertEqual(len(set(rp.KEYS)), 22)
+
+    def test_keys_are_the_transient_bench_s_scalar_names(self):
+        # The port rewriting moves no name: the post-layout comparison reads
+        # the same rows the transient runner carries into its summary.
+        self.assertEqual(rp.KEYS, mk.tran.KEYS)
+
+
 class CornerId(unittest.TestCase):
     def test_the_anchor_ids_name_the_dr002_anchor_set(self):
         ids = ["tt/vclk=1.800_vdda=1.800V/27C", "ss/vclk=1.620_vdda=1.620V/125C",

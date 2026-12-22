@@ -347,6 +347,31 @@ class RequestShape(unittest.TestCase):
             self.assertIn(" FIND ", m["spice"])
             self.assertIn(" AT=", m["spice"])
 
+    def test_measurements_are_the_scalar_cards_then_the_sample_cards(self):
+        # The scalar cards are defined once and split from the per-clock block
+        # (issue #550): the request is the one followed by the other, at either
+        # record length.
+        for n_rec in (MK.N_REC, MK.N_REC_LONG):
+            with self.subTest(n_rec=n_rec):
+                scalars = MK.scalar_measurements(n_rec)
+                samples = MK.sample_measurements(n_rec)
+                self.assertEqual(MK.measurements(n_rec), scalars + samples)
+                self.assertEqual(len(scalars), 22)
+                self.assertEqual(len(samples), 3 * n_rec)
+                self.assertFalse(any("spice" in m for m in scalars))
+                self.assertTrue(all("spice" in m for m in samples))
+                self.assertEqual([m["name"] for m in scalars],
+                                 [m["name"] for m in MK.scalar_measurements()])
+
+    def test_summary_keys_are_the_scalar_card_names_in_request_order(self):
+        # Derived from the cards, never hand-listed: a card added to the
+        # generator reaches the summary and the presence gate together.
+        names = tuple(m["name"] for m in MK.scalar_measurements())
+        self.assertEqual(len(set(names)), len(names))
+        self.assertEqual(RUNNER.KEYS, names)
+        self.assertEqual(REQUEST["measurements"][:len(names)], list(MK.scalar_measurements()))
+        self.assertFalse(any("spice" in m for m in REQUEST["measurements"][:len(names)]))
+
     def test_measurement_windows_lie_inside_the_transient(self):
         self.assertLess(MK.T_REC1, MK.T_END)
         args = REQUEST["analysis"]["args"].split()
