@@ -46,14 +46,12 @@ ARTIFACTS = HERE / ".artifacts"   # raw klt report / batch receipt, gitignored
 # previous run left unfinished, and the shard map it reads lives here.
 SCRATCH = PARTIALS / "klt-run"
 
-# The scalar measurements carried into the per-corner summary. The per-clock
-# sample cards (sb_/s1_/s2_) are read straight off the report instead: there
-# are 3*N_REC of them and they belong in the samples file, not the summary.
-KEYS = ("vdda_v", "p_ana", "p_vdda", "p_ref", "p_vcm",
-        "e_vdda", "e_vrefp", "e_vrefn", "e_vvcm",
-        "o1_max", "o1_min", "o1_swing_pp", "o2_max", "o2_min", "o2_swing_pp",
-        "o1p_max", "o1p_min", "o2p_max", "o2p_min",
-        "phi1_edges", "bs_edges", "bs_mean")
+# The scalar measurements carried into the per-corner summary: the scalar
+# cards' names, in request order, as make_request defines them once. The
+# per-clock sample cards (sb_/s1_/s2_) are read straight off the report
+# instead: there are 3*N_REC of them and they belong in the samples file, not
+# the summary.
+KEYS = mk.KEYS
 
 # The two independent routes to average power (a cycle-aligned time-weighted
 # mean of v*i, and klt's own integration of the same source's energy over the

@@ -27,8 +27,9 @@ both legs:
   outputs. They, the clock trunk and the second integrator's outputs are
   declared on purpose and observed at ports: an internal node of a
   hierarchical schematic has no name the extracted leg shares.
-* the per-clock sample cards are dropped. The post-layout comparison reads the
-  scalar rows; the bitstream record stays sim/modulator-tran's.
+* only the scalar cards are taken. The post-layout comparison reads the
+  scalar rows; the per-clock sample cards, and with them the bitstream
+  record, stay sim/modulator-tran's.
 """
 from __future__ import annotations
 
@@ -36,7 +37,6 @@ import argparse
 import importlib.util
 import json
 import pathlib
-import re
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -130,7 +130,6 @@ NODE_RENAMES = {
 # The transient bench's two remaining internal saves: no port carries them, so
 # the post-layout deck does not save them.
 DROPPED_SAVES = {"v(xmod.phi2)", "v(xmod.phi1e)"}
-SAMPLE_RE = re.compile(r"^(sb|s1|s2)_\d{5}$")
 
 DECK_NOTES = "\n".join((
     "* Post-layout bench for T1 item 7 (issue #35) -- circuit body for `klt pex`.",
@@ -198,14 +197,10 @@ def reference_bytes() -> bytes:
 
 def measurements(n_rec=tran.N_REC) -> list[dict]:
     """The transient bench's scalar cards, observed at the DUT's ports."""
-    ms = _rename(tran.measurements(n_rec))
-    samples = [m for m in ms if SAMPLE_RE.match(m["name"])]
-    kept = [m for m in ms if not SAMPLE_RE.match(m["name"])]
-    if len(samples) != 3 * n_rec:
-        raise RuntimeError(f"expected 3 x {n_rec} per-clock sample cards, found {len(samples)}")
-    if any("xmod." in json.dumps(m) for m in kept):
+    ms = _rename(tran.scalar_measurements(n_rec))
+    if any("xmod." in json.dumps(m) for m in ms):
         raise RuntimeError("a measurement still names a DUT-internal node; extend NODE_RENAMES")
-    return kept
+    return ms
 
 
 def save_vectors() -> list[str]:

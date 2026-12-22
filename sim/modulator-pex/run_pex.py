@@ -57,12 +57,11 @@ BASELINE = REPO / "sim/modulator-tran/report.json"
 PROBE_REQUEST = HERE / "probe_request_pex.json"      # gitignored with the other benches' probe copies
 KLT_PIN = (REPO / ".github/klt-version").read_text().strip()
 
-# The scalar rows, as sim/modulator-tran/run_tran.py carries them.
-KEYS = ("vdda_v", "p_ana", "p_vdda", "p_ref", "p_vcm",
-        "e_vdda", "e_vrefp", "e_vrefn", "e_vvcm",
-        "o1_max", "o1_min", "o1_swing_pp", "o2_max", "o2_min", "o2_swing_pp",
-        "o1p_max", "o1p_min", "o2p_max", "o2p_min",
-        "phi1_edges", "bs_edges", "bs_mean")
+# The scalar rows: the names of this bench's request's own measurement cards,
+# in its order -- the transient bench's scalar cards with their nodes moved
+# onto the DUT's ports -- so both benches' admission checks read the one
+# definition in sim/modulator-tran/make_request.py.
+KEYS = tuple(m["name"] for m in mk.measurements())
 
 CORNER_RE = re.compile(r"^(?P<p>[a-z]+)/(?P<supplies>[^/]+)/(?P<t>-?\d+)C$")
 STAR_RE = re.compile(r"^(?P<net>.+__t\d+)$")
