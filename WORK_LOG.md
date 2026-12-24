@@ -8,6 +8,10 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-24
+
+- **PR #555**: chore(loom): resync installed Loom to v0.20.176
+
 ### 2026-12-22
 
 - **PR #553**: refactor(sim): derive transient and PEX scalar names from the cards
@@ -492,15 +496,4 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 - **PR #44**: feat: attest T1 item 10 repo hygiene with klt 0.8.0 and refresh README
 - **Issue #38** (closed): T1 item 1 (analog 1/4): fully-differential OTA with CMFB, schematic and netlist
 - **Issue #37** (closed): T1 item 10 (repo hygiene): README status and full reproduction, hygiene inventory attested with klt signoff --attest 10
-
-### 2026-10-24
-
-- **Issue #20** (closed): Remove digital smoke fixture verification/smoke: superseded by decimator runner
-
-### 2026-10-23
-
-- **PR #19**: feat(sim): behavioural second-order delta-sigma model B with SNDR records
-- **PR #17**: feat(rtl): CIC4 + 41-tap FIR decimation filter with cycle model, cocotb tests and synthesis record
-- **Issue #15** (closed): Behavioural modulator model (B): discrete-time 2nd-order 1-bit loop with T-parameter inputs and a §1.2-conformant SNDR report
-- **Issue #16** (closed): Decimation filter RTL: CIC3 + FIR to 80 kSps, 16-bit output, bit-exact against a fixed-point model with cocotb
 
