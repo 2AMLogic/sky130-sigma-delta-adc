@@ -85,7 +85,7 @@ Evidence on `main` that does not yet move a row:
   level shifter while both rails are one supply, the decimator's own root clock buffer is
   the buffer on `VDDD`, and the bitstream crosses once on a `vssa` shield. That record
   leaves three questions open: the rail difference (#39), the coupling grade (#35), and the
-  block-boundary I/O timing budget (DR-008 item 3, no issue yet).
+  block-boundary I/O timing budget (DR-008 item 3; proposed in DR-019, with `din` hold open in #562).
 - **How is digital timing graded at the 35 DR-002 points with no liberty file?**
   `sky130_fd_sc_hd` ships no `sf`/`fs` corner and nothing above 100 C (#131).
 - **Which klt pin grades the analog layout?** Settled by #330: the `ota_fd` and
