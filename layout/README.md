@@ -33,7 +33,7 @@ Recorded choices (`pnr_request.json`):
   tap cells; separate from `VDDA`/`VSSA` per DR-004. 1625 tap cells; the tool's own
   power-delivery audit reads `complete`.
 - **Die / core**: 360.22 x 360.22 um die (129,758 um^2), core 121,877 um^2, 40 % utilization
-  target (42.4 % achieved), 5 um core margin. DR-004 gives no coordinates and the decimator
+  target (43.0 % achieved), 5 um core margin. DR-004 gives no coordinates and the decimator
   is not placed against the analog block here (#29 reserves the strip south of the
   modulator's guard ring; #122 assembles the two), so this is a standalone block outline;
   the assembly step places the stream, unedited, in `top/adc_top.gds`
@@ -79,13 +79,7 @@ DRC (T1 item 3): see [DRC (T1 item 3, #31)](#drc-t1-item-3-31) below. The report
 at klt 0.8.0, so under the 0.10.0 pin `digital/run_drc.sh --check` exits 3
 (`provenance.deck.content_hash` `ba0f9788…` against `325e3e39…`), and nothing cites it.
 
-What the router reports: 0 unrouted nets, detailed-route DRC
-count converged to 0, 0 antenna violations. The report also lists max-transition (2053) and
-max-capacitance (43) violations against the library limits, concentrated in the slow corners
-(`ss_*`, 1.28-1.76 V); these are not addressed here. The router's own in-flow corner sweep
-spans corners down to 1.28 V, below the spec's 1.62 V supply bound; the STA below declares
-only corners at or above 1.60 V and sees those electrical violations at one corner
-(`ss_n40C_1v60`).
+What the router reports: 0 unrouted nets, detailed-route DRC count converged to 0, 0 antenna violations. Its in-flow sweep also counts max-transition violations against the request's 0.75 ns constraint, which is not a library limit; against the library limits it counts 24 max-transition and 2 max-capacitance violations.
 
 ## LVS (T1 item 4, digital)
 
@@ -98,7 +92,7 @@ only corners at or above 1.60 V and sees those electrical violations at one corn
 of the committed layout, netlist, cell library and deck, about 2 seconds; exit 0
 consistent, 3 drifted, 4 a recorded input unavailable), or `digital/run_lvs.sh`
 to regenerate (about 25 seconds at the 0.10.0 pin; the layout extraction of the
-19688 abstracted cell instances dominates), or `digital/run_lvs.sh --rerun` for
+19848 abstracted cell instances dominates), or `digital/run_lvs.sh --rerun` for
 the full compare re-run, which re-diffs the verdict-bearing fields against the
 committed report. Standard cells are compared at cell-instance level
 (`abstract_cells: sky130_fd_sc_hd__*`, pins resolved from the cells' own
@@ -109,9 +103,9 @@ which the signal-only Verilog reference never carries anyway).
 `power_connectivity.status` is `match` (0 findings): the request declares
 `expected_nets` `VPWR: VDDD`, `VGND: VSSD` (`supply_nets: VDDD, VSSD`, which the
 deck's default allowlist does not contain), and the per-instance pin-to-net
-check covers all 19688 abstracted instances against the power-pin universe
+check covers all 19848 abstracted instances against the power-pin universe
 derived from the layout (`VGND`, `VPB`, `VPWR`, declared by every one of the
-103 instantiated masters, corroborated). The declared mapping verifies
+106 instantiated masters, corroborated). The declared mapping verifies
 `VPWR`→`VDDD` and `VGND`→`VSSD` on every instance; `VPB` is unnamed in the
 declaration and gets the relative-consistency check instead — the verdict says
 every instance's `VPB` reaches the same net, and does not name which. This
@@ -165,8 +159,7 @@ formality:
   the day it is cut), not a suppressed short.
 - **No orphan straps.** `VDDD`/`VSSD` own the strap layers (`roles: met4, met5`):
   conductor on those layers reachable from no label counts as `erc.unlabelled_conductor`
-  (0 islands, 0 um2 measured). The few signal segments routed there (86 NEW met4,
-  1 NEW met5 in the DEF) are label-reachable through cell pins, so the measurement
+  (0 islands, 0 um2 measured). The few signal segments routed there (80 NEW met4, no NEW met5 in the DEF) are label-reachable through cell pins, so the measurement
   stays the severed-strap negative.
 - **Ties, through the 1625 `tapvpwrvgnd` cells.** The n-well (`64/20`) tie to `VPWR`
   and the substrate tie to `VGND` (sky130 draws no p-well: the substrate half is the
@@ -208,11 +201,11 @@ covers a generated TCL that embeds the checkout's absolute `read_def` path. Comp
 
 **Result**: every one of the ten corners is `timing_status: "constrained"` with
 non-negative setup and hold slack and zero setup/hold violations. Worst setup slack
-157.838 ns of the 195.3125 ns period at `ss_n40C_1v60` (Fmax 26.69 MHz); worst hold slack
-0.2698 ns at `ff_n40C_1v95`; best Fmax 109.79 MHz at `ff_n40C_1v95`. The clock is 5.12 MHz,
-so the slowest declared corner leaves a 5.2x frequency margin.
+159.883 ns of the 195.3125 ns period at `ss_n40C_1v60` (Fmax 28.22 MHz); worst hold slack
+0.2699 ns at `ff_n40C_1v95`; best Fmax 115.07 MHz at `ff_n40C_1v95`. The clock is 5.12 MHz,
+so the slowest declared corner leaves a 5.5x frequency margin.
 
-These supersede the ideal-clock figures this report carried before #136 (worst setup
+The figures in the next paragraph are from the layout before the #559 re-route and compare the two clock models on that one DEF. The ideal-clock figures this report carried before #136 (worst setup
 157.898 ns at `ss_n40C_1v60`, Fmax 26.73 MHz; worst hold 0.2586 ns at `ff_n40C_1v95`; best
 Fmax 110.05 MHz), kept here so the replaced result stays readable. Propagating the clock
 costs setup (insertion delay lands on the launch edge) and *earns* hold (it lands on the
@@ -280,10 +273,7 @@ record cites.
   [DR-019](../spec/decisions/DR-019-decimator-boundary-io-budget.md) (proposed) states that
   budget, and `digital/sta-io-decimator.report.json` is the run under it.
 - **`fmax_mhz` is extrapolated**, `1/(T - WNS)`, not a bisected search.
-- **Electrical rules.** `ss_n40C_1v60` reports 660 max-transition and 7 max-capacitance
-  violations against the liberty limits (every other declared corner reports 0). These are
-  electrical-rule violations, not slack violations: they do not enter the item-5 timing
-  verdict and are not addressed here.
+- **Electrical rules.** without parasitics all ten corners report zero max-transition and zero max-capacitance violations. The report with parasitics, below, is the one the electrical rules are judged on.
 
 ## Parasitic-annotated STA (T1 item 5, digital; issue #35)
 
@@ -297,18 +287,18 @@ The SPEF is `klt extract --parasitics --spef` over `digital/decimator.gds`
 (`digital/spef_request.json`; klt 0.10.0 with klayout 0.30.13, the engine klt was tested
 against, so `provenance.klayout_version_mismatch` is `false`; the curated `sky130` deck
 `sha256:325e3e39…`, parasitic corner `nominal`), written as `digital/decimator.spef`
-(sha256 `6e4fcf1d…c0596c64`, 3.4 MB) with its report gzipped beside it. The standard
+(sha256 `a4acf0c7…2538cd1d`, 3.5 MB) with its report gzipped beside it. The standard
 cells are abstracted (`sky130_fd_sc_hd__*`, as the LVS above abstracts them), so the
 extraction covers the routing between cells and no cell interior; every routed net takes
 its name from the DEF (`--def-net-names`) and its pin connections from the DEF's `NETS`
 section (`--def-net-connections`), and the `*PORTS` list is the DEF's `PINS`
 (`--def-pins`). The model is the deck's first-order one: one lumped series resistance and
 one ground capacitance per net, plus vertical-overlap coupling between adjacent metal
-levels. 5333 nets carry parasitics and the SPEF holds 5238 of them: the DEF's 5236
-routed nets and the two supply nets. The 95 it leaves out are unlabelled layout nets
+levels. 5399 nets carry parasitics and the SPEF holds 5307 of them: the DEF's 5305
+routed nets and the two supply nets. The 92 it leaves out are unlabelled layout nets
 (`$N`), which OpenSTA rejects, and the DEF's other 18 nets (`prod[33]`, `rnd[18]` …
 `rnd[34]`) declare no connection and no routing, so there is nothing to annotate. Coupling
-is 61 039 capacitors (706.5 fF in all) against 28.76 pF to ground. The SPEF carries wire
+is 62 365 capacitors (713.8 fF in all) against 28.96 pF to ground. The SPEF carries wire
 capacitance but no wire delay: each DEF pin joins its net's node through a zero-ohm leg,
 and only the per-terminal legs of the extractor's own model have resistance.
 
@@ -330,61 +320,54 @@ DEF — the repository root, as both drivers do.
 
 **Result**: every one of the ten corners is `timing_status: "constrained"` with
 non-negative setup and hold slack and zero setup/hold violations. Worst setup slack
-155.117 ns of the 195.3125 ns period at `ss_n40C_1v60` (Fmax 24.88 MHz); worst hold slack
-0.28126 ns at `ff_n40C_1v95`; best Fmax 101.27 MHz at `ff_n40C_1v95`. The clock is
-5.12 MHz, so the slowest declared corner leaves a 4.9x frequency margin. Corner set,
+157.415 ns of the 195.3125 ns period at `ss_n40C_1v60` (Fmax 26.39 MHz); worst hold slack
+0.28701 ns at `ff_n40C_1v95`; best Fmax 106.54 MHz at `ff_n40C_1v95`. The clock is
+5.12 MHz, so the slowest declared corner leaves a 5.2x frequency margin. Corner set,
 stand-ins and the 35-point gap are the section above's: this is not 45-corner coverage.
 
 **Annotation, stated before the numbers.** At every corner `spef_annotation` reads
-`annotation_complete: true`, `delay_changed: true`, `design_nets_annotated` 5238 of
-`design_nets_total` 5238 and `reader_warning_count` 0: every net OpenSTA times is named
-by the SPEF, and the delays moved when it was read. The 95 `floating_driver`s are the
+`annotation_complete: true`, `delay_changed: true`, `design_nets_annotated` 5307 of `design_nets_total` 5307 and `reader_warning_count` 0: every net OpenSTA times is named
+by the SPEF, and the delays moved when it was read. The 92 `floating_driver`s are the
 unconnected outputs of the clock tree's dummy-load cells (`clkload*`), which drive no net
 and so have nothing to annotate. The P&R flow's own in-flow pass
-(`pnr-decimator.response.json`, `spef_sta`) read 5238 of 5256 and carried the same
-annotation warning.
+(`pnr-decimator.response.json`, `spef_sta`) reads 5307 of 5307 design nets with no annotation warning.
 
 **What the parasitics changed**, against the no-SPEF report on the same DEF, corners and
 clock mode:
 
 | Declared liberty corner | Setup slack, no SPEF (ns) | with SPEF (ns) | delta | Hold slack, no SPEF (ns) | with SPEF (ns) | delta | Fmax, no SPEF (MHz) | with SPEF (MHz) |
 |---|---|---|---|---|---|---|---|---|
-| `tt_025C_1v80` | 179.550 | 178.331 | −1.219 | 0.43784 | 0.45849 | +0.02065 | 63.44 | 58.89 |
-| `tt_100C_1v80` | 179.799 | 178.612 | −1.187 | 0.44565 | 0.46662 | +0.02097 | 64.46 | 59.88 |
-| `ss_100C_1v60` | 163.124 | 160.860 | −2.264 | 0.88417 | 0.94406 | +0.05989 | 31.07 | 29.03 |
-| `ss_n40C_1v60` | 157.838 | 155.117 | −2.721 | 0.88995 | 0.94880 | +0.05885 | 26.68 | 24.88 |
-| `ss_n40C_1v76` | 168.713 | 166.689 | −2.024 | 0.67352 | 0.71946 | +0.04594 | 37.59 | 34.94 |
-| `ff_100C_1v65` | 183.308 | 182.320 | −0.988 | 0.35405 | 0.36777 | +0.01372 | 83.30 | 76.97 |
-| `ff_n40C_1v65` | 182.081 | 180.966 | −1.115 | 0.36346 | 0.37730 | +0.01384 | 75.57 | 69.70 |
-| `ff_n40C_1v76` | 184.027 | 183.079 | −0.948 | 0.32094 | 0.33466 | +0.01372 | 88.61 | 81.75 |
-| `ff_100C_1v95` | 186.143 | 185.323 | −0.820 | 0.28078 | 0.29148 | +0.01070 | 109.06 | 100.11 |
-| `ff_n40C_1v95` | 186.204 | 185.438 | −0.766 | 0.26977 | 0.28126 | +0.01149 | 109.79 | 101.27 |
+| `tt_025C_1v80` | 180.242 | 179.068 | −1.174 | 0.43813 | 0.46715 | +0.02902 | 66.36 | 61.56 |
+| `tt_100C_1v80` | 180.410 | 179.235 | −1.175 | 0.44591 | 0.47429 | +0.02838 | 67.10 | 62.20 |
+| `ss_100C_1v60` | 164.510 | 162.367 | −2.143 | 0.88468 | 0.93466 | +0.04998 | 32.46 | 30.35 |
+| `ss_n40C_1v60` | 159.883 | 157.415 | −2.468 | 0.89064 | 0.94210 | +0.05146 | 28.22 | 26.39 |
+| `ss_n40C_1v76` | 170.144 | 168.226 | −1.918 | 0.67380 | 0.71335 | +0.03955 | 39.73 | 36.92 |
+| `ff_100C_1v65` | 183.807 | 182.907 | −0.900 | 0.35423 | 0.37347 | +0.01924 | 86.92 | 80.61 |
+| `ff_n40C_1v65` | 182.746 | 181.746 | −1.000 | 0.36372 | 0.38579 | +0.02207 | 79.58 | 73.71 |
+| `ff_n40C_1v76` | 184.579 | 183.723 | −0.856 | 0.32115 | 0.34041 | +0.01926 | 93.17 | 86.28 |
+| `ff_100C_1v95` | 186.489 | 185.801 | −0.688 | 0.28089 | 0.29681 | +0.01592 | 113.33 | 105.13 |
+| `ff_n40C_1v95` | 186.622 | 185.926 | −0.696 | 0.26994 | 0.28701 | +0.01707 | 115.07 | 106.54 |
 
-- **Setup and Fmax fell at every corner**: setup slack by 0.766–2.721 ns (0.4–1.8 % of
-  the slack) and Fmax by 7.0–8.9 %, the no-SPEF report having timed the same wires from
+- **Setup and Fmax fell at every corner**: setup slack by 0.688–2.468 ns (0.4–1.5 % of the slack) and Fmax by 7.0–8.0 %, the no-SPEF report having timed the same wires from
   the LEF alone. The worst setup corner is the same one.
 - **Hold rose at every corner.** The clock is propagated, and with the SPEF the clock
   tree's own net RC is in the arrival times: worst network latency grows from
-  0.320–0.975 ns to 0.445–1.616 ns, which lands on the capture edge as well as the
-  launch edge, and hold slack gains 0.0107–0.0599 ns. `clock_sinks` reads 925 here
+  0.312–0.965 ns to 0.437–1.598 ns, which lands on the capture edge as well as the
+  launch edge, and hold slack gains 0.0159–0.0515 ns. `clock_sinks` reads 925 here
   against 2–3 without a SPEF; it is the engine's own sample of sinks, not the size of
   the tree.
 - **The verdict does not move**: both reports are constrained with zero violations at
   all ten corners.
-- **Electrical rules, against the SPEF.** `max_capacitance` reports violations against
-  the liberty limits at the three slow corners — 45 nets at `ss_n40C_1v60` (worst excess
-  0.145 pF at `place93/X`), 16 at `ss_100C_1v60`, 11 at `ss_n40C_1v76` — and none at the
-  other seven. At those same three corners `max_transition` reads
-  `coverage: "unsupported"` with null counts: klt could not parse every violator row of
-  the engine's max-slew report, so it declines a count rather than guessing one. That is
-  not a zero. The run's retained engine log (gitignored scratch, named in each corner's
-  `engine_log`) holds 2108 violator rows at `ss_n40C_1v60` (14 of them interleaved with
-  text from neighbouring rows; worst `_4953_/Y`, 2.676 ns against a 1.489 ns limit), 959
-  at `ss_100C_1v60` (5 interleaved) and 674 at `ss_n40C_1v76` (3 interleaved). The
-  no-SPEF report above records 660 at `ss_n40C_1v60` and none elsewhere; the interleaving
-  is not repeatable run to run (2AMLogic/klayout-tools#9589). These are electrical-rule
-  violations, not slack violations; they do not enter the item-5 timing verdict and are
-  not addressed here.
+- **Electrical rules, against the SPEF.** `max_capacitance` and `max_transition` both
+  read `coverage: "checked"` at all ten corners. Nine corners report zero of both.
+  `ss_n40C_1v60` reports 1 nets at `ss_n40C_1v60` (worst excess 0.004 pF at `_4583_/X`)
+  over the max-capacitance limit, with 0 at `ss_100C_1v60` and 0 at `ss_n40C_1v76`, and
+  11 max-transition rows, all on that one net (1.603 ns against a 1.500 ns input limit).
+  [DR-020](../spec/decisions/DR-020-decimator-electrical-rules.md) (proposed) names the
+  net, states its effect and compares the trial requests (#559). The layout before that
+  re-route, at `716f629`, read 45, 16 and 11 max-capacitance nets at `ss_n40C_1v60`,
+  `ss_100C_1v60` and `ss_n40C_1v76`, and `coverage: "unsupported"` for max-transition
+  there (engine log rows 2108, 959 and 674).
 - **Register-to-register only**, as above: `constraint_completeness` is `incomplete` with
   the same 17 unconstrained endpoints, for the reason DR-008 records.
   [DR-019](../spec/decisions/DR-019-decimator-boundary-io-budget.md) (proposed, not
@@ -446,9 +429,8 @@ post-route netlist** `digital/decimator_pnr.v` with the post-route SDF
 0 failed, 0 skipped, Icarus 13.0, cocotb 2.1.0, `random_seed` pinned to 1,
 `environment.sdf.annotated: true` (the machine-checkable statement this
 is a post-layout run, not a zero-delay one). `klt signoff` grades item 7 / digital `met`
-on exactly that predicate; the manifest's `7.digital` citation pins no `content_hash`
-because the report carries no `provenance` block (2AMLogic/klayout-tools#5550, same as
-the item-5 fv citation — a pin on a file without one grades `unverifiable_provenance`).
+on exactly that predicate. The report was re-run for the #559 re-route at the 0.10.0 pin,
+which writes `provenance.input.content_hash`, so the `7.digital` citation now pins it.
 
 **Two different corners are involved, do not conflate them.** The SDF was *written* at
 the P&R request's single liberty corner `tt_025C_1v80` (SDF header: 1.800 V, 25.0 °C;
@@ -467,7 +449,7 @@ valid=0, model valid=1`) — recorded verbatim in
 `../verification/decimator/fv-sdf-decimator-entries-all.report.json`. That is not a
 timing outcome and is not recorded as one: the design is timing-clean by a wide margin
 (setup slack +179.55 ns at the SDF's own write corner `tt_025C_1v80` on the
-195.3125 ns clock; worst across the ten committed STA corners +157.838 ns at
+195.3125 ns clock; worst across the ten committed no-SPEF STA corners +159.883 ns at
 `ss_n40C_1v60`; TNS 0 and zero setup/hold violations at all ten), and klt's own isolation table
 (klayout-tools issue #2364, quoted in the report's
 `environment.sdf.dropped.iopath_interconnect_only.reason`) documents that on a
@@ -475,8 +457,7 @@ timing-clean sky130A design IOPATH annotation kills the simulation in Icarus "ev
 10x-relaxed clock period — an annotation-mechanism kill, not a timing outcome", while
 INTERCONNECT-only annotation simulates correctly. The committed request therefore
 selects `entries: "interconnect"`, and the committed report states what that drops:
-`iopath_interconnect_only` 14797 entries (the requested mode itself) and `timingcheck`
-924 entries (Icarus implements SDF delay annotation but no SDF TIMINGCHECK, so
+`iopath_interconnect_only` 14863 entries (the requested mode itself), `zero_delay_internal_bus_net_interconnect` 2790 entries and `timingcheck` 924 entries (Icarus implements SDF delay annotation but no SDF TIMINGCHECK, so
 `$setup`/`$hold`/`$width` run against the cell library's placeholder timing). No
 *selective* failure — some tests passing, some failing — occurred in either run.
 
@@ -1331,8 +1312,8 @@ by the UTC second of the run and replaces nothing; the manifest names the curren
 | Partition | Stream, top cell | Report | `status` | Violations |
 |---|---|---|---|---|
 | analog | `analog/modulator.gds`, `modulator` | `analog/drc-modulator-20261209T211532Z.report.json` | `clean` | 0, no waiver file |
-| digital | `digital/decimator.gds`, `decimator` | `digital/drc-decimator-20261209T030003Z.report.json` | `clean` | 0, no waiver file |
-| assembled top | `top/adc_top.gds`, `adc_top` | `top/drc-adc_top-20261209T211759Z.report.json` | `clean` | 0, no waiver file |
+| digital | `digital/decimator.gds`, `decimator` | `digital/drc-decimator-20261225T162324Z.report.json` | `clean` | 0, no waiver file |
+| assembled top | `top/adc_top.gds`, `adc_top` | `top/drc-adc_top-20261225T162519Z.report.json` | `clean` | 0, no waiver file |
 
 **The analog partition is clean by geometry, with no waiver** (#511). The comparator pin moved
 from `a0767fa` to `67105a8dd507` ([DR-018](../spec/decisions/DR-018-comparator-pin-bump.md)):
@@ -1443,7 +1424,7 @@ are one supply; no new clock buffer, because the decimator's own root clock buff
 
 `top/gen_adc_top.py` produces it from the two committed partition streams, each pinned by
 sha256 and only read (`analog/modulator.gds` `050a0599…2ad6`, `digital/decimator.gds`
-`211d42ef…58d676`): `klt gen-compose` is the placer and `klt draw` writes the top's own 122
+`8bad7658…896920`): `klt gen-compose` is the placer and `klt draw` writes the top's own 122
 shapes. Every coordinate is read from the streams (the modulator's two decimator-facing
 pads, its outline and guard-ring licon1, the decimator's die boundary and pin stubs), so a
 moved input fails on its pin and a re-pinned one re-derives the crossing. Neither
@@ -1510,7 +1491,7 @@ the one gap below 0.4 (the deck's minimum is 0.30).
 `sky130A`):
 
 - **Rails separate (DR-004 item 1).** `klt components` over the whole assembled stream on
-  li1/met1..met5 with mcon and via1..via4, 17,114 components in all: `vdda` and `vssa` on
+  li1/met1..met5 with mcon and via1..via4, 17,292 components in all: `vdda` and `vssa` on
   two of them, `VDDD` and `VSSD` on two others, none shared. `top/components.report.json`
   is that output, verbatim except that the components carrying no rail label and named by
   no probe are omitted.
@@ -1526,7 +1507,7 @@ the one gap below 0.4 (the deck's minimum is 0.30).
   0 deck violations (the pin at `67105a8dd507` ended the vendored comparator's 158,
   [DR-018](../spec/decisions/DR-018-comparator-pin-bump.md)), so none lies within 2 um of any
   shape the top draws (`top/drc.report.json`). This is the generator's gate on its own
-  geometry; the assembled top's item-3 report is `top/drc-adc_top-20261209T211759Z.report.json`.
+  geometry; the assembled top's item-3 report is `top/drc-adc_top-20261225T162519Z.report.json`.
 
 #### LVS of the assembled top
 

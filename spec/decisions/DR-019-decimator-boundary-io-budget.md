@@ -88,26 +88,30 @@ The control reports 17 setup violations at every one of the ten corners.
 
 ## Results
 
+The figures are those of the DEF re-routed for #559; the record as first proposed
+quoted the DEF at `716f629`, whose `din` hold slack was −0.059 and −0.358 ns at the
+two missing corners.
+
 `constraint_completeness.status` is `"complete"` at all ten DR-008 corners.
 Slack in ns, with parasitics. The output columns are the worst of the 17 ports.
 
 | Corner | `din` setup | `din` hold | `rst` setup | `rst` hold | outputs setup | outputs hold |
 |---|---|---|---|---|---|---|
-| `tt_025C_1v80` | 183.539 | 0.425 | 94.459 | 1.946 | 96.316 | 1.155 |
-| `tt_100C_1v80` | 183.516 | 0.447 | 94.581 | 1.977 | 96.353 | 1.165 |
-| `ss_100C_1v60` | 181.592 | -0.059 | 91.445 | 1.939 | 95.168 | 2.200 |
-| `ss_n40C_1v60` | 181.625 | -0.358 | 89.743 | 1.596 | 94.644 | 2.408 |
-| `ss_n40C_1v76` | 182.581 | 0.022 | 92.002 | 1.761 | 95.452 | 1.794 |
-| `ff_100C_1v65` | 183.805 | 0.541 | 95.142 | 1.990 | 96.568 | 0.969 |
-| `ff_n40C_1v65` | 183.778 | 0.470 | 94.766 | 1.923 | 96.430 | 1.007 |
-| `ff_n40C_1v76` | 183.965 | 0.544 | 95.187 | 1.955 | 96.584 | 0.890 |
-| `ff_100C_1v95` | 184.132 | 0.642 | 95.702 | 2.028 | 96.792 | 0.780 |
-| `ff_n40C_1v95` | 184.185 | 0.631 | 95.648 | 1.994 | 96.767 | 0.750 |
+| `tt_025C_1v80` | 183.523 | 0.449 | 95.191 | 1.830 | 96.330 | 1.131 |
+| `tt_100C_1v80` | 183.501 | 0.470 | 95.268 | 1.847 | 96.367 | 1.140 |
+| `ss_100C_1v60` | 181.568 | -0.021 | 92.982 | 1.692 | 95.187 | 2.160 |
+| `ss_n40C_1v60` | 181.595 | -0.309 | 91.943 | 1.471 | 94.668 | 2.376 |
+| `ss_n40C_1v76` | 182.553 | 0.060 | 93.492 | 1.645 | 95.472 | 1.767 |
+| `ff_100C_1v65` | 183.791 | 0.561 | 95.698 | 1.840 | 96.580 | 0.948 |
+| `ff_n40C_1v65` | 183.763 | 0.493 | 95.440 | 1.791 | 96.442 | 0.988 |
+| `ff_n40C_1v76` | 183.952 | 0.565 | 95.744 | 1.833 | 96.596 | 0.871 |
+| `ff_100C_1v95` | 184.120 | 0.659 | 96.114 | 1.895 | 96.802 | 0.762 |
+| `ff_n40C_1v95` | 184.173 | 0.649 | 96.080 | 1.882 | 96.778 | 0.732 |
 
-**Hold at `din` is not met** at `ss_100C_1v60` (−0.059 ns) and `ss_n40C_1v60`
-(−0.358 ns). The 1.0 ns minimum comes from the fastest corner of the modulator
+**Hold at `din` is not met** at `ss_100C_1v60` (−0.021 ns) and `ss_n40C_1v60`
+(−0.309 ns). The 1.0 ns minimum comes from the fastest corner of the modulator
 and is applied to the slowest corners of the decimator. `ss_n40C_1v60` would
-meet hold if `din` changed no earlier than 1.358 ns after `clk`; the earliest
+meet hold if `din` changed no earlier than 1.309 ns after `clk`; the earliest
 edge in the `ss` 1.62 V anchor records is 2.30 ns. That comparison is
 arithmetic on pre-layout data, not a timed result, and this record does not use
 it to clear the violation. It is tracked in #562.

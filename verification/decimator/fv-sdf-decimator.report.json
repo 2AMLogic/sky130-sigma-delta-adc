@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 4,
   "engine": "icarus",
   "hdl_toplevel": "decimator",
   "testbench": "test_decimator",
@@ -13,49 +13,49 @@
       "name": "random_bits",
       "status": "passed",
       "sim_time_ns": 38591.0,
-      "real_time_s": 39.622
+      "real_time_s": 28.752
     },
     {
       "name": "biased_random_bits",
       "status": "passed",
       "sim_time_ns": 48031.00000000001,
-      "real_time_s": 40.067
+      "real_time_s": 31.963
     },
     {
       "name": "first_output_latency",
       "status": "passed",
       "sim_time_ns": 3231.0,
-      "real_time_s": 1.082
+      "real_time_s": 1.075
     },
     {
       "name": "alternating_input_is_midscale",
       "status": "passed",
       "sim_time_ns": 25631.0,
-      "real_time_s": 7.256
+      "real_time_s": 6.283
     },
     {
       "name": "full_scale_saturates",
       "status": "passed",
       "sim_time_ns": 51230.999999999985,
-      "real_time_s": 18.423
+      "real_time_s": 15.861
     },
     {
       "name": "step_response_overshoot",
       "status": "passed",
       "sim_time_ns": 153631.0,
-      "real_time_s": 55.697
+      "real_time_s": 45.811
     },
     {
       "name": "reset_mid_stream",
       "status": "passed",
       "sim_time_ns": 11591.0,
-      "real_time_s": 6.339
+      "real_time_s": 4.845
     },
     {
       "name": "tone_gain_matches_analytic_response",
       "status": "passed",
       "sim_time_ns": 348221.0,
-      "real_time_s": 280.567
+      "real_time_s": 197.324
     }
   ],
   "coverage": null,
@@ -68,12 +68,12 @@
     "results_xml": {
       "path": null,
       "scope": "external",
-      "sha256": "sha256:2ada596ce82f6cf5b8274e98b15d970f72540031026e09a0f4284bd904fc9528"
+      "sha256": "sha256:cd4cb91778a02695b5ca422720860c367ba35b694a9c15e317bc9a2b50e5751f"
     },
     "test_log": {
       "path": null,
       "scope": "external",
-      "sha256": "sha256:58518984d3c150b1d04d4a7637ced10f744e47cf2e71bf4683f69b4a1218f2e3"
+      "sha256": "sha256:29e5887c28af4e1638d7ad66ba05b77482c26fc6b7b62fbb4de3e313672bd42c"
     },
     "build_log": {
       "path": null,
@@ -81,25 +81,68 @@
       "sha256": "sha256:32d6de3225d3f08f0c91005c16e7243ed9d30ca69a886896b912472a4d51e5fb"
     },
     "random_seed": 1,
-    "source_defines": {},
+    "source_defines": [],
     "env": {},
+    "parameters": {},
+    "plusargs": [],
     "initial_state": null,
     "sdf": {
-      "file": "layout/digital/decimator.sdf",
+      "file": {
+        "path": null,
+        "scope": "external",
+        "sha256": "sha256:76b6eb178da982cb7e8447c9d735ee6b523c62d22e78f3fc3cafc3cb75a240f9"
+      },
       "corner": "typ",
       "entries": "interconnect",
       "annotated": true,
       "partial": true,
       "dropped": {
         "iopath_interconnect_only": {
-          "count": 14797,
+          "count": 14863,
           "reason": "The request selected options.sdf.entries: 'interconnect' (net-delay back-annotation only), so every non-INTERCONNECT delay entry -- on a real write_sdf output, the IOPATH module-path delays -- was removed from the SDF text before annotation and counted here. This drop is requested, not derived from an Icarus limitation: on a timing-clean design (positive setup/hold slack at the SDF's own corner) IOPATH annotation on the sky130 specify-branch models kills the design in Icarus even at a 10x-relaxed clock period, while INTERCONNECT-only annotation simulates correctly (issue #2364) -- this mode makes that configuration first-class and honestly reported instead of hand-filtered. A run that did not select the mode never carries this class"
         },
         "timingcheck": {
           "count": 924,
           "reason": "Icarus Verilog implements SDF delay annotation (IOPATH/INTERCONNECT) but not SDF TIMINGCHECK -- every TIMINGCHECK section in the SDF is dropped, so $setup/$hold/$width checks run against the cell library's own placeholder timing, not the characterised limits in the SDF"
+        },
+        "zero_delay_internal_bus_net_interconnect": {
+          "count": 2790,
+          "reason": "Icarus Verilog fails to insert an intermodpath for EVERY INTERCONNECT entry that runs across a bit-select of an internal wire -- both endpoints are ordinary instance pins, and the entry's text is byte-identical to an entry on a scalar net that annotates cleanly, so the decision is made from the netlist the run already compiles (measured live on Icarus 13.0, issue #6075: 0-of-N entries applied at any fanout, unlike a top-level port bit's last-declared-survivor rule). Entries whose every min:typ:max delay value is zero model no delay at any corner, so they are removed before annotation and counted here instead of failing the run -- a non-zero-delay entry on the same net is left in place and still fails loudly"
         }
+      },
+      "timescale": "1ns",
+      "time_unit": "1ns"
+    },
+    "sources": [
+      {
+        "path": null,
+        "scope": "external",
+        "sha256": "fa3a2dd069a7f31f79ecea9d2d8b9fe41268f6f96aaca1d9a8074787bab8c195"
+      },
+      {
+        "path": null,
+        "scope": "external",
+        "sha256": "7d4b1441d06b0f2b9662befa675a0484d77149e04eb42a5f1fa2d4cfded7b2ce"
+      },
+      {
+        "path": null,
+        "scope": "external",
+        "sha256": "4a183a476baef9abb68d82808d24d8f2907ed7b6cdebff8d03002f45b12e7833"
       }
-    }
+    ]
+  },
+  "provenance": {
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.13",
+    "pdk": null,
+    "deck": null,
+    "input": {
+      "role": "source",
+      "content_hash": "sha256:9da10efe88927095db18f555a6e73d0a7600d7a946330f6a50c021d7852ab3b7"
+    },
+    "request_sha256": "0e5a1585073c1ea4e392b83aa7a31365083a7bba4b6eb521e0007a7e0952dd05",
+    "sdf_sha256": "76b6eb178da982cb7e8447c9d735ee6b523c62d22e78f3fc3cafc3cb75a240f9"
   }
 }
