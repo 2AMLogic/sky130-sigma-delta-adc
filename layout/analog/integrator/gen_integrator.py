@@ -75,8 +75,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from layout_common import (DBU, GRID_UM, L_MET1, L_MET1_PIN,
-                           DIR_MAP as _DIR_MAP, check_orientation_agrees,
-                           orient_bbox, orient_xy,
+                           PlacedBlock, check_orientation_agrees,
+                           orient_bbox,
                            L_MET2, L_MET3, L_MET4, L_VIA, L_VIA2,
                            MET34_SPACE_UM, MET34_W_UM, PAD34_UM, PDK_VARIANT,
                            TRUNK_PITCH_UM, VIA2_UM,
@@ -460,46 +460,21 @@ _MIRROR_OF = {"none": "mirror_y", "mirror_y": "none",
 
 
 # --- blocks -------------------------------------------------------------------
-class Block:
-    """One placed `blocks[]` entry: a geometry, an orientation and an origin."""
+class Block(PlacedBlock):
+    """A placed block that knows which `klt gen` geometry it draws and
+    whether it is a guard ring."""
 
-    __slots__ = ("block_id", "geometry", "orientation", "origin", "report",
-                 "is_ring", "nets")
+    __slots__ = ("geometry", "is_ring")
 
     def __init__(self, block_id: str, geometry: str, orientation: str,
                  nets: dict[str, str], is_ring: bool = False) -> None:
-        self.block_id = block_id
+        super().__init__(block_id, orientation, nets)
         self.geometry = geometry
-        self.orientation = orientation
-        self.nets = nets
         self.is_ring = is_ring
-        self.origin = {"x": 0.0, "y": 0.0}
-        self.report: dict = {}
-
-    @property
-    def bbox(self) -> dict:
-        """Placed bbox: oriented, then translated by the origin."""
-        bb = orient_bbox(self.report["bbox_um"], self.orientation)
-        return {"x0": bb["x0"] + self.origin["x"], "y0": bb["y0"] + self.origin["y"],
-                "x1": bb["x1"] + self.origin["x"], "y1": bb["y1"] + self.origin["y"]}
 
     def size(self) -> tuple[float, float]:
-        bb = orient_bbox(self.report["bbox_um"], self.orientation)
+        bb = self.oriented_bbox()
         return bb["x1"] - bb["x0"], bb["y1"] - bb["y0"]
-
-    def ports(self) -> list[dict]:
-        """Placed ports: oriented x/y/direction, then translated."""
-        out = []
-        for p in self.report["ports"]:
-            x, y = orient_xy(p["x_um"], p["y_um"], self.orientation)
-            out.append({
-                "name": p["name"],
-                "layer": (p["layer"]["layer"], p["layer"]["datatype"]),
-                "x_um": x + self.origin["x"], "y_um": y + self.origin["y"],
-                "width_um": p["width_um"],
-                "direction_deg": _DIR_MAP[self.orientation][p["direction_deg"]],
-            })
-        return out
 
 
 def port_nets_of(block: Block) -> dict[str, str]:
