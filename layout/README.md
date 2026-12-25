@@ -130,7 +130,7 @@ comparing, since the Verilog reference structurally cannot carry them;
 what stops a bit-reversed `dout[15:0]` from comparing clean.
 
 The analog partition's LVS is under `analog/`, below; the assembled top
-([Assembled top](#assembled-top-layouttop), below) has no LVS yet: that is #32's.
+([Assembled top](#assembled-top-layouttop), below) has its own, in that section.
 
 The report pins the standard-cell library its pin orders came from
 (`provenance.pin_order_sources`: a `$PDK_ROOT/<relative>` path and the
@@ -1450,6 +1450,10 @@ partition's layout is changed.
 | `top/drc.report.json` | the generator's `klt drc` gate: no deck marker within 2 um of any shape the top draws |
 | `top/components.report.json` | `klt components` on the li1/met1..met5 stack: the rails, the crossings and the probes |
 | `top/components.negative-control.report.json` | the same run on a scratch copy carrying one vssa-VSSD bridge |
+| `top/run_lvs.py` | LVS driver for the joined block (#558; [LVS of the assembled top](#lvs-of-the-assembled-top), below) |
+| `top/lvs_request.json`, `top/lvs_reference.spice` | the generated `klt lvs` request and joined reference |
+| `top/lvs-adc_top.report.json` | the committed `klt lvs` report |
+| `test_top_lvs.py` | fixtures-only tests of the reference, the report's bindings, the drift gate and the control corruptions |
 | `test_gen_adc_top.py` | the generator's fixtures-only tests (36 tests). It sits in `layout/`, not beside its generator, because the existing `-s layout` discovery entry collects it and a new entry would edit the attested gate script |
 
 **Top cell and outline.** `adc_top` instantiates `modulator__modulator` at the origin, so
@@ -1517,6 +1521,55 @@ the one gap below 0.4 (the deck's minimum is 0.30).
   shape the top draws (`top/drc.report.json`). This is the generator's gate on its own
   geometry; the assembled top's item-3 report is `top/drc-adc_top-20261209T211759Z.report.json`.
 
+#### LVS of the assembled top
+
+`klt lvs` (pinned klt 0.10.0, klayout 0.30.14, the pinned deck `sha256:325e3e39…`) on
+`top/adc_top.gds`, top `adc_top`: **`match`, 0 errors**, 235 of 235 devices and all 30
+top-level pins. The report `top/lvs-adc_top.report.json` records the stream's and the
+reference's sha256. Its warnings are the modulator report's categories and counts (LVS,
+T1 item 4, analog, above).
+
+**The reference** is generated, never hand-edited: one instance of the modulator (the three
+item-1 netlists, byte for byte) and one of the decimator, with `bs` wired to `din`, `clk`
+to both, and `vdda`, `vssa`, `VDDD`, `VSSD` as four separate nets. A
+`gate-level-verilog` reference is a whole-file form that cannot also hold the modulator
+(2AMLogic/klayout-tools#11156), so the driver writes `decimator_pnr.v` as SPICE: one card
+per instance with `VPWR` and `VPB` on `VDDD` and `VGND` on `VSSD`, and a pin-only stub per
+master. `power_connectivity` therefore reads `unchecked`; the supply pins are graded by
+the ordinary compare. The tap cells are not in the Verilog, so their 1625 cards come from
+`digital/decimator.def`. Filler cells have no device and no substrate contact, and are on
+neither side. The request carries the modulator request's device checks (MOS flavour, R
+and C geometry, top-level pin anchoring, strict pin count).
+
+**Finding: the two grounds are one node through the substrate.** sky130 draws no p-well
+and the stream has no deep n-well, so the modulator's substrate ties (`vssa`) and the
+decimator's tap cells (`VSSD`) contact one p-substrate. With the tap cells flattened the
+extractor reads a single net `GND|VGND|VSSD|vssa`, reports `pin.declared_short`, and the
+compare mismatches with 367 errors. The committed request keeps the tap cell a black box,
+as the decimator's own compare keeps every library cell, so its substrate contact is not
+extracted and the four rails pair one to one. The reference does not merge the grounds.
+So the `match` says the two grounds are separate **in drawn conductors**, and says nothing
+about the resistive path between them through the substrate: that is for extraction and
+post-layout grading (#35). `VNB` is not compared for the same reason.
+
+**The compare discriminates** (`--negative-controls`, each a `mismatch`): one decimator
+cell's ground on `vssa` or on `VDDD`, its supply on `vdda`, or its `VPWR` and `VGND`
+exchanged; one tap cell's ground on `vssa`; a flip-flop's `CLK` and `D` exchanged; `din`
+on a net of its own; `bs` and `clk` exchanged at the decimator; a scratch copy of the
+stream with the bitstream's met4 run removed; and a scratch copy carrying a metal
+`vssa`-`VSSD` bridge. The same mode also re-runs the flattened-tap finding.
+
+```sh
+python3 layout/top/run_lvs.py                      # regenerate, under a minute
+python3 layout/top/run_lvs.py --check              # exit 0 consistent, 3 drifted
+python3 layout/top/run_lvs.py --rerun              # full compare re-run, no drift
+python3 layout/top/run_lvs.py --negative-controls  # every control mismatches, about 6 minutes
+```
+
+`--check` regenerates the reference and request from the four netlists and the DEF, holds
+the report's hashes against the stream and the reference, and runs `klt lvs --check`. The
+T1 signoff manifests still cite only the two partition reports for item 4.
+
 **Reproducing** (from the repository root):
 
 ```sh
@@ -1534,8 +1587,7 @@ then requires `klt drc --check` to pass and the two component reports and `assem
 to name the committed stream's sha256. Like the partitions, this flow is local-only: CI
 installs the pinned klt but no PDK, so it runs the fixtures-only tests and not the deck.
 
-**Not claimed here.** The assembled top's own DRC report for item 3 (#31), its LVS (#32),
-its extraction and post-layout grading (#35), power delivery (#39), a block-boundary timing
+**Not claimed here.** The assembled top's own DRC report for item 3 (#31), its extraction and post-layout grading (#35), power delivery (#39), a block-boundary timing
 budget ([DR-008](../spec/decisions/DR-008-digital-timing-corners.md) item 3: the
 decimator's `sta_request.json` still declares none), and pads, ESD and a seal ring. The
 bitstream's edge into the shield's capacitance is not simulated, nor the clock's into its
