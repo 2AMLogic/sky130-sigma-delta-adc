@@ -277,6 +277,8 @@ record cites.
   assembled top (#122 / #29 / #35), so `incomplete` is the expected value here, not a
   defect; the first run that may report `complete` is the one made under the top's declared
   budget.
+  [DR-019](../spec/decisions/DR-019-decimator-boundary-io-budget.md) (proposed) states that
+  budget, and `digital/sta-io-decimator.report.json` is the run under it.
 - **`fmax_mhz` is extrapolated**, `1/(T - WNS)`, not a bisected search.
 - **Electrical rules.** `ss_n40C_1v60` reports 660 max-transition and 7 max-capacitance
   violations against the liberty limits (every other declared corner reports 0). These are
@@ -385,6 +387,11 @@ clock mode:
   not addressed here.
 - **Register-to-register only**, as above: `constraint_completeness` is `incomplete` with
   the same 17 unconstrained endpoints, for the reason DR-008 records.
+  [DR-019](../spec/decisions/DR-019-decimator-boundary-io-budget.md) (proposed, not
+  ratified) declares the budget: the separate report
+  `digital/sta-io-decimator.report.json` (`python3 layout/digital/run_sta_io.py`) reads
+  `complete` at all ten corners, and reports **negative hold slack at `din`** at
+  `ss_100C_1v60` and `ss_n40C_1v60` (#562).
 
 ## Decimator power `P_dig` (spec row 13; DR-016)
 
