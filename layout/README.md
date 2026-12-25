@@ -40,12 +40,17 @@ Recorded choices (`pnr_request.json`):
   ([Assembled top](#assembled-top-layouttop), below).
 - **Clock**: `clk`, 195.3125 ns (fs = 5.12 MHz, spec row 5). Timing is graded by the STA below.
 
-Reproducibility: three independent runs of the driver (same pinned PDK, OpenROAD
-`26Q3-1510-g6cb3f2b704` container, seed 1) gave a byte-identical GDS, DEF and netlist — two
-at klt 0.8.0, and one at the 0.9.2 pin (2026-11-21) that also wrote the `decimator.sdf` and
-`pnr-decimator.response.json` committed here. The flow is not in CI; CI checks the envelope
-and the graded verdict. The driver runs `klt` from the repo root because the containerised
-`openroad` mounts only the working directory.
+Reproducibility: the committed layout is the #559 route (klt 0.10.0, same pinned PDK,
+OpenROAD `26Q3-1510-g6cb3f2b704` container, seed 1). A second place-and-route of the same request reproduced the GDS, DEF and as-built netlist byte for byte; it was stopped after the merge, so it did not re-write the SDF.
+The earlier route was reproduced byte for byte three times (#342); that receipt is for that
+layout, not this one. The flow is not in CI; CI checks the envelope and the graded verdict.
+The driver runs `klt` from the repo root because the containerised `openroad` mounts only
+the working directory.
+
+**Electrical repair** (#559): `constraints.max_transition_ns: 0.75` makes the repair passes
+work against a limit that holds margin for the slow corners they never read (they read
+`tt_025C_1v80` only). [DR-020](../spec/decisions/DR-020-decimator-electrical-rules.md) has
+the trials and the one net that remains.
 
 Wall time per stage, measured on the 2026-11-21 klt 0.9.2 run (`.github/klt-version`; PDK
 `sky130A` per `sim/pdk.json`, `open_pdks f6eeac7…`; 8-vCPU host shared with other load):
@@ -59,15 +64,12 @@ run with the pinned klt first on `PATH` (e.g. a venv with
 resolves the pin; the host `klt` may be a different version).
 
 The SDF was written at the request's single liberty corner `tt_025C_1v80` (SDF header:
-1.800 V, 25.0 °C; report `interconnect_corner: nom`) from the extracted SPEF
-(`sha256:6b1736cd3f10138be682ffc00ac3e9dd22307b5a668bca033d9955f41f821bcd`, not committed —
-the SDF is the only file the follow-on fv run consumes). The report's `spef_sta` block also
-carries klt's annotation warning, quoted for the #162 fv run: the SPEF names 5238 of the
-5256 nets in the linked design, so 18 nets take no interconnect annotation.
+1.800 V, 25.0 °C; report `interconnect_corner: nom`) from the flow's own extracted SPEF
+(not committed; the SDF is the only file the follow-on fv run consumes). The report's
+`spef_sta` block annotates 5307 of 5307 design nets and carries no annotation warning.
 
-Provenance note: `pnr-decimator.response.json` was derived from the 2026-11-21 klt 0.9.2
-run's saved response by the driver's own `scrub_paths` (no new P&R run), so the producing
-checkout's root is rewritten to repo-relative; the artifact paths it names (`gds_path`,
+Provenance note: `pnr-decimator.response.json` is the #559 run's response, written by the
+driver's own `scrub_paths`, so the producing checkout's root is rewritten to repo-relative; the artifact paths it names (`gds_path`,
 `def_path`, `verilog_path`, `spef_sta.spef_path`, `spef_sta.sdf_path`) resolve only inside a
 fresh run's checkout, and every one is re-created by the regeneration command above. The one
 absolute path that survives is the PDK layer map (`/home/ubuntu/.ciel/sky130A/…/sky130A.map`),
@@ -434,13 +436,9 @@ which writes `provenance.input.content_hash`, so the `7.digital` citation now pi
 
 **Two different corners are involved, do not conflate them.** The SDF was *written* at
 the P&R request's single liberty corner `tt_025C_1v80` (SDF header: 1.800 V, 25.0 °C;
-report `interconnect_corner: nom`) during the 2026-11-21 P&R run that also reproduced
-the committed GDS byte-identical (see the reproducibility paragraph above — that
-`run_pnr.py --check` receipt is the AC "routed geometry unchanged" evidence, quoted
-from #342). At simulation time `options.sdf.corner: "typ"` then *selects* the `typ`
+report `interconnect_corner: nom`) during the #559 P&R run. At simulation time `options.sdf.corner: "typ"` then *selects* the `typ`
 triple of the min/typ/max delays inside that file — a compile-time `iverilog -T` flag,
-not an `$sdf_annotate` argument. The SDF's own coverage limit carries over: the SPEF
-named 5238 of the 5256 linked nets, so 18 nets take no interconnect annotation.
+not an `$sdf_annotate` argument. 
 
 **Entry mode: `interconnect`, after `all` failed as the documented annotation-mechanism
 kill.** The stronger `entries: "all"` was tried first and fails **all 8 tests with one
@@ -448,7 +446,7 @@ shared signature** — the first output strobe never appears (`clock: edge 41: r
 valid=0, model valid=1`) — recorded verbatim in
 `../verification/decimator/fv-sdf-decimator-entries-all.report.json`. That is not a
 timing outcome and is not recorded as one: the design is timing-clean by a wide margin
-(setup slack +179.55 ns at the SDF's own write corner `tt_025C_1v80` on the
+(setup slack +180.24 ns at the SDF's own write corner `tt_025C_1v80` on the
 195.3125 ns clock; worst across the ten committed no-SPEF STA corners +159.883 ns at
 `ss_n40C_1v60`; TNS 0 and zero setup/hold violations at all ten), and klt's own isolation table
 (klayout-tools issue #2364, quoted in the report's
@@ -499,7 +497,8 @@ open('verification/decimator/fv-sdf-decimator.report.json', 'w').write(
 `build_log` come out as `{path: null, scope: "external", sha256: …}` envelopes instead
 of the producing host's paths. Both committed reports (`interconnect` and the
 `entries: "all"` refusal record) were scrubbed by exactly step 3, and neither carries
-any other absolute path.
+any other absolute path. The `entries: "all"` record was made on the netlist before the
+#559 re-route and was not re-run.
 
 The recipe re-runs the same seeded simulation — a verification re-run produced
 `status: "pass"`, 8/8, with an identical `environment.sdf` block — but it does **not**
