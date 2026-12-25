@@ -76,7 +76,8 @@ generically as `2AMLogic/klayout-tools#5784`.
 
 DRC (T1 item 3): see [DRC (T1 item 3, #31)](#drc-t1-item-3-31) below. The report
 #83 committed, `digital/drc-decimator.report.json`, stays as history: it was produced
-at klt 0.8.0, so under the 0.10.0 pin `digital/run_drc.sh --check` exits 3
+for #82 at klt 0.8.0 by the driver `digital/run_drc.sh`, since removed (#565) and
+available in git history. Under the 0.10.0 pin `klt drc --check` on it exits 3
 (`provenance.deck.content_hash` `ba0f9788…` against `325e3e39…`), and nothing cites it.
 
 What the router reports: 0 unrouted nets, detailed-route DRC
@@ -1360,9 +1361,8 @@ waiver is a new record and a gate change, not a flag.
 0.8.0: `klt drc --check` on it exits 3 (`provenance.deck.content_hash` `ba0f9788…` against
 `325e3e39…`) while `klt signoff` still graded it `met`
 (2AMLogic/klayout-tools#9550). `digital/drc-decimator.report.json` stays as history;
-nothing cites it. Its driver, `digital/run_drc.sh`, is unchanged, and its `--check` exits
-3; a regeneration through it would write a 0.10.0 report over the historical file, which
-is why item 3 regenerates through `layout/run_drc.py` instead.
+nothing cites it. It was produced by the driver `digital/run_drc.sh`, since removed (#565)
+and available in git history; item 3 regenerates through `layout/run_drc.py`.
 
 **Coverage, quoted from each envelope's `coverage` block.** The manifest sets
 `require_coverage_disclosure`, so `klt signoff` grades item 3 `unmet` /
