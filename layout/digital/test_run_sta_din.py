@@ -77,6 +77,37 @@ class CommittedEvidence(unittest.TestCase):
             self.assertIn(f"| `{group}` | {edge:.3f} | `{record}` `{corner}` | "
                           f"{din.din_min_ns(group):.1f} |", text)
 
+    def test_no_uncertainty_or_derate_is_applied(self):
+        for group in din.GROUPS:
+            report = load(din.report_path(group))
+            self.assertEqual((report["clock_uncertainty"]["applied"], report["timing_derate"]["applied"]),
+                             (False, False), group)
+
+    def test_the_tightest_hold_corner(self):
+        slack, name = min((c["port_paths"]["din"]["hold"]["slack_ns"], n) for n, c in self.new.items())
+        self.assertEqual((name, round(slack, 3)), ("ss_n40C_1v76", 0.022))
+        self.assertIn(f"`{name}`, at {slack:.3f} ns", DR.read_text())
+
+    def test_the_record_s_dp_dn_figures(self):
+        """The loop bench's clk-to-dp/dn delays the record cites (a sibling of bs)."""
+        record = load(din.rs.REPO / "sim/comparator-decision/record.json")
+        seen = {}
+        for name, x in record["variants"]["loop"]["corners"].items():
+            seen[name] = [(abs(x[f"vod_{k}"]) * 1e3,
+                           (x[f"tphi1_{k}"] + x[f"tdec_{k}"]) * 1e9
+                           - (din.CLOCK_RISE_NS + k * din.PERIOD_NS))
+                          for k in (int(key[5:]) for key in x if key.startswith("flip_"))
+                          if x[f"flip_{k}"] == 1.0]
+        text = DR.read_text()
+        for name in ("ss/1.620V/125C", "ss/1.620V/-40C"):
+            vod, delay = zip(*seen[name])
+            self.assertIn(f"| `{name}` | {min(vod):.0f} to {max(vod):.0f} | "
+                          f"{min(delay):.3f} to {max(delay):.3f} |", text)
+        earliest = min(d for n, rows in seen.items() if n.startswith("ss/1.620V") for _, d in rows)
+        self.assertIn(f"is {earliest:.3f} ns (27 °C)", text)
+        self.assertIn(f"{min(d for _, d in seen['ss/1.800V/-40C']):.3f} ns. That is a sibling node",
+                      " ".join(text.split()))
+
     def test_the_minima_and_their_sources(self):
         self.assertEqual({g: din.din_min_ns(g) for g in din.GROUPS}, {"ss1v60": 2.2, "rest": 1.0})
         self.assertEqual(din.source_edge("ss1v60")[2], "ss/vclk=1.620_vdda=1.620V/-40C")

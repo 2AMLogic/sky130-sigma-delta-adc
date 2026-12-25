@@ -1150,6 +1150,50 @@ def orient_bbox(bb: dict, orientation: str) -> dict:
             "x1": max(x0, x1), "y1": max(y0, y1)}
 
 
+class PlacedBlock:
+    """One placed ``blocks[]`` entry: a ``klt gen`` report, an orientation,
+    an origin, and ``{port name: net}`` for the ports that are wired.
+
+    The clkgen and integrator generators each subclass this with what their
+    own floorplan needs (issue #566).  ``report`` and ``origin`` start empty
+    and are filled in by the floorplan.
+    """
+
+    __slots__ = ("block_id", "orientation", "nets", "origin", "report")
+
+    def __init__(self, block_id: str, orientation: str,
+                 nets: dict[str, str]) -> None:
+        self.block_id = block_id
+        self.orientation = orientation
+        self.nets = nets
+        self.origin = {"x": 0.0, "y": 0.0}
+        self.report: dict = {}
+
+    def oriented_bbox(self) -> dict:
+        return orient_bbox(self.report["bbox_um"], self.orientation)
+
+    @property
+    def bbox(self) -> dict:
+        """Placed bbox: oriented, then translated by the origin."""
+        bb = self.oriented_bbox()
+        return {"x0": bb["x0"] + self.origin["x"], "y0": bb["y0"] + self.origin["y"],
+                "x1": bb["x1"] + self.origin["x"], "y1": bb["y1"] + self.origin["y"]}
+
+    def ports(self) -> list[dict]:
+        """Placed ports: oriented x/y/direction, then translated."""
+        out = []
+        for p in self.report["ports"]:
+            x, y = orient_xy(p["x_um"], p["y_um"], self.orientation)
+            out.append({
+                "name": p["name"],
+                "layer": (p["layer"]["layer"], p["layer"]["datatype"]),
+                "x_um": x + self.origin["x"], "y_um": y + self.origin["y"],
+                "width_um": p["width_um"],
+                "direction_deg": DIR_MAP[self.orientation][p["direction_deg"]],
+            })
+        return out
+
+
 def check_orientation_agrees(klt_cmd: list[str], out_dir: Path,
                              report_file: str, bbox_um: dict) -> None:
     """Assert the orientation maths above matches `klt gen-compose`'s.

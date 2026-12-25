@@ -8,6 +8,15 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-25
+
+- **PR #567**: layout: move placed-block bbox/ports() into layout_common.PlacedBlock
+- **PR #564**: Run LVS on the assembled adc_top stream against a joined two-partition reference
+- **PR #563**: Declare the decimator's block-boundary I/O timing budget (DR-019)
+- **Issue #566** (closed): Consolidate the duplicated placed-block bbox/ports() in gen_clkgen and gen_integrator into layout_common
+- **Issue #558** (closed): Run LVS on the assembled adc_top stream against a joined two-partition reference
+- **Issue #560** (closed): Declare the decimator's block-boundary I/O timing budget and time its 17 unconstrained outputs
+
 ### 2026-12-24
 
 - **PR #555**: chore(loom): resync installed Loom to v0.20.176

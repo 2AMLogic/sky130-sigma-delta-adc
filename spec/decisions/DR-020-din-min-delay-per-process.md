@@ -46,6 +46,22 @@ the DR-015 crossing**, or the decimator's load on `bs`.
 expected to be a lower bound at 1.60 V. The temperature pairing at the hot
 corner (125 °C edge, 100 °C library) is DR-008's.
 
+**Overdrive, from a sibling node.** The comparator loop bench
+([`sim/comparator-decision/record.json`](../../sim/comparator-decision/record.json),
+`variants.loop`; pre-layout, simulated) records the comparator overdrive with
+each `clk`-to-`dp`/`dn` delay. Over the decisions that change the output:
+
+| Point | Overdrive seen (mV) | `clk` to `dp`/`dn` (ns) |
+|---|---|---|
+| `ss/1.620V/125C` | 61 to 601 | 2.621 to 2.713 |
+| `ss/1.620V/-40C` | 342 to 470 | 2.597 to 2.636 |
+
+The earliest at `ss` 1.62 V over all three temperatures is 2.578 ns (27 °C).
+`dp`/`dn` is **not** `bs`: each is its own inverter pair off the SR latch, and
+`bs` is recorded earlier. So this shows a weak overdrive dependence on the path
+up to the latch, over the range seen; it does not bound `bs` itself, and the
+2.2 ns minimum still comes from the `bs` edges.
+
 `python3 layout/digital/run_sta_din.py` derives the two requests from the
 records and writes `sta-io-din-decimator.{ss1v60,rest}.report.json`.
 
@@ -71,14 +87,30 @@ the worst of the 17 ports.
 No setup or hold violation at any corner. `sta_io_request.json` and its report
 are unchanged, and still read −0.358 ns at `ss_n40C_1v60`: the negative control.
 
+## Assumptions of the hold budget
+
+- **No clock uncertainty and no timing derate (OCV).** Both reports read
+  `clock_uncertainty.applied: false` and `timing_derate.applied: false`, as
+  `sta_io_request.json` does. Each hold slack above is therefore the whole
+  allowance for jitter, on-chip variation on the decimator's propagated clock
+  tree, and clock arrival difference between the two blocks.
+- **The tightest hold corner is `ss_n40C_1v76`, at 0.022 ns**, not either
+  `ss1v60` corner. An adverse effect larger than that fails it in this analysis.
+- **The DR-015 crossing** is in no run. Its delay on `bs` adds to `din` hold
+  slack at all ten corners; a later `clk` at the decimator than at the
+  modulator subtracts from it at all ten. Neither is simulated, so no
+  crossing allowance is counted at any corner.
+- **The 1.0 ns floor at `ss_n40C_1v76` is from `ff`**, and is likely
+  pessimistic there. No `bs` edge is recorded at `ss` near 1.76 V. The loop
+  bench's earliest `dp`/`dn` at `ss`, 1.80 V, −40 °C (a faster supply) is
+  2.031 ns. That is a sibling node, not `bs`, and no slack is claimed from it.
+
 ## What this record does not claim
 
 - **Not a bound over all inputs.** The records show the comparator only the
   overdrives the closed loop presented during them.
-- **Nothing about the crossing.** It delays `bs`, which helps hold. It also
-  carries `clk`: the arrival difference between the two blocks is not
-  simulated. The 0.842 ns of slack at the tighter corner is the margin left for
-  it and for layout parasitics of the modulator.
+- **Nothing about the crossing** or the modulator's layout parasitics (see
+  "Assumptions of the hold budget").
 - **Nothing new for `ss_n40C_1v76`.** Its 0.022 ns rests on the 1.0 ns floor
   taken from `ff`.
 - **Not signoff of the boundary.** No T1 citation or verdict changes.
