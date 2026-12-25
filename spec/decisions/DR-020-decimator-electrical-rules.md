@@ -70,6 +70,19 @@ is 157.415 ns and its worst hold slack 0.942 ns, both far larger than the
 excess of 0.1 ns in slew. No silicon or transistor-level simulation of this net
 exists, so the effect is stated from the STA alone.
 
+**Extraction corner, a declared gap.** The extracted-SPEF STA uses **nominal
+interconnect** R and C only (`layout/digital/spef-decimator.report.json.gz`:
+`parasitic_corner: "nominal"`, by default rather than by request); the in-flow
+sweep is nominal too (`interconnect_corner: "nom"`). The ten corners vary the
+liberty, not the wires, and **no high-R or high-C interconnect leg has been
+run**. The margin of this accept is small against that: `_1153_` has 39.6 fF of
+total capacitance in the SPEF, so an illustrative 10 % rise is about 4 fF, the
+size of the present max-capacitance excess, and would roughly double it. Other
+nets near a limit might also cross it. The counts 1 and 11, and the setup and
+hold figures above, are therefore nominal-interconnect results, not bounds. The
+`sky130` deck in klt accepts only `nominal` (read from 0.10.12.dev16;
+[klayout-tools#11273](https://github.com/2AMLogic/klayout-tools/issues/11273)).
+
 ## DR-015 decision 2, re-checked
 
 In the re-routed `decimator_pnr.v` the port `clk` still has one logic load,

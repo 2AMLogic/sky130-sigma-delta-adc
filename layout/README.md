@@ -363,7 +363,7 @@ clock mode:
   launch edge, and hold slack gains 0.0159–0.0515 ns. `clock_sinks` reads 925 here
   against 2–3 without a SPEF; it is the engine's own sample of sinks, not the size of
   the tree.
-- **The verdict does not move**: both reports are constrained with zero violations at
+- **The verdict does not move**: both reports are constrained with zero setup and hold violations at
   all ten corners.
 - **Electrical rules, against the SPEF.** `max_capacitance` and `max_transition` both
   read `coverage: "checked"` at all ten corners. Nine corners report zero of both.
