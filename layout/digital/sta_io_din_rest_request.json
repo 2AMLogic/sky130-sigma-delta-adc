@@ -1,0 +1,127 @@
+{
+  "schema": "klt.sta.request/1",
+  "def": "decimator.def",
+  "hdl_toplevel": "decimator",
+  "geometry_source": "routed",
+  "spef": "decimator.spef",
+  "pdk": {
+    "cell_library": "sky130_fd_sc_hd",
+    "corners": [
+      "tt_025C_1v80",
+      "tt_100C_1v80",
+      "ss_n40C_1v76",
+      "ff_100C_1v65",
+      "ff_n40C_1v65",
+      "ff_n40C_1v76",
+      "ff_100C_1v95",
+      "ff_n40C_1v95"
+    ]
+  },
+  "constraints": {
+    "clock_port": "clk",
+    "clock_period_ns": 195.3125,
+    "propagated_clock": true,
+    "input_delays": {
+      "din": {
+        "min_ns": 1.0,
+        "max_ns": 10.0
+      },
+      "rst": {
+        "min_ns": 2.0,
+        "max_ns": 97.65625
+      }
+    },
+    "output_delays": {
+      "dout[0]": {
+        "min_ns": 0.0,
+        "max_ns": 97.65625
+      },
+      "dout[1]": {
+        "min_ns": 0.0,
+        "max_ns": 97.65625
+      },
+      "dout[2]": {
+        "min_ns": 0.0,
+        "max_ns": 97.65625
+      },
+      "dout[3]": {
+        "min_ns": 0.0,
+        "max_ns": 97.65625
+      },
+      "dout[4]": {
+        "min_ns": 0.0,
+        "max_ns": 97.65625
+      },
+      "dout[5]": {
+        "min_ns": 0.0,
+        "max_ns": 97.65625
+      },
+      "dout[6]": {
+        "min_ns": 0.0,
+        "max_ns": 97.65625
+      },
+      "dout[7]": {
+        "min_ns": 0.0,
+        "max_ns": 97.65625
+      },
+      "dout[8]": {
+        "min_ns": 0.0,
+        "max_ns": 97.65625
+      },
+      "dout[9]": {
+        "min_ns": 0.0,
+        "max_ns": 97.65625
+      },
+      "dout[10]": {
+        "min_ns": 0.0,
+        "max_ns": 97.65625
+      },
+      "dout[11]": {
+        "min_ns": 0.0,
+        "max_ns": 97.65625
+      },
+      "dout[12]": {
+        "min_ns": 0.0,
+        "max_ns": 97.65625
+      },
+      "dout[13]": {
+        "min_ns": 0.0,
+        "max_ns": 97.65625
+      },
+      "dout[14]": {
+        "min_ns": 0.0,
+        "max_ns": 97.65625
+      },
+      "dout[15]": {
+        "min_ns": 0.0,
+        "max_ns": 97.65625
+      },
+      "dout_valid": {
+        "min_ns": 0.0,
+        "max_ns": 97.65625
+      }
+    },
+    "output_load_pf": 0.05,
+    "report_ports": [
+      "din",
+      "rst",
+      "dout[0]",
+      "dout[1]",
+      "dout[2]",
+      "dout[3]",
+      "dout[4]",
+      "dout[5]",
+      "dout[6]",
+      "dout[7]",
+      "dout[8]",
+      "dout[9]",
+      "dout[10]",
+      "dout[11]",
+      "dout[12]",
+      "dout[13]",
+      "dout[14]",
+      "dout[15]",
+      "dout_valid"
+    ]
+  }
+}

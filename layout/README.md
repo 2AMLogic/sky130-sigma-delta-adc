@@ -279,6 +279,8 @@ record cites.
   budget.
   [DR-019](../spec/decisions/DR-019-decimator-boundary-io-budget.md) (proposed) states that
   budget, and `digital/sta-io-decimator.report.json` is the run under it.
+  [DR-020](../spec/decisions/DR-020-din-min-delay-per-process.md) (proposed) amends its
+  `din` minimum per corner group (`digital/sta-io-din-decimator.*.report.json`).
 - **`fmax_mhz` is extrapolated**, `1/(T - WNS)`, not a bisected search.
 - **Electrical rules.** `ss_n40C_1v60` reports 660 max-transition and 7 max-capacitance
   violations against the liberty limits (every other declared corner reports 0). These are
@@ -392,6 +394,10 @@ clock mode:
   `digital/sta-io-decimator.report.json` (`python3 layout/digital/run_sta_io.py`) reads
   `complete` at all ten corners, and reports **negative hold slack at `din`** at
   `ss_100C_1v60` and `ss_n40C_1v60` (#562).
+  With the `din` minimum of
+  [DR-020](../spec/decisions/DR-020-din-min-delay-per-process.md) (2.2 ns at those two
+  corners, from the pre-layout `ss` 1.62 V transient records; 1.0 ns at the other eight),
+  every boundary path is met at all ten (`python3 layout/digital/run_sta_din.py`).
 
 ## Decimator power `P_dig` (spec row 13; DR-016)
 
