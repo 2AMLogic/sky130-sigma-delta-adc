@@ -156,7 +156,7 @@
     }
   ],
   "region_um": null,
-  "component_count": 17113,
+  "component_count": 17291,
   "components": [
     {
       "id": "adc_top_bridged:0",
@@ -174,8 +174,8 @@
             67,
             20
           ],
-          "shape_count": 25707,
-          "area_um2": 12641.345475
+          "shape_count": 25906,
+          "area_um2": 12691.7087
         },
         {
           "name": "met1",
@@ -183,7 +183,7 @@
             68,
             20
           ],
-          "shape_count": 20793,
+          "shape_count": 20953,
           "area_um2": 11202.8045
         },
         {
@@ -394,7 +394,7 @@
             67,
             20
           ],
-          "shape_count": 9,
+          "shape_count": 8,
           "area_um2": 2.4543
         },
         {
@@ -403,8 +403,8 @@
             68,
             20
           ],
-          "shape_count": 19,
-          "area_um2": 39.1716
+          "shape_count": 20,
+          "area_um2": 39.8871
         },
         {
           "name": "met2",
@@ -412,8 +412,8 @@
             69,
             20
           ],
-          "shape_count": 9,
-          "area_um2": 15.5074
+          "shape_count": 15,
+          "area_um2": 17.8844
         },
         {
           "name": "met3",
@@ -421,8 +421,8 @@
             70,
             20
           ],
-          "shape_count": 30,
-          "area_um2": 292.1577
+          "shape_count": 39,
+          "area_um2": 300.1943
         },
         {
           "name": "met4",
@@ -430,17 +430,8 @@
             71,
             20
           ],
-          "shape_count": 10,
-          "area_um2": 330.44085
-        },
-        {
-          "name": "met5",
-          "layer": [
-            72,
-            20
-          ],
-          "shape_count": 3,
-          "area_um2": 37.888
+          "shape_count": 4,
+          "area_um2": 322.38325
         }
       ],
       "vias": [
@@ -450,8 +441,8 @@
             67,
             44
           ],
-          "shape_count": 7,
-          "area_um2": 0.2023
+          "shape_count": 6,
+          "area_um2": 0.1734
         },
         {
           "name": "via1",
@@ -459,8 +450,8 @@
             68,
             44
           ],
-          "shape_count": 12,
-          "area_um2": 0.27
+          "shape_count": 14,
+          "area_um2": 0.315
         },
         {
           "name": "via2",
@@ -468,8 +459,8 @@
             69,
             44
           ],
-          "shape_count": 3,
-          "area_um2": 0.12
+          "shape_count": 5,
+          "area_um2": 0.2
         },
         {
           "name": "via3",
@@ -477,17 +468,8 @@
             70,
             44
           ],
-          "shape_count": 7,
-          "area_um2": 0.28
-        },
-        {
-          "name": "via4",
-          "layer": [
-            71,
-            44
-          ],
-          "shape_count": 2,
-          "area_um2": 1.28
+          "shape_count": 5,
+          "area_um2": 0.2
         }
       ],
       "labels": [
@@ -498,7 +480,7 @@
       "touches_crop_boundary": false
     },
     {
-      "id": "adc_top_bridged:61",
+      "id": "adc_top_bridged:60",
       "cell": "adc_top_bridged",
       "bbox_um": {
         "left": 167.785,
@@ -513,8 +495,8 @@
             67,
             20
           ],
-          "shape_count": 29676,
-          "area_um2": 6968.37885
+          "shape_count": 29885,
+          "area_um2": 7039.868075
         },
         {
           "name": "met1",
@@ -522,7 +504,7 @@
             68,
             20
           ],
-          "shape_count": 20520,
+          "shape_count": 20680,
           "area_um2": 10753.8432
         },
         {
@@ -616,11 +598,11 @@
       "touches_crop_boundary": false
     },
     {
-      "id": "adc_top_bridged:5446",
+      "id": "adc_top_bridged:5605",
       "cell": "adc_top_bridged",
       "bbox_um": {
         "left": 294.71,
-        "bottom": -211.67,
+        "bottom": -218.035,
         "right": 525.14,
         "top": 435.845
       },
@@ -631,7 +613,7 @@
             67,
             20
           ],
-          "shape_count": 11,
+          "shape_count": 10,
           "area_um2": 5.725225
         },
         {
@@ -640,8 +622,8 @@
             68,
             20
           ],
-          "shape_count": 22,
-          "area_um2": 4.9464
+          "shape_count": 24,
+          "area_um2": 4.5005
         },
         {
           "name": "met2",
@@ -649,8 +631,8 @@
             69,
             20
           ],
-          "shape_count": 11,
-          "area_um2": 15.3139
+          "shape_count": 12,
+          "area_um2": 16.3015
         },
         {
           "name": "met3",
@@ -678,8 +660,8 @@
             67,
             44
           ],
-          "shape_count": 7,
-          "area_um2": 0.2023
+          "shape_count": 6,
+          "area_um2": 0.1734
         },
         {
           "name": "via1",
@@ -687,8 +669,8 @@
             68,
             44
           ],
-          "shape_count": 10,
-          "area_um2": 0.225
+          "shape_count": 11,
+          "area_um2": 0.2475
         },
         {
           "name": "via2",
@@ -725,7 +707,7 @@
       "x_um": 524.64,
       "y_um": 18.88,
       "found": true,
-      "component_id": "adc_top_bridged:5446"
+      "component_id": "adc_top_bridged:5605"
     },
     {
       "name": "bs_run",
@@ -733,7 +715,7 @@
       "x_um": 524.64,
       "y_um": -84.115,
       "found": true,
-      "component_id": "adc_top_bridged:5446"
+      "component_id": "adc_top_bridged:5605"
     },
     {
       "name": "bs_decimator_pin",
@@ -741,7 +723,7 @@
       "x_um": 522.505,
       "y_um": -187.105,
       "found": true,
-      "component_id": "adc_top_bridged:5446"
+      "component_id": "adc_top_bridged:5605"
     },
     {
       "name": "clk_modulator_pad",
@@ -821,7 +803,7 @@
       "x_um": 342.815,
       "y_um": -334.325,
       "found": true,
-      "component_id": "adc_top_bridged:61"
+      "component_id": "adc_top_bridged:60"
     },
     {
       "name": "VSSD_strap",
@@ -857,7 +839,7 @@
           "adc_top_bridged:0"
         ],
         "VDDD": [
-          "adc_top_bridged:61"
+          "adc_top_bridged:60"
         ],
         "VSSD": [
           "adc_top_bridged:0"
@@ -869,7 +851,7 @@
       ],
       "digital_components": [
         "adc_top_bridged:0",
-        "adc_top_bridged:61"
+        "adc_top_bridged:60"
       ],
       "merged_components": [
         "adc_top_bridged:0"
@@ -879,5 +861,5 @@
     "control_detected_the_bridge": true,
     "pass": true
   },
-  "input_sha256": "cfbf0adf93fa2f6df30f06263699ef5c345b9fa3295835219f85ed995ffc4a0f"
+  "input_sha256": "b2a953aecea928200d214a5e39dbb21bd86c7acfac969f0cd6fe844e2b3b3d06"
 }

@@ -220,7 +220,7 @@ class Prose(unittest.TestCase):
                        self.span([v for row in self.power["matrix_mw"].values() for v in row.values()], 4)
                        + " mW"):
             self.assertIn(quoted, text)
-        self.assertIn("45 – 49 % higher", text)
+        self.assertIn("46 – 51 % higher", text)
         tt = self.activity["anchors"]["tt-1.800V-27C"]
         clock = sum(t for t, w in zip(tt["toggles_per_net"], self.activity["widths"]) if t >= 1.9 * 4096 * w)
         hist = tt["activity_histogram_bits"]
@@ -244,7 +244,7 @@ class Prose(unittest.TestCase):
     def test_the_lift_over_the_default_activity(self):
         default = {c["corner"]: c["estimated_power_mw"] for c in self.sta["corners"]}
         lift = [100 * (v / default[c] - 1) for c, row in self.power["matrix_mw"].items() for v in row.values()]
-        self.assertEqual((round(min(lift)), round(max(lift))), (45, 49))
+        self.assertEqual((round(min(lift)), round(max(lift))), (46, 51))
 
     def test_the_characterization_s_figures_are_the_record_s(self):
         text = " ".join((REPO / "measurements/characterization.md").read_text().split())
@@ -266,7 +266,7 @@ class Prose(unittest.TestCase):
         self.assertNotIn("Power at each of the 45 corners", text)
 
     def test_dr015_s_figures_are_the_record_s(self):
-        dr = (REPO / "spec/decisions/DR-016-decimator-power-corner-set.md").read_text()
+        dr = (REPO / "spec/decisions/DR-016-corrigendum-01.md").read_text()
         vectors = self.power["vectors"]
         nominal = next(p for p in self.power["points"] if p["id"] == "tt/27C/1.80V")
         default = {c["corner"]: c["estimated_power_mw"] for c in self.sta["corners"]}

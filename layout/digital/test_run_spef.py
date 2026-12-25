@@ -66,8 +66,8 @@ class CommittedEvidence(unittest.TestCase):
         named = [n for n in (e["net"] for e in self.extract["parasitics"]["nets"])
                  if not n.startswith("\\$")]
         self.assertEqual(len(re.findall(r"^\*D_NET ", self.spef, re.M)), len(named))
-        self.assertEqual(len(named), 5238)
-        self.assertEqual(self.extract["parasitics"]["c_count"], 5333)
+        self.assertEqual(len(named), 5307)
+        self.assertEqual(self.extract["parasitics"]["c_count"], 5399)
 
     def test_the_extract_ran_on_the_committed_layout_under_the_tested_engine(self):
         provenance = self.extract["provenance"]
@@ -84,9 +84,9 @@ class CommittedEvidence(unittest.TestCase):
         for corner in self.sta["corners"]:
             annotation = corner["spef_annotation"]
             self.assertEqual((annotation["design_nets_annotated"], annotation["design_nets_total"]),
-                             (5238, 5238), corner["corner"])
+                             (5307, 5307), corner["corner"])
             self.assertEqual(annotation["reader_warning_count"], 0)
-            self.assertEqual(annotation["floating_driver_count"], 95)
+            self.assertEqual(annotation["floating_driver_count"], 92)
             self.assertEqual(corner["setup_violation_count"] + corner["hold_violation_count"], 0)
             self.assertEqual(corner["total_negative_slack_ns"], 0)
             self.assertGreaterEqual(corner["worst_slack_ns"], 0)
@@ -117,11 +117,11 @@ class CommittedEvidence(unittest.TestCase):
                 self.assertGreater(row["power_delta_pct"], 0)
         worst = min(rows, key=lambda r: r["setup_slack_ns"])
         self.assertEqual(worst["corner"], "ss_n40C_1v60")
-        self.assertEqual(worst["setup_slack_ns"], 155.117)
+        self.assertEqual(worst["setup_slack_ns"], 157.415)
         hold = min(rows, key=lambda r: r["hold_slack_ns"])
         self.assertEqual(hold["corner"], "ff_n40C_1v95")
-        self.assertEqual(min(r["fmax_mhz"] for r in rows), 24.8786)
-        self.assertEqual(max(r["fmax_mhz"] for r in rows), 101.27)
+        self.assertEqual(min(r["fmax_mhz"] for r in rows), 26.3872)
+        self.assertEqual(max(r["fmax_mhz"] for r in rows), 106.54)
 
     def test_timing_deltas_on_a_synthetic_pair(self):
         base = {"corners": [{"corner": "c", "worst_slack_ns": 10.0, "worst_hold_slack_ns": 0.5,
@@ -284,7 +284,7 @@ class Prose(unittest.TestCase):
         fmax_drop = [-100 * r["fmax_delta_mhz"] / r["fmax_mhz"] for r in rows]
         self.quoted(f"{min(fmax_drop):.1f}–{max(fmax_drop):.1f} %")
         margin = min(r["fmax_mhz"] for r in rows) / 5.12
-        self.assertEqual(round(margin, 1), 4.9)
+        self.assertEqual(round(margin, 1), 5.2)
         self.quoted(f"{margin:.1f}x frequency margin")
 
     def test_the_per_corner_table_is_the_record(self):
@@ -318,10 +318,10 @@ class Prose(unittest.TestCase):
         self.quoted(f"{cap['worst_excess']:.3f} pF at `{cap['worst_pin']}`")
         self.quoted(f"{corners['ss_100C_1v60']['max_capacitance']['violation_count']} at `ss_100C_1v60`")
         self.quoted(f"{corners['ss_n40C_1v76']['max_capacitance']['violation_count']} at `ss_n40C_1v76`")
-        self.assertEqual({c for c, e in corners.items() if e["max_transition"]["coverage"] == "unsupported"},
-                         {"ss_100C_1v60", "ss_n40C_1v60", "ss_n40C_1v76"})
-        self.assertEqual({c for c, e in corners.items() if e["max_capacitance"]["violation_count"]},
-                         {"ss_100C_1v60", "ss_n40C_1v60", "ss_n40C_1v76"})
+        self.assertEqual({e["max_transition"]["coverage"] for e in corners.values()}, {"checked"})
+        for check in ("max_transition", "max_capacitance"):
+            self.assertEqual({c for c, e in corners.items() if e[check]["violation_count"]},
+                             {"ss_n40C_1v60"}, check)
 
 
 class CharacterizationProse(unittest.TestCase):
@@ -345,7 +345,7 @@ class CharacterizationProse(unittest.TestCase):
         self.assertTrue(f"{annotation['design_nets_annotated']} of {annotation['design_nets_total']} timed nets"
                         in text)
         cap = {c["corner"]: c["electrical_checks"] for c in sta["corners"]}
-        self.assertTrue(f"{cap['ss_n40C_1v60']['max_capacitance']['violation_count']} nets at `ss_n40C_1v60`"
+        self.assertTrue(f"{cap['ss_n40C_1v60']['max_capacitance']['violation_count']} net over its max-capacitance limit"
                         in text)
         self.assertIn("`layout/digital/sta-spef-decimator.report.json`", text)
 

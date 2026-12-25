@@ -470,7 +470,7 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:211d42ef71f676bb26b16fb0feef6ed3db8fc9ec7c99033ce074e8a66458d676",
+        "content_hash": "sha256:8bad7658eafd088e510ca96b8aae1c9537fa89340ae2c9aca934892b11896920",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
@@ -479,7 +479,7 @@
             "path": "layout/digital/decimator.gds",
             "scope": "repo"
           },
-          "content_hash": "sha256:211d42ef71f676bb26b16fb0feef6ed3db8fc9ec7c99033ce074e8a66458d676",
+          "content_hash": "sha256:8bad7658eafd088e510ca96b8aae1c9537fa89340ae2c9aca934892b11896920",
           "input_verified": true,
           "summary": "T1 item 2 (Layout): 3/3 attestation checks passed (klt signoff --attest)",
           "source": "layout/digital/decimator.gds",
@@ -491,7 +491,7 @@
           },
           "regeneration": {
             "generator": "python3 layout/digital/run_pnr.py --check",
-            "regenerated_hash": "sha256:211d42ef71f676bb26b16fb0feef6ed3db8fc9ec7c99033ce074e8a66458d676",
+            "regenerated_hash": "sha256:8bad7658eafd088e510ca96b8aae1c9537fa89340ae2c9aca934892b11896920",
             "executed_by_klt": false
           }
         }
@@ -611,11 +611,11 @@
       "reason": null,
       "graded_by_build": true,
       "citation": {
-        "file": "layout/digital/drc-decimator-20261209T030003Z.report.json",
+        "file": "layout/digital/drc-decimator-20261225T162324Z.report.json",
         "command": null,
         "kind": "drc",
         "check_status": "clean",
-        "content_hash": "sha256:211d42ef71f676bb26b16fb0feef6ed3db8fc9ec7c99033ce074e8a66458d676",
+        "content_hash": "sha256:8bad7658eafd088e510ca96b8aae1c9537fa89340ae2c9aca934892b11896920",
         "input_verified": true,
         "exit_status": 0,
         "coverage": {
@@ -751,7 +751,7 @@
         "command": null,
         "kind": "lvs",
         "check_status": "match",
-        "content_hash": "sha256:211d42ef71f676bb26b16fb0feef6ed3db8fc9ec7c99033ce074e8a66458d676",
+        "content_hash": "sha256:8bad7658eafd088e510ca96b8aae1c9537fa89340ae2c9aca934892b11896920",
         "input_verified": true,
         "exit_status": 0
       }
@@ -871,7 +871,7 @@
         "command": null,
         "kind": "sta",
         "check_status": "ok",
-        "content_hash": "sha256:4b5debdec2dfa7f4420e36bbeb1568963e0f0d4cc764183400563cee5e4ad890",
+        "content_hash": "sha256:4a1882a2613eb8992d664423c6e93930394be88a60e8f2b18521ee93a53974ca",
         "input_verified": true,
         "exit_status": 0,
         "detail": {
@@ -883,7 +883,7 @@
           "citation": "layout/digital/sta-decimator.report.json",
           "status": "met",
           "reason": null,
-          "content_hash": "sha256:4b5debdec2dfa7f4420e36bbeb1568963e0f0d4cc764183400563cee5e4ad890",
+          "content_hash": "sha256:4a1882a2613eb8992d664423c6e93930394be88a60e8f2b18521ee93a53974ca",
           "input_verified": true
         },
         {
@@ -897,7 +897,7 @@
           "citation": "layout/digital/sta-spef-decimator.report.json",
           "status": "met",
           "reason": null,
-          "content_hash": "sha256:4b5debdec2dfa7f4420e36bbeb1568963e0f0d4cc764183400563cee5e4ad890",
+          "content_hash": "sha256:4a1882a2613eb8992d664423c6e93930394be88a60e8f2b18521ee93a53974ca",
           "input_verified": true
         }
       ],
@@ -907,7 +907,7 @@
           "command": null,
           "kind": "sta",
           "check_status": "ok",
-          "content_hash": "sha256:4b5debdec2dfa7f4420e36bbeb1568963e0f0d4cc764183400563cee5e4ad890",
+          "content_hash": "sha256:4a1882a2613eb8992d664423c6e93930394be88a60e8f2b18521ee93a53974ca",
           "input_verified": true,
           "exit_status": 0,
           "detail": {
@@ -928,7 +928,7 @@
           "command": null,
           "kind": "sta",
           "check_status": "ok",
-          "content_hash": "sha256:4b5debdec2dfa7f4420e36bbeb1568963e0f0d4cc764183400563cee5e4ad890",
+          "content_hash": "sha256:4a1882a2613eb8992d664423c6e93930394be88a60e8f2b18521ee93a53974ca",
           "input_verified": true,
           "exit_status": 0,
           "detail": {
@@ -1080,7 +1080,7 @@
         "command": null,
         "kind": "functional-verification",
         "check_status": "pass",
-        "content_hash": null,
+        "content_hash": "sha256:9da10efe88927095db18f555a6e73d0a7600d7a946330f6a50c021d7852ab3b7",
         "input_verified": null,
         "exit_status": 0
       },
@@ -1089,7 +1089,7 @@
           "citation": "verification/decimator/fv-sdf-decimator.report.json",
           "status": "met",
           "reason": null,
-          "content_hash": null,
+          "content_hash": "sha256:9da10efe88927095db18f555a6e73d0a7600d7a946330f6a50c021d7852ab3b7",
           "input_verified": null
         }
       ],
@@ -1099,7 +1099,7 @@
           "command": null,
           "kind": "functional-verification",
           "check_status": "pass",
-          "content_hash": null,
+          "content_hash": "sha256:9da10efe88927095db18f555a6e73d0a7600d7a946330f6a50c021d7852ab3b7",
           "input_verified": null,
           "exit_status": 0
         }
@@ -1384,7 +1384,7 @@
         "command": null,
         "kind": "erc",
         "check_status": "not_checked",
-        "content_hash": "sha256:211d42ef71f676bb26b16fb0feef6ed3db8fc9ec7c99033ce074e8a66458d676",
+        "content_hash": "sha256:8bad7658eafd088e510ca96b8aae1c9537fa89340ae2c9aca934892b11896920",
         "input_verified": true,
         "exit_status": 0,
         "parts": [
@@ -1393,7 +1393,7 @@
             "command": null,
             "kind": "erc",
             "check_status": "not_checked",
-            "content_hash": "sha256:211d42ef71f676bb26b16fb0feef6ed3db8fc9ec7c99033ce074e8a66458d676",
+            "content_hash": "sha256:8bad7658eafd088e510ca96b8aae1c9537fa89340ae2c9aca934892b11896920",
             "input_verified": true,
             "exit_status": 0
           },
@@ -1402,7 +1402,7 @@
             "command": null,
             "kind": "lvs",
             "check_status": "match",
-            "content_hash": "sha256:211d42ef71f676bb26b16fb0feef6ed3db8fc9ec7c99033ce074e8a66458d676",
+            "content_hash": "sha256:8bad7658eafd088e510ca96b8aae1c9537fa89340ae2c9aca934892b11896920",
             "input_verified": true,
             "exit_status": 0
           },
