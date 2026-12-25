@@ -78,7 +78,8 @@ from clkgen_netlist import (VDD, VSS, Device, Gate, NetlistError,  # noqa: E402
                             build_gates, check_identifiers, device_counts,
                             net_names, parse_netlist, parse_ports)
 from layout_common import (L_MET1_PIN, PDK_VARIANT, Anchor, Rect,  # noqa: E402
-                           DIR_MAP as _DIR_MAP, check_orientation_agrees,
+                           DIR_MAP as _DIR_MAP, PlacedBlock,
+                           check_orientation_agrees,
                            orient_bbox, orient_xy,
                            RouteError, Router as RouterBase, WIRE_UM,
                            bucket_by_family,
@@ -229,50 +230,21 @@ def device_nets(gate: Gate, index: int, flavour: str) -> dict[str, str]:
     return {"U0_S": mid, "U0_D": gate.out, "U0_G": device.gate}
 
 
-class Block:
-    """One placed ``blocks[]`` entry: a ``klt gen`` report, an orientation,
-    an origin, and ``{port name: net}`` for the ports that are wired."""
+class Block(PlacedBlock):
+    """A placed block that knows the netlist device it draws (a ring has
+    none) and the output of the gate that device belongs to."""
 
-    __slots__ = ("block_id", "orientation", "nets", "origin", "report",
-                 "device", "gate_out")
+    __slots__ = ("device", "gate_out")
 
     def __init__(self, block_id: str, orientation: str, nets: dict[str, str],
                  device: Device | None = None, gate_out: str | None = None) -> None:
-        self.block_id = block_id
-        self.orientation = orientation
-        self.nets = nets
+        super().__init__(block_id, orientation, nets)
         self.device = device
         self.gate_out = gate_out
-        self.origin = {"x": 0.0, "y": 0.0}
-        self.report: dict = {}
 
     @property
     def is_ring(self) -> bool:
         return self.device is None
-
-    def oriented_bbox(self) -> dict:
-        return orient_bbox(self.report["bbox_um"], self.orientation)
-
-    @property
-    def bbox(self) -> dict:
-        """Placed bbox: oriented, then translated by the origin."""
-        bb = self.oriented_bbox()
-        return {"x0": bb["x0"] + self.origin["x"], "y0": bb["y0"] + self.origin["y"],
-                "x1": bb["x1"] + self.origin["x"], "y1": bb["y1"] + self.origin["y"]}
-
-    def ports(self) -> list[dict]:
-        """Placed ports: oriented x/y/direction, then translated."""
-        out = []
-        for p in self.report["ports"]:
-            x, y = orient_xy(p["x_um"], p["y_um"], self.orientation)
-            out.append({
-                "name": p["name"],
-                "layer": (p["layer"]["layer"], p["layer"]["datatype"]),
-                "x_um": x + self.origin["x"], "y_um": y + self.origin["y"],
-                "width_um": p["width_um"],
-                "direction_deg": _DIR_MAP[self.orientation][p["direction_deg"]],
-            })
-        return out
 
     def port_xy(self, name: str) -> tuple[float, float]:
         """A port's placed (x, y)."""
