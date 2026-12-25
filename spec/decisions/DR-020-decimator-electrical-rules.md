@@ -36,7 +36,8 @@ rows, not a count klt reported.
 1. **Commit B.** A and B leave one net each, of about the same size. B keeps the
    request's liberty corner, so the SDF (T1 item 7) and the in-flow power block
    (cited by item 11) are still produced at `tt_025C_1v80`.
-2. **Accept the remainder**, on the net `_1153_`, at `ss_n40C_1v60` only:
+2. **Accept the remainder**, on the net `_1153_`, at `ss_n40C_1v60` only, as read
+   by the extracted-SPEF STA (`layout/digital/sta-spef-decimator.report.json`):
 
 | Item | Value | Limit |
 |---|---|---|
@@ -45,6 +46,22 @@ rows, not a count klt reported.
 | Ten input pins (`_4584_/B`, `_8277_/A`, `_8282_/A`, `_8287_/A`, `_8292_/A`, `_8297_/A`, `_8302_/A`, `_8307_/A`, `_8321_/A`, `_8433_/A`), slew | 1.603 ns | 1.500 ns |
 
 The 11 max-transition rows are the driver and its ten loads.
+
+**A second report reads more, and this accept does not cover it.** The P&R run's
+in-flow corner sweep (`layout/digital/pnr-decimator.response.json`) times the
+same layout with `estimate_parasitics -global_routing`, not with extracted
+parasitics. Against the library limits it counts:
+
+| Corner | In-flow estimate: max-transition / max-capacitance | Extracted SPEF: max-transition / max-capacitance |
+|---|---|---|
+| `ss_n40C_1v60` | 20 / 2 | 11 / 1 |
+| `ss_n40C_1v28` | 13 / 1 | not timed; below the spec's supply range, so not a usable corner (DR-008) |
+
+The electrical rules are judged on the extracted-SPEF report, which is taken
+from the routed geometry; the in-flow figures are a pre-extraction estimate. The
+response records counts only, and its per-corner limit report is not committed,
+so the rows behind 20 / 2 are not identified. They are not shown to be on
+`_1153_`, and the difference from 11 / 1 is not explained net by net.
 
 **Effect.** Past its limits a cell's delay and slew are extrapolated from the
 library tables, so the delays through this net are less certain than the rest at
@@ -62,5 +79,8 @@ In the re-routed `decimator_pnr.v` the port `clk` still has one logic load,
 
 ## Not tried
 
-A and B together, a different `max_transition_ns`, and
+0.75 ns is the one value tried. It is half the roughly 1.50 ns input limit at
+`ss_n40C_1v60`, but it is not derived from a measured `tt`-to-`ss` slew ratio,
+and it is not shown to be the loosest or the best value: decision 1 accepts the
+result it gave, not the number as optimal. Also not tried: A and B together, a different `max_transition_ns`, and
 `constraints.max_capacitance_pf`. Each trial takes over an hour.
