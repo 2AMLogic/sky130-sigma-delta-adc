@@ -19,9 +19,16 @@ corrupt:
 - the manifest and the verdict of record cite that report for item 4, and
   the digital partition's LVS report is fresh against its own committed
   layout and netlist;
-- the driver's gates, on fixtures.
+- the driver's gates, on fixtures;
+- the scratch compare and the native check ``layout/top/run_lvs.py`` runs
+  through this driver too (issue #575), with klt stubbed: the combine flake
+  is retried until a verdict or the limit and no other inconclusive is,
+  invalid JSON passes klt's stderr on, and drift stops ``--check`` and
+  ``--rerun`` before klt is resolved.
 """
+import contextlib
 import hashlib
+import io
 import json
 import pathlib
 import re
@@ -34,7 +41,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 
-from layout_test_common import load_generator  # noqa: E402
+from layout_test_common import Klt, load_generator  # noqa: E402
 
 rl = load_generator("run_lvs.py")
 REQUEST = json.loads((HERE / "lvs_request.json").read_text())
@@ -340,6 +347,103 @@ class TheDriver(unittest.TestCase):
         with mock.patch.object(rl.shutil, "which", side_effect=[None, None]):
             with self.assertRaises(rl.CannotVerify):
                 rl.pinned_klt()
+
+
+FLAKED = {"status": "inconclusive",
+          "category_counts": {"device.combine_incomplete": 1}}
+
+
+class TheSharedDispatch(unittest.TestCase):
+    """The scratch compare and the native check the top driver runs through
+    this one (issue #575), with klt stubbed."""
+
+    def compare(self, *reports, request=REQUEST):
+        """``compare_request`` over ``reports``, one klt reply per call."""
+        klt = Klt(*[(json.dumps(report), "", 0) for report in reports])
+        err = io.StringIO()
+        with mock.patch.object(rl.subprocess, "run", klt), \
+                contextlib.redirect_stderr(err):
+            report = rl.compare_request(["klt"], request, "REF\n")
+        return report, klt.calls, err.getvalue()
+
+    def test_one_compare_in_a_scratch_directory_under_relative_names(self):
+        request = {**REQUEST, "reference": {**REQUEST["reference"], "netlist": "x.spice"}}
+        report, calls, err = self.compare({"status": "match"}, request=request)
+        self.assertEqual((report, err), ({"status": "match"}, ""))
+        [(argv, cwd, staged)] = calls
+        self.assertEqual(argv, ["klt", "lvs", "req.json", "--format", "json"])
+        self.assertEqual(staged, {
+            "ref.spice": "REF\n",
+            "req.json": json.dumps({**request, "reference": {
+                **request["reference"], "netlist": "ref.spice"}})})
+        self.assertEqual(pathlib.Path(cwd).resolve().parent,
+                         pathlib.Path(tempfile.gettempdir()).resolve())
+        self.assertFalse(pathlib.Path(cwd).exists())
+        self.assertEqual(request["reference"]["netlist"], "x.spice")
+
+    def test_the_combine_flake_is_retried_until_a_verdict_or_the_limit(self):
+        report, calls, _ = self.compare(FLAKED, FLAKED, {"status": "match"})
+        self.assertEqual((report, len(calls)), ({"status": "match"}, 3))
+        report, calls, _ = self.compare(*[FLAKED] * (rl.FLAKE_RETRIES + 1))
+        self.assertEqual((report, len(calls)), (FLAKED, rl.FLAKE_RETRIES + 1))
+
+    def test_no_other_inconclusive_is_retried(self):
+        for verdict in ({"status": "inconclusive", "category_counts": {"device.other": 1}},
+                        {"status": "inconclusive"},
+                        {"status": "inconclusive", "category_counts": None}):
+            with self.subTest(verdict=verdict):
+                report, calls, _ = self.compare(verdict, {"status": "match"})
+                self.assertEqual((report, len(calls)), (verdict, 1))
+
+    def test_invalid_json_passes_klts_stderr_on(self):
+        for stdout in ("Traceback (most recent call last): ", ""):
+            with self.subTest(stdout=stdout):
+                klt = Klt((stdout, "klt: boom", 1))
+                err = io.StringIO()
+                with mock.patch.object(rl.subprocess, "run", klt), \
+                        contextlib.redirect_stderr(err):
+                    report = rl.compare_request(["klt"], REQUEST, "REF\n")
+                self.assertEqual((report, err.getvalue(), len(klt.calls)),
+                                 ({"status": None}, "klt: boom", 1))
+
+    def test_the_controls_options_reach_the_staged_request(self):
+        klt = Klt((json.dumps({"status": "match"}), "", 0))
+        with mock.patch.object(rl.subprocess, "run", klt), \
+                contextlib.redirect_stderr(io.StringIO()):
+            rl.compare_reference(["klt"], "REF\n", {"combine_devices": False,
+                                                     "compare_parameters": None})
+        [(argv, _cwd, staged)] = klt.calls
+        expected = {**OPTIONS, "combine_devices": False}
+        del expected["compare_parameters"]
+        staged = json.loads(staged["req.json"])
+        self.assertEqual(argv, ["klt", "lvs", "req.json", "--format", "json"])
+        self.assertEqual(staged["layout"]["file"], str(rl.LAYOUT))
+        self.assertEqual(staged["options"], expected)
+        self.assertEqual(staged["reference"]["netlist"], "ref.spice")
+
+    def test_the_native_check_passes_klts_own_verdict_through(self):
+        for rerun in (False, True):
+            for code in (0, 3, 4):
+                klt = Klt(("", "", code))
+                with self.subTest(rerun=rerun, code=code), \
+                        mock.patch.object(rl.subprocess, "run", klt):
+                    self.assertEqual(rl.native_check(rl.REPORT, [], rerun=rerun, explicit="klt"),
+                                     code)
+                self.assertEqual(klt.calls, [(
+                    ["klt", "lvs", "--check", rl.REPORT.name, *(["--rerun"] if rerun else [])],
+                    HERE, {})])
+
+    def test_drift_stops_the_check_before_klt_is_invoked(self):
+        with mock.patch.object(rl.subprocess, "run", Klt()), \
+                mock.patch.object(rl, "pinned_klt") as resolve, \
+                mock.patch.object(rl, "reference_drift", return_value=["stale reference"]):
+            for mode in ("--check", "--rerun"):
+                for override in ([], ["--klt", "klt"]):
+                    with self.subTest(mode=mode, override=override), \
+                            contextlib.redirect_stderr(io.StringIO()) as err:
+                        self.assertEqual(rl.main([mode, *override]), 3)
+                        self.assertEqual(err.getvalue(), "reference drift: stale reference\n")
+        resolve.assert_not_called()
 
 
 if __name__ == "__main__":

@@ -235,5 +235,88 @@ class CommittedRecordI129(unittest.TestCase):
             "record-i129.json no longer names the #129 cell it was taken on")
 
 
+class CommittedRecordI532(unittest.TestCase):
+    """The committed assembled-bias settling record (issue #532).
+
+    A read-only pin on `record-i532-2p5uA-cbffe78.json`: it is the 45-corner
+    DR-002 grid of both load variants at the 2.5 uA each OTA sees in the
+    assembled block, on the committed cell, and neither stage meets 1e-4 at
+    any corner. It fails if the file is hand-edited, regenerated at another
+    bias, or the committed decks or netlists move under it.
+    """
+
+    CORNERS = 45
+
+    def setUp(self):
+        import hashlib
+        self.hashlib = hashlib
+        self.rec = json.loads((HERE / "record-i532-2p5uA-cbffe78.json").read_text())
+        self.probe = json.loads((HERE / "probe-i532-2p5uA-tt-cbffe78.json").read_text())
+        self.five = json.loads((HERE / "record-i147.json").read_text())
+
+    def test_the_record_is_the_assembled_bias_grid(self):
+        self.assertEqual(self.rec["conditions"]["ibias_uA"], 2.5)
+        self.assertEqual(self.rec["conditions"]["sample_after_phi2_midedge_ns"], 97.66)
+        self.assertEqual(self.rec["pdk_pin"]["open_pdks_revision"],
+                         self.five["pdk_pin"]["open_pdks_revision"])
+        for name, path in (("integrator_netlist_sha256", "design/integrator/integrator.spice"),
+                           ("ota_netlist_sha256", "design/ota/ota_fd.spice")):
+            digest = self.hashlib.sha256((HERE.parents[1] / path).read_bytes()).hexdigest()
+            self.assertEqual(self.rec[name], digest, f"{name} is not the committed {path}")
+            self.assertEqual(self.rec[name], self.probe[name],
+                             "the grid and the tt probe are not on the same cell")
+        # ota_fd.spice has been byte-identical through every record; the
+        # integrator cell took the #147/#129 merge after record-i147.json.
+        self.assertEqual(self.rec["ota_netlist_sha256"], self.five["ota_netlist_sha256"])
+
+    def test_five_microamp_counts_belong_to_the_historical_i147_cell(self):
+        self.assertEqual(self.five["conditions"]["ibias_uA"], 5)
+        self.assertEqual(self.five["integrator_netlist_sha256"],
+                         "dee9bbd2e81531e0e1646ce22e395df78f7d161e84f45a614f3ad84ee486c90a")
+        self.assertNotEqual(self.five["integrator_netlist_sha256"],
+                            self.rec["integrator_netlist_sha256"])
+        for stage, passes in (("int1", 45), ("int2", 12)):
+            corners = self.five["variants"][stage]["corners"]
+            self.assertEqual(len(corners), self.CORNERS)
+            self.assertEqual(sum(p["err_phase"] <= 1e-4 for p in corners.values()), passes)
+
+    def test_each_variant_ran_its_deck_at_half_bias(self):
+        for v, result in self.rec["variants"].items():
+            text = (HERE / f"integrator_settling_{v}.cir").read_text().replace("ibias 5", "ibias 2.5")
+            self.assertEqual(result["deck_sha256"], self.hashlib.sha256(text.encode()).hexdigest())
+            self.assertEqual(len(result["corners"]), self.CORNERS)
+
+    def test_neither_stage_meets_1e4_at_any_corner(self):
+        from make_request import ERR_MAX, IDEAL_TOL, RIPPLE_MAX
+        for v, result in self.rec["variants"].items():
+            errs = {c: r["err_phase"] for c, r in result["corners"].items()}
+            self.assertTrue(all(e > ERR_MAX for e in errs.values()),
+                            f"{v}: a corner passes 1e-4: "
+                            f"{[c for c, e in errs.items() if e <= ERR_MAX]}")
+            self.assertEqual(result["summary"]["pass"], 0)
+            self.assertEqual(sorted(result["summary"]["err_phase_misses"]), sorted(errs))
+            for r in result["corners"].values():
+                self.assertLessEqual(r["end_ripple_rel"], RIPPLE_MAX)
+                self.assertLessEqual(r["step_err_vs_ideal"], IDEAL_TOL)
+                self.assertGreater(r["t_1e4"], 97.66e-9, f"{v}: a corner reaches 1e-4 inside the phase")
+
+    def test_worst_residuals_on_the_merged_cell_at_assembled_bias(self):
+        worst = max(r["err_phase"] for r in self.rec["variants"]["int1"]["corners"].values())
+        self.assertGreater(worst, 1e-2)
+        self.assertEqual(self.rec["variants"]["int1"]["summary"]["worst_err_phase"][1],
+                         "fs/1.620V/-40C")
+        self.assertGreater(
+            max(r["err_phase"] for r in self.rec["variants"]["int2"]["corners"].values()), 0.25)
+
+    def test_the_nominal_corner_reproduces_the_committed_probe(self):
+        for v in self.rec["variants"]:
+            grid = self.rec["variants"][v]["corners"]["tt/1.800V/27C"]
+            probe = self.probe["variants"][v]["corners"]["tt/1.800V/27C"]
+            self.assertEqual(grid["err_phase"], probe["err_phase"])
+            self.assertEqual(grid["t_slew"], probe["t_slew"])
+            self.assertEqual(self.rec["variants"][v]["deck_sha256"],
+                             self.probe["variants"][v]["deck_sha256"])
+
+
 if __name__ == "__main__":
     unittest.main()

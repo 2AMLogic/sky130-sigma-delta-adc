@@ -31,12 +31,30 @@ exist; everything marked "not simulated" is owed to later T-tier evidence.
 
 The modulator supplies one 5 µA current to both OTA bias diodes. Each
 integrator must therefore meet 1e-4 in 97.66 ns at 2.5 µA nominal per OTA.
-For a 0.9 V differential step at tt, 1.800 V and 27 °C, the simulated
-first-stage residual is 9.075e-4 with 0.1 pF per side (112.9 ns to 1e-4).
-The second-stage residual is 5.165e-2 with the 1.1 pF per-side load bound
-(180.8 ns). Both settled references pass the ripple and final-step checks.
-The earlier 45-corner sweeps below used 5 µA per OTA. The corresponding
-assembled-bias grid is pending. [Nominal probe](../../sim/integrator-settling/probe-i532-2p5uA-tt-cbffe78.json) ·
+**Neither does, at any DR-002 corner.** On the committed cell over the full
+45-corner grid, both stages taken at 2.5 µA per OTA
+(`sim/integrator-settling/record-i532-2p5uA-cbffe78.json`, batch fleet, the
+committed `integrator.spice` `6857c4ca...` -- the #147 and #129 fixes merged --
+with the unchanged `ota_fd.spice` `7f4724e9...`):
+
+| Stage | Load per side | Pass | `err_phase` range | Worst | `t_1e4` range |
+|---|---|---|---|---|---|
+| `int1` (case B) | 0.1 pF | **0/45** | 2.85e-4 to 3.14e-2 | 3.14e-2 at `fs`/1.620 V/-40 C | 104 to 154 ns |
+| `int2` (case-A bound) | 1.1 pF | **0/45** | 3.54e-2 to 2.75e-1 | 2.75e-1 at `fs`/1.620 V/-40 C | 164 to 259 ns |
+
+Both reference-validity gates hold at all 90 points. At the assembled bias
+the residual exceeds 1e-4 by a factor of 2.8 at best and 2746 at worst.
+The historical 5 µA sweep with 45/45 and 12/45 passes used the #147 cell
+(`dee9bbd2`). The merged cell's 5 µA result remains open.
+
+For the DR-001 replay, model B replaces its common settling factor with two
+gains at each anchor. Each stage's gain comes from one 0.9 V step at the
+load above and applies on every clock. All five robust SNDR misses persist
+and both indeterminate results stay indeterminate. Model B moves by at most
+0.31 dB at seed 1 against misses of 6.6 to 25 dB. The contribution from
+settling that varies with step amplitude or integrator state remains open.
+[Bench and per-corner results](../../sim/integrator-settling/README.md) ·
+[Seven-anchor comparison](../../sim/bmodel/xcheck-settling-i532-2p5uA-cbffe78.json) ·
 [Bias decision](../../spec/decisions/DR-005-corrigendum-01.md)
 
 ## Structure
@@ -601,6 +619,8 @@ floor and the recorded grid as the result. Not simulated in this table.
 15 at 1.620 V, with 1.7x margin at the binding corner; `t_1e4` is 52.5-92.5 ns
 everywhere, i.e. inside the phase. Both reference-validity gates hold at all 90
 points of both variants. As built, `int1` was 29/45 with 0/15 at 1.620 V.
+All of this is at 5 µA into one OTA; at the 2.5 µA the assembled block
+applies, `int1` is 0/45 ("Assembled bias and phase-end error", above).
 
 ### Open item: `int2` does not pass, and is not claimed to
 

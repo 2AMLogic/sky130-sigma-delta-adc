@@ -1074,7 +1074,12 @@ The report is byte-identical across six consecutive regenerations. A run that
 lands `status: inconclusive` with a `device.combine_incomplete` warning is
 KLayout's own combine nondeterminism (klt's `docs/cli/lvs.md`, its #1185): seen
 twice in about 150 runs on this design, both times in a probe with altered
-request options, never on a regeneration — re-run.
+request options, never on a regeneration — re-run. The controls' probes do that
+themselves: `compare_request` retries the named flake up to three times
+(`FLAKE_RETRIES`) and takes every other status, `inconclusive` included, as a
+verdict. It and `native_check`, the `--check`/`--rerun` dispatch, are the one
+implementation both LVS drivers run (#575); the [top driver](#lvs-of-the-assembled-top)
+adds its layout and its tap choice to the request and nothing else.
 
 **Negative controls** (`--negative-controls`): the committed layout against a
 corrupted reference, judged under the committed request unless the option
@@ -1289,7 +1294,7 @@ the committed stream, evidence, envelope and manifest citation against
 DR-004 and against each other. The clkgen suites (`analog/clkgen/`) gained
 the NAND2 shape and a caller-supplied gate order.
 
-`analog/test_run_lvs.py` (23 tests, same fixtures-only shape) pins the LVS
+`analog/test_run_lvs.py` (30 tests, same fixtures-only shape) pins the LVS
 evidence: that the reference is the item-1 netlists' own bytes (and those are
 the bench's include list, pinned by the item-1 envelope); that the request
 carries the load-bearing options; that the committed report is a warnings-only
@@ -1299,7 +1304,14 @@ class on its parameters, pairing each port with its own pin, and naming no
 host path; that the manifest and the verdict of record cite it for item 4 in
 both partitions; and that the digital report is fresh against its own
 committed layout and netlist. The driver's gates (reference drift, a control's
-one-card rewrite, the pinned-klt resolution) are exercised on fixtures.
+one-card rewrite, the pinned-klt resolution) are exercised on fixtures. So is
+the scratch compare and the native `--check` the top driver runs through this
+one (#575), with klt stubbed: one run under relative names in a scratch
+directory that is removed, the combine flake retried until a verdict or the
+limit and no other `inconclusive`, klt's stderr passed on when stdout is
+invalid JSON, the controls' options reaching the staged request, klt's own
+`--check` exit code passed through from the report's directory, and drift
+stopping both `--check` and `--rerun` before klt is resolved.
 
 `analog/test_run_erc.py` (32 tests, same fixtures-only shape) pins the ERC
 supply evidence: that the spec declares the two rails on the conductor stack
@@ -1451,10 +1463,10 @@ partition's layout is changed.
 | `top/drc.report.json` | the generator's `klt drc` gate: no deck marker within 2 um of any shape the top draws |
 | `top/components.report.json` | `klt components` on the li1/met1..met5 stack: the rails, the crossings and the probes |
 | `top/components.negative-control.report.json` | the same run on a scratch copy carrying one vssa-VSSD bridge |
-| `top/run_lvs.py` | LVS driver for the joined block (#558; [LVS of the assembled top](#lvs-of-the-assembled-top), below) |
+| `top/run_lvs.py` | LVS driver for the joined block (#558; [LVS of the assembled top](#lvs-of-the-assembled-top), below); its scratch compare and native `--check` are the analog driver's (#575) |
 | `top/lvs_request.json`, `top/lvs_reference.spice` | the generated `klt lvs` request and joined reference |
 | `top/lvs-adc_top.report.json` | the committed `klt lvs` report |
-| `test_top_lvs.py` | fixtures-only tests of the reference, the report's bindings, the drift gate and the control corruptions |
+| `test_top_lvs.py` | fixtures-only tests of the reference, the report's bindings, the drift gate, the control corruptions and the shared compare and check under this driver's request |
 | `test_gen_adc_top.py` | the generator's fixtures-only tests (36 tests). It sits in `layout/`, not beside its generator, because the existing `-s layout` discovery entry collects it and a new entry would edit the attested gate script |
 
 **Top cell and outline.** `adc_top` instantiates `modulator__modulator` at the origin, so
@@ -1569,7 +1581,10 @@ python3 layout/top/run_lvs.py --negative-controls  # every control mismatches, a
 
 `--check` regenerates the reference and request from the four netlists and the DEF, holds
 the report's hashes against the stream and the reference, and runs `klt lvs --check`. The
-T1 signoff manifests still cite only the two partition reports for item 4.
+T1 signoff manifests still cite only the two partition reports for item 4. That run and the
+controls' compare are the analog driver's (`compare_request` and `native_check` in
+`analog/run_lvs.py`, #575): one staging, one combine-flake retry and one drift short-circuit
+for the two drivers, each under its own request.
 
 **Reproducing** (from the repository root):
 
