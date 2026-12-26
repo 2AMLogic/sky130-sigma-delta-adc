@@ -183,14 +183,19 @@ def regenerate(klt: Sequence[str]) -> int:
     return 1 if problems else 0
 
 
-def check(klt: Sequence[str], *, rerun: bool) -> int:
-    drift = reference_drift()
+def native_check(klt: Sequence[str], report: Path, drift: Sequence[str], *,
+                 rerun: bool) -> int:
+    """``klt lvs --check`` of ``report``, by its own name from its directory
+    (``--rerun`` for a full compare too), passing klt's exit code through: 0
+    consistent, 3 drifted, 4 a recorded input unavailable. Nothing is
+    invoked when ``drift`` names anything: each line is reported and the
+    answer is 3, the driver's own drift."""
     for line in drift:
         print(f"reference drift: {line}", file=sys.stderr)
     if drift:
         return 3
-    cmd = [*klt, "lvs", "--check", REPORT.name, *(["--rerun"] if rerun else [])]
-    return subprocess.run(cmd, cwd=HERE).returncode
+    cmd = [*klt, "lvs", "--check", report.name, *(["--rerun"] if rerun else [])]
+    return subprocess.run(cmd, cwd=report.parent).returncode
 
 
 def mutated(text: str, control: Control) -> str:
@@ -204,22 +209,17 @@ def mutated(text: str, control: Control) -> str:
     return text.replace(control.old, control.new)
 
 
-def compare_reference(klt: Sequence[str], text: str,
-                      options: Mapping[str, object]) -> dict:
-    """One `klt lvs` of the committed layout against ``text``: the committed
-    request with ``options`` overriding its own (a ``None`` value drops the
-    key). A run KLayout ends `inconclusive` on its own combine flake is
-    retried: that status is not a verdict."""
-    request = json.loads(REQUEST.read_text())
-    request["layout"]["file"] = str(LAYOUT)
-    for key, value in options.items():
-        if value is None:
-            request["options"].pop(key, None)
-        else:
-            request["options"][key] = value
+def compare_request(klt: Sequence[str], request: dict, text: str) -> dict:
+    """One `klt lvs` of the prepared ``request`` against the reference
+    ``text``, both staged under relative names in a scratch directory the
+    committed files are never touched by; the report is klt's own. A run
+    KLayout ends `inconclusive` on its own combine flake is retried, at most
+    ``FLAKE_RETRIES`` times: that status is not a verdict, every other is.
+    Output that is not a report is no verdict either: klt's stderr is passed
+    on and the status is ``None``."""
+    request = {**request, "reference": {**request["reference"], "netlist": "ref.spice"}}
     with tempfile.TemporaryDirectory() as scratch:
         (Path(scratch) / "ref.spice").write_text(text)
-        request["reference"]["netlist"] = "ref.spice"
         (Path(scratch) / "req.json").write_text(json.dumps(request))
         for _ in range(FLAKE_RETRIES + 1):
             r = subprocess.run([*klt, "lvs", "req.json", "--format", "json"],
@@ -227,12 +227,28 @@ def compare_reference(klt: Sequence[str], text: str,
             try:
                 report = json.loads(r.stdout)
             except ValueError:
+                sys.stderr.write(r.stderr)
                 return {"status": None}
             flaked = (report.get("status") == "inconclusive" and "device.combine_incomplete"
                       in (report.get("category_counts") or {}))
             if not flaked:
                 break
     return report
+
+
+def compare_reference(klt: Sequence[str], text: str,
+                      options: Mapping[str, object]) -> dict:
+    """One `klt lvs` of the committed layout against ``text``: the committed
+    request with ``options`` overriding its own (a ``None`` value drops the
+    key)."""
+    request = json.loads(REQUEST.read_text())
+    request["layout"]["file"] = str(LAYOUT)
+    for key, value in options.items():
+        if value is None:
+            request["options"].pop(key, None)
+        else:
+            request["options"][key] = value
+    return compare_request(klt, request, text)
 
 
 def negative_controls(klt: Sequence[str]) -> int:
@@ -272,7 +288,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"run_lvs.py: CANNOT VERIFY -- {exc}", file=sys.stderr)
         return 2
     if args.check or args.rerun:
-        return check(klt, rerun=args.rerun)
+        return native_check(klt, REPORT, reference_drift(), rerun=args.rerun)
     if args.negative_controls:
         return negative_controls(klt)
     return regenerate(klt)

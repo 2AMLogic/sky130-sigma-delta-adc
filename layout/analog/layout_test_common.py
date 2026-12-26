@@ -1,11 +1,13 @@
-"""Shared loader and subprocess recorder for the `layout/analog` test
-modules (issue #355, #400).
+"""Shared loader and subprocess recorders for the `layout/analog` test
+modules (issue #355, #400, #575).
 
 Imported by the per-generator test modules (`test_drc_guard.py`,
 `test_gen_blocks.py`, `test_integrator_summing_pair.py`,
 `test_anchor_collection.py`, `test_net_finishing.py`,
 `test_router_shared.py`), which discover places beside it on `sys.path`
-exactly as they do for `layout_common`. The module name is deliberately NOT
+exactly as they do for `layout_common`; `layout/test_top_lvs.py` puts this
+directory on `sys.path` for `Klt` the way `layout/test_gen_adc_top.py` does
+for `load_generator`. The module name is deliberately NOT
 `test_`-prefixed, so neither `python3 -I -m unittest discover -s layout/analog
 -p 'test_*.py'` nor any wider discovery may collect it: there is nothing to
 test here.
@@ -51,6 +53,33 @@ class Recorder:
         reply = mock.Mock()
         reply.stdout, reply.stderr = self.replies.pop(0)
         return reply
+
+
+class Klt:
+    """A `subprocess.run` stand-in for the LVS drivers' compare and check
+    (issue #575): records each call and replies in order.
+
+    `replies` holds one ``(stdout, stderr, returncode)`` triple per expected
+    call, in call order; `calls` comes back as ``(argv, cwd, staged)``, where
+    `staged` is the text of the ``req.json`` and ``ref.spice`` the driver had
+    written into `cwd` when it made the call -- the scratch directory is gone
+    by the time the driver returns, so it is read here or not at all, and it
+    is empty where the driver stages nothing.  A call with no reply left
+    raises `IndexError`: a driver that runs klt once more than a test staged
+    fails there rather than passing on a default.
+    """
+
+    def __init__(self, *replies):
+        self.replies = list(replies)
+        self.calls: list[tuple[list[str], pathlib.Path | None, dict[str, str]]] = []
+
+    def __call__(self, cmd, cwd=None, **kwargs):
+        here = pathlib.Path(cwd) if cwd is not None else pathlib.Path.cwd()
+        staged = {name: (here / name).read_text()
+                  for name in ("req.json", "ref.spice") if (here / name).exists()}
+        self.calls.append((list(cmd), cwd, staged))
+        stdout, stderr, returncode = self.replies.pop(0)
+        return mock.Mock(stdout=stdout, stderr=stderr, returncode=returncode)
 
 
 def load_generator(rel: str):

@@ -310,16 +310,6 @@ def regenerate(klt: Sequence[str]) -> int:
     return 1 if problems else 0
 
 
-def check(klt: Sequence[str], *, rerun: bool) -> int:
-    drift = reference_drift()
-    for line in drift:
-        print(f"reference drift: {line}", file=sys.stderr)
-    if drift:
-        return 3
-    cmd = [*klt, "lvs", "--check", REPORT.name, *(["--rerun"] if rerun else [])]
-    return subprocess.run(cmd, cwd=HERE).returncode
-
-
 class Control(NamedTuple):
     """A reference with one connection made wrong; the compare of the
     committed layout against it must not match."""
@@ -496,27 +486,13 @@ def without_taps(text: str) -> str:
 def compare(klt: Sequence[str], layout: Path, text: str,
             flatten_taps: bool = False) -> dict:
     """One ``klt lvs`` of ``layout`` against ``text`` under the committed
-    request, retried on KLayout's own combine flake."""
+    request, the tap cell no longer a black box when ``flatten_taps``; the
+    scratch staging and the combine-flake retry are the analog driver's."""
     request = json.loads(REQUEST.read_text())
     request["layout"]["file"] = str(layout)
     if flatten_taps:
         request["layout"]["abstract_cells"].remove(TAP)
-    with tempfile.TemporaryDirectory() as scratch:
-        (Path(scratch) / "ref.spice").write_text(text)
-        request["reference"]["netlist"] = "ref.spice"
-        (Path(scratch) / "req.json").write_text(json.dumps(request))
-        for _ in range(analog.FLAKE_RETRIES + 1):
-            r = subprocess.run([*klt, "lvs", "req.json", "--format", "json"],
-                               cwd=scratch, text=True, capture_output=True)
-            try:
-                report = json.loads(r.stdout)
-            except ValueError:
-                sys.stderr.write(r.stderr)
-                return {"status": None}
-            if not (report.get("status") == "inconclusive" and "device.combine_incomplete"
-                    in (report.get("category_counts") or {})):
-                break
-    return report
+    return analog.compare_request(klt, request, text)
 
 
 def negative_controls(klt: Sequence[str]) -> int:
@@ -569,7 +545,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"run_lvs.py: CANNOT VERIFY -- {exc}", file=sys.stderr)
         return 2
     if args.check or args.rerun:
-        return check(klt, rerun=args.rerun)
+        return analog.native_check(klt, REPORT, reference_drift(), rerun=args.rerun)
     if args.negative_controls:
         return negative_controls(klt)
     return regenerate(klt)
