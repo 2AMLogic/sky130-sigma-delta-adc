@@ -156,7 +156,7 @@
     }
   ],
   "region_um": null,
-  "component_count": 17114,
+  "component_count": 17292,
   "components": [
     {
       "id": "adc_top:0",
@@ -374,7 +374,7 @@
             67,
             20
           ],
-          "shape_count": 9,
+          "shape_count": 8,
           "area_um2": 2.4543
         },
         {
@@ -383,8 +383,8 @@
             68,
             20
           ],
-          "shape_count": 19,
-          "area_um2": 39.1716
+          "shape_count": 20,
+          "area_um2": 39.8871
         },
         {
           "name": "met2",
@@ -392,8 +392,8 @@
             69,
             20
           ],
-          "shape_count": 9,
-          "area_um2": 15.5074
+          "shape_count": 15,
+          "area_um2": 17.8844
         },
         {
           "name": "met3",
@@ -401,8 +401,8 @@
             70,
             20
           ],
-          "shape_count": 30,
-          "area_um2": 292.1577
+          "shape_count": 39,
+          "area_um2": 300.1943
         },
         {
           "name": "met4",
@@ -410,17 +410,8 @@
             71,
             20
           ],
-          "shape_count": 10,
-          "area_um2": 330.44085
-        },
-        {
-          "name": "met5",
-          "layer": [
-            72,
-            20
-          ],
-          "shape_count": 3,
-          "area_um2": 37.888
+          "shape_count": 4,
+          "area_um2": 322.38325
         }
       ],
       "vias": [
@@ -430,8 +421,8 @@
             67,
             44
           ],
-          "shape_count": 7,
-          "area_um2": 0.2023
+          "shape_count": 6,
+          "area_um2": 0.1734
         },
         {
           "name": "via1",
@@ -439,8 +430,8 @@
             68,
             44
           ],
-          "shape_count": 12,
-          "area_um2": 0.27
+          "shape_count": 14,
+          "area_um2": 0.315
         },
         {
           "name": "via2",
@@ -448,8 +439,8 @@
             69,
             44
           ],
-          "shape_count": 3,
-          "area_um2": 0.12
+          "shape_count": 5,
+          "area_um2": 0.2
         },
         {
           "name": "via3",
@@ -457,17 +448,8 @@
             70,
             44
           ],
-          "shape_count": 7,
-          "area_um2": 0.28
-        },
-        {
-          "name": "via4",
-          "layer": [
-            71,
-            44
-          ],
-          "shape_count": 2,
-          "area_um2": 1.28
+          "shape_count": 5,
+          "area_um2": 0.2
         }
       ],
       "labels": [
@@ -478,7 +460,7 @@
       "touches_crop_boundary": false
     },
     {
-      "id": "adc_top:61",
+      "id": "adc_top:60",
       "cell": "adc_top",
       "bbox_um": {
         "left": 167.785,
@@ -493,8 +475,8 @@
             67,
             20
           ],
-          "shape_count": 25461,
-          "area_um2": 6311.010475
+          "shape_count": 25660,
+          "area_um2": 6361.3737
         },
         {
           "name": "met1",
@@ -502,7 +484,7 @@
             68,
             20
           ],
-          "shape_count": 20598,
+          "shape_count": 20758,
           "area_um2": 10921.872
         },
         {
@@ -596,7 +578,7 @@
       "touches_crop_boundary": false
     },
     {
-      "id": "adc_top:62",
+      "id": "adc_top:61",
       "cell": "adc_top",
       "bbox_um": {
         "left": 167.785,
@@ -611,8 +593,8 @@
             67,
             20
           ],
-          "shape_count": 29676,
-          "area_um2": 6968.37885
+          "shape_count": 29885,
+          "area_um2": 7039.868075
         },
         {
           "name": "met1",
@@ -620,7 +602,7 @@
             68,
             20
           ],
-          "shape_count": 20520,
+          "shape_count": 20680,
           "area_um2": 10753.8432
         },
         {
@@ -714,11 +696,11 @@
       "touches_crop_boundary": false
     },
     {
-      "id": "adc_top:5447",
+      "id": "adc_top:5606",
       "cell": "adc_top",
       "bbox_um": {
         "left": 294.71,
-        "bottom": -211.67,
+        "bottom": -218.035,
         "right": 525.14,
         "top": 435.845
       },
@@ -729,7 +711,7 @@
             67,
             20
           ],
-          "shape_count": 11,
+          "shape_count": 10,
           "area_um2": 5.725225
         },
         {
@@ -738,8 +720,8 @@
             68,
             20
           ],
-          "shape_count": 22,
-          "area_um2": 4.9464
+          "shape_count": 24,
+          "area_um2": 4.5005
         },
         {
           "name": "met2",
@@ -747,8 +729,8 @@
             69,
             20
           ],
-          "shape_count": 11,
-          "area_um2": 15.3139
+          "shape_count": 12,
+          "area_um2": 16.3015
         },
         {
           "name": "met3",
@@ -776,8 +758,8 @@
             67,
             44
           ],
-          "shape_count": 7,
-          "area_um2": 0.2023
+          "shape_count": 6,
+          "area_um2": 0.1734
         },
         {
           "name": "via1",
@@ -785,8 +767,8 @@
             68,
             44
           ],
-          "shape_count": 10,
-          "area_um2": 0.225
+          "shape_count": 11,
+          "area_um2": 0.2475
         },
         {
           "name": "via2",
@@ -823,7 +805,7 @@
       "x_um": 524.64,
       "y_um": 18.88,
       "found": true,
-      "component_id": "adc_top:5447"
+      "component_id": "adc_top:5606"
     },
     {
       "name": "bs_run",
@@ -831,7 +813,7 @@
       "x_um": 524.64,
       "y_um": -84.115,
       "found": true,
-      "component_id": "adc_top:5447"
+      "component_id": "adc_top:5606"
     },
     {
       "name": "bs_decimator_pin",
@@ -839,7 +821,7 @@
       "x_um": 522.505,
       "y_um": -187.105,
       "found": true,
-      "component_id": "adc_top:5447"
+      "component_id": "adc_top:5606"
     },
     {
       "name": "clk_modulator_pad",
@@ -919,7 +901,7 @@
       "x_um": 342.815,
       "y_um": -334.325,
       "found": true,
-      "component_id": "adc_top:62"
+      "component_id": "adc_top:61"
     },
     {
       "name": "VSSD_strap",
@@ -927,7 +909,7 @@
       "x_um": 342.815,
       "y_um": -347.925,
       "found": true,
-      "component_id": "adc_top:61"
+      "component_id": "adc_top:60"
     }
   ],
   "excerpt": "verbatim except that components carrying no rail label and named by no probe are omitted; component_count is the whole run's",
@@ -943,10 +925,10 @@
           "adc_top:0"
         ],
         "VDDD": [
-          "adc_top:62"
+          "adc_top:61"
         ],
         "VSSD": [
-          "adc_top:61"
+          "adc_top:60"
         ]
       },
       "analog_components": [
@@ -954,8 +936,8 @@
         "adc_top:1"
       ],
       "digital_components": [
-        "adc_top:61",
-        "adc_top:62"
+        "adc_top:60",
+        "adc_top:61"
       ],
       "merged_components": [],
       "pass": true
@@ -964,7 +946,7 @@
       "method": "klt components --probe at both ends and the middle of each crossing, at the shield's tie, walls and plane, and at each rail's labelled pin: probes share a component_id exactly when their metal is joined",
       "probes": {
         "bs_run": {
-          "component_id": "adc_top:5447",
+          "component_id": "adc_top:5606",
           "labels": [
             "A2",
             "B",
@@ -999,5 +981,5 @@
       "pass": true
     }
   },
-  "input_sha256": "cfbf0adf93fa2f6df30f06263699ef5c345b9fa3295835219f85ed995ffc4a0f"
+  "input_sha256": "b2a953aecea928200d214a5e39dbb21bd86c7acfac969f0cd6fe844e2b3b3d06"
 }

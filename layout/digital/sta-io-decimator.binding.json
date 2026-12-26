@@ -1,6 +1,6 @@
 {
   "sta_io_request.json": "cb8bb2d2721fd270df48cbbce1c91eb47dcdfa8ce896e03250e2b94f9391a8ba",
   "sta_io_control_request.json": "8df8106e2a89563573991ccafbd1266ee52707cc7a2f4378e8b47037db3b9ce9",
-  "sta-io-decimator.report.json": "4fe9b270ee53a833e55c15b85599292c5d1e92b28c28a82b599e993ff912b691",
-  "sta-io-decimator.negative-control.report.json": "407575f06a628cb66f92b8d24f7789600e53d7923fa9ebfdd6ba9a6fda31acb2"
+  "sta-io-decimator.report.json": "21e29f0158388113a180cbacfca40fb765b40c14faba8ffdc4f9aced50cf716d",
+  "sta-io-decimator.negative-control.report.json": "9c6dfc3e81627bb62ed27284d2548d912ceee4bd6797e281d3077785cb5960ac"
 }

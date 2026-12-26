@@ -17,7 +17,7 @@
     "decimator": {
       "file": "layout/digital/decimator.gds",
       "cell": "decimator",
-      "sha256": "211d42ef71f676bb26b16fb0feef6ed3db8fc9ec7c99033ce074e8a66458d676"
+      "sha256": "8bad7658eafd088e510ca96b8aae1c9537fa89340ae2c9aca934892b11896920"
     }
   },
   "placement": {
@@ -265,7 +265,7 @@
       "71/20": 6
     },
     "clearance_check": {
-      "foreign_shapes_in_window": 67,
+      "foreign_shapes_in_window": 59,
       "required_contacts": {
         "bs on decimator": 1,
         "bs on modulator": 2,
@@ -279,7 +279,7 @@
     }
   },
   "evidence": {
-    "stream_sha256": "cfbf0adf93fa2f6df30f06263699ef5c345b9fa3295835219f85ed995ffc4a0f",
+    "stream_sha256": "b2a953aecea928200d214a5e39dbb21bd86c7acfac969f0cd6fe844e2b3b3d06",
     "drc": {
       "method": "klt drc (sky130 deck) over the whole assembled stream: a marker within 2.0 um of any shape the top draws is the crossing's own and fails the flow; the rest are the partitions' own and are counted by region (none are left: the vendored comparator reports 0 alone, DR-018)",
       "guard_um": 2.0,
@@ -301,10 +301,10 @@
             "adc_top:0"
           ],
           "VDDD": [
-            "adc_top:62"
+            "adc_top:61"
           ],
           "VSSD": [
-            "adc_top:61"
+            "adc_top:60"
           ]
         },
         "analog_components": [
@@ -312,8 +312,8 @@
           "adc_top:1"
         ],
         "digital_components": [
-          "adc_top:61",
-          "adc_top:62"
+          "adc_top:60",
+          "adc_top:61"
         ],
         "merged_components": [],
         "pass": true
@@ -322,7 +322,7 @@
         "method": "klt components --probe at both ends and the middle of each crossing, at the shield's tie, walls and plane, and at each rail's labelled pin: probes share a component_id exactly when their metal is joined",
         "probes": {
           "bs_run": {
-            "component_id": "adc_top:5447",
+            "component_id": "adc_top:5606",
             "labels": [
               "A2",
               "B",
@@ -368,7 +368,7 @@
             "adc_top_bridged:0"
           ],
           "VDDD": [
-            "adc_top_bridged:61"
+            "adc_top_bridged:60"
           ],
           "VSSD": [
             "adc_top_bridged:0"
@@ -380,7 +380,7 @@
         ],
         "digital_components": [
           "adc_top_bridged:0",
-          "adc_top_bridged:61"
+          "adc_top_bridged:60"
         ],
         "merged_components": [
           "adc_top_bridged:0"

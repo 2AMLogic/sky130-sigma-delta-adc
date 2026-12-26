@@ -1,4 +1,4 @@
-# DR-020: The decimator's `din` minimum input delay is stated per corner group
+# DR-021: The decimator's `din` minimum input delay is stated per corner group
 
 - **Status**: proposed; ratified when the pull request carrying it (issue #562)
   is Judge-approved and merged
@@ -10,8 +10,9 @@
 ## Context
 
 DR-019 applies one `din` minimum, 1.0 ns, at all ten DR-008 corners. It is the
-earliest clock-to-bitstream edge at `ff`, 1.98 V, −40 °C. With it, hold at
-`din` is missed by 0.059 ns at `ss_100C_1v60` and 0.358 ns at `ss_n40C_1v60`.
+earliest clock-to-bitstream edge at `ff`, 1.98 V, −40 °C. On the layout
+re-routed in #569, that budget misses `din` hold by 0.021 ns at
+`ss_100C_1v60` and 0.309 ns at `ss_n40C_1v60`.
 
 [DR-008](DR-008-digital-timing-corners.md) declares those two libraries as
 stand-ins for `ss` at 1.62 V, 125 and −40 °C
@@ -67,25 +68,29 @@ records and writes `sta-io-din-decimator.{ss1v60,rest}.report.json`.
 
 ## Results
 
-Slack in ns, with parasitics, on the DEF and SPEF DR-019 timed. The first
-column is DR-019's report; the rest are this record's. The output columns are
-the worst of the 17 ports.
+Slack in ns on the re-routed DEF and nominal-interconnect SPEF from #569.
+The first slack column comes from DR-019 on that same layout. The output
+columns are the worst of the 17 ports.
 
 | Corner | `din` hold, DR-019 | `din` hold | `din` setup | `rst` setup | `rst` hold | outputs setup | outputs hold |
 |---|---|---|---|---|---|---|---|
-| `tt_025C_1v80` | 0.425 | 0.425 | 183.539 | 94.459 | 1.946 | 96.316 | 1.155 |
-| `tt_100C_1v80` | 0.447 | 0.447 | 183.516 | 94.581 | 1.977 | 96.353 | 1.165 |
-| `ss_100C_1v60` | -0.059 | 1.141 | 181.592 | 91.445 | 1.939 | 95.168 | 2.200 |
-| `ss_n40C_1v60` | -0.358 | 0.842 | 181.625 | 89.743 | 1.596 | 94.644 | 2.408 |
-| `ss_n40C_1v76` | 0.022 | 0.022 | 182.581 | 92.002 | 1.761 | 95.452 | 1.794 |
-| `ff_100C_1v65` | 0.541 | 0.541 | 183.805 | 95.142 | 1.990 | 96.568 | 0.969 |
-| `ff_n40C_1v65` | 0.470 | 0.470 | 183.778 | 94.766 | 1.923 | 96.430 | 1.007 |
-| `ff_n40C_1v76` | 0.544 | 0.544 | 183.965 | 95.187 | 1.955 | 96.584 | 0.890 |
-| `ff_100C_1v95` | 0.642 | 0.642 | 184.132 | 95.702 | 2.028 | 96.792 | 0.780 |
-| `ff_n40C_1v95` | 0.631 | 0.631 | 184.185 | 95.648 | 1.994 | 96.767 | 0.750 |
+| `tt_025C_1v80` | 0.449 | 0.449 | 183.523 | 95.191 | 1.830 | 96.330 | 1.131 |
+| `tt_100C_1v80` | 0.470 | 0.470 | 183.501 | 95.268 | 1.847 | 96.367 | 1.140 |
+| `ss_100C_1v60` | -0.021 | 1.179 | 181.568 | 92.982 | 1.692 | 95.187 | 2.160 |
+| `ss_n40C_1v60` | -0.309 | 0.891 | 181.595 | 91.943 | 1.471 | 94.668 | 2.376 |
+| `ss_n40C_1v76` | 0.060 | 0.060 | 182.553 | 93.492 | 1.645 | 95.472 | 1.767 |
+| `ff_100C_1v65` | 0.561 | 0.561 | 183.791 | 95.698 | 1.840 | 96.580 | 0.948 |
+| `ff_n40C_1v65` | 0.493 | 0.493 | 183.763 | 95.440 | 1.791 | 96.442 | 0.988 |
+| `ff_n40C_1v76` | 0.565 | 0.565 | 183.952 | 95.744 | 1.833 | 96.596 | 0.871 |
+| `ff_100C_1v95` | 0.659 | 0.659 | 184.120 | 96.114 | 1.895 | 96.802 | 0.762 |
+| `ff_n40C_1v95` | 0.649 | 0.649 | 184.173 | 96.080 | 1.882 | 96.778 | 0.732 |
 
-No setup or hold violation at any corner. `sta_io_request.json` and its report
-are unchanged, and still read −0.358 ns at `ss_n40C_1v60`: the negative control.
+Both runs report zero setup and hold violations across the ten corners under
+the assumptions below.
+
+As a historical negative control, the DR-019 request on the original DEF
+and SPEF from PR #563 gives −0.358 ns at `ss_n40C_1v60`. With the same request
+on the re-routed layout, the two hold violations in the first column persist.
 
 ## Assumptions of the hold budget
 
@@ -94,26 +99,23 @@ are unchanged, and still read −0.358 ns at `ss_n40C_1v60`: the negative contro
   `sta_io_request.json` does. Each hold slack above is therefore the whole
   allowance for jitter, on-chip variation on the decimator's propagated clock
   tree, and clock arrival difference between the two blocks.
-- **The tightest hold corner is `ss_n40C_1v76`, at 0.022 ns**, not either
-  `ss1v60` corner. An adverse effect larger than that fails it in this analysis.
+- **The tightest hold corner is `ss_n40C_1v76`, at 0.060 ns.** An adverse
+  timing shift larger than that would fail hold under this budget.
 - **The DR-015 crossing** is in no run. Its delay on `bs` adds to `din` hold
   slack at all ten corners; a later `clk` at the decimator than at the
   modulator subtracts from it at all ten. Neither is simulated, so no
   crossing allowance is counted at any corner.
-- **The 1.0 ns floor at `ss_n40C_1v76` is from `ff`**, and is likely
-  pessimistic there. No `bs` edge is recorded at `ss` near 1.76 V. The loop
-  bench's earliest `dp`/`dn` at `ss`, 1.80 V, −40 °C (a faster supply) is
-  2.031 ns. That is a sibling node, not `bs`, and no slack is claimed from it.
+- **The 1.0 ns floor at `ss_n40C_1v76` is from `ff`.** No `bs` edge is
+  recorded at `ss` near 1.76 V. The loop bench's earliest `dp`/`dn` at
+  `ss`, 1.80 V, −40 °C (a faster supply) is 2.031 ns. That is a sibling node
+  and contributes zero slack to this budget. The physical hold margin at
+  this corner remains unestablished.
 
-## What this record does not claim
+## Evidence scope
 
-- **Not a bound over all inputs.** The records show the comparator only the
-  overdrives the closed loop presented during them.
-- **Nothing about the crossing** or the modulator's layout parasitics (see
-  "Assumptions of the hold budget").
-- **Nothing new for `ss_n40C_1v76`.** Its 0.022 ns rests on the 1.0 ns floor
-  taken from `ff`.
-- **Not signoff of the boundary.** No T1 citation or verdict changes.
+The minima are samples from the overdrives observed during the closed-loop
+simulations. They support this boundary-budget analysis only. T1 items 5 and
+6 retain their existing evidence and verdicts.
 
 ## Alternatives considered
 

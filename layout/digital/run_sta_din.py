@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Block-boundary STA with a `din` minimum per corner group (DR-020; #562).
+"""Block-boundary STA with a `din` minimum per corner group (DR-021; #562).
 
     python3 layout/digital/run_sta_din.py            # klt sta, twice (needs openroad and the PDK)
     python3 layout/digital/run_sta_din.py --check    # the committed evidence still binds; no engine run
@@ -41,6 +41,7 @@ rs = io.rs
 RECORDS = tuple(rs.REPO / "sim/modulator-tran" / n for n in ("record.json", "record-long.json"))
 GROUPS = ("ss1v60", "rest")
 SS_1V60 = ("ss_100C_1v60", "ss_n40C_1v60")
+SS_1V60_SOURCES = {"ss/vclk=1.620_vdda=1.620V/125C", "ss/vclk=1.620_vdda=1.620V/-40C"}
 CLOCK_RISE_NS = 10.1      # the records' first rising 50 % crossing of clk
 PERIOD_NS = 195.3125
 BINDING = HERE / "sta-io-din-decimator.binding.json"
@@ -59,7 +60,7 @@ def source_edge(group: str) -> tuple:
     return min(((t * 1e9) % PERIOD_NS - CLOCK_RISE_NS, record.name, name)
                for record in RECORDS
                for name, corner in json.loads(record.read_text())["corners"].items()
-               if group == "rest" or name.startswith("ss/")
+               if group == "rest" or name in SS_1V60_SOURCES
                for t in corner["bs_edge_times_s"])
 
 

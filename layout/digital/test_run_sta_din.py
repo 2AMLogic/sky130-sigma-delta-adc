@@ -1,4 +1,4 @@
-"""Tests for the measured-minimum `din` STA evidence (DR-020; issue #562). Run:
+"""Tests for the simulated-minimum `din` STA evidence (DR-021; issue #562). Run:
 python3 -I -m unittest discover -s layout/digital -p 'test_*.py'
 
 No klt, no OpenROAD, no PDK: committed requests, reports and records, and
@@ -7,7 +7,9 @@ mutated copies of them.
 import json
 import pathlib
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -15,7 +17,7 @@ sys.path.insert(0, str(HERE))
 import run_sta_din as din  # noqa: E402
 
 io = din.io
-DR = din.rs.REPO / "spec/decisions/DR-020-din-min-delay-per-process.md"
+DR = din.rs.REPO / "spec/decisions/DR-021-din-min-delay-per-process.md"
 
 
 def load(path):
@@ -54,13 +56,21 @@ class CommittedEvidence(unittest.TestCase):
             self.assertEqual((corner["setup_violation_count"], corner["hold_violation_count"]),
                              (0, 0), name)
 
-    def test_only_din_hold_moved_from_the_dr_019_report(self):
-        for name, old in corners([io.REPORT]).items():
-            for port in io.PORTS:
-                for side in ("setup", "hold"):
-                    if (port, side) != ("din", "hold"):
-                        self.assertEqual(self.new[name]["port_paths"][port][side]["slack_ns"],
-                                         old["port_paths"][port][side]["slack_ns"], f"{name} {port} {side}")
+    def test_the_din_hold_gain_matches_the_request(self):
+        old = corners([io.REPORT])
+        baseline_min = load(io.REQUEST)["constraints"]["input_delays"]["din"]["min_ns"]
+        for group in din.GROUPS:
+            delta = din.din_min_ns(group) - baseline_min
+            for name in din.group_corners(group):
+                for port in io.PORTS:
+                    for side in ("setup", "hold"):
+                        with self.subTest(corner=name, port=port, side=side):
+                            before = old[name]["port_paths"][port][side]["slack_ns"]
+                            after = self.new[name]["port_paths"][port][side]["slack_ns"]
+                            if (port, side) == ("din", "hold"):
+                                self.assertAlmostEqual(after - before, delta, places=4)
+                            else:
+                                self.assertEqual(after, before)
 
     def test_the_record_s_table(self):
         text = DR.read_text()
@@ -85,8 +95,12 @@ class CommittedEvidence(unittest.TestCase):
 
     def test_the_tightest_hold_corner(self):
         slack, name = min((c["port_paths"]["din"]["hold"]["slack_ns"], n) for n, c in self.new.items())
-        self.assertEqual((name, round(slack, 3)), ("ss_n40C_1v76", 0.022))
+        self.assertEqual((name, round(slack, 3)), ("ss_n40C_1v76", 0.060))
+        self.assertEqual((slack, name),
+                         min((c["worst_hold_slack_ns"], n) for n, c in self.new.items()))
         self.assertIn(f"`{name}`, at {slack:.3f} ns", DR.read_text())
+        layout_readme = (din.rs.REPO / "layout/README.md").read_text()
+        self.assertIn(f"{slack:.3f} ns at `{name}`", layout_readme)
 
     def test_the_record_s_dp_dn_figures(self):
         """The loop bench's clk-to-dp/dn delays the record cites (a sibling of bs)."""
@@ -112,6 +126,18 @@ class CommittedEvidence(unittest.TestCase):
         self.assertEqual({g: din.din_min_ns(g) for g in din.GROUPS}, {"ss1v60": 2.2, "rest": 1.0})
         self.assertEqual(din.source_edge("ss1v60")[2], "ss/vclk=1.620_vdda=1.620V/-40C")
         self.assertEqual(din.group_corners("ss1v60"), ["ss_100C_1v60", "ss_n40C_1v60"])
+
+    def test_only_the_dr_008_stand_ins_supply_the_ss1v60_minimum(self):
+        slow_edge = din.source_edge("ss1v60")
+        record = load(din.RECORDS[0])
+        other_ss_corner = "ss/vclk=1.760_vdda=1.760V/-40C"
+        record["corners"][other_ss_corner] = {"bs_edge_times_s": [11e-9]}
+        with tempfile.TemporaryDirectory() as directory:
+            extra = pathlib.Path(directory) / din.RECORDS[0].name
+            extra.write_text(json.dumps(record))
+            with patch.object(din, "RECORDS", (extra, din.RECORDS[1])):
+                self.assertEqual(din.source_edge("ss1v60"), slow_edge)
+                self.assertEqual(din.source_edge("rest")[2], other_ss_corner)
 
     def test_the_stand_in_map_still_reads_the_same(self):
         text = (din.rs.REPO / "layout/README.md").read_text()

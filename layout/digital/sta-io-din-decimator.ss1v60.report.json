@@ -50,13 +50,13 @@
         "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
         "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
         "via": "artifact-broker",
-        "synced": "2026-12-11T08:36:34Z"
+        "synced": "2026-11-23T07:17:37Z"
       },
       "store_layout": "manager_family"
     },
     "deck": null,
     "input": {
-      "content_hash": "sha256:4b5debdec2dfa7f4420e36bbeb1568963e0f0d4cc764183400563cee5e4ad890",
+      "content_hash": "sha256:4a1882a2613eb8992d664423c6e93930394be88a60e8f2b18521ee93a53974ca",
       "role": "layout"
     }
   },
@@ -64,43 +64,43 @@
     {
       "corner": "ss_100C_1v60",
       "engine_log": {
-        "invocation_id": "3f11837d98f846dfb37c2703fed61c70",
+        "invocation_id": "1910f4902cc14b869dfca437056938fc",
         "script_name": "sta_decimator__ss_100C_1v60.tcl",
         "script_path": {
           "path": "layout/digital/.klt/sta/sta_decimator__ss_100C_1v60.tcl",
           "scope": "repo"
         },
-        "script_sha256": "e5b438e381a124a9f0cda14e4fbf127737ad0dadcc8f850052279020065cb9f0",
+        "script_sha256": "30de9379cd82353f3f25b7b01ddc7e213d55a0093d0211a0adc005c3a2331953",
         "metrics_path": {
           "path": "layout/digital/.klt/sta/decimator__ss_100C_1v60_metrics.json",
           "scope": "repo"
         },
         "outcome": "exited",
         "returncode": 0,
-        "container_id": "d88ca6eb2dc4b036d08ed2fef9373eb779385b6e2e2286225b2d7545ba4ddbdf",
+        "container_id": null,
         "directory": {
-          "path": "layout/digital/.klt/sta/openroad-logs/3f11837d98f846dfb37c2703fed61c70",
+          "path": "layout/digital/.klt/sta/openroad-logs/1910f4902cc14b869dfca437056938fc",
           "scope": "repo"
         },
         "stdout_path": {
-          "path": "layout/digital/.klt/sta/openroad-logs/3f11837d98f846dfb37c2703fed61c70/stdout.log",
+          "path": "layout/digital/.klt/sta/openroad-logs/1910f4902cc14b869dfca437056938fc/stdout.log",
           "scope": "repo"
         },
         "stderr_path": {
-          "path": "layout/digital/.klt/sta/openroad-logs/3f11837d98f846dfb37c2703fed61c70/stderr.log",
+          "path": "layout/digital/.klt/sta/openroad-logs/1910f4902cc14b869dfca437056938fc/stderr.log",
           "scope": "repo"
         },
         "metadata_path": {
-          "path": "layout/digital/.klt/sta/openroad-logs/3f11837d98f846dfb37c2703fed61c70/invocation.json",
+          "path": "layout/digital/.klt/sta/openroad-logs/1910f4902cc14b869dfca437056938fc/invocation.json",
           "scope": "repo"
         },
         "retention_errors": []
       },
-      "worst_slack_ns": 91.4454,
+      "worst_slack_ns": 92.9819,
       "total_negative_slack_ns": 0,
-      "worst_hold_slack_ns": 0.94406,
+      "worst_hold_slack_ns": 0.93466,
       "total_negative_hold_slack_ns": 0,
-      "fmax_mhz": 9.6277,
+      "fmax_mhz": 9.7722,
       "timing_status": "constrained",
       "constraint_completeness": {
         "status": "complete",
@@ -137,8 +137,8 @@
         "check_type": "setup",
         "engine_check_role": "setup",
         "startpoint": "rst",
-        "endpoint": "_8740_/D",
-        "slack_ns": 91.44541,
+        "endpoint": "_9016_/D",
+        "slack_ns": 92.98187,
         "consistent_with_aggregate": true,
         "reason": null
       },
@@ -148,7 +148,7 @@
         "engine_check_role": "hold",
         "startpoint": "_9239_/Q",
         "endpoint": "_9239_/D",
-        "slack_ns": 0.94406,
+        "slack_ns": 0.93466,
         "consistent_with_aggregate": true,
         "reason": null
       },
@@ -160,8 +160,8 @@
             "check_type": "setup",
             "engine_check_role": "setup",
             "startpoint": "rst",
-            "endpoint": "_8740_/D",
-            "slack_ns": 91.44541
+            "endpoint": "_9016_/D",
+            "slack_ns": 92.98187
           }
         ],
         "hold": [
@@ -170,12 +170,12 @@
             "engine_check_role": "hold",
             "startpoint": "_9239_/Q",
             "endpoint": "_9239_/D",
-            "slack_ns": 0.94406
+            "slack_ns": 0.93466
           }
         ]
       },
-      "clock_skew_ns": 0.07847,
-      "estimated_power_mw": 0.3008,
+      "clock_skew_ns": 0.07687,
+      "estimated_power_mw": 0.3061,
       "power_basis": {
         "activity_source": "engine_default",
         "activity": null,
@@ -191,7 +191,7 @@
             "engine_check_role": "setup",
             "startpoint": "din",
             "endpoint": "_9449_/D",
-            "slack_ns": 181.59153,
+            "slack_ns": 181.56834,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -201,7 +201,7 @@
             "engine_check_role": "hold",
             "startpoint": "din",
             "endpoint": "_9433_/D",
-            "slack_ns": 1.14052,
+            "slack_ns": 1.17915,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -213,8 +213,8 @@
             "check_type": "setup",
             "engine_check_role": "setup",
             "startpoint": "rst",
-            "endpoint": "_8740_/D",
-            "slack_ns": 91.44541,
+            "endpoint": "_9016_/D",
+            "slack_ns": 92.98187,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -223,8 +223,8 @@
             "check_type": "hold",
             "engine_check_role": "hold",
             "startpoint": "rst",
-            "endpoint": "_9254_/D",
-            "slack_ns": 1.93945,
+            "endpoint": "_9341_/D",
+            "slack_ns": 1.69162,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -237,7 +237,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9451_/Q",
             "endpoint": "dout[0]",
-            "slack_ns": 95.18246,
+            "slack_ns": 95.20987,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -247,7 +247,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9451_/Q",
             "endpoint": "dout[0]",
-            "slack_ns": 2.21989,
+            "slack_ns": 2.19294,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -260,7 +260,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9452_/Q",
             "endpoint": "dout[1]",
-            "slack_ns": 95.17609,
+            "slack_ns": 95.21877,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -270,7 +270,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9452_/Q",
             "endpoint": "dout[1]",
-            "slack_ns": 2.22378,
+            "slack_ns": 2.18151,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -283,7 +283,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9453_/Q",
             "endpoint": "dout[2]",
-            "slack_ns": 95.1919,
+            "slack_ns": 95.2288,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -293,7 +293,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9453_/Q",
             "endpoint": "dout[2]",
-            "slack_ns": 2.21413,
+            "slack_ns": 2.17539,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -306,7 +306,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9454_/Q",
             "endpoint": "dout[3]",
-            "slack_ns": 95.18123,
+            "slack_ns": 95.20522,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -316,7 +316,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9454_/Q",
             "endpoint": "dout[3]",
-            "slack_ns": 2.21781,
+            "slack_ns": 2.19598,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -329,7 +329,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9455_/Q",
             "endpoint": "dout[4]",
-            "slack_ns": 95.17385,
+            "slack_ns": 95.23126,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -339,7 +339,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9455_/Q",
             "endpoint": "dout[4]",
-            "slack_ns": 2.22231,
+            "slack_ns": 2.17389,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -352,7 +352,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9456_/Q",
             "endpoint": "dout[5]",
-            "slack_ns": 95.18915,
+            "slack_ns": 95.22414,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -362,7 +362,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9456_/Q",
             "endpoint": "dout[5]",
-            "slack_ns": 2.2158,
+            "slack_ns": 2.17824,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -375,7 +375,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9457_/Q",
             "endpoint": "dout[6]",
-            "slack_ns": 95.1817,
+            "slack_ns": 95.19155,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -385,7 +385,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9457_/Q",
             "endpoint": "dout[6]",
-            "slack_ns": 2.20693,
+            "slack_ns": 2.20431,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -398,7 +398,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9458_/Q",
             "endpoint": "dout[7]",
-            "slack_ns": 95.17405,
+            "slack_ns": 95.1875,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -408,7 +408,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9458_/Q",
             "endpoint": "dout[7]",
-            "slack_ns": 2.21159,
+            "slack_ns": 2.20679,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -421,7 +421,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9459_/Q",
             "endpoint": "dout[8]",
-            "slack_ns": 95.19063,
+            "slack_ns": 95.21929,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -431,7 +431,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9459_/Q",
             "endpoint": "dout[8]",
-            "slack_ns": 2.21308,
+            "slack_ns": 2.18719,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -444,7 +444,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9460_/Q",
             "endpoint": "dout[9]",
-            "slack_ns": 95.18146,
+            "slack_ns": 95.23053,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -454,7 +454,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9460_/Q",
             "endpoint": "dout[9]",
-            "slack_ns": 2.22029,
+            "slack_ns": 2.17575,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -467,7 +467,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9461_/Q",
             "endpoint": "dout[10]",
-            "slack_ns": 95.1885,
+            "slack_ns": 95.22226,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -477,7 +477,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9461_/Q",
             "endpoint": "dout[10]",
-            "slack_ns": 2.20279,
+            "slack_ns": 2.17938,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -490,7 +490,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9462_/Q",
             "endpoint": "dout[11]",
-            "slack_ns": 95.16886,
+            "slack_ns": 95.18737,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -500,7 +500,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9462_/Q",
             "endpoint": "dout[11]",
-            "slack_ns": 2.22536,
+            "slack_ns": 2.20686,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -513,7 +513,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9463_/Q",
             "endpoint": "dout[12]",
-            "slack_ns": 95.16763,
+            "slack_ns": 95.19123,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -523,7 +523,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9463_/Q",
             "endpoint": "dout[12]",
-            "slack_ns": 2.2261,
+            "slack_ns": 2.20451,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -536,7 +536,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9464_/Q",
             "endpoint": "dout[13]",
-            "slack_ns": 95.18803,
+            "slack_ns": 95.22689,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -546,7 +546,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9464_/Q",
             "endpoint": "dout[13]",
-            "slack_ns": 2.21649,
+            "slack_ns": 2.17656,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -559,7 +559,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9465_/Q",
             "endpoint": "dout[14]",
-            "slack_ns": 95.18932,
+            "slack_ns": 95.20878,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -569,7 +569,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9465_/Q",
             "endpoint": "dout[14]",
-            "slack_ns": 2.21388,
+            "slack_ns": 2.19361,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -582,7 +582,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9466_/Q",
             "endpoint": "dout[15]",
-            "slack_ns": 95.1708,
+            "slack_ns": 95.19769,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -592,7 +592,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9466_/Q",
             "endpoint": "dout[15]",
-            "slack_ns": 2.22417,
+            "slack_ns": 2.19438,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -605,7 +605,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9450_/Q",
             "endpoint": "dout_valid",
-            "slack_ns": 95.21119,
+            "slack_ns": 95.25485,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -615,30 +615,30 @@
             "engine_check_role": "output hold",
             "startpoint": "_9450_/Q",
             "endpoint": "dout_valid",
-            "slack_ns": 2.20048,
+            "slack_ns": 2.16045,
             "consistent_with_aggregate": null,
             "reason": null
           }
         }
       },
       "spef_annotation": {
-        "nets_annotated": 5238,
-        "nets_total": 5238,
-        "design_nets_annotated": 5238,
-        "design_nets_total": 5238,
+        "nets_annotated": 5307,
+        "nets_total": 5307,
+        "design_nets_annotated": 5307,
+        "design_nets_total": 5307,
         "design_nets_missing_sample": [],
         "reader_warning_count": 0,
         "reader_warning_sample": [],
-        "unannotated_driver_count": 95,
+        "unannotated_driver_count": 92,
         "partially_unannotated_driver_count": 0,
-        "floating_driver_count": 95,
+        "floating_driver_count": 92,
         "floating_driver_sample": [
           "clkload0/Y",
           "clkload1/Y",
-          "clkload10/X",
+          "clkload10/Y",
           "clkload11/Y",
-          "clkload12/Y",
-          "clkload13/Y",
+          "clkload12/X",
+          "clkload13/X",
           "clkload14/Y",
           "clkload15/Y",
           "clkload16/Y",
@@ -664,11 +664,11 @@
       "electrical_checks": {
         "parasitics_source": "spef",
         "max_transition": {
-          "coverage": "unsupported",
+          "coverage": "checked",
           "limit_source": "liberty",
           "unit": "ns",
-          "violation_count": null,
-          "net_count": null,
+          "violation_count": 0,
+          "net_count": 0,
           "worst_excess": null,
           "worst_pin": null
         },
@@ -676,10 +676,10 @@
           "coverage": "checked",
           "limit_source": "liberty",
           "unit": "pF",
-          "violation_count": 16,
-          "net_count": 16,
-          "worst_excess": 0.07427,
-          "worst_pin": "place93/X"
+          "violation_count": 0,
+          "net_count": 0,
+          "worst_excess": null,
+          "worst_pin": null
         },
         "min_pulse_width": {
           "coverage": "checked",
@@ -700,10 +700,10 @@
       },
       "clock_propagation": {
         "clock_sinks": 925,
-        "max_network_latency_ns": 1.328301,
+        "max_network_latency_ns": 1.314655,
         "clock_sinks_sample": [
-          "_9121_/CLK",
-          "_8709_/CLK"
+          "_9036_/CLK",
+          "_8990_/CLK"
         ]
       },
       "sdf": null,
@@ -720,43 +720,43 @@
     {
       "corner": "ss_n40C_1v60",
       "engine_log": {
-        "invocation_id": "35c96bed66d14ff7b876d3a8e91676ee",
+        "invocation_id": "f1317e2c05b74481be3b799e322d3556",
         "script_name": "sta_decimator__ss_n40C_1v60.tcl",
         "script_path": {
           "path": "layout/digital/.klt/sta/sta_decimator__ss_n40C_1v60.tcl",
           "scope": "repo"
         },
-        "script_sha256": "00e1a086f6680f95251ed129dc1aa4b730df44bbf8c31e88e00e65c569e92e9c",
+        "script_sha256": "89dedadc932ee99af7246c0449469e0739745dd3c4e2151e71bb1e64b589f40b",
         "metrics_path": {
           "path": "layout/digital/.klt/sta/decimator__ss_n40C_1v60_metrics.json",
           "scope": "repo"
         },
         "outcome": "exited",
         "returncode": 0,
-        "container_id": "716d386cf511e5490d688c9bcacf2397a95be3b87c5ac2d27c1c863e3efcfb9a",
+        "container_id": null,
         "directory": {
-          "path": "layout/digital/.klt/sta/openroad-logs/35c96bed66d14ff7b876d3a8e91676ee",
+          "path": "layout/digital/.klt/sta/openroad-logs/f1317e2c05b74481be3b799e322d3556",
           "scope": "repo"
         },
         "stdout_path": {
-          "path": "layout/digital/.klt/sta/openroad-logs/35c96bed66d14ff7b876d3a8e91676ee/stdout.log",
+          "path": "layout/digital/.klt/sta/openroad-logs/f1317e2c05b74481be3b799e322d3556/stdout.log",
           "scope": "repo"
         },
         "stderr_path": {
-          "path": "layout/digital/.klt/sta/openroad-logs/35c96bed66d14ff7b876d3a8e91676ee/stderr.log",
+          "path": "layout/digital/.klt/sta/openroad-logs/f1317e2c05b74481be3b799e322d3556/stderr.log",
           "scope": "repo"
         },
         "metadata_path": {
-          "path": "layout/digital/.klt/sta/openroad-logs/35c96bed66d14ff7b876d3a8e91676ee/invocation.json",
+          "path": "layout/digital/.klt/sta/openroad-logs/f1317e2c05b74481be3b799e322d3556/invocation.json",
           "scope": "repo"
         },
         "retention_errors": []
       },
-      "worst_slack_ns": 89.7427,
+      "worst_slack_ns": 91.9426,
       "total_negative_slack_ns": 0,
-      "worst_hold_slack_ns": 0.84152,
+      "worst_hold_slack_ns": 0.891,
       "total_negative_hold_slack_ns": 0,
-      "fmax_mhz": 9.4724,
+      "fmax_mhz": 9.674,
       "timing_status": "constrained",
       "constraint_completeness": {
         "status": "complete",
@@ -793,8 +793,8 @@
         "check_type": "setup",
         "engine_check_role": "setup",
         "startpoint": "rst",
-        "endpoint": "_8740_/D",
-        "slack_ns": 89.74271,
+        "endpoint": "_9016_/D",
+        "slack_ns": 91.94262,
         "consistent_with_aggregate": true,
         "reason": null
       },
@@ -804,7 +804,7 @@
         "engine_check_role": "hold",
         "startpoint": "din",
         "endpoint": "_9433_/D",
-        "slack_ns": 0.84152,
+        "slack_ns": 0.891,
         "consistent_with_aggregate": true,
         "reason": null
       },
@@ -816,8 +816,8 @@
             "check_type": "setup",
             "engine_check_role": "setup",
             "startpoint": "rst",
-            "endpoint": "_8740_/D",
-            "slack_ns": 89.74271
+            "endpoint": "_9016_/D",
+            "slack_ns": 91.94262
           }
         ],
         "hold": [
@@ -826,12 +826,12 @@
             "engine_check_role": "hold",
             "startpoint": "din",
             "endpoint": "_9433_/D",
-            "slack_ns": 0.84152
+            "slack_ns": 0.891
           }
         ]
       },
-      "clock_skew_ns": 0.11557,
-      "estimated_power_mw": 0.2663,
+      "clock_skew_ns": 0.10519,
+      "estimated_power_mw": 0.2708,
       "power_basis": {
         "activity_source": "engine_default",
         "activity": null,
@@ -847,7 +847,7 @@
             "engine_check_role": "setup",
             "startpoint": "din",
             "endpoint": "_9449_/D",
-            "slack_ns": 181.62508,
+            "slack_ns": 181.59544,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -857,7 +857,7 @@
             "engine_check_role": "hold",
             "startpoint": "din",
             "endpoint": "_9433_/D",
-            "slack_ns": 0.84152,
+            "slack_ns": 0.891,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -869,8 +869,8 @@
             "check_type": "setup",
             "engine_check_role": "setup",
             "startpoint": "rst",
-            "endpoint": "_8740_/D",
-            "slack_ns": 89.74271,
+            "endpoint": "_9016_/D",
+            "slack_ns": 91.94262,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -879,8 +879,8 @@
             "check_type": "hold",
             "engine_check_role": "hold",
             "startpoint": "rst",
-            "endpoint": "_9254_/D",
-            "slack_ns": 1.59614,
+            "endpoint": "_9341_/D",
+            "slack_ns": 1.47076,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -893,7 +893,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9451_/Q",
             "endpoint": "dout[0]",
-            "slack_ns": 94.66377,
+            "slack_ns": 94.69844,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -903,7 +903,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9451_/Q",
             "endpoint": "dout[0]",
-            "slack_ns": 2.44285,
+            "slack_ns": 2.40926,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -916,7 +916,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9452_/Q",
             "endpoint": "dout[1]",
-            "slack_ns": 94.65516,
+            "slack_ns": 94.71017,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -926,7 +926,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9452_/Q",
             "endpoint": "dout[1]",
-            "slack_ns": 2.44585,
+            "slack_ns": 2.39178,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -939,7 +939,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9453_/Q",
             "endpoint": "dout[2]",
-            "slack_ns": 94.67653,
+            "slack_ns": 94.72372,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -949,7 +949,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9453_/Q",
             "endpoint": "dout[2]",
-            "slack_ns": 2.43839,
+            "slack_ns": 2.38705,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -962,7 +962,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9454_/Q",
             "endpoint": "dout[3]",
-            "slack_ns": 94.66226,
+            "slack_ns": 94.69258,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -972,7 +972,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9454_/Q",
             "endpoint": "dout[3]",
-            "slack_ns": 2.43686,
+            "slack_ns": 2.41141,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -985,7 +985,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9455_/Q",
             "endpoint": "dout[4]",
-            "slack_ns": 94.65229,
+            "slack_ns": 94.72705,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -995,7 +995,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9455_/Q",
             "endpoint": "dout[4]",
-            "slack_ns": 2.44034,
+            "slack_ns": 2.38588,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -1008,7 +1008,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9456_/Q",
             "endpoint": "dout[5]",
-            "slack_ns": 94.67282,
+            "slack_ns": 94.71742,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -1018,7 +1018,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9456_/Q",
             "endpoint": "dout[5]",
-            "slack_ns": 2.43968,
+            "slack_ns": 2.38925,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -1031,7 +1031,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9457_/Q",
             "endpoint": "dout[6]",
-            "slack_ns": 94.66427,
+            "slack_ns": 94.67412,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -1041,7 +1041,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9457_/Q",
             "endpoint": "dout[6]",
-            "slack_ns": 2.41133,
+            "slack_ns": 2.41786,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -1054,7 +1054,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9458_/Q",
             "endpoint": "dout[7]",
-            "slack_ns": 94.65393,
+            "slack_ns": 94.66864,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -1064,7 +1064,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9458_/Q",
             "endpoint": "dout[7]",
-            "slack_ns": 2.41493,
+            "slack_ns": 2.41977,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -1077,7 +1077,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9459_/Q",
             "endpoint": "dout[8]",
-            "slack_ns": 94.67426,
+            "slack_ns": 94.71118,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -1087,7 +1087,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9459_/Q",
             "endpoint": "dout[8]",
-            "slack_ns": 2.4354,
+            "slack_ns": 2.40481,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -1100,7 +1100,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9460_/Q",
             "endpoint": "dout[9]",
-            "slack_ns": 94.66248,
+            "slack_ns": 94.72605,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -1110,7 +1110,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9460_/Q",
             "endpoint": "dout[9]",
-            "slack_ns": 2.44279,
+            "slack_ns": 2.38945,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -1123,7 +1123,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9461_/Q",
             "endpoint": "dout[10]",
-            "slack_ns": 94.67347,
+            "slack_ns": 94.71489,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -1133,7 +1133,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9461_/Q",
             "endpoint": "dout[10]",
-            "slack_ns": 2.40813,
+            "slack_ns": 2.39013,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -1146,7 +1146,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9462_/Q",
             "endpoint": "dout[11]",
-            "slack_ns": 94.64554,
+            "slack_ns": 94.66847,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -1156,7 +1156,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9462_/Q",
             "endpoint": "dout[11]",
-            "slack_ns": 2.44269,
+            "slack_ns": 2.41983,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -1169,7 +1169,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9463_/Q",
             "endpoint": "dout[12]",
-            "slack_ns": 94.64387,
+            "slack_ns": 94.67368,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -1179,7 +1179,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9463_/Q",
             "endpoint": "dout[12]",
-            "slack_ns": 2.44327,
+            "slack_ns": 2.41801,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -1192,7 +1192,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9464_/Q",
             "endpoint": "dout[13]",
-            "slack_ns": 94.67129,
+            "slack_ns": 94.72114,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -1202,7 +1202,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9464_/Q",
             "endpoint": "dout[13]",
-            "slack_ns": 2.44022,
+            "slack_ns": 2.38795,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -1215,7 +1215,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9465_/Q",
             "endpoint": "dout[14]",
-            "slack_ns": 94.67249,
+            "slack_ns": 94.69696,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -1225,7 +1225,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9465_/Q",
             "endpoint": "dout[14]",
-            "slack_ns": 2.43602,
+            "slack_ns": 2.40977,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -1238,7 +1238,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9466_/Q",
             "endpoint": "dout[15]",
-            "slack_ns": 94.64816,
+            "slack_ns": 94.68167,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -1248,7 +1248,7 @@
             "engine_check_role": "output hold",
             "startpoint": "_9466_/Q",
             "endpoint": "dout[15]",
-            "slack_ns": 2.44178,
+            "slack_ns": 2.40173,
             "consistent_with_aggregate": null,
             "reason": null
           }
@@ -1261,7 +1261,7 @@
             "engine_check_role": "output setup",
             "startpoint": "_9450_/Q",
             "endpoint": "dout_valid",
-            "slack_ns": 94.70058,
+            "slack_ns": 94.75675,
             "consistent_with_aggregate": null,
             "reason": null
           },
@@ -1271,30 +1271,30 @@
             "engine_check_role": "output hold",
             "startpoint": "_9450_/Q",
             "endpoint": "dout_valid",
-            "slack_ns": 2.42434,
+            "slack_ns": 2.37638,
             "consistent_with_aggregate": null,
             "reason": null
           }
         }
       },
       "spef_annotation": {
-        "nets_annotated": 5238,
-        "nets_total": 5238,
-        "design_nets_annotated": 5238,
-        "design_nets_total": 5238,
+        "nets_annotated": 5307,
+        "nets_total": 5307,
+        "design_nets_annotated": 5307,
+        "design_nets_total": 5307,
         "design_nets_missing_sample": [],
         "reader_warning_count": 0,
         "reader_warning_sample": [],
-        "unannotated_driver_count": 95,
+        "unannotated_driver_count": 92,
         "partially_unannotated_driver_count": 0,
-        "floating_driver_count": 95,
+        "floating_driver_count": 92,
         "floating_driver_sample": [
           "clkload0/Y",
           "clkload1/Y",
-          "clkload10/X",
+          "clkload10/Y",
           "clkload11/Y",
-          "clkload12/Y",
-          "clkload13/Y",
+          "clkload12/X",
+          "clkload13/X",
           "clkload14/Y",
           "clkload15/Y",
           "clkload16/Y",
@@ -1320,22 +1320,22 @@
       "electrical_checks": {
         "parasitics_source": "spef",
         "max_transition": {
-          "coverage": "unsupported",
+          "coverage": "checked",
           "limit_source": "liberty",
           "unit": "ns",
-          "violation_count": null,
-          "net_count": null,
-          "worst_excess": null,
-          "worst_pin": null
+          "violation_count": 11,
+          "net_count": 1,
+          "worst_excess": 0.10327,
+          "worst_pin": "_4584_/B"
         },
         "max_capacitance": {
           "coverage": "checked",
           "limit_source": "liberty",
           "unit": "pF",
-          "violation_count": 45,
-          "net_count": 45,
-          "worst_excess": 0.14519,
-          "worst_pin": "place93/X"
+          "violation_count": 1,
+          "net_count": 1,
+          "worst_excess": 0.00405,
+          "worst_pin": "_4583_/X"
         },
         "min_pulse_width": {
           "coverage": "checked",
@@ -1356,10 +1356,10 @@
       },
       "clock_propagation": {
         "clock_sinks": 925,
-        "max_network_latency_ns": 1.615757,
+        "max_network_latency_ns": 1.598053,
         "clock_sinks_sample": [
-          "_9121_/CLK",
-          "_8709_/CLK"
+          "_9036_/CLK",
+          "_8990_/CLK"
         ]
       },
       "sdf": null,
@@ -1374,5 +1374,5 @@
       }
     }
   ],
-  "spef_content_hash": "sha256:6e4fcf1d7adb7b83b607206ac8e7642504574bc82bf953e3475de2f2c0596c64"
+  "spef_content_hash": "sha256:a4acf0c7e1ce944caa672fcc5b3265937c1d746282405541294897942538cd1d"
 }

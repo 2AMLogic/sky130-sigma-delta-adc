@@ -24,8 +24,8 @@
     "clock_period_ns": 195.3125,
     "propagated_clock": true,
     "power_activity": {
-      "activity": 0.30842407319817133,
-      "duty": 0.48911946925432104
+      "activity": 0.3169012042736805,
+      "duty": 0.48653254962888787
     }
   }
 }
