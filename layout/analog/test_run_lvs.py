@@ -23,8 +23,8 @@ corrupt:
 - the scratch compare and the native check ``layout/top/run_lvs.py`` runs
   through this driver too (issue #575), with klt stubbed: the combine flake
   is retried until a verdict or the limit and no other inconclusive is,
-  output that is no report passes klt's stderr on, and drift stops
-  ``--check`` before klt is invoked.
+  invalid JSON passes klt's stderr on, and drift stops ``--check`` and
+  ``--rerun`` before klt is resolved.
 """
 import contextlib
 import hashlib
@@ -395,7 +395,7 @@ class TheSharedDispatch(unittest.TestCase):
                 report, calls, _ = self.compare(verdict, {"status": "match"})
                 self.assertEqual((report, len(calls)), (verdict, 1))
 
-    def test_output_that_is_no_report_passes_klts_stderr_on(self):
+    def test_invalid_json_passes_klts_stderr_on(self):
         for stdout in ("Traceback (most recent call last): ", ""):
             with self.subTest(stdout=stdout):
                 klt = Klt((stdout, "klt: boom", 1))
@@ -427,22 +427,23 @@ class TheSharedDispatch(unittest.TestCase):
                 klt = Klt(("", "", code))
                 with self.subTest(rerun=rerun, code=code), \
                         mock.patch.object(rl.subprocess, "run", klt):
-                    self.assertEqual(rl.native_check(["klt"], rl.REPORT, [], rerun=rerun),
+                    self.assertEqual(rl.native_check(rl.REPORT, [], rerun=rerun, explicit="klt"),
                                      code)
                 self.assertEqual(klt.calls, [(
                     ["klt", "lvs", "--check", rl.REPORT.name, *(["--rerun"] if rerun else [])],
                     HERE, {})])
 
     def test_drift_stops_the_check_before_klt_is_invoked(self):
-        klt = Klt()
-        err = io.StringIO()
-        with mock.patch.object(rl.subprocess, "run", klt), \
-                contextlib.redirect_stderr(err), \
+        with mock.patch.object(rl.subprocess, "run", Klt()), \
+                mock.patch.object(rl, "pinned_klt") as resolve, \
                 mock.patch.object(rl, "reference_drift", return_value=["stale reference"]):
-            self.assertEqual(rl.main(["--check", "--klt", "klt"]), 3)
-            self.assertEqual(rl.main(["--rerun", "--klt", "klt"]), 3)
-        self.assertEqual(err.getvalue(), "reference drift: stale reference\n" * 2)
-        self.assertEqual(klt.calls, [])
+            for mode in ("--check", "--rerun"):
+                for override in ([], ["--klt", "klt"]):
+                    with self.subTest(mode=mode, override=override), \
+                            contextlib.redirect_stderr(io.StringIO()) as err:
+                        self.assertEqual(rl.main([mode, *override]), 3)
+                        self.assertEqual(err.getvalue(), "reference drift: stale reference\n")
+        resolve.assert_not_called()
 
 
 if __name__ == "__main__":

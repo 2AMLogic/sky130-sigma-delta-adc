@@ -183,17 +183,17 @@ def regenerate(klt: Sequence[str]) -> int:
     return 1 if problems else 0
 
 
-def native_check(klt: Sequence[str], report: Path, drift: Sequence[str], *,
-                 rerun: bool) -> int:
+def native_check(report: Path, drift: Sequence[str], *, rerun: bool,
+                 explicit: str | None = None) -> int:
     """``klt lvs --check`` of ``report``, by its own name from its directory
     (``--rerun`` for a full compare too), passing klt's exit code through: 0
-    consistent, 3 drifted, 4 a recorded input unavailable. Nothing is
-    invoked when ``drift`` names anything: each line is reported and the
-    answer is 3, the driver's own drift."""
+    consistent, 3 drifted, 4 a recorded input unavailable. Report local
+    drift and return 3 before resolving klt, including its version probe."""
     for line in drift:
         print(f"reference drift: {line}", file=sys.stderr)
     if drift:
         return 3
+    klt = pinned_klt(explicit)
     cmd = [*klt, "lvs", "--check", report.name, *(["--rerun"] if rerun else [])]
     return subprocess.run(cmd, cwd=report.parent).returncode
 
@@ -215,8 +215,8 @@ def compare_request(klt: Sequence[str], request: dict, text: str) -> dict:
     committed files are never touched by; the report is klt's own. A run
     KLayout ends `inconclusive` on its own combine flake is retried, at most
     ``FLAKE_RETRIES`` times: that status is not a verdict, every other is.
-    Output that is not a report is no verdict either: klt's stderr is passed
-    on and the status is ``None``."""
+    If stdout is invalid JSON, pass on klt's stderr and return a status of
+    ``None``."""
     request = {**request, "reference": {**request["reference"], "netlist": "ref.spice"}}
     with tempfile.TemporaryDirectory() as scratch:
         (Path(scratch) / "ref.spice").write_text(text)
@@ -283,12 +283,13 @@ def main(argv: list[str] | None = None) -> int:
                         help="klt executable to run (default: the pinned klt)")
     args = parser.parse_args(argv)
     try:
+        if args.check or args.rerun:
+            return native_check(REPORT, reference_drift(), rerun=args.rerun,
+                                explicit=args.klt)
         klt = pinned_klt(args.klt)
     except CannotVerify as exc:
         print(f"run_lvs.py: CANNOT VERIFY -- {exc}", file=sys.stderr)
         return 2
-    if args.check or args.rerun:
-        return native_check(klt, REPORT, reference_drift(), rerun=args.rerun)
     if args.negative_controls:
         return negative_controls(klt)
     return regenerate(klt)

@@ -155,19 +155,22 @@ class Dispatch(unittest.TestCase):
                 self.assertEqual(staged["ref.spice"], "REF\n")
                 self.assertFalse(pathlib.Path(cwd).exists())
 
-    def test_output_that_is_no_report_passes_klts_stderr_on(self):
+    def test_invalid_json_passes_klts_stderr_on(self):
         report, calls, err = self.compare(
             [("Traceback (most recent call last): ", "klt: boom", 1)], rl.LAYOUT, "REF\n")
         self.assertEqual((report, err, len(calls)), ({"status": None}, "klt: boom", 1))
 
     def test_the_check_stops_at_drift_before_klt_is_invoked(self):
-        klt = Klt()
-        err = io.StringIO()
-        with mock.patch.object(rl.subprocess, "run", klt), \
-                contextlib.redirect_stderr(err), \
+        with mock.patch.object(rl.subprocess, "run", Klt()), \
+                mock.patch.object(rl.analog, "pinned_klt") as resolve, \
                 mock.patch.object(rl, "reference_drift", return_value=["stale"]):
-            self.assertEqual(rl.main(["--check", "--klt", "klt"]), 3)
-        self.assertEqual((err.getvalue(), klt.calls), ("reference drift: stale\n", []))
+            for mode in ("--check", "--rerun"):
+                for override in ([], ["--klt", "klt"]):
+                    with self.subTest(mode=mode, override=override), \
+                            contextlib.redirect_stderr(io.StringIO()) as err:
+                        self.assertEqual(rl.main([mode, *override]), 3)
+                        self.assertEqual(err.getvalue(), "reference drift: stale\n")
+        resolve.assert_not_called()
 
     def test_the_check_is_klts_own_of_the_committed_report_from_its_directory(self):
         klt = Klt(("", "", 3))

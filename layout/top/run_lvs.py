@@ -540,12 +540,13 @@ def main(argv: list[str] | None = None) -> int:
                         help="klt executable to run (default: the pinned klt)")
     args = parser.parse_args(argv)
     try:
+        if args.check or args.rerun:
+            return analog.native_check(REPORT, reference_drift(), rerun=args.rerun,
+                                       explicit=args.klt)
         klt = analog.pinned_klt(args.klt)
     except analog.CannotVerify as exc:
         print(f"run_lvs.py: CANNOT VERIFY -- {exc}", file=sys.stderr)
         return 2
-    if args.check or args.rerun:
-        return analog.native_check(klt, REPORT, reference_drift(), rerun=args.rerun)
     if args.negative_controls:
         return negative_controls(klt)
     return regenerate(klt)

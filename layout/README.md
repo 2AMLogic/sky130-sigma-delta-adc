@@ -1298,10 +1298,10 @@ one-card rewrite, the pinned-klt resolution) are exercised on fixtures. So is
 the scratch compare and the native `--check` the top driver runs through this
 one (#575), with klt stubbed: one run under relative names in a scratch
 directory that is removed, the combine flake retried until a verdict or the
-limit and no other `inconclusive`, output that is no report passing klt's
-stderr on, the controls' options reaching the staged request, klt's own
+limit and no other `inconclusive`, klt's stderr passed on when stdout is
+invalid JSON, the controls' options reaching the staged request, klt's own
 `--check` exit code passed through from the report's directory, and drift
-stopping the check before klt is invoked.
+stopping both `--check` and `--rerun` before klt is resolved.
 
 `analog/test_run_erc.py` (32 tests, same fixtures-only shape) pins the ERC
 supply evidence: that the spec declares the two rails on the conductor stack
