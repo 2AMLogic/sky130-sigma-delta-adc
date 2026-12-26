@@ -49,21 +49,11 @@ def binding() -> dict:
 
 def timing_problems(report: dict) -> list[str]:
     """What both reports owe: pinned producer, committed geometry, ten corners."""
-    problems = rs.producer_problems(report)
-    provenance = report.get("provenance") or {}
-    corners = report.get("corners") or []
     declared = json.loads(REQUEST.read_text())["pdk"]["corners"]
-    if report.get("status") != "ok":
-        problems.append(f"status is {report.get('status')!r}")
-    if [c.get("corner") for c in corners] != declared:
-        problems.append("the corners are not the declared ten, in order")
-    if report.get("spef_content_hash") != f"sha256:{rs.sha256(rs.SPEF)}":
-        problems.append("the report's SPEF is not the committed decimator.spef")
-    if (provenance.get("input") or {}).get("content_hash") != f"sha256:{rs.sha256(rs.DEF)}":
-        problems.append("the timed DEF is not the committed decimator.def")
+    problems = rs.sta_input_problems(report, declared, rs.sha256(rs.SPEF))
     if report.get("clock_mode") != "propagated":
         problems.append(f"clock_mode is {report.get('clock_mode')!r}")
-    for corner in corners:
+    for corner in report.get("corners") or []:
         name = corner.get("corner")
         annotation = corner.get("spef_annotation") or {}
         if not annotation.get("annotation_complete") or annotation.get("reader_warning_count") != 0:

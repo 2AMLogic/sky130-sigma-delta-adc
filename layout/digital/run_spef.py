@@ -125,24 +125,32 @@ def spef_problems(text: str, report: dict) -> list[str]:
     return problems
 
 
-def sta_problems(report: dict, spef_sha: str) -> list[str]:
-    """Why a `klt sta` report is not admitted as the parasitic-annotated STA."""
+def sta_input_problems(
+    report: dict, declared_corners: list[str], spef_sha: str
+) -> list[str]:
+    """Check the STA producer, run status, ordered corners and timed DEF/SPEF."""
     problems = producer_problems(report)
     provenance = report.get("provenance") or {}
     corners = report.get("corners") or []
-    declared = json.loads(STA_REQUEST.read_text())["pdk"]["corners"]
     if report.get("status") != "ok":
         problems.append(f"status is {report.get('status')!r}")
-    if [c.get("corner") for c in corners] != declared:
+    if [c.get("corner") for c in corners] != declared_corners:
         problems.append("the corners are not the declared ten, in order")
     if report.get("spef_content_hash") != f"sha256:{spef_sha}":
         problems.append("the report's SPEF is not the committed decimator.spef")
     if (provenance.get("input") or {}).get("content_hash") != f"sha256:{sha256(DEF)}":
         problems.append("the timed DEF is not the committed decimator.def")
+    return problems
+
+
+def sta_problems(report: dict, spef_sha: str) -> list[str]:
+    """Why a `klt sta` report is not admitted as the parasitic-annotated STA."""
+    declared = json.loads(STA_REQUEST.read_text())["pdk"]["corners"]
+    problems = sta_input_problems(report, declared, spef_sha)
     if report.get("geometry_source") != "routed" or report.get("clock_mode") != "propagated":
         problems.append(f"geometry_source {report.get('geometry_source')!r}, "
                         f"clock_mode {report.get('clock_mode')!r}")
-    for corner in corners:
+    for corner in report.get("corners") or []:
         name = corner.get("corner")
         annotation = corner.get("spef_annotation") or {}
         if not annotation.get("annotation_complete") or not annotation.get("delay_changed"):
