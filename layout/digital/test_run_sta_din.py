@@ -4,11 +4,15 @@ python3 -I -m unittest discover -s layout/digital -p 'test_*.py'
 No klt, no OpenROAD, no PDK: committed requests, reports and records, and
 mutated copies of them.
 """
+import io as streams
 import json
 import pathlib
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import redirect_stderr, redirect_stdout
+from threading import Event
 from unittest.mock import patch
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -131,7 +135,9 @@ class CommittedEvidence(unittest.TestCase):
         slow_edge = din.source_edge("ss1v60")
         record = load(din.RECORDS[0])
         other_ss_corner = "ss/vclk=1.760_vdda=1.760V/-40C"
-        record["corners"][other_ss_corner] = {"bs_edge_times_s": [11e-9]}
+        record["corners"][other_ss_corner] = {
+            "bs_edge_times_s": [11e-9], "bs_edges": 1, "bs_edges_truncated": False,
+        }
         with tempfile.TemporaryDirectory() as directory:
             extra = pathlib.Path(directory) / din.RECORDS[0].name
             extra.write_text(json.dumps(record))
@@ -163,6 +169,131 @@ class Gates(unittest.TestCase):
 
     def test_another_def(self):
         self.refused(lambda r: r["provenance"]["input"].update(content_hash="sha256:" + "0" * 64))
+
+
+class SourceCoverage(unittest.TestCase):
+    def setUp(self):
+        self.directory = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.records = tuple(self.directory / p.name for p in din.RECORDS)
+        self.originals = din.RECORDS
+        self.enterContext(patch.object(din, "RECORDS", self.records))
+        self.enterContext(patch.object(din, "BINDING", self.directory / din.BINDING.name))
+
+    def test_empty_slow_corner_is_refused_even_after_rebinding(self):
+        for name in sorted(din.SS_1V60_SOURCES):
+            with self.subTest(corner=name):
+                for original, copy in zip(self.originals, self.records):
+                    record = load(original)
+                    record["corners"][name]["bs_edge_times_s"] = []
+                    copy.write_text(json.dumps(record))
+                din.BINDING.write_text(json.dumps(din.binding()))
+                self.assertIn(name, "\n".join(din.committed_problems()))
+                with self.assertRaisesRegex(ValueError, name):
+                    din.request("ss1v60")
+
+    def test_each_record_must_cover_both_slow_points(self):
+        name = "ss/vclk=1.620_vdda=1.620V/125C"
+        record = load(self.originals[0])
+        del record["corners"][name]
+        self.records[0].write_text(json.dumps(record))
+        self.records[1].write_bytes(self.originals[1].read_bytes())
+        with self.assertRaisesRegex(ValueError, name):
+            din.din_min_ns("ss1v60")
+
+    def test_incomplete_crossings_cannot_supply_a_minimum(self):
+        self.records[0].write_bytes(self.originals[0].read_bytes())
+        for group, name in (("ss1v60", "ss/vclk=1.620_vdda=1.620V/-40C"),
+                            ("rest", "ff/vclk=1.980_vdda=1.980V/-40C")):
+            for field, value in (("bs_edges", 1), ("bs_edges_truncated", True),
+                                 ("bs_edges_truncated", None)):
+                with self.subTest(corner=name, field=field):
+                    record = load(self.originals[1])
+                    record["corners"][name][field] = value
+                    self.records[1].write_text(json.dumps(record))
+                    with self.assertRaisesRegex(ValueError, name):
+                        din.din_min_ns(group)
+
+
+class Regeneration(unittest.TestCase):
+    def setUp(self):
+        self.directory = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.reports = {g: din.report_path(g).read_text() for g in din.GROUPS}
+        self.enterContext(patch.object(din, "HERE", self.directory))
+        self.enterContext(patch.object(din, "BINDING", self.directory / din.BINDING.name))
+        self.enterContext(patch.object(din.rs, "pdk_root", return_value="pdk"))
+        self.run_klt = self.enterContext(patch.object(din.rs, "run_klt", side_effect=self.replay))
+        self.errors = self.enterContext(redirect_stderr(streams.StringIO()))
+        self.enterContext(redirect_stdout(streams.StringIO()))
+
+    def replay(self, klt, args, *, cwd):
+        request = pathlib.Path(args[1])
+        self.assertEqual(request.parent, self.directory)
+        self.assertEqual(cwd, din.rs.REPO)
+        for group in din.GROUPS:
+            self.assertFalse(din.request_path(group).exists())
+            self.assertFalse(din.report_path(group).exists())
+        self.assertFalse(din.BINDING.exists())
+        group = "ss1v60" if load(request)["pdk"]["corners"] == list(din.SS_1V60) else "rest"
+        return 0, self.reports[group], ""
+
+    def test_invalid_source_refuses_before_sta(self):
+        name = "ss/vclk=1.620_vdda=1.620V/-40C"
+        record = load(din.RECORDS[0])
+        record["corners"][name]["bs_edge_times_s"] = []
+        copy = self.directory / din.RECORDS[0].name
+        copy.write_text(json.dumps(record))
+        with patch.object(din, "RECORDS", (copy, din.RECORDS[1])):
+            self.assertEqual(din.regenerate(["klt"]), 1)
+        self.assertIn(name, self.errors.getvalue())
+        self.run_klt.assert_not_called()
+
+    def test_failure_at_either_group_allows_immediate_retry(self):
+        slow = self.reports["ss1v60"]
+        for results in ([(1, "", "engine failed")], [(1, slow, "engine failed")],
+                        [(0, slow, ""), (0, slow, "")]):
+            self.run_klt.side_effect = results
+            self.assertEqual(din.regenerate(["klt"]), 1)
+            self.assertEqual(list(self.directory.iterdir()), [])
+        self.run_klt.side_effect = self.replay
+        self.assertEqual(din.regenerate(["klt"]), 0)
+        self.assertEqual(din.committed_problems(), [])
+
+    def test_late_binding_collision_rolls_back_only_our_files(self):
+        def collide(*args, **kwargs):
+            result = self.replay(*args, **kwargs)
+            if self.run_klt.call_count == 2:
+                din.BINDING.write_text("another writer's evidence")
+            return result
+
+        self.run_klt.side_effect = collide
+        self.assertEqual(din.regenerate(["klt"]), 1)
+        self.assertEqual(list(self.directory.iterdir()), [din.BINDING])
+        self.assertEqual(din.BINDING.read_text(), "another writer's evidence")
+
+    def test_competing_writer_preserves_the_first_run(self):
+        started, resume = Event(), Event()
+
+        def pause(*args, **kwargs):
+            started.set()
+            self.assertTrue(resume.wait(5))
+            return self.replay(*args, **kwargs)
+
+        self.run_klt.side_effect = pause
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            first = pool.submit(din.regenerate, ["klt"])
+            try:
+                self.assertTrue(started.wait(5))
+                self.assertEqual(din.regenerate(["klt"]), 1)
+                self.assertIn("another writer", self.errors.getvalue())
+            finally:
+                resume.set()
+            self.assertEqual(first.result(), 0)
+        self.assertEqual(self.run_klt.call_count, 2)
+        self.assertEqual(din.committed_problems(), [])
+        published = {p.name: p.read_bytes() for p in self.directory.iterdir()}
+        self.assertEqual(len(published), 5)
+        self.assertEqual(din.regenerate(["klt"]), 1)
+        self.assertEqual({p.name: p.read_bytes() for p in self.directory.iterdir()}, published)
 
 
 if __name__ == "__main__":

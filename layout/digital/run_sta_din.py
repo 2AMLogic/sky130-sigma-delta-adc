@@ -19,7 +19,8 @@ request is `sta_io_request.json` with its corners cut to the group and `din`
 `min_ns` replaced; nothing else differs. That request and its reports are left
 as they were.
 
-Evidence is append-only: the run refuses if any output exists.
+Evidence is append-only. One writer stages both runs and publishes the binding
+last, after both reports pass their gates.
 
 Exit codes: 0 written, or the committed evidence binds; 1 refused or failed;
 2 the pinned klt or PDK cannot be resolved here; 3 drifted (`--check`).
@@ -27,10 +28,14 @@ Exit codes: 0 written, or the committed evidence binds; 1 refused or failed;
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import math
+import os
 import pathlib
 import sys
+import tempfile
+from contextlib import ExitStack
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -57,11 +62,27 @@ def report_path(group: str) -> pathlib.Path:
 
 def source_edge(group: str) -> tuple:
     """(ns after `clk`, record, corner) of the group's earliest recorded `bs` edge."""
-    return min(((t * 1e9) % PERIOD_NS - CLOCK_RISE_NS, record.name, name)
-               for record in RECORDS
-               for name, corner in json.loads(record.read_text())["corners"].items()
-               if group == "rest" or name in SS_1V60_SOURCES
-               for t in corner["bs_edge_times_s"])
+    edges = []
+    for record in RECORDS:
+        corners = json.loads(record.read_text()).get("corners") or {}
+        missing = SS_1V60_SOURCES - corners.keys()
+        if missing:
+            raise ValueError(f"{record.name}: missing slow corner {', '.join(sorted(missing))}")
+        for name, corner in corners.items():
+            if group == "ss1v60" and name not in SS_1V60_SOURCES:
+                continue
+            times = (corner or {}).get("bs_edge_times_s")
+            if not isinstance(times, list) or not times:
+                raise ValueError(f"{record.name}: {name} has no bs edge samples")
+            if corner.get("bs_edges_truncated") is not False:
+                raise ValueError(f"{record.name}: {name} requires bs_edges_truncated=false")
+            if corner.get("bs_edges") != len(times):
+                raise ValueError(f"{record.name}: {name} bs_edges={corner.get('bs_edges')!r} "
+                                 f"but {len(times)} samples were recorded")
+            if not all(type(t) in (int, float) and math.isfinite(t) for t in times):
+                raise ValueError(f"{record.name}: {name} has invalid bs edge times")
+            edges.extend(((t * 1e9) % PERIOD_NS - CLOCK_RISE_NS, record.name, name) for t in times)
+    return min(edges)
 
 
 def din_min_ns(group: str) -> float:
@@ -81,9 +102,16 @@ def request(group: str) -> dict:
     return doc
 
 
-def binding() -> dict:
-    files = [*RECORDS, *(request_path(g) for g in GROUPS), *(report_path(g) for g in GROUPS)]
-    return {p.name: rs.sha256(p) for p in files}
+def evidence_paths() -> list[pathlib.Path]:
+    return [*(request_path(g) for g in GROUPS), *(report_path(g) for g in GROUPS)]
+
+
+def binding(staged: dict[pathlib.Path, pathlib.Path] | None = None) -> dict:
+    """Hash the evidence under its final names, even before publication."""
+    files = staged if staged is not None else {p: p for p in evidence_paths()}
+    hashes = {p.name: rs.sha256(p) for p in RECORDS}
+    hashes.update({path.name: rs.sha256(source) for path, source in files.items()})
+    return hashes
 
 
 def report_problems(report: dict, group: str) -> list[str]:
@@ -93,7 +121,7 @@ def report_problems(report: dict, group: str) -> list[str]:
     corners = report.get("corners") or []
     if report.get("status") != "ok":
         problems.append(f"status is {report.get('status')!r}")
-    if [c.get("corner") for c in corners] != request(group)["pdk"]["corners"]:
+    if [c.get("corner") for c in corners] != group_corners(group):
         problems.append(f"the corners are not the {group} group's, in order")
     if report.get("spef_content_hash") != f"sha256:{rs.sha256(rs.SPEF)}":
         problems.append("the report's SPEF is not the committed decimator.spef")
@@ -121,8 +149,7 @@ def report_problems(report: dict, group: str) -> list[str]:
 
 
 def committed_problems() -> list[str]:
-    outputs = [BINDING, *(report_path(g) for g in GROUPS), *(request_path(g) for g in GROUPS)]
-    missing = [p.name for p in (*RECORDS, *outputs) if not p.exists()]
+    missing = [p.name for p in (*RECORDS, *evidence_paths(), BINDING) if not p.exists()]
     if missing:
         return [f"{missing[0]} is missing"]
     problems = []
@@ -130,38 +157,77 @@ def committed_problems() -> list[str]:
     for name, digest in binding().items():
         if recorded.get(name) != digest:
             problems.append(f"{name} is not the file the binding records")
+    try:
+        requests = {group: request(group) for group in GROUPS}
+    except ValueError as exc:
+        return [*problems, str(exc)]
     for group in GROUPS:
-        if json.loads(request_path(group).read_text()) != request(group):
+        if json.loads(request_path(group).read_text()) != requests[group]:
             problems.append(f"{request_path(group).name} is not derived from the record")
         problems += report_problems(json.loads(report_path(group).read_text()), group)
     return problems
 
 
+def stage(cleanup: ExitStack, contents: str) -> pathlib.Path:
+    # klt resolves the DEF and SPEF relative to the request's directory.
+    file = cleanup.enter_context(tempfile.NamedTemporaryFile(mode="w", dir=HERE, suffix=".json"))
+    file.write(contents)
+    file.flush()
+    return pathlib.Path(file.name)
+
+
+def publish(staged: dict[pathlib.Path, pathlib.Path]) -> None:
+    """Link complete files without overwriting existing evidence. Roll back only our links."""
+    with ExitStack() as rollback:
+        for path, source in staged.items():
+            path.hardlink_to(source)
+            rollback.callback(path.unlink)
+        rollback.pop_all()
+
+
+def run_group(klt: list[str], root: str, group: str, path: pathlib.Path) -> str:
+    """Return the exact report bytes as text only after the group's gates pass."""
+    code, out, err = rs.run_klt(klt, ["sta", str(path), "--pdk", rs.PDK_PIN["variant"],
+                                      "--pdk-root", root, "--format", "json"], cwd=rs.REPO)
+    if code != 0:
+        raise ValueError(f"{group}: klt sta exited {code}: {err[-500:]}")
+    report = json.loads(out)
+    if not isinstance(report, dict) or "error" in report:
+        raise ValueError(f"{group}: klt sta did not return a report")
+    problems = report_problems(report, group)
+    if "/home/" in out:
+        problems.append("the report carries an absolute host path")
+    if problems:
+        raise ValueError("; ".join(problems))
+    return out
+
+
 def regenerate(klt: list[str]) -> int:
-    taken = [p.name for p in (BINDING, *(report_path(g) for g in GROUPS),
-                              *(request_path(g) for g in GROUPS)) if p.exists()]
-    if taken:
-        print(f"run_sta_din.py: REFUSE: evidence is append-only and {taken[0]} exists; "
-              "nothing was launched", file=sys.stderr)
+    try:
+        with ExitStack() as cleanup:
+            # Lock the output directory before checking names or using klt's shared scratch.
+            directory = os.open(HERE, os.O_RDONLY)
+            cleanup.callback(os.close, directory)
+            fcntl.flock(directory, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            for path in (*evidence_paths(), BINDING):
+                if path.exists() or path.is_symlink():
+                    raise ValueError(f"evidence is append-only and {path.name} exists; nothing was launched")
+
+            staged = {}
+            for group in GROUPS:
+                staged[request_path(group)] = stage(cleanup, json.dumps(request(group), indent=2) + "\n")
+            root = rs.pdk_root(klt)
+            for group in GROUPS:
+                out = run_group(klt, root, group, staged[request_path(group)])
+                staged[report_path(group)] = stage(cleanup, out)
+            staged[BINDING] = stage(cleanup, json.dumps(binding(staged), indent=2) + "\n")
+            publish(staged)
+    except BlockingIOError:
+        print("run_sta_din.py: REFUSE: another writer is regenerating the evidence", file=sys.stderr)
         return 1
-    root = rs.pdk_root(klt)
-    reports = {}
-    for group in GROUPS:
-        request_path(group).write_text(json.dumps(request(group), indent=2) + "\n")
-        code, out, err = rs.run_klt(klt, ["sta", str(request_path(group)), "--pdk",
-                                          rs.PDK_PIN["variant"], "--pdk-root", root,
-                                          "--format", "json"], cwd=rs.REPO)
-        report = rs.parse(out)
-        problems = report_problems(report, group) if report else [f"klt sta exited {code}: {err[-500:]}"]
-        if "/home/" in out:
-            problems.append("the report carries an absolute host path")
-        if problems:
-            print("run_sta_din.py: REFUSE: " + "; ".join(problems), file=sys.stderr)
-            return 1
-        reports[group] = out
-    for group, out in reports.items():
-        report_path(group).write_text(out)
-    BINDING.write_text(json.dumps(binding(), indent=2) + "\n")
+    except (OSError, ValueError) as exc:
+        print(f"run_sta_din.py: REFUSE: {exc}", file=sys.stderr)
+        return 1
     print("run_sta_din.py: written")
     return 0
 
