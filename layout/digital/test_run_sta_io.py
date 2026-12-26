@@ -77,6 +77,13 @@ class Gates(unittest.TestCase):
         del self.report["corners"][2]["port_paths"]["rst"]
         self.refused()
 
+    def test_a_reordered_corner_set(self):
+        self.report["corners"].reverse()
+        self.assertEqual(
+            io.report_problems(self.report),
+            ["the corners are not the declared ten, in order"],
+        )
+
     def test_another_def(self):
         self.report["provenance"]["input"]["content_hash"] = "sha256:" + "0" * 64
         self.refused()
