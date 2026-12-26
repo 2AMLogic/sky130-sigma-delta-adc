@@ -6,12 +6,15 @@ with `design/ota/ota_fd.spice`; not the behavioural model). Question: does the
 integrator cell, with both sampling caps on the summing node (beta = 0.496,
 hand-calc in `design/integrator/SIZING.md`)?
 
-**At the standalone 5 µA point, for `int1` (case B), yes, after the issue #92 switch fix; for `int2`
-(the case-A load bound), no.**
-
-At the assembled 2.5 µA per OTA, both stages miss at tt, 1.800 V and 27 °C.
-The nominal probe gives 9.075e-4 for `int1` and 5.165e-2 for `int2`. The
-table below contains the earlier 5 µA sweeps. [Assembled-bias decision and results](../../spec/decisions/DR-005-corrigendum-01.md)
+**At the assembled 2.5 µA per OTA, both stages miss 1e-4 at all 45 DR-002
+corners** (`record-i532-2p5uA-cbffe78.json`: `int1` **0/45**, worst 3.14e-2;
+`int2` **0/45**, worst 2.75e-1, both at `fs`/1.620 V/-40 C). That is the bias
+the converter applies, and it is the operating point the cell has to close.
+At the standalone 5 µA point, for `int1` (case B), yes, after the issue #92
+switch fix; for `int2` (the case-A load bound), no. The table below contains
+the earlier 5 µA sweeps; the 2.5 µA grid is under "Result
+(record-i532-2p5uA-cbffe78.json)".
+[Assembled-bias decision and results](../../spec/decisions/DR-005-corrigendum-01.md)
 
 | Record | Cell | `int1` | `int2` | Vdda = 1.620 V |
 |---|---|---|---|---|
@@ -19,6 +22,7 @@ table below contains the earlier 5 µA sweeps. [Assembled-bias decision and resu
 | `record-i92.json` | with the #92 switch fix | **45/45** | 13/45 | **15/15 `int1`** |
 | `record-i147.json` | #147 cell (Sci/Scr PMOS half added) | **45/45** (worst 5.26e-5) | 12/45 | **15/15 `int1`** |
 | `record-i129.json` | with the #129 `Sin` low-Vth fix | **45/45** | 13/45 | **15/15 `int1`** |
+| `record-i532-2p5uA-cbffe78.json` | same cell at the assembled 2.5 µA per OTA | **0/45** (worst 3.14e-2) | **0/45** (worst 2.75e-1) | **0/15 both variants** |
 
 `record-i129.json` (2026-11-17, batch fleet jobs `klt-sim-fca8952108d7` /
 `klt-sim-89f25e92a593`) is the #92 table re-run on the #129 cell (the `Sin`
@@ -251,6 +255,86 @@ exactly the gap #53 was filed to measure. It does **not** follow that beta
 loading explains the 1.620 V failure: the OTA bench drives ideal switches, so
 the two benches differ in more than beta (see "Mechanism at 1.620 V" above).
 
+## Result (record-i532-2p5uA-cbffe78.json, 2026-12-26) — at the assembled 2.5 µA per OTA
+
+The bias the converter actually applies: one 5 µA block current shared by two
+`XMB1` diodes, 2.5 µA nominal into each OTA
+([DR-005 corrigendum 01](../../spec/decisions/DR-005-corrigendum-01.md)).
+Same deck, stimulus and aperture as the 5 µA records above; only `ibias`
+changed (`--ibias-ua 2.5`). `ota_netlist_sha256` `7f4724e9...` is byte-identical
+to every earlier record's. `integrator_netlist_sha256` `6857c4ca...` is the
+committed cell: the #147 and #129 switch fixes merged. Each 5 µA grid of record
+was taken before that merge, on the cell carrying one of the two
+(`record-i147.json` `dee9bbd2...`, `record-i129.json` `00df9de0...`), so the 5 µA
+numbers quoted against below are one merge behind, not byte-identical. The
+tt probe `probe-i532-2p5uA-tt-cbffe78.json` is on this exact cell.
+
+Jobs `klt-sim-a7138da55443` (int1) and `klt-sim-7bd2167a6a53` (int2), AWS batch
+fleet, ngspice 47, open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7. Both
+receipts read `state: failed`: `klt sim` exit code 3, **corners missing their
+limits**, not a fleet failure -- all 90 points returned measurements. The
+int2 submit was refused before launch six times (`batch_no_capacity`, each
+600 s capacity wait exhausted) before the seventh was admitted; nothing ran
+locally. The two jobs ran from different client klt builds
+(`0.10.13.dev12+gec6f6dd06b23`, then `0.10.13.dev94+g043766eec766` after this
+host's tool environment was refreshed between them); both fleet runners were
+klt 0.10.0.
+
+**Both stages miss 1e-4 at every corner: `int1` 0/45, `int2` 0/45.**
+
+| Stage | Pass | `err_phase` range | `t_1e4` range | Best corner | Worst corner |
+|---|---|---|---|---|---|
+| `int1` (0.1 pF) | **0/45** | 2.85e-4 to 3.14e-2 | 104 to 154 ns | 2.85e-4 at `ss`/1.980 V/-40 C | 3.14e-2 at `fs`/1.620 V/-40 C |
+| `int2` (1.1 pF) | **0/45** | 3.54e-2 to 2.75e-1 | 164 to 259 ns | 3.54e-2 at `ss`/1.980 V/-40 C | 2.75e-1 at `fs`/1.620 V/-40 C |
+
+| Vdda | `int1` worst `err_phase`, and where | `int2` worst `err_phase`, and where |
+|---|---|---|
+| 1.620 V | 3.14e-2 at `fs`/-40 C | 2.75e-1 at `fs`/-40 C |
+| 1.800 V | 1.59e-2 at `fs`/-40 C | 2.31e-1 at `fs`/-40 C |
+| 1.980 V | 9.91e-3 at `fs`/-40 C | 1.96e-1 at `fs`/-40 C |
+
+Against the 5 µA records on the cells one merge behind (`record-i147.json`:
+`int1` 45/45, `int2` 12/45), halving the bias turns a settled first stage into
+one that **never reaches 1e-4 inside the 97.66 ns phase**: `t_1e4` exceeds the
+phase at all 45 corners of both variants, by 6.4 ns (`int1`, `ss`/1.980 V/-40
+C) to 56.8 ns (`int1`, `fs`/1.620 V/-40 C) and 66.5 ns to 162 ns (`int2`). At
+the seven DR-002 anchors the first-stage residual is 63x to 537x its 5 µA
+value on `record-i147.json`.
+The grid reproduces the nominal probe exactly at tt/1.800 V/27 C (9.0747e-4
+and 5.1646e-2, `probe-i532-2p5uA-tt-cbffe78.json`, same request and deck
+hashes).
+
+At fixed process and temperature the residual falls monotonically with
+supply, at all 90 points. `fs` is the outlier process at both stages: 2.2x to
+5.2x the next-worst process at the same point on the first stage (5.96e-3 to
+3.14e-2 against 2.85e-4 to 7.01e-3 for the other four) and 1.4x to 1.8x on the
+second (1.08e-1 to 2.75e-1 against 3.54e-2 to 1.61e-1).
+
+**Both validity gates hold at all 90 points** (`end_ripple_rel` <= 6.6e-6
+(`int1`) and 6.3e-5 (`int2`), `step_err_vs_ideal` <= 0.0122, against limits of
+1e-3 and 0.05), so every `err_phase` is a real residual at a settled
+reference, not a "never settled" reading. `int1` slews for up to 46.5 ns of the
+phase (`sf`/1.980 V/-40 C); `int2` does not slew (`t_slew` <= 0.08 ns
+everywhere): its shortfall is the linear settling of the 1.1 pF load at the
+halved gm, as the hand-calc has it (366.6 µS at this bias meets only case B,
+`design/ota/SIZING.md`).
+
+**Consequence for the DR-001 cross-check: settling does not account for the
+five robust anchor misses.** Substituting each stage's signed transfer at
+97.66 ns for the common settling factor, against the same transistor-level
+samples and estimator, changes no verdict: all five robust failures stay
+robust and both indeterminate anchors stay indeterminate (the 20-seed
+ensemble agrees at no seed at the five, and at 6 and 10 seeds at
+`sf`/1.800 V/27 C and tt as against 6 and 11 before). Model B's SNDR moves by
+at most 0.31 dB at seed 1 and 1.41 dB at an ensemble bound, against misses of
+6.6 to 25 dB. On the integrator-span leg 3 of 7 anchors pass before and 4
+after: `ff`/1.980 V/125 C and tt move to pass, `ff`/1.980 V/-40 C moves to
+fail. The misses need a mechanism other than the incomplete settling of this
+0.9 V step; what it is remains open, and this record does not make the
+assembled operating point acceptable -- both stages fail DR-005's 1e-4 at
+every corner. [Seven-anchor comparison](../bmodel/xcheck-settling-i532-2p5uA-cbffe78.json)
+· [Method](../bmodel/xcheck_settling.py)
+
 ## B-model comparison at permitted input amplitudes
 
     python3 -I sim/integrator-settling/bmodel_threshold.py --out /tmp/settling.json
@@ -327,7 +411,12 @@ record (above). Comparing the two:
 
 ## Running
 
-Run the assembled-bias grid on a batch-enabled host, then grade the seven DR-001 anchors.
+The assembled-bias grid and its seven-anchor grade are the two records named
+below (`record-i532-2p5uA-cbffe78.json`, 2026-12-26, and
+`xcheck-settling-i532-2p5uA-cbffe78.json`). Both commands refuse to overwrite,
+so a re-run on a changed cell takes new `--record-name` / `--record` names.
+To reproduce the flow, run the grid on a batch-enabled host, then grade the
+seven DR-001 anchors:
 
 ```sh
 python3 -I sim/integrator-settling/run_settling.py --ibias-ua 2.5 --record \
@@ -344,6 +433,11 @@ reference passes both validity gates. For the tt-only comparison, add
 `--probe both` to the settling command and `--nominal-only` to the cross-check.
 Use new output names for each run. The local probe stamps the parent
 45-corner request hash as `grid_request_sha256` beside the simulated deck hash.
+The 2026-12-26 int2 grid took seven submissions: six were refused before
+launch by the shared Spot vCPU budget while the int1 grid was admitted at
+once, and the runner reused the int1 result from `.partials/` on each retry
+(`--variant int2`). `xcheck_settling.py` needs numpy (`.venv`, see the
+top-level README's Reproduce section).
 
     python3 -I sim/integrator-settling/make_request.py              # regenerate decks + requests
     python3 -I sim/integrator-settling/run_settling.py --probe int1 # 1 corner, local

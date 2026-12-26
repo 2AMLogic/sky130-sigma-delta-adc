@@ -32,6 +32,16 @@ and the second at 12/45. Doubling the block bias would still leave 33 misses
 under the second-stage load assumption. [Nominal 2.5 µA probe](../../sim/integrator-settling/probe-i532-2p5uA-tt-cbffe78.json) ·
 [5 µA grid on the same cell](../../sim/integrator-settling/record-i147.json)
 
+**Over the full DR-002 grid at 2.5 µA per OTA, neither stage meets the target
+at any corner: the first stage 0/45 (`err_phase` 2.85e-4 to 3.14e-2), the
+second 0/45 under its load bound (3.54e-2 to 2.75e-1), worst at
+`fs`/1.620 V/−40 C for both.** Time to 1e-4 exceeds the 97.66 ns phase at all
+90 points (104 to 154 ns and 164 to 259 ns). Both reference-validity gates
+hold everywhere, so each is a real residual. `fs` is the outlier process.
+Simulated on the batch fleet on the `cbffe78` cell, 2026-12-26.
+[45-corner grid](../../sim/integrator-settling/record-i532-2p5uA-cbffe78.json) ·
+[Per-corner results](../../sim/integrator-settling/README.md)
+
 At the shared 5 µA boundary, the long assembled transient gives 0.478 mW
 of row-13 analog power at tt and 0.408–0.587 mW across its seven anchors.
 This includes VDDA and reference-source power. The #143 noise fixture gives
@@ -52,6 +62,21 @@ clocks at −6 dBFS and 15 kHz. Its four-term Blackman–Harris window has
 of each integrator within 10% of T. The SNDR leg is indeterminate in both
 runs, with 11/20 seeds inside 3 dB before and 10/20 after. Each transfer
 represents one large step. Its amplitude dependence during slew remains
-uncharacterized. The nominal comparison leaves attribution of the five
-robust anchor misses open pending the assembled-bias grid.
-[Paired comparison](../../sim/bmodel/xcheck-settling-i532-2p5uA-tt-cbffe78.json)
+uncharacterized.
+[Paired nominal comparison](../../sim/bmodel/xcheck-settling-i532-2p5uA-tt-cbffe78.json)
+
+**At all seven DR-002 anchors, the settling the converter has does not account
+for the cross-check misses.** With each anchor's own two stage transfers
+substituted for the common factor, against the same transistor-level samples
+and estimator, no verdict changes: the five robust failures (both `ff`/1.980 V
+anchors at −40 °C and 125 °C, `fs`/1.800 V/27 °C and both `ss`/1.620 V anchors) stay
+robust and `sf`/1.800 V/27 °C and tt stay indeterminate. Model B's SNDR moves
+by at most 0.31 dB at seed 1 and 1.41 dB at an ensemble bound, against misses
+of 6.6 to 25 dB. On the integrator-span leg 3 of 7 anchors pass before and 4
+after. The attribution question this corrigendum left open is therefore
+answered in the negative: another mechanism produces those misses, and it is
+not identified here. The result does not change the decision above, and it
+does not make the 2.5 µA operating point acceptable: both stages fail the
+1e-4 settling target at every corner, which is a defect of this operating
+point to be resolved on its own.
+[Seven-anchor comparison](../../sim/bmodel/xcheck-settling-i532-2p5uA-cbffe78.json)

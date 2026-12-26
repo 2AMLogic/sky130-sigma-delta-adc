@@ -9,8 +9,12 @@ common-mode sense), 1.8 V core devices only. Schematic `ota_fd.sch`, symbol `ota
 *hand-calc* = arithmetic here, not simulated. The historical OTA smoke and full-grid settling benches below
 drive one OTA at 5 µA. The assembled block drives two OTAs from that same
 total current. At tt, 1.800 V and 27 °C, the isolated OTA step fixture leaves
-2.236% of the step at 2.5 µA and 2.592e-7 at 5 µA, simulated. The loaded
-integrator results are in the bias decision. [Bias screen](../../sim/integrator-noise/screen-i143.json) ·
+2.236% of the step at 2.5 µA and 2.592e-7 at 5 µA, simulated. Loaded into the
+integrator cell at 2.5 µA per OTA, the first stage misses 1e-4 at all 45
+DR-002 corners (2.85e-4 to 3.14e-2) and the second at all 45 under its load
+bound (3.54e-2 to 2.75e-1): the assembled operating point does not close
+with this sizing. [Bias screen](../../sim/integrator-noise/screen-i143.json) ·
+[Loaded grid](../../sim/integrator-settling/record-i532-2p5uA-cbffe78.json) ·
 [DR-005 corrigendum 01](../../spec/decisions/DR-005-corrigendum-01.md)
 
 `sky130-opamp` numbers are sanity bounds only (DR-003).
