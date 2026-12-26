@@ -200,6 +200,27 @@ class SourceCoverage(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, name):
             din.din_min_ns("ss1v60")
 
+    def test_every_declared_anchor_must_be_present(self):
+        name = "ff/vclk=1.980_vdda=1.980V/-40C"
+        for original, copy in zip(self.originals, self.records):
+            record = load(original)
+            del record["corners"][name]
+            copy.write_text(json.dumps(record))
+        din.BINDING.write_text(json.dumps(din.binding()))
+        self.assertIn(name, "\n".join(din.committed_problems()))
+        for group in din.GROUPS:
+            with self.assertRaisesRegex(ValueError, name):
+                din.request(group)
+
+    def test_a_narrowed_anchor_declaration_is_refused(self):
+        record = load(self.originals[0])
+        record["corner_set"]["anchors"].pop(3)
+        del record["corners"]["ff/vclk=1.980_vdda=1.980V/-40C"]
+        self.records[0].write_text(json.dumps(record))
+        self.records[1].write_bytes(self.originals[1].read_bytes())
+        with self.assertRaisesRegex(ValueError, "declared anchors"):
+            din.din_min_ns("rest")
+
     def test_incomplete_crossings_cannot_supply_a_minimum(self):
         self.records[0].write_bytes(self.originals[0].read_bytes())
         for group, name in (("ss1v60", "ss/vclk=1.620_vdda=1.620V/-40C"),
@@ -227,7 +248,7 @@ class Regeneration(unittest.TestCase):
 
     def replay(self, klt, args, *, cwd):
         request = pathlib.Path(args[1])
-        self.assertEqual(request.parent, self.directory)
+        self.assertEqual(request.parent.parent, self.directory)
         self.assertEqual(cwd, din.rs.REPO)
         for group in din.GROUPS:
             self.assertFalse(din.request_path(group).exists())
@@ -294,6 +315,56 @@ class Regeneration(unittest.TestCase):
         self.assertEqual(len(published), 5)
         self.assertEqual(din.regenerate(["klt"]), 1)
         self.assertEqual({p.name: p.read_bytes() for p in self.directory.iterdir()}, published)
+
+
+class OverlappingEntryPoints(unittest.TestCase):
+    """`run_sta_io.py` and this runner at once, over a klt that shares scratch per request directory."""
+
+    def setUp(self):
+        self.directory = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
+        for name in ("REQUEST", "CONTROL_REQUEST"):
+            copy = self.directory / getattr(io, name).name
+            copy.write_bytes(getattr(io, name).read_bytes())
+            self.enterContext(patch.object(io, name, copy))
+        self.reports = {io.REQUEST.name: io.REPORT.read_text(),
+                        io.CONTROL_REQUEST.name: io.CONTROL_REPORT.read_text()}
+        self.reports.update({din.request_path(g).name: din.report_path(g).read_text()
+                             for g in din.GROUPS})
+        for name in ("REPORT", "CONTROL_REPORT", "BINDING"):
+            self.enterContext(patch.object(io, name, self.directory / getattr(io, name).name))
+        self.enterContext(patch.object(io, "BOUND", (io.REQUEST, io.CONTROL_REQUEST,
+                                                    io.REPORT, io.CONTROL_REPORT)))
+        self.enterContext(patch.object(din, "HERE", self.directory))
+        self.enterContext(patch.object(din, "BINDING", self.directory / din.BINDING.name))
+        self.enterContext(patch.object(din.rs, "pdk_root", return_value="pdk"))
+        self.enterContext(patch.object(din.rs, "run_klt", side_effect=self.engine))
+        self.enterContext(redirect_stdout(streams.StringIO()))
+        self.written, self.resume = Event(), Event()
+        self.timed = {}
+
+    def engine(self, klt, args, *, cwd):
+        request = pathlib.Path(args[1])
+        script = request.parent / ".klt" / "sta" / "decimator_ss_100C_1v60.tcl"
+        script.parent.mkdir(parents=True, exist_ok=True)
+        script.write_text(str(load(request)["constraints"]["input_delays"]["din"]["min_ns"]))
+        if request == io.REQUEST:
+            self.written.set()
+            self.assertTrue(self.resume.wait(5))
+        self.timed[request.name] = float(script.read_text())
+        return 0, self.reports[request.name], ""
+
+    def test_each_reproduces_its_serial_result(self):
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            historical = pool.submit(io.regenerate, ["klt"])
+            try:
+                self.assertTrue(self.written.wait(5))
+                self.assertEqual(din.regenerate(["klt"]), 0)
+            finally:
+                self.resume.set()
+            self.assertEqual(historical.result(), 0)
+        self.assertEqual(self.timed[io.REQUEST.name], 1.0)
+        self.assertEqual(self.timed[din.request_path("ss1v60").name], 2.2)
+        self.assertEqual(self.timed[din.request_path("rest").name], 1.0)
 
 
 if __name__ == "__main__":

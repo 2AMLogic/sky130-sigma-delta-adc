@@ -19,8 +19,13 @@ request is `sta_io_request.json` with its corners cut to the group and `din`
 `min_ns` replaced; nothing else differs. That request and its reports are left
 as they were.
 
+Each record must declare, and hold complete edge samples for, every DR-002
+anchor: a corner that has gone missing can only raise a minimum.
+
 Evidence is append-only. One writer stages both runs and publishes the binding
-last, after both reports pass their gates.
+last, after both reports pass their gates. klt names its Tcl and metrics files
+by design and corner under the request's directory, so the grouped runs happen
+in a private directory, apart from `run_sta_io.py`'s scratch.
 
 Exit codes: 0 written, or the committed evidence binds; 1 refused or failed;
 2 the pinned klt or PDK cannot be resolved here; 3 drifted (`--check`).
@@ -39,13 +44,16 @@ from contextlib import ExitStack
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parents[1] / "sim"))
 
 import run_sta_io as io  # noqa: E402
+from settling_common import ANCHOR_POINTS  # noqa: E402
 
 rs = io.rs
 RECORDS = tuple(rs.REPO / "sim/modulator-tran" / n for n in ("record.json", "record-long.json"))
 GROUPS = ("ss1v60", "rest")
 SS_1V60 = ("ss_100C_1v60", "ss_n40C_1v60")
+ANCHORS = {f"{p}/vclk={v:.3f}_vdda={v:.3f}V/{t:g}C" for p, v, t in ANCHOR_POINTS}
 SS_1V60_SOURCES = {"ss/vclk=1.620_vdda=1.620V/125C", "ss/vclk=1.620_vdda=1.620V/-40C"}
 CLOCK_RISE_NS = 10.1      # the records' first rising 50 % crossing of clk
 PERIOD_NS = 195.3125
@@ -64,10 +72,15 @@ def source_edge(group: str) -> tuple:
     """(ns after `clk`, record, corner) of the group's earliest recorded `bs` edge."""
     edges = []
     for record in RECORDS:
-        corners = json.loads(record.read_text()).get("corners") or {}
-        missing = SS_1V60_SOURCES - corners.keys()
+        doc = json.loads(record.read_text())
+        declared = {(a.get("process"), a.get("vdda_v"), a.get("temperature_c"))
+                    for a in (doc.get("corner_set") or {}).get("anchors") or []}
+        if declared != set(ANCHOR_POINTS):
+            raise ValueError(f"{record.name}: the declared anchors are not the DR-002 anchor set")
+        corners = doc.get("corners") or {}
+        missing = ANCHORS - corners.keys()
         if missing:
-            raise ValueError(f"{record.name}: missing slow corner {', '.join(sorted(missing))}")
+            raise ValueError(f"{record.name}: missing anchor corner {', '.join(sorted(missing))}")
         for name, corner in corners.items():
             if group == "ss1v60" and name not in SS_1V60_SOURCES:
                 continue
@@ -168,12 +181,21 @@ def committed_problems() -> list[str]:
     return problems
 
 
-def stage(cleanup: ExitStack, contents: str) -> pathlib.Path:
-    # klt resolves the DEF and SPEF relative to the request's directory.
-    file = cleanup.enter_context(tempfile.NamedTemporaryFile(mode="w", dir=HERE, suffix=".json"))
-    file.write(contents)
-    file.flush()
-    return pathlib.Path(file.name)
+def private_directory(cleanup: ExitStack) -> pathlib.Path:
+    """A klt request directory of this run's own, under HERE so it can be hard-linked from."""
+    private = pathlib.Path(cleanup.enter_context(
+        tempfile.TemporaryDirectory(dir=HERE, prefix=".sta-din-")))
+    # klt resolves the DEF and SPEF beside the request, and reports the link targets.
+    base = json.loads(io.REQUEST.read_text())
+    for name in (base["def"], base["spef"]):
+        (private / name).symlink_to(HERE / name)
+    return private
+
+
+def stage(directory: pathlib.Path, path: pathlib.Path, contents: str) -> pathlib.Path:
+    staged = directory / path.name
+    staged.write_text(contents)
+    return staged
 
 
 def publish(staged: dict[pathlib.Path, pathlib.Path]) -> None:
@@ -205,7 +227,7 @@ def run_group(klt: list[str], root: str, group: str, path: pathlib.Path) -> str:
 def regenerate(klt: list[str]) -> int:
     try:
         with ExitStack() as cleanup:
-            # Lock the output directory before checking names or using klt's shared scratch.
+            # Lock the output directory before checking names.
             directory = os.open(HERE, os.O_RDONLY)
             cleanup.callback(os.close, directory)
             fcntl.flock(directory, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -213,14 +235,16 @@ def regenerate(klt: list[str]) -> int:
                 if path.exists() or path.is_symlink():
                     raise ValueError(f"evidence is append-only and {path.name} exists; nothing was launched")
 
+            requests = {g: json.dumps(request(g), indent=2) + "\n" for g in GROUPS}
+            private = private_directory(cleanup)
             staged = {}
             for group in GROUPS:
-                staged[request_path(group)] = stage(cleanup, json.dumps(request(group), indent=2) + "\n")
+                staged[request_path(group)] = stage(private, request_path(group), requests[group])
             root = rs.pdk_root(klt)
             for group in GROUPS:
                 out = run_group(klt, root, group, staged[request_path(group)])
-                staged[report_path(group)] = stage(cleanup, out)
-            staged[BINDING] = stage(cleanup, json.dumps(binding(staged), indent=2) + "\n")
+                staged[report_path(group)] = stage(private, report_path(group), out)
+            staged[BINDING] = stage(private, BINDING, json.dumps(binding(staged), indent=2) + "\n")
             publish(staged)
     except BlockingIOError:
         print("run_sta_din.py: REFUSE: another writer is regenerating the evidence", file=sys.stderr)
@@ -246,7 +270,7 @@ def check(klt: list[str]) -> int:
             print(f"run_sta_din.py: klt sta --check {report_path(group).name} exited {code}: "
                   f"{err[-400:]}", file=sys.stderr)
             return 3 if code == 3 else 1
-    print("run_sta_din.py: the committed measured-minimum timing evidence binds")
+    print("run_sta_din.py: the committed simulated-minimum timing evidence binds")
     return 0
 
 
