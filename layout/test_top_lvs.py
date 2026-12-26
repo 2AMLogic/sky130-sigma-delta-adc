@@ -5,13 +5,17 @@
 No ``klt`` and no PDK: the compare is klt's, run when
 ``layout/top/run_lvs.py`` regenerates the report or runs its controls.  Pinned
 here is what a silent drift would corrupt: the generated reference and request,
-the report's binding to the committed stream, the drift gate itself, and the
-corruptions the controls make.
+the report's binding to the committed stream, the drift gate itself, the
+corruptions the controls make, and that the compare and the check go through
+the analog driver's under this driver's own request (issue #575).
 """
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import pathlib
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -22,6 +26,10 @@ TOP = HERE / "top"
 _spec = importlib.util.spec_from_file_location("top_run_lvs", TOP / "run_lvs.py")
 rl = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(rl)
+
+sys.path.insert(0, str(HERE / "analog"))
+
+from layout_test_common import Klt  # noqa: E402
 
 REPORT = json.loads(rl.REPORT.read_text())
 REQUEST = json.loads(rl.REQUEST.read_text())
@@ -115,6 +123,62 @@ class Controls(unittest.TestCase):
         self.assertEqual(b"".join(e for _, e in rl.elements(data)), data)
         self.assertLess(len(rl.open_bitstream_layout(data)), len(data))
         self.assertGreater(len(rl.bridged_grounds_layout(data)), len(data))
+
+
+class Dispatch(unittest.TestCase):
+    """The compare and the check are the analog driver's, run under this
+    driver's own request; klt is stubbed."""
+
+    def compare(self, replies, *args, **kwargs):
+        klt = Klt(*replies)
+        err = io.StringIO()
+        with mock.patch.object(rl.subprocess, "run", klt), contextlib.redirect_stderr(err):
+            report = rl.compare(["klt"], *args, **kwargs)
+        return report, klt.calls, err.getvalue()
+
+    def test_compare_stages_this_layout_and_tap_choice_with_the_reference(self):
+        scratch = pathlib.Path(tempfile.gettempdir()) / "layout-bitstream-open.gds"
+        for layout, flatten in ((rl.LAYOUT, False), (rl.LAYOUT, True), (scratch, True)):
+            with self.subTest(layout=layout.name, flatten_taps=flatten):
+                expected = json.loads(rl.REQUEST.read_text())
+                expected["layout"]["file"] = str(layout)
+                if flatten:
+                    expected["layout"]["abstract_cells"].remove(rl.TAP)
+                expected["reference"]["netlist"] = "ref.spice"
+                mismatch = {"status": "mismatch", "error_count": 1}
+                report, calls, err = self.compare(
+                    [(json.dumps(mismatch), "", 0)], layout, "REF\n", flatten_taps=flatten)
+                [(argv, cwd, staged)] = calls
+                self.assertEqual((report, err), (mismatch, ""))
+                self.assertEqual(argv, ["klt", "lvs", "req.json", "--format", "json"])
+                self.assertEqual(json.loads(staged["req.json"]), expected)
+                self.assertEqual(staged["ref.spice"], "REF\n")
+                self.assertFalse(pathlib.Path(cwd).exists())
+
+    def test_invalid_json_passes_klts_stderr_on(self):
+        report, calls, err = self.compare(
+            [("Traceback (most recent call last): ", "klt: boom", 1)], rl.LAYOUT, "REF\n")
+        self.assertEqual((report, err, len(calls)), ({"status": None}, "klt: boom", 1))
+
+    def test_the_check_stops_at_drift_before_klt_is_invoked(self):
+        with mock.patch.object(rl.subprocess, "run", Klt()), \
+                mock.patch.object(rl.analog, "pinned_klt") as resolve, \
+                mock.patch.object(rl, "reference_drift", return_value=["stale"]):
+            for mode in ("--check", "--rerun"):
+                for override in ([], ["--klt", "klt"]):
+                    with self.subTest(mode=mode, override=override), \
+                            contextlib.redirect_stderr(io.StringIO()) as err:
+                        self.assertEqual(rl.main([mode, *override]), 3)
+                        self.assertEqual(err.getvalue(), "reference drift: stale\n")
+        resolve.assert_not_called()
+
+    def test_the_check_is_klts_own_of_the_committed_report_from_its_directory(self):
+        klt = Klt(("", "", 3))
+        with mock.patch.object(rl.subprocess, "run", klt), \
+                mock.patch.object(rl, "reference_drift", return_value=[]):
+            self.assertEqual(rl.main(["--rerun", "--klt", "klt"]), 3)
+        self.assertEqual(klt.calls, [(
+            ["klt", "lvs", "--check", "lvs-adc_top.report.json", "--rerun"], TOP, {})])
 
 
 if __name__ == "__main__":
