@@ -16,21 +16,22 @@ aperture and 1e-4 settling target apply at this operating point.
 
 ## Settling and power evidence
 
-Simulated on the `cbffe78` cell at tt, 1.800 V and 27 °C. Both full-cell
-fixtures receive a 0.9 V differential output step. The table gives the
-fraction of the settled step remaining at the aperture.
+At tt, 1.800 V and 27 °C, both full-cell fixtures exercise a nominal 0.9 V
+differential output step. The table gives the simulated fraction of the
+settled step remaining at the 97.66 ns aperture on each integrator revision.
 
-| Per-OTA bias | First stage, 0.1 pF per side | Second stage, 1.1 pF per side |
-|---|---:|---:|
-| 2.5 µA | 9.075e-4 | 5.165e-2 |
-| 5 µA | 8.580e-6 | 1.106e-4 |
+| Per-OTA bias | Integrator netlist (SHA-256 prefix) | First stage, 0.1 pF per side | Second stage, 1.1 pF per side |
+|---|---|---:|---:|
+| 2.5 µA | Merged #147 and #129 (`6857c4ca`) | 9.075e-4 | 5.165e-2 |
+| 5 µA | Historical #147 cell (`dee9bbd2`) | 8.580e-6 | 1.106e-4 |
 
 The first load represents parasitics during integration. The second includes
 a 1 pF allowance for the following stage. Its extracted load is still open.
-In the standalone 5 µA sweep the first stage met the target at 45/45 corners
-and the second at 12/45. Doubling the block bias would still leave 33 misses
-under the second-stage load assumption. [Nominal 2.5 µA probe](../../sim/integrator-settling/probe-i532-2p5uA-tt-cbffe78.json) ·
-[5 µA grid on the same cell](../../sim/integrator-settling/record-i147.json)
+At 5 µA per OTA the #147 cell met the target at 45/45 first-stage corners
+and 12/45 second-stage corners. All 33 second-stage misses belong to that
+historical sweep. Settling on the merged cell at 5 µA per OTA remains open.
+[Nominal 2.5 µA probe](../../sim/integrator-settling/probe-i532-2p5uA-tt-cbffe78.json) ·
+[Historical 5 µA grid](../../sim/integrator-settling/record-i147.json)
 
 **Over the full DR-002 grid at 2.5 µA per OTA, neither stage meets the target
 at any corner: the first stage 0/45 (`err_phase` 2.85e-4 to 3.14e-2), the
@@ -60,23 +61,23 @@ The paired nominal DR-001 comparison uses the long transient's own 4096
 clocks at −6 dBFS and 15 kHz. Its four-term Blackman–Harris window has
 1250 Hz bins. Substituting the two stage transfers brings the seed-1 span
 of each integrator within 10% of T. The SNDR leg is indeterminate in both
-runs, with 11/20 seeds inside 3 dB before and 10/20 after. Each transfer
-represents one large step. Its amplitude dependence during slew remains
-uncharacterized.
+runs, with 11/20 seeds inside 3 dB before and 10/20 after.
 [Paired nominal comparison](../../sim/bmodel/xcheck-settling-i532-2p5uA-tt-cbffe78.json)
 
-**At all seven DR-002 anchors, the settling the converter has does not account
-for the cross-check misses.** With each anchor's own two stage transfers
-substituted for the common factor, against the same transistor-level samples
-and estimator, no verdict changes: the five robust failures (both `ff`/1.980 V
-anchors at −40 °C and 125 °C, `fs`/1.800 V/27 °C and both `ss`/1.620 V anchors) stay
-robust and `sf`/1.800 V/27 °C and tt stay indeterminate. Model B's SNDR moves
-by at most 0.31 dB at seed 1 and 1.41 dB at an ensemble bound, against misses
-of 6.6 to 25 dB. On the integrator-span leg 3 of 7 anchors pass before and 4
-after. The attribution question this corrigendum left open is therefore
-answered in the negative: another mechanism produces those misses, and it is
-not identified here. The result does not change the decision above, and it
-does not make the 2.5 µA operating point acceptable: both stages fail the
-1e-4 settling target at every corner, which is a defect of this operating
-point to be resolved on its own.
+**The fixed stage gains leave all seven DR-001 SNDR verdicts unchanged.**
+At each anchor, model B applies two constant gains on every clock. Each comes
+from the signed transfer of one 0.9 V step at 97.66 ns, with the 1.1 pF
+per-side load bound for stage 2. Against the same transistor-level samples
+and estimator, the five robust failures persist (both `ff`/1.980 V anchors,
+`fs`/1.800 V/27 °C and both `ss`/1.620 V anchors). The `sf`/1.800 V/27 °C
+and tt results stay indeterminate. The largest SNDR shifts are 0.31 dB at
+seed 1 and 1.41 dB at an ensemble bound, against misses of 6.6 to 25 dB.
+The integrator-span check passes at 3 of 7 anchors before and 4 after.
+
+In the nominal long transient, absolute differences between successive
+stage-2 output samples range from 0.000946 to 0.941492 V. The fixed gains
+cannot represent settling that varies with step amplitude or integrator
+state. Its contribution to the SNDR misses remains open. Both stages still
+miss the 1e-4 settling target at every corner at the selected bias and loads.
+[Nominal stage samples](../../sim/modulator-tran/samples-long/tt-1.800V-27C.json) ·
 [Seven-anchor comparison](../../sim/bmodel/xcheck-settling-i532-2p5uA-cbffe78.json)

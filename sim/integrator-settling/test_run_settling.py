@@ -268,8 +268,17 @@ class CommittedRecordI532(unittest.TestCase):
         # ota_fd.spice has been byte-identical through every record; the
         # integrator cell took the #147/#129 merge after record-i147.json.
         self.assertEqual(self.rec["ota_netlist_sha256"], self.five["ota_netlist_sha256"])
-        self.assertNotEqual(self.rec["integrator_netlist_sha256"],
-                            self.five["integrator_netlist_sha256"])
+
+    def test_five_microamp_counts_belong_to_the_historical_i147_cell(self):
+        self.assertEqual(self.five["conditions"]["ibias_uA"], 5)
+        self.assertEqual(self.five["integrator_netlist_sha256"],
+                         "dee9bbd2e81531e0e1646ce22e395df78f7d161e84f45a614f3ad84ee486c90a")
+        self.assertNotEqual(self.five["integrator_netlist_sha256"],
+                            self.rec["integrator_netlist_sha256"])
+        for stage, passes in (("int1", 45), ("int2", 12)):
+            corners = self.five["variants"][stage]["corners"]
+            self.assertEqual(len(corners), self.CORNERS)
+            self.assertEqual(sum(p["err_phase"] <= 1e-4 for p in corners.values()), passes)
 
     def test_each_variant_ran_its_deck_at_half_bias(self):
         for v, result in self.rec["variants"].items():
@@ -291,8 +300,7 @@ class CommittedRecordI532(unittest.TestCase):
                 self.assertLessEqual(r["step_err_vs_ideal"], IDEAL_TOL)
                 self.assertGreater(r["t_1e4"], 97.66e-9, f"{v}: a corner reaches 1e-4 inside the phase")
 
-    def test_halving_the_bias_unsettles_the_stage_that_passed_at_5uA(self):
-        self.assertEqual(self.five["variants"]["int1"]["summary"]["pass"], self.CORNERS)
+    def test_worst_residuals_on_the_merged_cell_at_assembled_bias(self):
         worst = max(r["err_phase"] for r in self.rec["variants"]["int1"]["corners"].values())
         self.assertGreater(worst, 1e-2)
         self.assertEqual(self.rec["variants"]["int1"]["summary"]["worst_err_phase"][1],
@@ -305,6 +313,7 @@ class CommittedRecordI532(unittest.TestCase):
             grid = self.rec["variants"][v]["corners"]["tt/1.800V/27C"]
             probe = self.probe["variants"][v]["corners"]["tt/1.800V/27C"]
             self.assertEqual(grid["err_phase"], probe["err_phase"])
+            self.assertEqual(grid["t_slew"], probe["t_slew"])
             self.assertEqual(self.rec["variants"][v]["deck_sha256"],
                              self.probe["variants"][v]["deck_sha256"])
 

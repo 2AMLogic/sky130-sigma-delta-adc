@@ -42,14 +42,17 @@ with the unchanged `ota_fd.spice` `7f4724e9...`):
 | `int1` (case B) | 0.1 pF | **0/45** | 2.85e-4 to 3.14e-2 | 3.14e-2 at `fs`/1.620 V/-40 C | 104 to 154 ns |
 | `int2` (case-A bound) | 1.1 pF | **0/45** | 3.54e-2 to 2.75e-1 | 2.75e-1 at `fs`/1.620 V/-40 C | 164 to 259 ns |
 
-Both reference-validity gates hold at all 90 points, so these are real
-residuals. The 5 µA sweeps below (45/45 and 12/45) describe an operating
-point the converter does not have; the 2.5 µA grid is the one that binds. At
-the assembled bias the cell misses 1e-4 by 2.8x at its best corner and 2746x
-at its worst. Substituting these per-stage transfers into model B leaves all
-five robust DR-001 anchor misses robust (model B moves at most 0.31 dB at
-seed 1 against 6.6 to 25 dB misses), so the assembled settling is **not**
-what those misses show; it is an open, separately-tracked defect.
+Both reference-validity gates hold at all 90 points. At the assembled bias
+the residual exceeds 1e-4 by a factor of 2.8 at best and 2746 at worst.
+The historical 5 µA sweep with 45/45 and 12/45 passes used the #147 cell
+(`dee9bbd2`). The merged cell's 5 µA result remains open.
+
+For the DR-001 replay, model B replaces its common settling factor with two
+gains at each anchor. Each stage's gain comes from one 0.9 V step at the
+load above and applies on every clock. All five robust SNDR misses persist
+and both indeterminate results stay indeterminate. Model B moves by at most
+0.31 dB at seed 1 against misses of 6.6 to 25 dB. The contribution from
+settling that varies with step amplitude or integrator state remains open.
 [Bench and per-corner results](../../sim/integrator-settling/README.md) ·
 [Seven-anchor comparison](../../sim/bmodel/xcheck-settling-i532-2p5uA-cbffe78.json) ·
 [Bias decision](../../spec/decisions/DR-005-corrigendum-01.md)
