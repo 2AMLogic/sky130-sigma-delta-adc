@@ -3,7 +3,7 @@
 Backlog snapshot generated from GitHub labels by the Guide role. See the [roadmap](ROADMAP.md) for project direction. Only the region between the markers is machine-generated.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-27T15:10:46Z (snapshot; compare against live labels)_
+_Generated: 2026-12-27T15:18:38Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -50,6 +50,8 @@ _None._
 
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
+- **#572**: State the decimator din minimum delay per corner group (DR-020) — closes #562 *(held: champion ratification hold)*
+
 ## Proposed
 
 Issues carrying `loom:curated`.
@@ -77,7 +79,7 @@ _None._
 | Important | 1 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
 | In Progress (`loom:building`) | 1 |
-| Held, no other bucket | 10 |
+| Held, no other bucket | 11 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 1 |
 | Curated | 5 |
