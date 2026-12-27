@@ -8,12 +8,28 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-26
+
+- **PR #579**: chore(loom): resync installed Loom to v0.20.187
+- **PR #578**: Share the LVS scratch compare and native check across the analog and top drivers
+- **PR #577**: refactor: share decimator STA report input checks
+- **PR #574**: feat(sim): record assembled-bias settling over the 45-corner grid and grade it against the DR-001 anchors
+- **PR #573**: chore(loom): resync installed Loom to v0.20.186
+- **Issue #576** (closed): Validate DEF, SPEF and corner identity once for decimator STA
+- **Issue #575** (closed): Share LVS retry and freshness dispatch across the analog and top drivers
+- **Issue #532** (closed): Assembled modulator biases each OTA at 2.5 uA, where the committed step leaves 2.2 % — settling records are at 5 uA
+
 ### 2026-12-25
 
+- **PR #571**: chore(loom): resync installed Loom to v0.20.184
+- **PR #569**: Repair the decimator's slow-corner electrical-rule violations (all but one net)
+- **PR #568**: Remove layout/digital/run_drc.sh, superseded by layout/run_drc.py
 - **PR #567**: layout: move placed-block bbox/ports() into layout_common.PlacedBlock
 - **PR #564**: Run LVS on the assembled adc_top stream against a joined two-partition reference
 - **PR #563**: Declare the decimator's block-boundary I/O timing budget (DR-019)
+- **Issue #565** (closed): Remove layout/digital/run_drc.sh: superseded by layout/run_drc.py, and its default mode overwrites a historical report
 - **Issue #566** (closed): Consolidate the duplicated placed-block bbox/ports() in gen_clkgen and gen_integrator into layout_common
+- **Issue #559** (closed): Repair the decimator's max-capacitance and max-transition violations at the slow corners
 - **Issue #558** (closed): Run LVS on the assembled adc_top stream against a joined two-partition reference
 - **Issue #560** (closed): Declare the decimator's block-boundary I/O timing budget and time its 17 unconstrained outputs
 
@@ -505,4 +521,3 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 - **PR #44**: feat: attest T1 item 10 repo hygiene with klt 0.8.0 and refresh README
 - **Issue #38** (closed): T1 item 1 (analog 1/4): fully-differential OTA with CMFB, schematic and netlist
 - **Issue #37** (closed): T1 item 10 (repo hygiene): README status and full reproduction, hygiene inventory attested with klt signoff --attest 10
-
