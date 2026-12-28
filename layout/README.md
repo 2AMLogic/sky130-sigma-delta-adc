@@ -385,10 +385,12 @@ clock mode:
   `complete` at all ten corners, and reports **negative hold slack at `din`** at
   `ss_100C_1v60` and `ss_n40C_1v60` (#562).
   With the `din` minimum of
-  [DR-021](../spec/decisions/DR-021-din-min-delay-per-process.md) (2.2 ns at those two
-  corners, from the pre-layout `ss` 1.62 V transient records; 1.0 ns at the other eight),
-  the two STA runs report zero setup or hold violations across all ten corners
-  with clock uncertainty and timing derates disabled. The tightest hold slack
+  [DR-021](../spec/decisions/DR-021-din-min-delay-per-process.md), the two STA runs
+  report zero setup or hold violations across all ten corners with clock uncertainty
+  and timing derates disabled. The **provisional** 2.2 ns minimum at those two
+  corners comes from pre-layout `ss` 1.62 V transients. Both `din` hold results
+  remain provisional until the extracted layout confirms that minimum at both
+  corners. The other eight use 1.0 ns. The tightest hold slack
   is 0.060 ns at `ss_n40C_1v76`. The physical hold margin there remains
   unestablished because the minimum comes from an `ff` transient and the
   DR-015 crossing is outside the timing model.

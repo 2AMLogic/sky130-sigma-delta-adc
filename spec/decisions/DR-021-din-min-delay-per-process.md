@@ -26,12 +26,12 @@ The ten corners are timed in two requests, which differ from
 
 | Group | Earliest `bs` edge after `clk` (ns) | Source (`sim/modulator-tran/`) | `din` min (ns) |
 |---|---|---|---|
-| `ss1v60` | 2.298 | `record-long.json` `ss/vclk=1.620_vdda=1.620V/-40C` | 2.2 |
+| `ss1v60` | 2.298 | `record-long.json` `ss/vclk=1.620_vdda=1.620V/-40C` | 2.2 (provisional) |
 | `rest` | 1.007 | `record-long.json` `ff/vclk=1.980_vdda=1.980V/-40C` | 1.0 |
 
 - **`ss1v60`** is `ss_100C_1v60` and `ss_n40C_1v60`. Its minimum is the earliest
   edge over `record.json` and `record-long.json` at `ss`, 1.62 V, 125 and
-  −40 °C.
+  −40 °C. The 2.2 ns minimum is a **provisional** input-arrival assumption.
 - **`rest`** is the other eight corners, which keep DR-019's value: the earliest
   edge over every corner of both records. `ss_n40C_1v76` is in this group,
   because no `ss` edge is recorded near 1.76 V.
@@ -76,8 +76,8 @@ columns are the worst of the 17 ports.
 |---|---|---|---|---|---|---|---|
 | `tt_025C_1v80` | 0.449 | 0.449 | 183.523 | 95.191 | 1.830 | 96.330 | 1.131 |
 | `tt_100C_1v80` | 0.470 | 0.470 | 183.501 | 95.268 | 1.847 | 96.367 | 1.140 |
-| `ss_100C_1v60` | -0.021 | 1.179 | 181.568 | 92.982 | 1.692 | 95.187 | 2.160 |
-| `ss_n40C_1v60` | -0.309 | 0.891 | 181.595 | 91.943 | 1.471 | 94.668 | 2.376 |
+| `ss_100C_1v60` | -0.021 | 1.179 (provisional) | 181.568 | 92.982 | 1.692 | 95.187 | 2.160 |
+| `ss_n40C_1v60` | -0.309 | 0.891 (provisional) | 181.595 | 91.943 | 1.471 | 94.668 | 2.376 |
 | `ss_n40C_1v76` | 0.060 | 0.060 | 182.553 | 93.492 | 1.645 | 95.472 | 1.767 |
 | `ff_100C_1v65` | 0.561 | 0.561 | 183.791 | 95.698 | 1.840 | 96.580 | 0.948 |
 | `ff_n40C_1v65` | 0.493 | 0.493 | 183.763 | 95.440 | 1.791 | 96.442 | 0.988 |
@@ -86,7 +86,10 @@ columns are the worst of the 17 ports.
 | `ff_n40C_1v95` | 0.649 | 0.649 | 184.173 | 96.080 | 1.882 | 96.778 | 0.732 |
 
 Both runs report zero setup and hold violations across the ten corners under
-the assumptions below.
+the assumptions below. The two `ss1v60` hold results remain **provisional**
+even after ratification. Before either counts as a final pass, confirm the
+2.2 ns minimum at both corners on the extracted layout, including the DR-015
+crossing and the decimator's load on `bs`.
 
 As a historical negative control, the DR-019 request on the original DEF
 and SPEF from PR #563 gives −0.358 ns at `ss_n40C_1v60`. With the same request
@@ -124,8 +127,8 @@ simulations. They support this boundary-budget analysis only. T1 items 5 and
   records already hold the two points the failing corners stand in for.
 - **One 2.2 ns minimum for all corners.** Rejected: `ff` records an edge at
   1.007 ns.
-- **Delay the `din` path and re-route.** Not needed for hold under the recorded
-  edges, and it would lapse DR-015.
+- **Delay the `din` path and re-route.** The provisional budget gives positive
+  hold slack at both corners. A re-route would lapse DR-015.
 
 ## Spec lines affected
 

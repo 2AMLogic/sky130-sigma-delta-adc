@@ -85,11 +85,15 @@ class CommittedEvidence(unittest.TestCase):
                      paths["din"]["setup"]["slack_ns"], paths["rst"]["setup"]["slack_ns"],
                      paths["rst"]["hold"]["slack_ns"]]
             cells += [min(paths[p][s]["slack_ns"] for p in io.OUTPUTS) for s in ("setup", "hold")]
-            self.assertIn(f"| `{name}` | " + " | ".join(f"{v:.3f}" for v in cells) + " |", text)
+            values = [f"{v:.3f}" for v in cells]
+            if name in din.SS_1V60:
+                values[1] += " (provisional)"
+            self.assertIn(f"| `{name}` | " + " | ".join(values) + " |", text)
         for group in din.GROUPS:
             edge, record, corner = din.source_edge(group)
+            status = " (provisional)" if group == "ss1v60" else ""
             self.assertIn(f"| `{group}` | {edge:.3f} | `{record}` `{corner}` | "
-                          f"{din.din_min_ns(group):.1f} |", text)
+                          f"{din.din_min_ns(group):.1f}{status} |", text)
 
     def test_no_uncertainty_or_derate_is_applied(self):
         for group in din.GROUPS:
