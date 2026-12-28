@@ -3,12 +3,12 @@
 Backlog snapshot generated from GitHub labels by the Guide role. See the [roadmap](ROADMAP.md) for project direction. Only the region between the markers is machine-generated.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-27T15:18:38Z (snapshot; compare against live labels)_
+_Generated: 2026-12-28T23:09:41Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
-- **#572**: State the decimator din minimum delay per corner group (DR-020) *(held: champion ratification hold)*
+- **#572**: State the decimator din minimum delay per corner group (DR-021) *(held: champion ratification hold)*
 
 ## Very Important
 
@@ -44,13 +44,13 @@ Issues currently being built (`loom:building`).
 
 PRs waiting on Judge (`loom:review-requested`).
 
-_None._
+- **#583**: chore(loom): resync installed Loom to v0.20.199
 
 ## Approved (Awaiting Merge)
 
-PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
+PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides), and PRs marked `*(draft: not queued)*` are drafts the Champion queue skips.
 
-- **#572**: State the decimator din minimum delay per corner group (DR-020) — closes #562 *(held: champion ratification hold)*
+- **#572**: State the decimator din minimum delay per corner group (DR-021) — closes #562 *(held: champion ratification hold)*
 
 ## Proposed
 
@@ -80,7 +80,7 @@ _None._
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
 | In Progress (`loom:building`) | 1 |
 | Held, no other bucket | 11 |
-| PRs awaiting review | 0 |
+| PRs awaiting review | 1 |
 | Approved PRs awaiting merge | 1 |
 | Curated | 5 |
 | Architect / Hermit proposals | 1 |
