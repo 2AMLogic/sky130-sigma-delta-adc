@@ -54,9 +54,10 @@ the working directory.
 **Electrical repair** (#559, then #588): `constraints.max_transition_ns` makes the repair
 passes work against a limit that holds margin for the slow corners they never read (they read
 `tt_025C_1v80` only). #559 set it to 0.75 ns and left one net over both library limits at
-`ss_n40C_1v60`; #588 derives 0.5 ns from the measured tt-to-ss slew ratio, and that net is
-repaired: the extracted-SPEF STA below reads zero max-capacitance and zero max-transition
-violations at all ten corners. [DR-020](../spec/decisions/DR-020-decimator-electrical-rules.md)
+`ss_n40C_1v60`; #588 derives 0.5 ns from the measured tt-to-ss slew ratio and re-routes.
+The extracted-SPEF STA of the #588 route is pending, so the committed
+`sta-spef-decimator.report.json` is still the #559 route's and the repair is not yet
+evidenced. [DR-020](../spec/decisions/DR-020-decimator-electrical-rules.md)
 has the trials, the derivation and the re-check.
 
 Wall time per stage, measured on the 2026-11-21 klt 0.9.2 run (`.github/klt-version`; PDK

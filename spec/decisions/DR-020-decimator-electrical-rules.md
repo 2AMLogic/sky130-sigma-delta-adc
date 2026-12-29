@@ -100,7 +100,7 @@ result it gave, not the number as optimal. Also not tried: A and B together, a d
 
 ## Repair (issue #588)
 
-The remainder is repaired, so decision 2's acceptance no longer applies. One
+A repair is routed; its extracted-timing evidence is pending (see Result). One
 request field changes: `constraints.max_transition_ns` goes from 0.75 to
 **0.5 ns**, and `python3 layout/digital/run_pnr.py` re-placed-and-routed the
 decimator (klt 0.10.0, the pinned PDK, OpenROAD `26Q3-1510-g6cb3f2b704`,
@@ -126,12 +126,9 @@ at 43.58 % utilization against 43.02 %. [Pending at the time of the first push o
 STA on this route was still being extracted; its figures replace this note.]
 The same request on the #559 DEF and SPEF re-reads 11 and 1 at
 `ss_n40C_1v60`, every figure equal to the report that layout committed: the
-negative control. The #588 run's own in-flow sweep
-(`pnr-decimator.response.json`, `estimate_parasitics -global_routing`) counts
-zero max-transition and zero max-capacitance violations against the library
-limits at all sixteen corners it reads, `ss_n40C_1v28` included, where the
-#559 run read 13 and 1. The in-flow pass is a pre-extraction estimate and
-the extracted-SPEF report remains the one the rules are judged on.
+negative control. No in-flow sweep figure for the #588 route is quoted here: its post-route
+pass did not finish, and the committed `pnr-decimator.response.json` is still
+the #559 run's.
 
 The extraction-corner gap above is unchanged: nominal interconnect only.
 
@@ -139,5 +136,5 @@ The extraction-corner gap above is unchanged: nominal interconnect only.
 has one logic load, `clkbuf_0_clk` (`buf_4`, output `clknet_0_clk`), plus an
 antenna diode on `clk`, now `ANTENNA_2` (`ANTENNA_1` is a new diode on
 `_1350_`). The clock sinks are still 925 `dfxtp_1`. The buffer moved from
-(174.34, 174.08) to (175.72, 174.08). Decision 2 stands, and the Lapse
-section's re-route clause is discharged by the regenerated top.
+(174.34, 174.08) to (175.72, 174.08). Decision 2 stands. The Lapse
+section's re-route clause also needs the regenerated top and its evidence.

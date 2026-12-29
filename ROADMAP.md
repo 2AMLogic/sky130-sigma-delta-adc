@@ -68,8 +68,8 @@ Evidence on `main` that does not yet move a row:
   waiver is discharged, and the analog layout and the evidence bound to it are regenerated.
 - **Decimator electrical rules** (#559, #588): the route carries a 0.5 ns max-transition
   constraint, derived from the measured tt-to-ss slew ratio. The parasitic-annotated STA
-  reads zero max-capacitance and zero max-transition violations at all ten corners; the one
-  net #559 left over both limits at `ss_n40C_1v60` is repaired
+  of this route is pending, so the net #559 left over both limits at `ss_n40C_1v60` is not
+  yet shown to be repaired
   ([DR-020](spec/decisions/DR-020-decimator-electrical-rules.md), proposed; its Repair
   section records the #588 route).
 - **Item 8**: turns `met` only when rows 1 to 3, 5 and 11 to 14 of
