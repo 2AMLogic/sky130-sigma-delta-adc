@@ -193,7 +193,9 @@ corrigendum 02's bias under its own `*-ib10u` files. **The seven-anchor set at
 10 µA is owed**: the fleet refused it for capacity.
 `record-long-ib10u-tt.json` is the nominal corner alone, run locally with
 `klt sim --backend local` on the request cut to its tt unit, then reduced with
-`--long --ibias-total-ua 10 --nominal-report <report>`: `P_ana` 0.787 mW,
+`--long --ibias-total-ua 10 --nominal-report <report>` (the importer now also
+needs `--nominal-request <that request>` and checks the report's netlists and
+PDK; this record predates that, see its `identity_note`): `P_ana` 0.787 mW,
 integrator-1 swing 3.37 Vpp (row 11 fails). The cross-check of those samples
 is `sim/bmodel/xcheck-record-long-ib10u-tt.json` (`xcheck.py --long
 --t-suffix=-ib10u-tt`): T 79.35 dB, model B seed 1 75.69 dB, indeterminate

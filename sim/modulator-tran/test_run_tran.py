@@ -30,10 +30,12 @@ What is pinned here:
 - The per-clock reduction: the sampling grid, the analytic u[n], and the
   bitstream polarity.
 """
+import hashlib
 import json
 import math
 import pathlib
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -634,6 +636,37 @@ class ChangedBiasBench(unittest.TestCase):
     def test_no_file_is_shared_with_the_historical_long_bench(self):
         for name in ("DECK", "REQUEST", "SAMPLES_DIR", "RECORD_NAME", "TAG"):
             self.assertNotEqual(getattr(MK.LONG_IB10, name), getattr(MK.LONG, name))
+
+
+class NominalImport(unittest.TestCase):
+    PIN = json.loads((HERE.parent / "pdk.json").read_text())
+
+    def identity(self):
+        closure = [{"path": p, "sha256": hashlib.sha256((HERE.parents[1] / p).read_bytes()).hexdigest()}
+                   for p in RUNNER.NETLISTS.values()]
+        return {"environment": {"netlist_closure": closure},
+                "provenance": {"pdk": {"name": self.PIN["variant"],
+                                       "version": self.PIN["sources_stamp"]}}}
+
+    def test_a_report_of_another_netlist_or_pdk_is_refused(self):
+        submitted, rep = RUNNER.shas(), self.identity()
+        self.assertEqual(RUNNER.identity_problems(rep, self.PIN, submitted), [])
+        rep["environment"]["netlist_closure"][1]["sha256"] = "0" * 64
+        rep["provenance"]["pdk"]["version"] = "open_pdks other"
+        self.assertEqual(len(RUNNER.identity_problems(rep, self.PIN, submitted)), 2)
+        self.assertEqual(len(RUNNER.identity_problems({}, self.PIN, submitted)), 4)
+
+    def test_the_executed_request_is_the_parent_cut_to_the_nominal_unit(self):
+        req = json.loads((HERE / RUNNER.B.REQUEST).read_text())
+        req["backend"] = "local"
+        req["corners"]["units"] = req["corners"]["units"][:1]
+        with tempfile.TemporaryDirectory() as td:
+            path = pathlib.Path(td) / "nominal.json"
+            path.write_text(json.dumps(req))
+            self.assertIsNone(RUNNER.executed_request_problem(path))
+            path.write_text(json.dumps({**req, "analysis": {}}))
+            self.assertIsNotNone(RUNNER.executed_request_problem(path))
+            self.assertIsNotNone(RUNNER.executed_request_problem(HERE / RUNNER.B.REQUEST))
 
 
 if __name__ == "__main__":

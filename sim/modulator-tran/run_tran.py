@@ -68,7 +68,28 @@ NETLISTS = {
 
 
 def shas():
-    return sc.shas(HERE / B.REQUEST, HERE / B.DECK)
+    """What a result is bound to: request, deck and the included netlists."""
+    return {**sc.shas(HERE / B.REQUEST, HERE / B.DECK),
+            **{k: sha256(REPO / v) for k, v in NETLISTS.items()}}
+
+
+def identity_problems(rep, pin, submitted):
+    """`sc.report_identity_problems` against the netlist hashes in `submitted`."""
+    return sc.report_identity_problems(rep, {v: submitted[k] for k, v in NETLISTS.items()}, pin)
+
+
+def executed_request_problem(path):
+    """None if `path` is the bench's request cut to the one nominal unit."""
+    parent, req = (json.loads(p.read_text()) for p in (HERE / B.REQUEST, path))
+    moved = ("corners", "backend")
+    if {k: v for k, v in req.items() if k not in moved} != \
+            {k: v for k, v in parent.items() if k not in moved}:
+        return "it differs from the committed request beyond corners/backend"
+    tt = [u for u in parent["corners"]["units"]
+          if (u["process"], u["supply_v"]["vdda"], u["temperature_c"]) == NOMINAL]
+    if req.get("corners") != {**parent["corners"], "units": tt}:
+        return f"its corners are not the parent's single nominal unit {NOMINAL}"
+    return None
 
 
 def corner_slug(c):
@@ -473,7 +494,7 @@ def s_corner(s):
 NOMINAL = ("tt", 1.8, 27)
 
 
-def record_nominal(report_path, pdk_root=None):
+def record_nominal(report_path, request_path, pdk_root=None):
     """One nominal corner of the long bench, from a saved report. Append-only."""
     pin = json.load(open(REPO / "sim/pdk.json"))
     _, stamp = require_pinned_stamp(pin, pdk_root)
@@ -487,6 +508,14 @@ def record_nominal(report_path, pdk_root=None):
     env = rep.get("environment", {})
     if env.get("netlist_sha256") != sha256(HERE / B.DECK):
         print("REFUSE: the report was not run on the committed deck", file=sys.stderr)
+        return 1
+    bad = identity_problems(rep, pin, shas())
+    if bad:
+        print(f"REFUSE: report identity: {'; '.join(bad)}", file=sys.stderr)
+        return 1
+    why = executed_request_problem(request_path)
+    if why:
+        print(f"REFUSE: {request_path.name}: {why}", file=sys.stderr)
         return 1
     corners, samples = extract(rep, rec_clocks=B.REC_CLOCKS)
     ids = [(c["process"], c["supply_v"]["vdda"], c["temperature_c"]) for c in corners.values()]
@@ -509,9 +538,11 @@ def record_nominal(report_path, pdk_root=None):
         "anchors": [{"process": "tt", "vdda_v": 1.8, "temperature_c": 27}],
     }
     rec["limits"]["row_12_coverage"] = "Row 12 is not covered: one supply only."
+    rec["grid_request_sha256"] = rec.pop("request_sha256")
+    rec["executed_request_sha256"] = sha256(request_path)
     out.write_text(json.dumps(rec, indent=2) + "\n")
     print(f"wrote {out.name} and {sdir.name}/: pass={rec['pass']}")
-    return 0
+    return 0 if rec["pass"] else 1
 
 
 def main():
@@ -543,6 +574,8 @@ def main():
                     help="with --long: reduce a saved klt report holding only the tt/1.800V/27C "
                          "unit into a nominal-only record (record-long*-tt.json), never an "
                          "anchor-set record")
+    ap.add_argument("--nominal-request", metavar="REQUEST",
+                    help="with --nominal-report: the one-unit request that produced the report")
     a = ap.parse_args()
     B = mk.LONG if a.long else mk
     if a.ibias_total_ua != mk.IBIAS_UA:
@@ -550,9 +583,10 @@ def main():
             ap.error("--ibias-total-ua other than %d requires --long" % mk.IBIAS_UA)
         B = mk.LONG_IB10
     if a.nominal_report:
-        if not a.long:
-            ap.error("--nominal-report needs --long")
-        return record_nominal(pathlib.Path(a.nominal_report), a.pdk_root)
+        if not (a.long and a.nominal_request):
+            ap.error("--nominal-report needs --long and --nominal-request")
+        return record_nominal(pathlib.Path(a.nominal_report), pathlib.Path(a.nominal_request),
+                              a.pdk_root)
     record_name = a.record_name or B.RECORD_NAME
 
     pin = json.load(open(REPO / "sim/pdk.json"))
@@ -573,6 +607,7 @@ def main():
         else:
             tmp = SCRATCH
             tmp.mkdir(parents=True, exist_ok=True)
+        submitted = shas()   # identity as submitted, not as collected
         res = run_klt(HERE / B.REQUEST, a.probe, tmp, B.TAG,
                       HERE / f"probe_{B.REQUEST}", keys=KEYS,
                       artifacts_dir=None if a.probe else ARTIFACTS,
@@ -583,6 +618,10 @@ def main():
                   file=sys.stderr)
             return 1
         rep, _ = res
+        bad = identity_problems(rep, pin, submitted)
+        if bad:
+            print(f"REFUSE: report identity: {'; '.join(bad)}", file=sys.stderr)
+            return 1
         corners, samples = extract(rep, rec_clocks=B.REC_CLOCKS)
         if a.probe:
             cid = next(iter(corners))
@@ -600,7 +639,7 @@ def main():
                  "staged_request_sha256": staged_request_hashes(B.TAG),
                  "measurement_rollup": [m for m in rep.get("measurements", [])
                                         if m["name"] in KEYS],
-                 **shas()}
+                 **submitted}
         sc.save_partial(PARTIALS / f"{B.TAG}.json", saved)
 
     corners, samples = saved["corners"], saved["samples"]

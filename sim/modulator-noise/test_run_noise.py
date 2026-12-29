@@ -5,6 +5,7 @@ No fleet, no ngspice, no klt: the loop weights, the folding arithmetic, the
 contributor grouping and the per-corner grade are checked on hand-built
 measurement entries, and the committed record-i143.json the last class reads.
 """
+import hashlib
 import json
 import math
 import pathlib
@@ -559,6 +560,26 @@ class BiasVariant(unittest.TestCase):
                              [("Ibias vdda ibias 5u", "Ibias vdda ibias 10u")])
 
 
+class NominalRecord(unittest.TestCase):
+    REC = HERE / "record-i539-ib10u-tt.json"
+
+    def test_regrade_keeps_the_source_corner_coverage(self):
+        src = json.loads(self.REC.read_text())
+        with tempfile.TemporaryDirectory() as td:
+            out = rn.regrade_record(self.REC, pathlib.Path(td) / "r.json")
+        self.assertEqual(out["conditions"]["corner_set"], src["conditions"]["corner_set"])
+        self.assertEqual(out["summary"]["corner_count"], 1)
+
+    def test_it_binds_the_executed_request_apart_from_the_parent_grid(self):
+        rec = json.loads(self.REC.read_text())
+        self.assertNotIn("request_sha256", rec)
+        for v in mk.VARIANTS:
+            path = HERE / f"request_{v}_ib10u.json"
+            self.assertEqual(rec["grid_request_sha256"][v], sc.sha256(path))
+            self.assertEqual(rec["executed_request_sha256"][v],
+                             hashlib.sha256(sc.probe_request_text(path).encode()).hexdigest())
+
+
 class VariantCache(unittest.TestCase):
     """A requested variant is never served from .partials/; an unrequested one
     only when its request and deck hashes still match."""
@@ -581,6 +602,24 @@ class VariantCache(unittest.TestCase):
                 (d / f"{v}_ib10u.json").write_text(json.dumps(
                     {"key": rn.variant_key(v, ""), "report": {}, "corners": {}}))
             self.assertIsNone(self.run_variants((), d, lambda *a, **k: self.fail("submitted")))
+
+
+    def test_a_changed_included_netlist_invalidates_the_cache(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            for k in rn.NETLISTS:
+                for v in rn.VARIANTS:
+                    key = {**rn.variant_key(v, "_ib10u"), k: "0" * 64}
+                    (d / f"{v}_ib10u.json").write_text(json.dumps(
+                        {"key": key, "report": {}, "corners": {}}))
+                self.assertIsNone(self.run_variants((), d, lambda *a, **k: self.fail("submitted")), k)
+
+    def test_a_report_of_another_netlist_is_not_cached(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            self.assertIsNone(self.run_variants(
+                ("q1",), d, lambda *a, **k: ({"environment": {}, "corners": []}, {})))
+            self.assertFalse((d / "q1_ib10u.json").exists())
 
 
 if __name__ == "__main__":

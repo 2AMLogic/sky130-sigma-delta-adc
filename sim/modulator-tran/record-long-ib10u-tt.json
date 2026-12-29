@@ -74,7 +74,9 @@
   "modulator_netlist_sha256": "d07a9014880a3368db1e3cec71579465530a37891d6b74f8905b121683e8b8f2",
   "ota_netlist_sha256": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977",
   "comparator_netlist_sha256": "cb1cfac0f055297827874c930c8dac10a332073c96a6b8e5e2ee880180c1c89e",
-  "request_sha256": "be705e4a54f2aad7cdee468596a464a05fee9db6f18fed0e648d1844adc2572e",
+  "grid_request_sha256": "be705e4a54f2aad7cdee468596a464a05fee9db6f18fed0e648d1844adc2572e",
+  "executed_request_sha256": null,
+  "identity_note": "The one-unit request and klt report of this local run were not preserved: the executed request is unbound, and the netlist hashes and PDK stamp are the importing checkout's, not checked against the report. grid_request_sha256 names the seven-anchor parent.",
   "deck_sha256": "f36f38aecf9979b8cc65d22520943b26652ceae02d1d84ad10169f82a40b96a1",
   "samples": {
     "tt/vclk=1.800_vdda=1.800V/27C": {

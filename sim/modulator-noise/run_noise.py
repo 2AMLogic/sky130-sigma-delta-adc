@@ -17,6 +17,7 @@ clocked loop and the decimator (loop_model.py) and grades, per corner:
 grade without writing anything. `--record` is append-only.
 """
 import argparse
+import hashlib
 import json
 import math
 import pathlib
@@ -31,6 +32,7 @@ sys.path.insert(0, str(HERE))
 import make_request as mk  # noqa: E402
 from settling_common import (GRID_POINTS, grid_complete, join_continuations, klt_version,  # noqa: E402
                              measurements_present, refuse_existing_output,
+                             probe_request_text, report_identity_problems,
                              require_pinned_stamp, run_klt, sha256)
 import loop_model as lm  # noqa: E402
 
@@ -62,6 +64,12 @@ def drawn_ratio(netlist=INTEGRATOR_NETLIST):
 ARTIFACTS = HERE / ".artifacts"   # raw klt reports / batch receipts, gitignored
 PARTIALS = HERE / ".partials"     # per-variant results and klt's shard maps, gitignored
 VARIANTS = ("q1", "q2", "clk")
+# The netlists the decks `.include`: record key -> repo-relative path.
+NETLISTS = {
+    "modulator_netlist_sha256": "design/modulator/modulator.spice",
+    "ota_netlist_sha256": "design/ota/ota_fd.spice",
+    "comparator_netlist_sha256": "design/modulator/comparator/comparator.spice",
+}
 GAIN_RECORD = REPO / "sim/ota-gain/record.json"
 
 FLICKER_LINE_V2 = 1.43e-10        # DR-009, both OTAs combined
@@ -531,7 +539,8 @@ def regrade_record(src_path, out_path):
     summary = summarize(rows)
     rec = dict(src)
     rec["loop"] = loop_record(k1, k2, gain_sha)
-    rec["conditions"] = {**CONDITIONS, "ibias_uA": src["conditions"]["ibias_uA"]}
+    # What was simulated is the source's: its bias and its corner coverage.
+    rec["conditions"] = {**CONDITIONS, **{k: src["conditions"][k] for k in ("ibias_uA", "corner_set")}}
     rec["summary"], rec["corners"] = summary, rows
     rec["pass"] = all(not summary[k] for k in ("flicker_fail_corners", "flicker_unresolved_corners",
                                                "thermal_fail_corners", "thermal_unresolved_corners"))
@@ -549,7 +558,9 @@ def regrade_record(src_path, out_path):
 def variant_key(v, x):
     """What a saved variant result is bound to."""
     return {"request_sha256": sha256(HERE / f"request_{v}{x}.json"),
-            "deck_sha256": sha256(HERE / f"modulator_noise_{v}{x}.cir")}
+            "deck_sha256": sha256(HERE / f"modulator_noise_{v}{x}.cir"),
+            **{k: sha256(REPO / p) for k, p in NETLISTS.items()},
+            "pdk_sources_stamp": json.load(open(REPO / "sim/pdk.json"))["sources_stamp"]}
 
 
 def complete(rep, corners):
@@ -574,11 +585,12 @@ def run_variants(run, x, probe, tmp, hosts):
         if v not in run:
             saved = json.loads(partial.read_text()) if partial.exists() else {}
             if probe or saved.get("key") != variant_key(v, x):
-                print(f"REFUSE: no saved result of variant {v} for this request and deck; "
-                      f"run it with --variant {v}", file=sys.stderr)
+                print(f"REFUSE: no saved result of variant {v} for this request, deck, "
+                      f"included netlists and PDK; run it with --variant {v}", file=sys.stderr)
                 return None
             reps[v], sets[v] = saved["report"], saved["corners"]
             continue
+        key = variant_key(v, x)   # identity as submitted, not as collected
         outdir = None if probe else PARTIALS / "klt-run" / f"out-{v}{x}"
         res = run_klt(HERE / f"request_{v}{x}.json", probe, tmp, v, HERE / f"probe_request_{v}{x}.json",
                       artifacts_dir=None if probe else pathlib.Path(f"{ARTIFACTS}{x}"), keys=KEYS[v],
@@ -588,9 +600,14 @@ def run_variants(run, x, probe, tmp, hosts):
             print(f"REFUSE: variant {v} returned no usable report", file=sys.stderr)
             return None
         reps[v], sets[v] = res
+        bad = report_identity_problems(reps[v], {p: key[k] for k, p in NETLISTS.items()},
+                                       json.load(open(REPO / "sim/pdk.json")))
+        if bad:
+            print(f"REFUSE: variant {v} report identity: {'; '.join(bad)}", file=sys.stderr)
+            return None
         if not probe and complete(reps[v], sets[v]):
             PARTIALS.mkdir(exist_ok=True)
-            partial.write_text(json.dumps({"key": variant_key(v, x), "report": reps[v],
+            partial.write_text(json.dumps({"key": key, "report": reps[v],
                                            "corners": sets[v]}))
     return reps, sets
 
@@ -717,9 +734,7 @@ def main():
         "batch_receipt": {v: reps[v].get("batch_receipt") for v in VARIANTS},
         "request_sha256": {v: sha256(HERE / f"request_{v}{x}.json") for v in VARIANTS},
         "deck_sha256": {v: sha256(HERE / f"modulator_noise_{v}{x}.cir") for v in VARIANTS},
-        "modulator_netlist_sha256": sha256(REPO / "design/modulator/modulator.spice"),
-        "ota_netlist_sha256": sha256(REPO / "design/ota/ota_fd.spice"),
-        "comparator_netlist_sha256": sha256(REPO / "design/modulator/comparator/comparator.spice"),
+        **{k: sha256(REPO / p) for k, p in NETLISTS.items()},
         "summary": summary,
         "corners": rows,
         "pass": all(not summary[k] for k in ("flicker_fail_corners", "flicker_unresolved_corners",
@@ -727,6 +742,12 @@ def main():
     }
     apply_model_text(rec)
     if a.probe:
+        # The full-grid request was not what ran: name it as the parent and bind
+        # the one-corner request that was submitted.
+        rec["grid_request_sha256"] = rec.pop("request_sha256")
+        rec["executed_request_sha256"] = {
+            v: hashlib.sha256(probe_request_text(HERE / f"request_{v}{x}.json").encode()).hexdigest()
+            for v in VARIANTS}
         rec["fixture"] = rec["fixture"].replace("DR-002 full grid.", "tt/1.800V/27C only.")
         rec["scope"] = ("nominal only: tt/1.800V/27C, run locally; not the DR-002 grid and "
                         "no other process, supply or temperature is graded")

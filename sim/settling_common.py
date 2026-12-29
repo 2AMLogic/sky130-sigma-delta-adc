@@ -388,6 +388,34 @@ def _find_receipt(outdir):
     return None
 
 
+def probe_request_text(request_path):
+    """The request `run_klt(probe=True)` actually submits: the parent request cut
+    to one local tt/27C/1.8V corner. A nominal-only record hashes this text, not
+    only the parent grid's request file."""
+    req = json.load(open(request_path))
+    req["corners"] = {"process": ["tt"], "supply_v": {"vdda": [1.8]}, "temperature_c": [27]}
+    req.pop("monte_carlo", None)   # one local corner, no sampling
+    req["backend"] = "local"
+    return json.dumps(req)
+
+
+def report_identity_problems(rep, netlists, pin):
+    """Why `rep` cannot be attributed to these included netlists and pinned PDK.
+
+    `netlists` is {repo-relative path: sha256}. The report's own
+    `environment.netlist_closure` and `provenance.pdk` are read, so a report
+    that carries neither is a problem, never a pass."""
+    closure = {e.get("path"): e.get("sha256")
+               for e in rep.get("environment", {}).get("netlist_closure") or []}
+    bad = [f"{path}: report has {str(closure.get(path))[:12]}, want {want[:12]}"
+           for path, want in netlists.items() if closure.get(path) != want]
+    pdk = (rep.get("provenance") or {}).get("pdk") or {}
+    got, want = (pdk.get("name"), pdk.get("version")), (pin["variant"], pin["sources_stamp"])
+    if got != want:
+        bad.append(f"PDK: report has {got}, pinned {want}")
+    return bad
+
+
 def run_klt(request_path, probe, tmpdir, tag, probe_path, *,
             capacity_wait_s=CAPACITY_WAIT_S, artifacts_dir=None, keys=KEYS,
             hosts=None, outdir=None, resume=False):
@@ -425,12 +453,8 @@ def run_klt(request_path, probe, tmpdir, tag, probe_path, *,
     cmd = ["klt", "sim", str(request_path), "--format", "json",
            "-o", str(outdir), "--report-out", str(report_out)]
     if probe:
-        req = json.load(open(request_path))
-        req["corners"] = {"process": ["tt"], "supply_v": {"vdda": [1.8]}, "temperature_c": [27]}
-        req.pop("monte_carlo", None)   # one local corner, no sampling
-        req["backend"] = "local"
         probe_path = pathlib.Path(probe_path)
-        probe_path.write_text(json.dumps(req))
+        probe_path.write_text(probe_request_text(request_path))
         cmd[2] = str(probe_path)
         cmd += ["--backend", "local"]
     else:

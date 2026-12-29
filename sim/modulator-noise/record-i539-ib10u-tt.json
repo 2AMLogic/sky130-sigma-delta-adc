@@ -107,10 +107,15 @@
     "q2": null,
     "clk": null
   },
-  "request_sha256": {
+  "grid_request_sha256": {
     "q1": "e6b03642c22c979945569b5b1352570ee9392daeb2d3831061e971f82d80f9b0",
     "q2": "7ef399c1d657e8d68309dea787d1ce9e3b792a6637457736690c4ae7f5a64760",
     "clk": "067908b8e167e79bf28fce9a95a2b816c780dacc68fe263a05a0f67283103736"
+  },
+  "executed_request_sha256": {
+    "q1": "8193e635a9807b57086df75819cd457d28e984802b610a9c81f369b1584869d4",
+    "q2": "e83d86c6d7251c521f4ecd4b4a42f99bedf649efed55c20bb32e58ba40772cad",
+    "clk": "21f98cabb8861859f4a8dedb1fb069365d941089edaf82cef58948defee60bb4"
   },
   "deck_sha256": {
     "q1": "461f5ec1838c0ec36bfed8449dc728e8af26fc73d8c9a75bdc4a0a186aea666d",
