@@ -344,6 +344,16 @@ misses DR-005's 1e-4 target at every corner for both tested loads.
 [Seven-anchor comparison](../bmodel/xcheck-settling-i532-2p5uA-cbffe78.json) ·
 [Method](../bmodel/xcheck_settling.py)
 
+## Result at 5 µA per OTA on the merged cell (issue #539)
+
+DR-005 corrigendum 02 makes 5 µA per OTA the assembled bias.
+`record-i539-5uA-int2-6857c4ca.json` holds the `int2` grid (13/45, worst
+1.43e-3 at `fs`/1.620 V/125 C; batch fleet, simulated). It names `int1` in
+`missing_stages`: that grid was refused for fleet capacity and is still owed.
+`probe-i539-5uA-tt-6857c4ca.json` has both stages at tt/1.800 V/27 C (`int1`
+2.88e-6, `int2` 1.05e-4). A one-stage record is written from a completed
+`.partials/` grid with `--record --record-stage int2`, and is never a pass.
+
 ## B-model comparison at permitted input amplitudes
 
     python3 -I sim/integrator-settling/bmodel_threshold.py --out /tmp/settling.json

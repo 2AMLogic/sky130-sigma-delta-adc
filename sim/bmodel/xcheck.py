@@ -592,7 +592,7 @@ def build_record(entries, long=False):
             "method_basis": (
                 "spec/decisions/DR-001-evidence-split.md item 3, as amended by "
                 "spec/decisions/DR-001-corrigendum-01.md (issue #290); T side "
-                "sim/modulator-tran record-long.json + samples-long/"),
+                f"sim/modulator-tran {T_RECORDS[True].name} + {T_SAMPLES_DIRS[True].name}/"),
             "acceptance_gates": {
                 "sndr_inband_3db": (
                     "|SNDR_inband_B - SNDR_inband_T| <= 3.0 dB -- DR-001's "
@@ -702,7 +702,15 @@ def main(argv=None):
                          "DR-001 item 3's in-band SNDR leg computed where the "
                          "band resolves")
     ap.add_argument("--record", required=True, help="output record (exclusive create)")
+    ap.add_argument("--t-suffix", default="",
+                    help="with --long: read record-long<suffix>.json and samples-long<suffix>/ "
+                         "(e.g. -ib10u, DR-005 corrigendum 02)")
     args = ap.parse_args(argv)
+    if args.t_suffix and not args.long:
+        ap.error("--t-suffix needs --long")
+    tran = REPO / "sim/modulator-tran"
+    T_RECORDS[True] = tran / f"record-long{args.t_suffix}.json"
+    T_SAMPLES_DIRS[True] = tran / f"samples-long{args.t_suffix}"
 
     corners = sorted(HERE.glob("corners/*.json")) if args.all else [pathlib.Path(args.corner)]
     if not args.all and not args.corner:

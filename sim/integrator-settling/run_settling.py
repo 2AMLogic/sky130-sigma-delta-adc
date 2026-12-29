@@ -47,7 +47,13 @@ def main():
                     help="write record.json (refuses to overwrite: records are append-only)")
     ap.add_argument("--record-name", default="record.json",
                     help="record file name, for a re-run after a sizing change (new file)")
+    ap.add_argument("--record-stage", choices=VARIANTS,
+                    help="with --record: write one stage's completed 45-corner grid from .partials/ "
+                         "(no simulation) when the other stage has no result; the record names the "
+                         "missing stage and is never a pass")
     a = ap.parse_args()
+    if a.record_stage and (not a.record or a.variant or a.probe):
+        ap.error("--record-stage needs --record and excludes --variant and --probe")
     if not math.isfinite(a.ibias_ua) or a.ibias_ua <= 0:
         ap.error("--ibias-ua must be finite and positive")
     pin = json.load(open(REPO / "sim/pdk.json"))
@@ -74,6 +80,7 @@ def main():
                       probe_request_fn=lambda v: tmp / f"probe_request_{v}.json", tag_fn=tag,
                       shas_fn=lambda v: shas(v, tmp), summarize_fn=lambda v, c: summarize(c),
                       status_line=True)
+        stages = (a.record_stage,) if a.record_stage else VARIANTS
         if a.probe:
             results = {}
             for v in VARIANTS if a.probe == "both" else (a.probe,):
@@ -87,13 +94,15 @@ def main():
                 return 0
         else:
             run = tuple(dict.fromkeys(a.variant)) if a.variant else VARIANTS
+            if a.record_stage:
+                run = ()
             results = sc.run_variant_set(
-                VARIANTS, run, tmp, artifacts_dir=ARTIFACTS,
+                stages, run, tmp, artifacts_dir=ARTIFACTS,
                 partial_fn=lambda v: PARTIALS / f"{tag(v)}.json",
                 reuse_label_fn=lambda v: f".partials/{tag(v)}.json", **inputs)
-        if sc.refuse_missing_variants(VARIANTS, results):
+        if sc.refuse_missing_variants(stages, results):
             return 1
-        corner_sets = [results[v]["corners"] for v in VARIANTS]
+        corner_sets = [results[v]["corners"] for v in stages]
         expected = 1 if a.probe else sc.GRID_POINTS
         if not grid_complete(corner_sets, expected=expected) or not measurements_present(corner_sets):
             return 1
@@ -121,8 +130,10 @@ def main():
             "integrator_netlist_sha256": sha256(REPO / "design/integrator/integrator.spice"),
             "ota_netlist_sha256": sha256(REPO / "design/ota/ota_fd.spice"),
             "variants": results,
-            "pass": all(r["pass"] for r in results.values()),
+            "pass": not a.record_stage and all(r["pass"] for r in results.values()),
         }
+        if a.record_stage:
+            rec["missing_stages"] = [v for v in VARIANTS if v not in stages]
         with out.open("x") as f:
             f.write(json.dumps(rec, indent=2) + "\n")
         print(f"wrote {out.name}: pass={rec['pass']}")

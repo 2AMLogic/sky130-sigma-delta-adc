@@ -186,6 +186,19 @@ re-run on the T input sequence over the same 4096 clocks — identically and
 compares them at DR-001's unchanged 3 dB gate. The bench supplies the
 transistor-level side: bitstreams, integrator waveforms, admission gates.
 
+## The 10 µA bias (issue #539)
+
+`run_tran.py --long --ibias-total-ua 10` runs the long bench at DR-005
+corrigendum 02's bias under its own `*-ib10u` files. **The seven-anchor set at
+10 µA is owed**: the fleet refused it for capacity.
+`record-long-ib10u-tt.json` is the nominal corner alone, run locally with
+`klt sim --backend local` on the request cut to its tt unit, then reduced with
+`--long --ibias-total-ua 10 --nominal-report <report>`: `P_ana` 0.787 mW,
+integrator-1 swing 3.37 Vpp (row 11 fails). The cross-check of those samples
+is `sim/bmodel/xcheck-record-long-ib10u-tt.json` (`xcheck.py --long
+--t-suffix=-ib10u-tt`): T 79.35 dB, model B seed 1 75.69 dB, indeterminate
+(4096 clocks, 4-term Blackman-Harris, 1250 Hz bins, noise bins 5..7).
+
 ## What it measures, and against what
 
 Every measurement below carries `limits` and a `spec_row` tag in the `klt sim`

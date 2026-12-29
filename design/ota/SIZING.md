@@ -17,6 +17,13 @@ with this sizing. [Bias screen](../../sim/integrator-noise/screen-i143.json) ·
 [Loaded grid](../../sim/integrator-settling/record-i532-2p5uA-cbffe78.json) ·
 [DR-005 corrigendum 01](../../spec/decisions/DR-005-corrigendum-01.md)
 
+**Since [DR-005 corrigendum 02](../../spec/decisions/DR-005-corrigendum-02.md)
+the assembled block runs each OTA at 5 µA**; the 2.5 µA results above are the
+previous operating point. Devices are unchanged. Loaded into the integrator
+cell at 5 µA, the second stage passes 13/45 corners under its load bound
+(worst 1.43e-3); the first stage passes at the nominal corner (2.88e-6) and
+its 45-corner grid is not run yet. Nominal `P_ana` is 0.787 mW (simulated).
+
 `sky130-opamp` numbers are sanity bounds only (DR-003).
 
 ## Boundary inputs (DR-005)
@@ -24,8 +31,8 @@ with this sizing. [Bias screen](../../sim/integrator-noise/screen-i143.json) ·
 | Input | Value | Source |
 |---|---|---|
 | `VCM` (inputs, `vcm` pin) | 0.9 V | DR-005 |
-| Modulator `ibias` | 5 µA total, ±10% source accuracy | DR-005 corrigendum 01 |
-| Current into each `MB1` | 2.5 µA nominal in the assembled block | two matched bias diodes |
+| Modulator `ibias` | 10 µA total, ±10% source accuracy | DR-005 corrigendum 02 |
+| Current into each `MB1` | 5 µA nominal in the assembled block | two matched bias diodes |
 | Supply `vdda` | 1.8 V (+/-10 %) | spec row 12 |
 
 ## Requirement trace to the 97.7 ns phase (hand-calc, not simulated)
@@ -125,6 +132,10 @@ does not back the per-node section 5.4 clarification, reported there, no
 decision record written).
 
 ## Assembled bias and power
+
+The assembled bias is now 5 µA per OTA (DR-005 corrigendum 02); the nominal
+long transient gives `P_ana` 0.787 mW including the reference sources. The
+comparison below is what that choice was made from.
 
 At tt, 1.800 V and 27 °C the simulated input-pair device `gm` is 366.6 µS
 at the assembled 2.5 µA bias and 631.1 µS at the standalone 5 µA point.

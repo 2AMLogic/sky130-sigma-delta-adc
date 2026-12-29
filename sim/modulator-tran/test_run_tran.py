@@ -614,5 +614,27 @@ class LongRecordBindings(unittest.TestCase):
             "tt/vclk=1.800_vdda=1.800V/27C"]["file"])
 
 
+class ChangedBiasBench(unittest.TestCase):
+    """DR-005 corrigendum 02 (issue #539): the 10 uA long bench is separate
+    files from the 5 uA one and differs from it only in the bias source."""
+
+    def test_committed_deck_and_request_match_the_generator(self):
+        b = MK.LONG_IB10
+        self.assertEqual((HERE / b.DECK).read_text(),
+                         MK.build_deck(long=True, ibias_ua=b.IBIAS_UA))
+        self.assertEqual(json.loads((HERE / b.REQUEST).read_text()),
+                         json.loads(json.dumps(MK.build_request(long=True, ibias_ua=b.IBIAS_UA))))
+
+    def test_only_the_bias_source_differs_electrically(self):
+        old, new = ([ln for ln in MK.build_deck(long=True, ibias_ua=u).splitlines()
+                     if not ln.startswith("*")] for u in (MK.IBIAS_UA, MK.IBIAS_NEW_UA))
+        self.assertEqual([(a, b) for a, b in zip(old, new) if a != b],
+                         [("Ibias vdda ibias 5u", "Ibias vdda ibias 10u")])
+
+    def test_no_file_is_shared_with_the_historical_long_bench(self):
+        for name in ("DECK", "REQUEST", "SAMPLES_DIR", "RECORD_NAME", "TAG"):
+            self.assertNotEqual(getattr(MK.LONG_IB10, name), getattr(MK.LONG, name))
+
+
 if __name__ == "__main__":
     unittest.main()

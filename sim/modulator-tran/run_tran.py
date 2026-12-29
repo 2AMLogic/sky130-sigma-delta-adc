@@ -369,7 +369,7 @@ def build_record(results, stamp, pin, rep_env, window_s, provenance=None):
             "p_ana_definition": (
                 "Time-weighted mean over the recorded clocks of the power "
                 "delivered by the VDDA source plus the two reference sources. "
-                "The 5 uA bias current is drawn from vdda, so it is inside the "
+                f"The {B.IBIAS_UA} uA bias current is drawn from vdda, so it is inside the "
                 "VDDA term. The vcm source is reported as p_vcm and is NOT in "
                 "this sum."),
             "swing_max_Vpp": B.SWING_MAX_VPP,
@@ -396,7 +396,7 @@ def build_record(results, stamp, pin, rep_env, window_s, provenance=None):
         },
         "boundary": {
             "vcm_V": 0.9, "vrefp_V": 1.5, "vrefn_V": 0.3,
-            "vref_differential_V": mk.VREF_DIFF_V, "ibias_uA": 5,
+            "vref_differential_V": mk.VREF_DIFF_V, "ibias_uA": B.IBIAS_UA,
             "note": ("DR-005: the reference, vcm and bias are ideal inputs at "
                      "the boundary. vcm is held at 0.9 V on every corner and "
                      "does not track Vdda, as in the other transistor-level "
@@ -470,6 +470,50 @@ def s_corner(s):
             "temperature_c": s["temperature_c"]}
 
 
+NOMINAL = ("tt", 1.8, 27)
+
+
+def record_nominal(report_path, pdk_root=None):
+    """One nominal corner of the long bench, from a saved report. Append-only."""
+    pin = json.load(open(REPO / "sim/pdk.json"))
+    _, stamp = require_pinned_stamp(pin, pdk_root)
+    out = HERE / B.RECORD_NAME.replace(".json", "-tt.json")
+    sdir = HERE / f"{B.SAMPLES_DIR}-tt"
+    if out.exists() or sdir.exists():
+        print(f"REFUSE: {out.name} or {sdir.name}/ exists; records are append-only",
+              file=sys.stderr)
+        return 2
+    rep = json.loads(report_path.read_text())
+    env = rep.get("environment", {})
+    if env.get("netlist_sha256") != sha256(HERE / B.DECK):
+        print("REFUSE: the report was not run on the committed deck", file=sys.stderr)
+        return 1
+    corners, samples = extract(rep, rec_clocks=B.REC_CLOCKS)
+    ids = [(c["process"], c["supply_v"]["vdda"], c["temperature_c"]) for c in corners.values()]
+    window_s = B.N_REC * B.TPER
+    if ids != [NOMINAL]:
+        print(f"REFUSE: want exactly the nominal corner {NOMINAL}, got {ids}", file=sys.stderr)
+        return 1
+    if not (scalars_present(corners) and samples_present(samples, n_rec=B.N_REC)
+            and clock_ran_at_fs(corners, n_rec=B.N_REC)
+            and power_routes_agree(corners, window_s)):
+        return 1
+    index = write_samples(samples, sdir)
+    rec = build_record({"corners": corners, "samples_index": index}, stamp, pin, env,
+                       window_s, rep.get("provenance"))
+    rec["corner_set"] = {
+        "name": "nominal only", "points": 1,
+        "subset_statement": (
+            "tt/1.800V/27C only, run locally as a single corner. It is NOT the DR-002 "
+            "anchor set and grades no other process, supply or temperature."),
+        "anchors": [{"process": "tt", "vdda_v": 1.8, "temperature_c": 27}],
+    }
+    rec["limits"]["row_12_coverage"] = "Row 12 is not covered: one supply only."
+    out.write_text(json.dumps(rec, indent=2) + "\n")
+    print(f"wrote {out.name} and {sdir.name}/: pass={rec['pass']}")
+    return 0
+
+
 def main():
     global B
     ap = argparse.ArgumentParser()
@@ -491,8 +535,24 @@ def main():
     ap.add_argument("--record-name", default=None,
                     help="record file name override (default: the bench's "
                          "own -- record.json, or record-long.json with --long)")
+    ap.add_argument("--ibias-total-ua", type=int, choices=(mk.IBIAS_UA, mk.IBIAS_NEW_UA),
+                    default=mk.IBIAS_UA,
+                    help="shared bias current; %d (DR-005 corrigendum 02) requires --long "
+                         "and uses its own request, samples and record" % mk.IBIAS_NEW_UA)
+    ap.add_argument("--nominal-report", metavar="REPORT",
+                    help="with --long: reduce a saved klt report holding only the tt/1.800V/27C "
+                         "unit into a nominal-only record (record-long*-tt.json), never an "
+                         "anchor-set record")
     a = ap.parse_args()
     B = mk.LONG if a.long else mk
+    if a.ibias_total_ua != mk.IBIAS_UA:
+        if not a.long:
+            ap.error("--ibias-total-ua other than %d requires --long" % mk.IBIAS_UA)
+        B = mk.LONG_IB10
+    if a.nominal_report:
+        if not a.long:
+            ap.error("--nominal-report needs --long")
+        return record_nominal(pathlib.Path(a.nominal_report), a.pdk_root)
     record_name = a.record_name or B.RECORD_NAME
 
     pin = json.load(open(REPO / "sim/pdk.json"))

@@ -1,0 +1,1150 @@
+{
+  "fixture": "Integrator settling bench (issue #53): full integrator cell + ota_fd, integrate phase, 0.45 V per-side output step",
+  "result_kind": "simulated (ngspice, transistor-level netlists of design/integrator + design/ota/ota_fd; not the behavioural model)",
+  "conditions": {
+    "ibias_uA": 5,
+    "vcm_V": 0.9,
+    "vrefp_V": 1.5,
+    "vrefn_V": 0.3,
+    "vin_diff_V": 0.6,
+    "dn": 1,
+    "phase_ns": 97.66,
+    "sample_after_phi2_midedge_ns": 97.66,
+    "reset": "bench-only ideal 1 ohm switches across Ci until 31 ns (cell has none)",
+    "clocks": "behavioural rail-to-rail on Vdda, 200 ps edges, no non-overlap generator",
+    "loads_per_side": {
+      "int1": "0.1 pF (stage phasing case B)",
+      "int2": "1.1 pF (case A bound)"
+    },
+    "corner_set": "DR-002 full grid, 5 process x 3 T x 3 Vdda"
+  },
+  "pass_criterion": "err_phase <= 1e-4 (residual error at 97.66 ns after the phi2 edge, relative to the settled differential step) at every corner, plus the two reference-validity gates",
+  "pdk_sources_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "pdk_pin": {
+    "file": "sim/pdk.json",
+    "open_pdks_revision": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+  },
+  "klt": "klt 0.10.15.dev965+g3666c94f6c85",
+  "integrator_netlist_sha256": "6857c4ca5422d9736e6e18a898ab873a7fab9cc1bc89e3e395abe55ab66e1c9d",
+  "ota_netlist_sha256": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977",
+  "variants": {
+    "int2": {
+      "summary": {
+        "corner_count": 45,
+        "pass": 13,
+        "fail": 32,
+        "worst_err_phase": [
+          0.001428086,
+          "fs/1.620V/125C"
+        ],
+        "err_phase_misses": [
+          "ff/1.620V/-40C",
+          "ff/1.620V/125C",
+          "ff/1.620V/27C",
+          "ff/1.800V/125C",
+          "ff/1.800V/27C",
+          "ff/1.980V/125C",
+          "ff/1.980V/27C",
+          "fs/1.620V/-40C",
+          "fs/1.620V/125C",
+          "fs/1.620V/27C",
+          "fs/1.800V/-40C",
+          "fs/1.800V/125C",
+          "fs/1.800V/27C",
+          "fs/1.980V/-40C",
+          "fs/1.980V/125C",
+          "fs/1.980V/27C",
+          "sf/1.620V/125C",
+          "sf/1.620V/27C",
+          "sf/1.800V/125C",
+          "sf/1.980V/125C",
+          "ss/1.620V/-40C",
+          "ss/1.620V/125C",
+          "ss/1.620V/27C",
+          "ss/1.800V/125C",
+          "ss/1.800V/27C",
+          "ss/1.980V/125C",
+          "tt/1.620V/-40C",
+          "tt/1.620V/125C",
+          "tt/1.620V/27C",
+          "tt/1.800V/125C",
+          "tt/1.800V/27C",
+          "tt/1.980V/125C"
+        ]
+      },
+      "corners": {
+        "tt/1.620V/-40C": {
+          "status": "fail",
+          "vod_pre": -1.12647e-11,
+          "vod_end": 0.8960372,
+          "step_dv": 0.8960372,
+          "vod_phase": 0.8958576,
+          "err_phase": 0.0002004872,
+          "t_1e4": 1.034764e-07,
+          "t_1e3": 8.40764e-08,
+          "t_1e2": 6.44764e-08,
+          "slope_pk": 546007200.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 1.073937e-06,
+          "step_err_vs_ideal": 0.004403113,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "tt/1.620V/27C": {
+          "status": "fail",
+          "vod_pre": -8.43374e-11,
+          "vod_end": 0.8947053,
+          "step_dv": 0.8947053,
+          "vod_phase": 0.8944643,
+          "err_phase": 0.0002693915,
+          "t_1e4": 1.070327e-07,
+          "t_1e3": 8.563265e-08,
+          "t_1e2": 6.513265e-08,
+          "slope_pk": 477863800.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 1.017965e-06,
+          "step_err_vs_ideal": 0.005882983,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "tt/1.620V/125C": {
+          "status": "fail",
+          "vod_pre": 1.048547e-10,
+          "vod_end": 0.8907847,
+          "step_dv": 0.8907847,
+          "vod_phase": 0.8902108,
+          "err_phase": 0.000644166,
+          "t_1e4": 1.176833e-07,
+          "t_1e3": 9.298327e-08,
+          "t_1e2": 6.918327e-08,
+          "slope_pk": 531951300.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 2.704616e-06,
+          "step_err_vs_ideal": 0.01023927,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "tt/1.800V/-40C": {
+          "status": "pass",
+          "vod_pre": -1.80908e-11,
+          "vod_end": 0.8965694,
+          "step_dv": 0.8965694,
+          "vod_phase": 0.8965384,
+          "err_phase": 3.454636e-05,
+          "t_1e4": 9.098165e-08,
+          "t_1e3": 7.548165e-08,
+          "t_1e2": 5.958165e-08,
+          "slope_pk": 365116300.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 1.028646e-06,
+          "step_err_vs_ideal": 0.003811797,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "tt/1.800V/27C": {
+          "status": "fail",
+          "vod_pre": -5.36737e-12,
+          "vod_end": 0.8963066,
+          "step_dv": 0.8963066,
+          "vod_phase": 0.8962129,
+          "err_phase": 0.000104547,
+          "t_1e4": 9.792089e-08,
+          "t_1e3": 8.022089e-08,
+          "t_1e2": 6.212089e-08,
+          "slope_pk": 361511600.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 2.538778e-06,
+          "step_err_vs_ideal": 0.004103749,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "tt/1.800V/125C": {
+          "status": "fail",
+          "vod_pre": -3.90186e-11,
+          "vod_end": 0.8955237,
+          "step_dv": 0.8955237,
+          "vod_phase": 0.8951535,
+          "err_phase": 0.0004133811,
+          "t_1e4": 1.106115e-07,
+          "t_1e3": 8.931145e-08,
+          "t_1e2": 6.741145e-08,
+          "slope_pk": 436744000.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 1.801216e-06,
+          "step_err_vs_ideal": 0.004973684,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "tt/1.980V/-40C": {
+          "status": "pass",
+          "vod_pre": 7.220813e-11,
+          "vod_end": 0.8967758,
+          "step_dv": 0.8967758,
+          "vod_phase": 0.8967473,
+          "err_phase": 3.179085e-05,
+          "t_1e4": 8.992246e-08,
+          "t_1e3": 7.452246e-08,
+          "t_1e2": 5.902246e-08,
+          "slope_pk": 177775500.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 2.743868e-06,
+          "step_err_vs_ideal": 0.003582421,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "tt/1.980V/27C": {
+          "status": "pass",
+          "vod_pre": -1.91199e-11,
+          "vod_end": 0.896491,
+          "step_dv": 0.896491,
+          "vod_phase": 0.8964153,
+          "err_phase": 8.448921e-05,
+          "t_1e4": 9.642754e-08,
+          "t_1e3": 7.922754e-08,
+          "t_1e2": 6.152754e-08,
+          "slope_pk": 212453000.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 3.265462e-06,
+          "step_err_vs_ideal": 0.00389886,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "tt/1.980V/125C": {
+          "status": "fail",
+          "vod_pre": 1.547824e-10,
+          "vod_end": 0.8957846,
+          "step_dv": 0.8957846,
+          "vod_phase": 0.8954723,
+          "err_phase": 0.0003486267,
+          "t_1e4": 1.079703e-07,
+          "t_1e3": 8.807031e-08,
+          "t_1e2": 6.677031e-08,
+          "slope_pk": 425366900.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 3.552304e-06,
+          "step_err_vs_ideal": 0.004683825,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "ss/1.620V/-40C": {
+          "status": "fail",
+          "vod_pre": 2.894185e-11,
+          "vod_end": 0.896048,
+          "step_dv": 0.896048,
+          "vod_phase": 0.8952829,
+          "err_phase": 0.0008539319,
+          "t_1e4": 1.213693e-07,
+          "t_1e3": 9.586928e-08,
+          "t_1e2": 7.036928e-08,
+          "slope_pk": 531857400.0,
+          "t_slew": 6.884286e-11,
+          "slew_frac": 0.0005672182,
+          "end_ripple_rel": 1.324326e-07,
+          "step_err_vs_ideal": 0.004391074,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "ss/1.620V/27C": {
+          "status": "fail",
+          "vod_pre": 1.050807e-10,
+          "vod_end": 0.8935907,
+          "step_dv": 0.8935907,
+          "vod_phase": 0.8930841,
+          "err_phase": 0.0005669312,
+          "t_1e4": 1.160325e-07,
+          "t_1e3": 9.17325e-08,
+          "t_1e2": 6.81325e-08,
+          "slope_pk": 570525000.0,
+          "t_slew": 6.477742e-11,
+          "slew_frac": 0.0005582696,
+          "end_ripple_rel": 3.065347e-06,
+          "step_err_vs_ideal": 0.007121431,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "ss/1.620V/125C": {
+          "status": "fail",
+          "vod_pre": -1.51849e-11,
+          "vod_end": 0.8880369,
+          "step_dv": 0.8880369,
+          "vod_phase": 0.8871624,
+          "err_phase": 0.0009847929,
+          "t_1e4": 1.262578e-07,
+          "t_1e3": 9.745778e-08,
+          "t_1e2": 7.135778e-08,
+          "slope_pk": 573646500.0,
+          "t_slew": 7.404977e-11,
+          "slew_frac": 0.0005864967,
+          "end_ripple_rel": 3.021702e-06,
+          "step_err_vs_ideal": 0.01329229,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "ss/1.800V/-40C": {
+          "status": "pass",
+          "vod_pre": 3.403311e-11,
+          "vod_end": 0.8970202,
+          "step_dv": 0.8970202,
+          "vod_phase": 0.8969763,
+          "err_phase": 4.892139e-05,
+          "t_1e4": 9.267869e-08,
+          "t_1e3": 7.627869e-08,
+          "t_1e2": 5.957869e-08,
+          "slope_pk": 527552500.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 8.624352e-07,
+          "step_err_vs_ideal": 0.003310866,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "ss/1.800V/27C": {
+          "status": "fail",
+          "vod_pre": 3.593847e-11,
+          "vod_end": 0.8966596,
+          "step_dv": 0.8966596,
+          "vod_phase": 0.8965267,
+          "err_phase": 0.0001482471,
+          "t_1e4": 1.010061e-07,
+          "t_1e3": 8.160606e-08,
+          "t_1e2": 6.260606e-08,
+          "slope_pk": 436690700.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 8.19781e-07,
+          "step_err_vs_ideal": 0.003711505,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "ss/1.800V/125C": {
+          "status": "fail",
+          "vod_pre": -1.00009e-10,
+          "vod_end": 0.8955833,
+          "step_dv": 0.8955833,
+          "vod_phase": 0.8950821,
+          "err_phase": 0.0005596039,
+          "t_1e4": 1.159904e-07,
+          "t_1e3": 9.169041e-08,
+          "t_1e2": 6.849041e-08,
+          "slope_pk": 494662500.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 2.248287e-06,
+          "step_err_vs_ideal": 0.004907439,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "ss/1.980V/-40C": {
+          "status": "pass",
+          "vod_pre": -6.61494e-11,
+          "vod_end": 0.8971381,
+          "step_dv": 0.8971381,
+          "vod_phase": 0.8971189,
+          "err_phase": 2.1466e-05,
+          "t_1e4": 8.968371e-08,
+          "t_1e3": 7.448371e-08,
+          "t_1e2": 5.868371e-08,
+          "slope_pk": 339405400.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 3.623696e-06,
+          "step_err_vs_ideal": 0.003179865,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "ss/1.980V/27C": {
+          "status": "pass",
+          "vod_pre": -4.36201e-11,
+          "vod_end": 0.8967689,
+          "step_dv": 0.8967689,
+          "vod_phase": 0.8966878,
+          "err_phase": 9.042721e-05,
+          "t_1e4": 9.696329e-08,
+          "t_1e3": 7.996329e-08,
+          "t_1e2": 6.166329e-08,
+          "slope_pk": 303363600.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 4.517455e-06,
+          "step_err_vs_ideal": 0.003590135,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "ss/1.980V/125C": {
+          "status": "fail",
+          "vod_pre": -4.22931e-11,
+          "vod_end": 0.8960151,
+          "step_dv": 0.8960151,
+          "vod_phase": 0.8956264,
+          "err_phase": 0.0004338274,
+          "t_1e4": 1.102485e-07,
+          "t_1e3": 8.974847e-08,
+          "t_1e2": 6.754847e-08,
+          "slope_pk": 393558500.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 5.11449e-06,
+          "step_err_vs_ideal": 0.004427687,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "ff/1.620V/-40C": {
+          "status": "fail",
+          "vod_pre": 6.225553e-11,
+          "vod_end": 0.8949818,
+          "step_dv": 0.8949818,
+          "vod_phase": 0.8948603,
+          "err_phase": 0.0001358155,
+          "t_1e4": 9.997452e-08,
+          "t_1e3": 8.237452e-08,
+          "t_1e2": 6.497452e-08,
+          "slope_pk": 488590600.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 1.064867e-06,
+          "step_err_vs_ideal": 0.005575731,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "ff/1.620V/27C": {
+          "status": "fail",
+          "vod_pre": -3.06709e-11,
+          "vod_end": 0.8943685,
+          "step_dv": 0.8943685,
+          "vod_phase": 0.894181,
+          "err_phase": 0.0002097081,
+          "t_1e4": 1.038053e-07,
+          "t_1e3": 8.470531e-08,
+          "t_1e2": 6.570531e-08,
+          "slope_pk": 462031200.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 1.187404e-07,
+          "step_err_vs_ideal": 0.006257178,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "ff/1.620V/125C": {
+          "status": "fail",
+          "vod_pre": 1.228312e-10,
+          "vod_end": 0.8912929,
+          "step_dv": 0.8912929,
+          "vod_phase": 0.8907652,
+          "err_phase": 0.000592008,
+          "t_1e4": 1.159419e-07,
+          "t_1e3": 9.234194e-08,
+          "t_1e2": 6.944194e-08,
+          "slope_pk": 408223400.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 1.098791e-06,
+          "step_err_vs_ideal": 0.009674609,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "ff/1.800V/-40C": {
+          "status": "pass",
+          "vod_pre": 4.431799e-11,
+          "vod_end": 0.8956709,
+          "step_dv": 0.8956709,
+          "vod_phase": 0.8956191,
+          "err_phase": 5.780568e-05,
+          "t_1e4": 9.365929e-08,
+          "t_1e3": 7.765929e-08,
+          "t_1e2": 6.195929e-08,
+          "slope_pk": 207748100.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 1.216746e-06,
+          "step_err_vs_ideal": 0.004810155,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "ff/1.800V/27C": {
+          "status": "fail",
+          "vod_pre": 1.589733e-10,
+          "vod_end": 0.89552,
+          "step_dv": 0.89552,
+          "vod_phase": 0.8954116,
+          "err_phase": 0.0001210878,
+          "t_1e4": 9.911466e-08,
+          "t_1e3": 8.121466e-08,
+          "t_1e2": 6.351466e-08,
+          "slope_pk": 248362400.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 1.391897e-06,
+          "step_err_vs_ideal": 0.004977742,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "ff/1.800V/125C": {
+          "status": "fail",
+          "vod_pre": 1.116726e-10,
+          "vod_end": 0.89479,
+          "step_dv": 0.89479,
+          "vod_phase": 0.8944297,
+          "err_phase": 0.0004025927,
+          "t_1e4": 1.102802e-07,
+          "t_1e3": 8.928023e-08,
+          "t_1e2": 6.788023e-08,
+          "slope_pk": 378247400.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 2.614432e-06,
+          "step_err_vs_ideal": 0.005788913,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "ff/1.980V/-40C": {
+          "status": "pass",
+          "vod_pre": -4.99961e-11,
+          "vod_end": 0.8960485,
+          "step_dv": 0.8960485,
+          "vod_phase": 0.8960061,
+          "err_phase": 4.723181e-05,
+          "t_1e4": 9.208655e-08,
+          "t_1e3": 7.638655e-08,
+          "t_1e2": 6.098655e-08,
+          "slope_pk": 137497000.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 1.196306e-06,
+          "step_err_vs_ideal": 0.004390598,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "ff/1.980V/27C": {
+          "status": "fail",
+          "vod_pre": 1.755618e-11,
+          "vod_end": 0.8958752,
+          "step_dv": 0.8958752,
+          "vod_phase": 0.895779,
+          "err_phase": 0.0001073127,
+          "t_1e4": 9.823229e-08,
+          "t_1e3": 8.023229e-08,
+          "t_1e2": 6.273229e-08,
+          "slope_pk": 117574100.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 7.130291e-07,
+          "step_err_vs_ideal": 0.004583152,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "ff/1.980V/125C": {
+          "status": "fail",
+          "vod_pre": -7.08665e-11,
+          "vod_end": 0.8951864,
+          "step_dv": 0.8951864,
+          "vod_phase": 0.8948587,
+          "err_phase": 0.0003661326,
+          "t_1e4": 1.099903e-07,
+          "t_1e3": 8.829031e-08,
+          "t_1e2": 6.719031e-08,
+          "slope_pk": 246112000.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 2.732217e-07,
+          "step_err_vs_ideal": 0.005348424,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "sf/1.620V/-40C": {
+          "status": "pass",
+          "vod_pre": -5.9756e-11,
+          "vod_end": 0.8953715,
+          "step_dv": 0.8953715,
+          "vod_phase": 0.8953102,
+          "err_phase": 6.854051e-05,
+          "t_1e4": 9.47675e-08,
+          "t_1e3": 7.80675e-08,
+          "t_1e2": 6.17675e-08,
+          "slope_pk": 572272800.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 1.10391e-07,
+          "step_err_vs_ideal": 0.005142725,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "sf/1.620V/27C": {
+          "status": "fail",
+          "vod_pre": 1.532541e-11,
+          "vod_end": 0.8931646,
+          "step_dv": 0.8931646,
+          "vod_phase": 0.8930158,
+          "err_phase": 0.000166626,
+          "t_1e4": 1.026784e-07,
+          "t_1e3": 8.17784e-08,
+          "t_1e2": 6.23784e-08,
+          "slope_pk": 589712700.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 1.725178e-06,
+          "step_err_vs_ideal": 0.007594906,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "sf/1.620V/125C": {
+          "status": "fail",
+          "vod_pre": -8.32043e-11,
+          "vod_end": 0.8880814,
+          "step_dv": 0.8880814,
+          "vod_phase": 0.8876452,
+          "err_phase": 0.0004911416,
+          "t_1e4": 1.144375e-07,
+          "t_1e3": 8.983754e-08,
+          "t_1e2": 6.603754e-08,
+          "slope_pk": 393475000.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 2.921388e-06,
+          "step_err_vs_ideal": 0.01324292,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "sf/1.800V/-40C": {
+          "status": "pass",
+          "vod_pre": -2.69174e-12,
+          "vod_end": 0.8963638,
+          "step_dv": 0.8963638,
+          "vod_phase": 0.8963519,
+          "err_phase": 1.332542e-05,
+          "t_1e4": 8.767592e-08,
+          "t_1e3": 7.337592e-08,
+          "t_1e2": 5.897592e-08,
+          "slope_pk": 278234500.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 3.159205e-06,
+          "step_err_vs_ideal": 0.004040186,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "sf/1.800V/27C": {
+          "status": "pass",
+          "vod_pre": -8.78475e-12,
+          "vod_end": 0.8960146,
+          "step_dv": 0.8960146,
+          "vod_phase": 0.8959751,
+          "err_phase": 4.40631e-05,
+          "t_1e4": 9.290948e-08,
+          "t_1e3": 7.710948e-08,
+          "t_1e2": 6.040948e-08,
+          "slope_pk": 329681300.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 5.066868e-06,
+          "step_err_vs_ideal": 0.004428211,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "sf/1.800V/125C": {
+          "status": "fail",
+          "vod_pre": -4.48803e-11,
+          "vod_end": 0.8949676,
+          "step_dv": 0.8949676,
+          "vod_phase": 0.8947393,
+          "err_phase": 0.0002550687,
+          "t_1e4": 1.05739e-07,
+          "t_1e3": 8.553897e-08,
+          "t_1e2": 6.493897e-08,
+          "slope_pk": 320418900.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 1.48097e-06,
+          "step_err_vs_ideal": 0.005591609,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "sf/1.980V/-40C": {
+          "status": "pass",
+          "vod_pre": 7.707945e-12,
+          "vod_end": 0.8966231,
+          "step_dv": 0.8966231,
+          "vod_phase": 0.8966153,
+          "err_phase": 8.669237e-06,
+          "t_1e4": 8.657326e-08,
+          "t_1e3": 7.257326e-08,
+          "t_1e2": 5.827326e-08,
+          "slope_pk": 57892410.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 4.462348e-06,
+          "step_err_vs_ideal": 0.003752112,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "sf/1.980V/27C": {
+          "status": "pass",
+          "vod_pre": 8.185341e-12,
+          "vod_end": 0.8962767,
+          "step_dv": 0.8962767,
+          "vod_phase": 0.8962434,
+          "err_phase": 3.714336e-05,
+          "t_1e4": 9.201952e-08,
+          "t_1e3": 7.641952e-08,
+          "t_1e2": 5.991952e-08,
+          "slope_pk": 174714700.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 5.411556e-06,
+          "step_err_vs_ideal": 0.004136968,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "sf/1.980V/125C": {
+          "status": "fail",
+          "vod_pre": -9.23758e-11,
+          "vod_end": 0.8955209,
+          "step_dv": 0.8955209,
+          "vod_phase": 0.8953344,
+          "err_phase": 0.0002082187,
+          "t_1e4": 1.032913e-07,
+          "t_1e3": 8.449132e-08,
+          "t_1e2": 6.439132e-08,
+          "slope_pk": 288853500.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 7.178283e-06,
+          "step_err_vs_ideal": 0.004976795,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "fs/1.620V/-40C": {
+          "status": "fail",
+          "vod_pre": -9.2727e-11,
+          "vod_end": 0.8950467,
+          "step_dv": 0.8950467,
+          "vod_phase": 0.894494,
+          "err_phase": 0.0006175596,
+          "t_1e4": 1.147356e-07,
+          "t_1e3": 9.303565e-08,
+          "t_1e2": 7.123565e-08,
+          "slope_pk": 510321300.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 2.489405e-07,
+          "step_err_vs_ideal": 0.005503631,
+          "diagnostics": []
+        },
+        "fs/1.620V/27C": {
+          "status": "fail",
+          "vod_pre": 1.050251e-10,
+          "vod_end": 0.8944488,
+          "step_dv": 0.8944488,
+          "vod_phase": 0.8937374,
+          "err_phase": 0.0007952861,
+          "t_1e4": 1.187003e-07,
+          "t_1e3": 9.530031e-08,
+          "t_1e2": 7.210031e-08,
+          "slope_pk": 568007100.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 1.240375e-06,
+          "step_err_vs_ideal": 0.006168041,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "fs/1.620V/125C": {
+          "status": "fail",
+          "vod_pre": -8.73096e-11,
+          "vod_end": 0.8911142,
+          "step_dv": 0.8911142,
+          "vod_phase": 0.8898416,
+          "err_phase": 0.001428086,
+          "t_1e4": 1.280998e-07,
+          "t_1e3": 1.015998e-07,
+          "t_1e2": 7.559976e-08,
+          "slope_pk": 582628000.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 2.457188e-06,
+          "step_err_vs_ideal": 0.009873151,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "fs/1.800V/-40C": {
+          "status": "fail",
+          "vod_pre": 2.389713e-10,
+          "vod_end": 0.8959298,
+          "step_dv": 0.8959298,
+          "vod_phase": 0.8957809,
+          "err_phase": 0.0001661369,
+          "t_1e4": 1.014846e-07,
+          "t_1e3": 8.368459e-08,
+          "t_1e2": 6.568459e-08,
+          "slope_pk": 470617300.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 9.289345e-07,
+          "step_err_vs_ideal": 0.004522453,
+          "diagnostics": []
+        },
+        "fs/1.800V/27C": {
+          "status": "fail",
+          "vod_pre": -3.22968e-11,
+          "vod_end": 0.8957583,
+          "step_dv": 0.8957583,
+          "vod_phase": 0.8954566,
+          "err_phase": 0.0003367942,
+          "t_1e4": 1.086116e-07,
+          "t_1e3": 8.801161e-08,
+          "t_1e2": 6.771161e-08,
+          "slope_pk": 457586500.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 9.181886e-07,
+          "step_err_vs_ideal": 0.004713036,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "fs/1.800V/125C": {
+          "status": "fail",
+          "vod_pre": 2.435296e-11,
+          "vod_end": 0.8950426,
+          "step_dv": 0.8950426,
+          "vod_phase": 0.8942142,
+          "err_phase": 0.000925549,
+          "t_1e4": 1.205976e-07,
+          "t_1e3": 9.67976e-08,
+          "t_1e2": 7.26976e-08,
+          "slope_pk": 525780900.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 7.570417e-07,
+          "step_err_vs_ideal": 0.005508202,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "fs/1.980V/-40C": {
+          "status": "fail",
+          "vod_pre": 9.81748e-12,
+          "vod_end": 0.8963675,
+          "step_dv": 0.8963675,
+          "vod_phase": 0.8962622,
+          "err_phase": 0.0001175139,
+          "t_1e4": 9.889078e-08,
+          "t_1e3": 8.119078e-08,
+          "t_1e2": 6.399078e-08,
+          "slope_pk": 305440500.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 4.620071e-07,
+          "step_err_vs_ideal": 0.004036065,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "fs/1.980V/27C": {
+          "status": "fail",
+          "vod_pre": -7.08297e-11,
+          "vod_end": 0.8961165,
+          "step_dv": 0.8961165,
+          "vod_phase": 0.8958917,
+          "err_phase": 0.0002508963,
+          "t_1e4": 1.053713e-07,
+          "t_1e3": 8.587133e-08,
+          "t_1e2": 6.627133e-08,
+          "slope_pk": 244650200.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 2.447359e-06,
+          "step_err_vs_ideal": 0.004314983,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        },
+        "fs/1.980V/125C": {
+          "status": "fail",
+          "vod_pre": 1.67355e-10,
+          "vod_end": 0.8954179,
+          "step_dv": 0.8954179,
+          "vod_phase": 0.8947134,
+          "err_phase": 0.0007867507,
+          "t_1e4": 1.201556e-07,
+          "t_1e3": 9.51556e-08,
+          "t_1e2": 7.14556e-08,
+          "slope_pk": 336378900.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 1.713326e-07,
+          "step_err_vs_ideal": 0.005091244,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        }
+      },
+      "pass": false,
+      "ngspice": "47",
+      "engine_host": "worker",
+      "remote": {
+        "provider": "aws-batch-fleet",
+        "job_id": "klt-sim-fedf0965442c",
+        "capacity": "spot",
+        "image_profile": "sim",
+        "region": "us-east-1",
+        "instance_type": "c7i.4xlarge",
+        "lifecycle": "spot",
+        "spot": true,
+        "state": "failed",
+        "exit_code": "3",
+        "concurrency": "1",
+        "physical_cores": "8",
+        "elapsed_seconds": 81,
+        "client_submitted_at": "2026-12-29T10:07:59.861105Z",
+        "client_launched_at": "2026-12-29T10:10:44.192343Z",
+        "client_status_terminal_at": "2026-12-29T10:12:17.742118Z",
+        "client_collected_at": "2026-12-29T10:12:19.104287Z",
+        "capacity_wait": {
+          "requested_s": 600.0,
+          "source": "flag",
+          "waited_s": 0.0,
+          "attempts": 0
+        },
+        "requested_max_workers": null,
+        "worker_max_workers": 8,
+        "runner_netlist_closure": [
+          {
+            "sha256": "3efbab741200b54792abc2c6ba1250625d49b13bd0eb78a6989316827ea87662"
+          },
+          {
+            "sha256": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977"
+          },
+          {
+            "sha256": "6857c4ca5422d9736e6e18a898ab873a7fab9cc1bc89e3e395abe55ab66e1c9d"
+          }
+        ],
+        "netlist_closure_verified_by": "worker",
+        "runner_klt_version": "0.10.0",
+        "client_klt_version": "0.10.15.dev965+g3666c94f6c85",
+        "runner_compatibility": "match",
+        "runner_request_features": {
+          "required": [
+            "measurements[].expr"
+          ],
+          "missing": [],
+          "status": "supported"
+        },
+        "worker_environment": {
+          "capture": "ok",
+          "simulator": {
+            "requested_binary": "ngspice",
+            "binary_source": "PATH",
+            "selected_path": "/usr/local/bin/ngspice",
+            "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Mon Dec  7 11:16:27 UTC 2026\n******\n",
+            "version_probe": "ok",
+            "binary_sha256": "b53a1e335ff21d2f323fcc433dc74e6d3f28f8e1004ed3525c8511c3cf784c9e",
+            "binary_kind": "binary"
+          },
+          "pdk": {
+            "variant": "sky130A",
+            "root": "/opt/pdk",
+            "stamp_scheme": "sources-sha256",
+            "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
+            "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+            "models_staged": false,
+            "stamp_scope": "executed",
+            "install": null,
+            "store_layout": "flat"
+          },
+          "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+          "omp_num_threads": null,
+          "image_manifest": null,
+          "model_inputs": null,
+          "model_inputs_closure": null,
+          "diagnostics": [],
+          "pdk_stamp_comparison": {
+            "status": "match"
+          },
+          "ngspice_init": {
+            "source": "thread_pin",
+            "lines": [
+              "set num_threads=1"
+            ],
+            "sha256": "sha256:2ef8c1ce0b4d65b62053c99e75b2bad1d1158582c6ca6cfc19b1e255c84ecfbc"
+          },
+          "threads_per_worker": 1,
+          "engine_build_comparison": {
+            "status": "mismatch",
+            "warning": "the worker's ngspice --version banner differs from the local binary's; build options (e.g. FFT linkage) may differ, so results derived from them can differ from a local run",
+            "digest": "mismatch"
+          }
+        },
+        "runner_model_inputs": null,
+        "exit_reason": {
+          "exit_code": 3,
+          "report_status": "fail",
+          "nothing_checked": false,
+          "nothing_checked_reasons": [],
+          "message": "klt sim exited 3 (a corner or measurement failed): aggregate status 'fail'; the job state is failed because of this verdict exit code, not a runner crash and not the whole-job ceiling (a ceiling kill reports state timeout, exit 124)",
+          "units": {
+            "total": 45,
+            "by_status": {
+              "fail": 32,
+              "pass": 13
+            },
+            "first_not_passed": [
+              {
+                "corner_id": "tt/1.620V/-40C",
+                "status": "fail",
+                "code": "dc_homotopy_recovery",
+                "message": "DC operating point recovered via dynamic gmin stepping"
+              },
+              {
+                "corner_id": "tt/1.620V/27C",
+                "status": "fail",
+                "code": "dc_homotopy_recovery",
+                "message": "DC operating point recovered via dynamic gmin stepping"
+              },
+              {
+                "corner_id": "tt/1.620V/125C",
+                "status": "fail",
+                "code": "dc_homotopy_recovery",
+                "message": "DC operating point recovered via dynamic gmin stepping"
+              },
+              {
+                "corner_id": "tt/1.800V/27C",
+                "status": "fail",
+                "code": "dc_homotopy_recovery",
+                "message": "DC operating point recovered via dynamic gmin stepping"
+              },
+              {
+                "corner_id": "tt/1.800V/125C",
+                "status": "fail",
+                "code": "dc_homotopy_recovery",
+                "message": "DC operating point recovered via dynamic gmin stepping"
+              }
+            ]
+          }
+        },
+        "runner_models_lib_sha256": "17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
+        "runner_corner_section_libs": null,
+        "runner_osdi_preload": null,
+        "corner_ids": [
+          "tt/1.620V/-40C",
+          "tt/1.620V/27C",
+          "tt/1.620V/125C",
+          "tt/1.800V/-40C",
+          "tt/1.800V/27C",
+          "tt/1.800V/125C",
+          "tt/1.980V/-40C",
+          "tt/1.980V/27C",
+          "tt/1.980V/125C",
+          "ss/1.620V/-40C",
+          "ss/1.620V/27C",
+          "ss/1.620V/125C",
+          "ss/1.800V/-40C",
+          "ss/1.800V/27C",
+          "ss/1.800V/125C",
+          "ss/1.980V/-40C",
+          "ss/1.980V/27C",
+          "ss/1.980V/125C",
+          "ff/1.620V/-40C",
+          "ff/1.620V/27C",
+          "ff/1.620V/125C",
+          "ff/1.800V/-40C",
+          "ff/1.800V/27C",
+          "ff/1.800V/125C",
+          "ff/1.980V/-40C",
+          "ff/1.980V/27C",
+          "ff/1.980V/125C",
+          "sf/1.620V/-40C",
+          "sf/1.620V/27C",
+          "sf/1.620V/125C",
+          "sf/1.800V/-40C",
+          "sf/1.800V/27C",
+          "sf/1.800V/125C",
+          "sf/1.980V/-40C",
+          "sf/1.980V/27C",
+          "sf/1.980V/125C",
+          "fs/1.620V/-40C",
+          "fs/1.620V/27C",
+          "fs/1.620V/125C",
+          "fs/1.800V/-40C",
+          "fs/1.800V/27C",
+          "fs/1.800V/125C",
+          "fs/1.980V/-40C",
+          "fs/1.980V/27C",
+          "fs/1.980V/125C"
+        ],
+        "job_ceiling": {
+          "basis": "conservative_serial_bound",
+          "unit_count": 45,
+          "job_unit_count": 45,
+          "per_unit_timeout_s": 60,
+          "overhead_s": 120.0,
+          "job_bound_s": 2820.0,
+          "max_job_seconds": 3600.0,
+          "max_job_seconds_source": "fleet_config",
+          "exceeds_ceiling": false,
+          "check": "warn",
+          "max_units_per_job": 58,
+          "recommended_hosts": 1,
+          "image_profile": "sim"
+        },
+        "models_lib_comparison": {
+          "status": "match"
+        }
+      },
+      "request_sha256": "46be0faa5faa7e84820c0283eef2c1ba72b0a94e1b2086026406f85138243090",
+      "deck_sha256": "d9b542ba6626ceb1db40a18eb17bbd2f95b9db714aab558b86bc33c97986f058",
+      "integrator_netlist_sha256": "6857c4ca5422d9736e6e18a898ab873a7fab9cc1bc89e3e395abe55ab66e1c9d",
+      "ota_netlist_sha256": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977"
+    }
+  },
+  "pass": false,
+  "missing_stages": [
+    "int1"
+  ]
+}

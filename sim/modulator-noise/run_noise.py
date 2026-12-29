@@ -29,7 +29,7 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 import make_request as mk  # noqa: E402
-from settling_common import (grid_complete, join_continuations, klt_version,  # noqa: E402
+from settling_common import (GRID_POINTS, grid_complete, join_continuations, klt_version,  # noqa: E402
                              measurements_present, refuse_existing_output,
                              require_pinned_stamp, run_klt, sha256)
 import loop_model as lm  # noqa: E402
@@ -60,6 +60,7 @@ def drawn_ratio(netlist=INTEGRATOR_NETLIST):
     return farads("Csi") / farads("Ci")
 
 ARTIFACTS = HERE / ".artifacts"   # raw klt reports / batch receipts, gitignored
+PARTIALS = HERE / ".partials"     # per-variant results and klt's shard maps, gitignored
 VARIANTS = ("q1", "q2", "clk")
 GAIN_RECORD = REPO / "sim/ota-gain/record.json"
 
@@ -530,7 +531,7 @@ def regrade_record(src_path, out_path):
     summary = summarize(rows)
     rec = dict(src)
     rec["loop"] = loop_record(k1, k2, gain_sha)
-    rec["conditions"] = CONDITIONS
+    rec["conditions"] = {**CONDITIONS, "ibias_uA": src["conditions"]["ibias_uA"]}
     rec["summary"], rec["corners"] = summary, rows
     rec["pass"] = all(not summary[k] for k in ("flicker_fail_corners", "flicker_unresolved_corners",
                                                "thermal_fail_corners", "thermal_unresolved_corners"))
@@ -545,6 +546,55 @@ def regrade_record(src_path, out_path):
     return rec
 
 
+def variant_key(v, x):
+    """What a saved variant result is bound to."""
+    return {"request_sha256": sha256(HERE / f"request_{v}{x}.json"),
+            "deck_sha256": sha256(HERE / f"modulator_noise_{v}{x}.cir")}
+
+
+def complete(rep, corners):
+    """Every grid point returned every value: a lost shard is never cached."""
+    return grid_complete([corners]) and all(
+        m.get("value") is not None or "crossings" in m
+        for c in rep["corners"] for m in c["measurements"])
+
+
+def run_variants(run, x, probe, tmp, hosts):
+    """({variant: report}, {variant: corners}), or None after printing why.
+
+    A variant named in `run` is always simulated now: its saved result is never
+    used in its place, so a failed submit cannot be reported as a result. klt's
+    shard map is kept under .partials/ and a re-run passes --resume, which
+    launches only the units a refused or lost shard left unrun.
+    """
+    reps, sets = {}, {}
+    # requested variants first, so one can be simulated before the others exist
+    for v in sorted(VARIANTS, key=lambda v: v not in run):
+        partial = PARTIALS / f"{v}{x}.json"
+        if v not in run:
+            saved = json.loads(partial.read_text()) if partial.exists() else {}
+            if probe or saved.get("key") != variant_key(v, x):
+                print(f"REFUSE: no saved result of variant {v} for this request and deck; "
+                      f"run it with --variant {v}", file=sys.stderr)
+                return None
+            reps[v], sets[v] = saved["report"], saved["corners"]
+            continue
+        outdir = None if probe else PARTIALS / "klt-run" / f"out-{v}{x}"
+        res = run_klt(HERE / f"request_{v}{x}.json", probe, tmp, v, HERE / f"probe_request_{v}{x}.json",
+                      artifacts_dir=None if probe else pathlib.Path(f"{ARTIFACTS}{x}"), keys=KEYS[v],
+                      hosts=None if probe else hosts, outdir=outdir,
+                      resume=bool(outdir) and (outdir / "batch-shards.json").exists())
+        if res is None:
+            print(f"REFUSE: variant {v} returned no usable report", file=sys.stderr)
+            return None
+        reps[v], sets[v] = res
+        if not probe and complete(reps[v], sets[v]):
+            PARTIALS.mkdir(exist_ok=True)
+            partial.write_text(json.dumps({"key": variant_key(v, x), "report": reps[v],
+                                           "corners": sets[v]}))
+    return reps, sets
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pdk-root")
@@ -554,6 +604,12 @@ def main():
     ap.add_argument("--regrade", metavar="RECORD", help="re-propagate a committed record's own measurements "
                     "through the current loop model into --record-name (no simulation)")
     ap.add_argument("--hosts", type=int, metavar="N", help="klt sim --hosts N, per variant")
+    ap.add_argument("--ibias-total-ua", type=float, choices=(5.0, 10.0), default=5.0,
+                    help="the block's one shared bias current: 5 (historical, default) or 10 "
+                         "(DR-005 corrigendum 02); selects the matching decks and requests")
+    ap.add_argument("--variant", choices=VARIANTS, action="append",
+                    help="run only this variant (repeatable); the others are read from "
+                         ".partials/, keyed to their request and deck sha256")
     a = ap.parse_args()
     if a.regrade:
         rec = regrade_record(pathlib.Path(a.regrade), HERE / a.record_name)
@@ -565,15 +621,12 @@ def main():
     if refuse_existing_output(a.record, out):
         return 2
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="modulator-noise-"))
-    reps, sets = {}, {}
-    for v in VARIANTS:
-        res = run_klt(HERE / f"request_{v}.json", a.probe, tmp, v, HERE / f"probe_request_{v}.json",
-                      artifacts_dir=None if a.probe else ARTIFACTS, keys=KEYS[v],
-                      hosts=None if a.probe else a.hosts)
-        if res is None:
-            print(f"REFUSE: variant {v} returned no usable report", file=sys.stderr)
-            return 1
-        reps[v], sets[v] = res
+    ibias_a = mk.IBIAS_NEW_A if a.ibias_total_ua == 10.0 else mk.IBIAS_A
+    x = mk.bias_suffix(ibias_a)
+    loaded = run_variants(a.variant or VARIANTS, x, a.probe, tmp, a.hosts)
+    if loaded is None:
+        return 1
+    reps, sets = loaded
     full = {v: extract(reps[v]) for v in VARIANTS}
     bad = [(v, *b) for v in VARIANTS for b in corners_ok(full[v])]
     if bad:
@@ -590,10 +643,13 @@ def main():
                           k1, k2, poles.get(cid, 1.0), 1.0 / k1)
     summary = summarize(rows)
     print(json.dumps({"status": {v: reps[v].get("status") for v in VARIANTS}, **summary}, indent=2))
-    if a.probe:
+    if a.probe and not a.record:
         print(json.dumps(rows, indent=2))
         return 0
-    if not grid_complete([sets[v] for v in VARIANTS]) or not measurements_present(
+    # --probe --record is the nominal-only record: one tt/27C/1.8V corner, run
+    # locally, held to the same value and shape gates, never an all-grid claim.
+    if not grid_complete([sets[v] for v in VARIANTS],
+                         expected=1 if a.probe else GRID_POINTS) or not measurements_present(
             [sets["q1"], sets["q2"]], key="nz_tot") or not measurements_present([sets["clk"]], key="p_ana"):
         return 1
     off = [(cid, r[stage]["flicker_shape_closure_rel"]) for cid, r in rows.items()
@@ -608,7 +664,7 @@ def main():
     env = reps["q1"].get("environment", {})
     rec = {
         "fixture": ("Assembled-modulator noise bench (issue #143): design/modulator/modulator.spice "
-                    "with its OTA and comparator, at the assembled bias (the block's one 5 uA ibias "
+                    f"with its OTA and comparator, at the assembled bias (the block's one {ibias_a * 1e6:g} uA ibias "
                     "shared by both OTAs' XMB1), held in the static phi2 integrate state for "
                     f"small-signal .noise over {mk.F_LO:g} Hz - {mk.F_HI:g} Hz read across each "
                     "integrator's Ci, plus a clocked transient for the loaded phi2 pulse and the "
@@ -621,10 +677,10 @@ def main():
                         "coefficients, not a transistor-level transient-noise run). A simulated "
                         "number is never called measured."),
         "method": {
-            "analysis": {v: json.load(open(HERE / f"request_{v}.json"))["analysis"] for v in VARIANTS},
-            "assembled_bias": ("the block's single ibias of 5 uA feeds one node that both OTAs' "
-                               "XMB1 diodes share (design/modulator/modulator.spice), so each OTA "
-                               "is biased at about 2.5 uA, half of the standalone benches' 5 uA. "
+            "analysis": {v: json.load(open(HERE / f"request_{v}{x}.json"))["analysis"] for v in VARIANTS},
+            "assembled_bias": (f"the block's single ibias of {ibias_a * 1e6:g} uA feeds one node that both "
+                               "OTAs' XMB1 diodes share (design/modulator/modulator.spice), so each OTA "
+                               f"is biased at about {ibias_a * 5e5:g} uA (standalone benches: 5 uA). "
                                "This bench feeds the modulator exactly that one current."),
             "read": ("each stage's noise is read as the differential voltage across its two Ci, "
                      "the accumulating per-cycle increment of sim/integrator-noise's `ampq`, and "
@@ -651,7 +707,7 @@ def main():
                   "flicker_both_otas_V2": FLICKER_LINE_V2, "amplifier_thermal_and_shot_V2": AMP_THERMAL_LINE_V2,
                   "band_Hz": [lm.F0_HZ, lm.BW_HZ]},
         "loop": loop_record(k1, k2, gain_sha),
-        "conditions": CONDITIONS,
+        "conditions": {**CONDITIONS, "ibias_uA": ibias_a * 1e6},
         "pdk_sources_stamp": stamp,
         "pdk_pin": {"file": "sim/pdk.json", "open_pdks_revision": pin["open_pdks_revision"]},
         "ngspice": env.get("engine_version", "unknown"),
@@ -659,8 +715,8 @@ def main():
         "engine_host": env.get("engine_host"),
         "remote": {v: reps[v].get("environment", {}).get("remote") for v in VARIANTS},
         "batch_receipt": {v: reps[v].get("batch_receipt") for v in VARIANTS},
-        "request_sha256": {v: sha256(HERE / f"request_{v}.json") for v in VARIANTS},
-        "deck_sha256": {v: sha256(HERE / f"modulator_noise_{v}.cir") for v in VARIANTS},
+        "request_sha256": {v: sha256(HERE / f"request_{v}{x}.json") for v in VARIANTS},
+        "deck_sha256": {v: sha256(HERE / f"modulator_noise_{v}{x}.cir") for v in VARIANTS},
         "modulator_netlist_sha256": sha256(REPO / "design/modulator/modulator.spice"),
         "ota_netlist_sha256": sha256(REPO / "design/ota/ota_fd.spice"),
         "comparator_netlist_sha256": sha256(REPO / "design/modulator/comparator/comparator.spice"),
@@ -670,6 +726,11 @@ def main():
                                               "thermal_fail_corners", "thermal_unresolved_corners")),
     }
     apply_model_text(rec)
+    if a.probe:
+        rec["fixture"] = rec["fixture"].replace("DR-002 full grid.", "tt/1.800V/27C only.")
+        rec["scope"] = ("nominal only: tt/1.800V/27C, run locally; not the DR-002 grid and "
+                        "no other process, supply or temperature is graded")
+        rec["conditions"] = {**rec["conditions"], "corner_set": "nominal only (tt/1.800V/27C)"}
     if a.record:
         out.write_text(json.dumps(rec, indent=2) + "\n")
         print(f"wrote {out}", file=sys.stderr)

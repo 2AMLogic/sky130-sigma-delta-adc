@@ -1,0 +1,199 @@
+{
+  "source": "cross-check (B vs T), long record",
+  "result_kind": "simulated (behavioural model B with T-extracted corner parameters compared against the 4096-clock transistor-level transient; DR-001 item 3 as amended by DR-001 corrigendum 01)",
+  "method_basis": "spec/decisions/DR-001-evidence-split.md item 3, as amended by spec/decisions/DR-001-corrigendum-01.md (issue #290); T side sim/modulator-tran record-long-ib10u-tt.json + samples-long-ib10u-tt/",
+  "acceptance_gates": {
+    "sndr_inband_3db": "|SNDR_inband_B - SNDR_inband_T| <= 3.0 dB -- DR-001's tolerance verbatim, on the lobe-summed signal / in-band noise estimator of spec sec 1.2 (noise band verbatim sndr.sndr_db's: bins above the DC-leakage exclusion 0..4, minus the tone lobe), both sides over the same 4096-clock window. The B side is one draw of the model's seeded noise (kT/C + jitter, corner-file params.seed; the committed sides are seed 1 from zero initial state), and over the model's noise-seed ensemble (seeds 1..20, every other parameter held) that quantity spans ~11-13 dB at the anchors -- wider than the gate itself -- so the gate is decided over the ensemble, not over the draw: every seed beyond 3 dB is a robust fail, every seed within is a robust pass, and a straddling ensemble is indeterminate at this record length, which is not a cross-checked corner (per-corner ensemble, spread, delta range and the seed-1 re-derivation of the committed side: each entry's legs.sndr_inband_3db.seed_ensemble)",
+    "span_10pct": "integrator span agreement, both integrators",
+    "duty_0p05": "loop duty agreement",
+    "reported_not_gating": "in-band power agreement (the first record's computable ancestor of this leg) and out-of-band noise power stay reported as auxiliary diagnostics; the operator ruling declined them as the closing leg (options b/c)"
+  },
+  "dr001_acceptance": "computed per corner: the corrigendum's 4096-clock record leaves in-band noise bins beside the tone lobe, so item 3's SNDR-vs-SNDR gate is applied as written (3 dB, unchanged), decided over the model's noise-seed ensemble per acceptance_gates. A corner whose ensemble agrees at every seed is cross-checked under the corrigendum (proposed until ratified: two reviews, then the operator); a corner that fails robustly at every seed is a model finding, not a relaxation; a corner whose ensemble straddles the gate is indeterminate at this record length -- neither agreement nor disagreement is established, and an indeterminate corner is not a cross-checked corner either. The committed 1024-clock record (xcheck-record.json) and its incomplete-at-every-corner statement are untouched append-only evidence.",
+  "corrigendum_length_evidence": "N_T = 4096 recorded clocks: probe run 1104.6 s (one corner, tt/27 C/1.80 V, fleet job klt-sim-56a43a043984) against the fleet's 3600 s whole-job ceiling; 8192 clocks extrapolate past it at every measured per-clock rate. spec/decisions/DR-001-corrigendum-01.md holds the full arithmetic.",
+  "corners": [
+    {
+      "corner_params_file": "sim/bmodel/corners/tt-1.800V-27C.json",
+      "corner_params_sha256": "sha256:1dce527bec3adac8122305a08ca15bf7b18da4bea89977e3b2e8f3b7df6ffa3a",
+      "b_side_file": "sim/bmodel/xcheck-sides-long-ib10u-tt/bx-tt-1.800V-27C.json",
+      "b_side_sha256": "sha256:15a1812522554f8af59b95cd341d97d2730d7dcf8cb4c50a31b8adc756c8ba2b",
+      "t_samples_file": "sim/modulator-tran/samples-long-ib10u-tt/tt-1.800V-27C.json",
+      "t_samples_sha256": "sha256:136af7db11f5767867ab1af87a5b5d46a7481306275ce74b0f925169f8cdd338",
+      "corner_id": "tt/1.800V/27C",
+      "dr002_set": "anchor",
+      "record_length_clocks": 4096,
+      "window": "Blackman-Harris 4-term",
+      "bin_bw_hz": 1250.0,
+      "band_hz": [
+        0,
+        20000.0
+      ],
+      "amplitude_dbfs": -6.0,
+      "amplitude_note": "the T bench drove spec row 11's 0.5*VREF (-6 dBFS nominal); the committed u_diff_v is the analytic tone sample values",
+      "tone_hz": 15000.0,
+      "tone_bin": 12,
+      "compared_bins": {
+        "inband": "1..16",
+        "dc_excluded": [
+          0,
+          0
+        ],
+        "out_of_band_noise": "17..2048 excluding tone lobe 8..16"
+      },
+      "sndr_inband_db": {
+        "b": 75.688748780139,
+        "t": 79.34987090733371,
+        "delta_db": 3.661122127194716,
+        "computable": true,
+        "estimator": "lobe-summed signal / in-band noise, no ENBW (sum(w^2) cancels in the ratio; issue #107), spec sec 1.2's estimator (noise band verbatim sndr.sndr_db's: bins above the DC-leakage exclusion 0..4, minus the tone lobe)",
+        "bins": {
+          "band": "5..16",
+          "dc_excluded": [
+            0,
+            4
+          ],
+          "signal": "tone lobe 8..16",
+          "noise": "3 in-band bins beside the lobe"
+        }
+      },
+      "inband_power_fs_norm": {
+        "b": 270293.76410675765,
+        "t": 269879.9114817413,
+        "delta_db": 0.006654672549039867,
+        "role": "reported proxy; declined as a gating leg by the operator ruling (options b/c)"
+      },
+      "out_of_band_noise_power": {
+        "b": 1896534.5202824047,
+        "t": 1898239.7215786749,
+        "delta_db": -0.0039030493839642237,
+        "note": "auxiliary gross-mismatch detector; not a DR-001 leg"
+      },
+      "waveforms": {
+        "o1_fs": {
+          "b": {
+            "mean": 1.8900801757811697e-05,
+            "std": 0.48811783075937226,
+            "p2p": 2.703782806
+          },
+          "t": {
+            "mean": -5.164707438150458e-05,
+            "std": 0.4835902098388887,
+            "p2p": 2.5180583333333333
+          },
+          "span_rel_diff": 0.07375701754327905
+        },
+        "o2_fs": {
+          "b": {
+            "mean": 0.004516859605957031,
+            "std": 0.33488072691776793,
+            "p2p": 2.0322088359999997
+          },
+          "t": {
+            "mean": -0.0009444075520833321,
+            "std": 0.325660431076253,
+            "p2p": 1.7575583333333333
+          },
+          "span_rel_diff": 0.15626821452109205
+        },
+        "units": "1 model-B FS = 1.2 V differential (run.py FS_VOLTS)",
+        "sample_wise_reported_not_gated": {
+          "o1": {
+            "rms_fs": 0.4638029445144762,
+            "rel_to_t_p2p": 0.18419070693271317
+          },
+          "o2": {
+            "rms_fs": 0.4070930563644846,
+            "rel_to_t_p2p": 0.23162420765426542
+          },
+          "bit_disagree_frac": 0.495849609375,
+          "why_not_gated": "a single-bit loop is chaotic; B and T decorrelate sample-wise within a few clocks whatever the model's quality (sim/modulator-tran/README.md), so these metrics measure the chaos, not the model"
+        }
+      },
+      "duty": {
+        "b": -0.00048828125,
+        "t": 0.0
+      },
+      "legs": {
+        "sndr_inband_3db": {
+          "pass": false,
+          "limit_db": 3.0,
+          "delta_db": 3.661122127194716,
+          "b": 75.688748780139,
+          "t": 79.34987090733371,
+          "what": "DR-001 item 3 (corrigendum 01): in-band SNDR of B over T, same 4096-clock window, same 4-term Blackman-Harris window; signal = tone-lobe sum bins 8..16, noise = the 3 in-band noise bins beside it (sec 1.2's DC-leakage bins 0..4 excluded); 3 dB, unchanged",
+          "seed_ensemble": {
+            "n_seeds": 20,
+            "seeds": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20
+            ],
+            "convention": "only params.seed varies; the committed input sequence (u_diff_v), every other corner parameter, the zero initial state, the window and the estimator are the record's own",
+            "b_sndr_db": {
+              "min": 75.03372349737691,
+              "mean": 80.04004036941818,
+              "max": 87.87112433545468
+            },
+            "spread_db": 12.83740083807777,
+            "delta_signed_db": {
+              "min": -4.316147409956798,
+              "max": 8.521253428120971
+            },
+            "within_3db": 12,
+            "verdict": "indeterminate",
+            "seed1_delta_vs_committed_db": 0.0,
+            "seed1_matches_committed_side": true,
+            "numpy": "1.26.4",
+            "why": "the committed B side is one draw of the model's seeded noise (kT/C + jitter, params.seed); the ensemble states the draw-to-draw spread so a single-seed verdict is never a property of the draw (issue #290 review round 3)"
+          },
+          "verdict": "indeterminate"
+        },
+        "span_10pct": {
+          "pass": false,
+          "limit_rel": 0.1,
+          "o1_rel": 0.07375701754327905,
+          "o2_rel": 0.15626821452109205
+        },
+        "duty_0p05": {
+          "pass": true,
+          "limit": 0.05,
+          "b": -0.00048828125,
+          "t": 0.0
+        }
+      },
+      "legs_passed": [
+        "duty_0p05"
+      ],
+      "legs_failed": [
+        "sndr_inband_3db",
+        "span_10pct"
+      ],
+      "cross_check_status": "indeterminate at this corner: the in-band SNDR leg of DR-001 item 3 is computable at the corrigendum's 4096-clock record, but the B side is one draw of the model's seeded noise and the leg's realisation spread over that seed is 12.84 dB across 20 seeds (delta -4.32 to +8.52 dB against T, 12 of 20 seeds within the 3 dB gate), wider than the gate: the committed seed-1 delta of 3.66 dB is a draw from that distribution, so neither agreement nor disagreement is established at this record length; FAILED legs at the committed seed: sndr_inband_3db, span_10pct. An indeterminate corner is not a cross-checked corner: model B numbers at this corner stay uncross-checked and are not used for row 2."
+    }
+  ],
+  "record_len_note": "per DR-001 item 5 each comparison states record length, window, bin bandwidth and amplitude; every number here is simulated, nothing measured",
+  "git_commit": "cf26a104f028a2862d1c852b107866fd2746b18e",
+  "git_dirty": true,
+  "code_sha256": {
+    "sim/bmodel/model.py": "b26724a5b840ea492d69b73101d346c379523c8b3dbd47e4c9dee221e634c75d",
+    "sim/bmodel/sndr.py": "0e221613c37b0edaa7dbeb5165e4bd4ad302de7d39b4a374eb963a6f4b295573",
+    "sim/bmodel/run.py": "3a2751e861292d39a2aa015bac645107a213c640b40b4fd06ecae5d7274d5f30",
+    "sim/bmodel/xcheck.py": "aa890a00c94515f256aac8435b1ac753437e1308e385d58bcdceedb8d8615c4d"
+  }
+}

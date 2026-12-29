@@ -9,7 +9,9 @@ import json
 import math
 import pathlib
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -534,6 +536,51 @@ class Record(unittest.TestCase):
             for key in ("flicker_V2", "thermal_V2", "thermal_upper_V2"):
                 self.assertAlmostEqual(actual[key], expected[key], delta=1e-14 * expected[key], msg=(cid, key))
             self.assertEqual(actual["thermal_verdict"], expected["thermal_verdict"], cid)
+
+
+class BiasVariant(unittest.TestCase):
+    """DR-005 corrigendum 02 (issue #539): the 10 uA decks are generated files,
+    and the 5 uA bench keeps its committed names and bytes."""
+
+    def test_committed_decks_and_requests_match_the_generator(self):
+        for bias in (mk.IBIAS_A, mk.IBIAS_NEW_A):
+            x = mk.bias_suffix(bias)
+            for v in mk.VARIANTS:
+                self.assertEqual((HERE / f"modulator_noise_{v}{x}.cir").read_text(),
+                                 mk.deck_text(v, bias))
+                self.assertEqual(json.loads((HERE / f"request_{v}{x}.json").read_text()),
+                                 json.loads(json.dumps(mk.variant_request(v, bias))))
+
+    def test_only_the_bias_source_differs_electrically(self):
+        for v in mk.VARIANTS:
+            old, new = ([ln for ln in mk.deck_text(v, b).splitlines() if not ln.startswith("*")]
+                        for b in (mk.IBIAS_A, mk.IBIAS_NEW_A))
+            self.assertEqual([(a, b) for a, b in zip(old, new) if a != b],
+                             [("Ibias vdda ibias 5u", "Ibias vdda ibias 10u")])
+
+
+class VariantCache(unittest.TestCase):
+    """A requested variant is never served from .partials/; an unrequested one
+    only when its request and deck hashes still match."""
+
+    def run_variants(self, run, partials, submit):
+        with mock.patch.object(rn, "PARTIALS", partials), mock.patch.object(rn, "run_klt", submit):
+            return rn.run_variants(run, "_ib10u", False, partials, 3)
+
+    def test_requested_variant_failure_is_not_replaced_by_the_cache(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            (d / "q1_ib10u.json").write_text(json.dumps(
+                {"key": rn.variant_key("q1", "_ib10u"), "report": {}, "corners": {}}))
+            self.assertIsNone(self.run_variants(("q1",), d, lambda *a, **k: None))
+
+    def test_missing_or_stale_cache_refuses(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            for v in rn.VARIANTS:
+                (d / f"{v}_ib10u.json").write_text(json.dumps(
+                    {"key": rn.variant_key(v, ""), "report": {}, "corners": {}}))
+            self.assertIsNone(self.run_variants((), d, lambda *a, **k: self.fail("submitted")))
 
 
 if __name__ == "__main__":
