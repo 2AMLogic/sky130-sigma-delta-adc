@@ -24,16 +24,17 @@ import pathlib
 import re
 import sys
 import tempfile
+from itertools import product
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 import make_request as mk  # noqa: E402
-from settling_common import (GRID_POINTS, grid_complete, join_continuations, klt_version,  # noqa: E402
-                             measurements_present, refuse_existing_output,
-                             probe_request_text, report_identity_problems,
-                             require_pinned_stamp, run_klt, sha256)
+from settling_common import (corner_key, join_continuations, klt_version,  # noqa: E402
+                             probe_request_text, refuse_existing_output,
+                             report_identity_problems, require_pinned_stamp,
+                             run_klt, save_partial, sha256)
 import loop_model as lm  # noqa: E402
 
 INTEGRATOR_NETLIST = REPO / "design/integrator/integrator.spice"
@@ -84,9 +85,9 @@ Q_KEYS = ("nz_tot", "nz_bb", "nz_audio", "nz_grade", "nz_sub", "nz_fold",
           "fl_grade", "fl_bb", "fl_sub", "fl_fold", "th_bb", "th_sub", "th_fold",
           *(f"fl_d{i:02d}" for i in range(1, len(mk.SPOT_HZ) + 1)),
           *(f"th_d{i:02d}" for i in range(1, len(mk.SPOT_HZ) + 1)))
-CLK_KEYS = ("p_ana", "vdda_v")
 CROSS_KEYS = {"phi2_half": ("x_phi2_half_rise", "x_phi2_half_fall"),
               "phi2_cond": ("x_phi2_cond_rise", "x_phi2_cond_fall")}
+CLK_KEYS = ("p_ana", "vdda_v", *(k for pair in CROSS_KEYS.values() for k in pair))
 KEYS = {"q1": Q_KEYS, "q2": Q_KEYS, "clk": CLK_KEYS}
 
 # Noise values are read as rms volts by klt; every band integral is carried
@@ -555,67 +556,115 @@ def regrade_record(src_path, out_path):
     return rec
 
 
-def variant_key(v, x):
-    """What a saved variant result is bound to."""
-    return {"request_sha256": sha256(HERE / f"request_{v}{x}.json"),
-            "deck_sha256": sha256(HERE / f"modulator_noise_{v}{x}.cir"),
-            **{k: sha256(REPO / p) for k, p in NETLISTS.items()},
-            "pdk_sources_stamp": json.load(open(REPO / "sim/pdk.json"))["sources_stamp"]}
+def circuit_identity(pin):
+    return {**{k: sha256(REPO / p) for k, p in NETLISTS.items()},
+            "pdk_sources_stamp": pin["sources_stamp"]}
 
 
-def complete(rep, corners):
-    """Every grid point returned every value: a lost shard is never cached."""
-    return grid_complete([corners]) and all(
-        m.get("value") is not None or "crossings" in m
-        for c in rep["corners"] for m in c["measurements"])
+def variant_key(v, x, circuit):
+    return {**circuit, "request_sha256": sha256(HERE / f"request_{v}{x}.json"),
+            "deck_sha256": sha256(HERE / f"modulator_noise_{v}{x}.cir")}
 
 
-def run_variants(run, x, probe, tmp, hosts):
-    """({variant: report}, {variant: corners}), or None after printing why.
+def expected_corners(probe):
+    """The requested DR-002 grid (or its nominal probe), keyed by klt corner ID."""
+    grid = mk.variant_request("clk")["corners"]
+    points = [("tt", 1.8, 27)] if probe else product(
+        grid["process"], grid["supply_v"]["vdda"], grid["temperature_c"])
+    return {f"{p}/{v:.3f}V/{t:g}C": (p, v, t) for p, v, t in points}
+
+
+def has_expected_corners(rep, expected, variant):
+    # Verify the reported coordinates as well as the label we join on.
+    try:
+        reported = {c["corner_id"]: corner_key(c) for c in rep["corners"]}
+    except (KeyError, TypeError):
+        print(f"REFUSE: variant {variant} returned an incomplete corner identity", file=sys.stderr)
+        return False
+    if reported != expected or len(rep["corners"]) != len(expected):
+        missing = sorted(expected.items() - reported.items())
+        unexpected = sorted(reported.items() - expected.items())
+        print(f"REFUSE: variant {variant} did not return each of the {len(expected)} requested "
+              f"corners once (got {len(rep['corners'])}, missing {missing[:3]}, "
+              f"unexpected {unexpected[:3]})", file=sys.stderr)
+        return False
+    return True
+
+
+def run_variants(run, x, probe, tmp, hosts, *, pin, pdk_root):
+    """Return verified variant results and their common circuit identity.
 
     A variant named in `run` is always simulated now: its saved result is never
     used in its place, so a failed submit cannot be reported as a result. klt's
     shard map is kept under .partials/ and a re-run passes --resume, which
     launches only the units a refused or lost shard left unrun.
     """
-    reps, sets = {}, {}
+    results = {}
+    circuit = circuit_identity(pin)
+    expected = expected_corners(probe)
+    keys = {v: variant_key(v, x, circuit) for v in VARIANTS}
     # requested variants first, so one can be simulated before the others exist
     for v in sorted(VARIANTS, key=lambda v: v not in run):
         partial = PARTIALS / f"{v}{x}.json"
+        request_path = HERE / f"request_{v}{x}.json"
+        key = keys[v]
+        analysis = json.loads(request_path.read_text())["analysis"]
+        probe_text = None
         if v not in run:
-            saved = json.loads(partial.read_text()) if partial.exists() else {}
-            if probe or saved.get("key") != variant_key(v, x):
+            try:
+                saved = json.loads(partial.read_text())
+            except (OSError, ValueError):
+                saved = {}
+            if probe or not isinstance(saved, dict) or saved.get("key") != key:
                 print(f"REFUSE: no saved result of variant {v} for this request, deck, "
                       f"included netlists and PDK; run it with --variant {v}", file=sys.stderr)
                 return None
-            reps[v], sets[v] = saved["report"], saved["corners"]
-            continue
-        key = variant_key(v, x)   # identity as submitted, not as collected
-        outdir = None if probe else PARTIALS / "klt-run" / f"out-{v}{x}"
-        res = run_klt(HERE / f"request_{v}{x}.json", probe, tmp, v, HERE / f"probe_request_{v}{x}.json",
-                      artifacts_dir=None if probe else pathlib.Path(f"{ARTIFACTS}{x}"), keys=KEYS[v],
-                      hosts=None if probe else hosts, outdir=outdir,
-                      resume=bool(outdir) and (outdir / "batch-shards.json").exists())
-        if res is None:
-            print(f"REFUSE: variant {v} returned no usable report", file=sys.stderr)
+            rep = saved.get("report") or {}
+        else:
+            probe_text = probe_request_text(request_path) if probe else None
+            outdir = None if probe else PARTIALS / "klt-run" / f"out-{v}{x}"
+            res = run_klt(request_path, probe, tmp, v, None,
+                          artifacts_dir=None if probe else pathlib.Path(f"{ARTIFACTS}{x}"),
+                          keys=KEYS[v], hosts=None if probe else hosts, outdir=outdir,
+                          resume=outdir is not None and (outdir / "batch-shards.json").exists(),
+                          probe_text=probe_text, pdk_root=pdk_root if probe else None)
+            if res is None:
+                print(f"REFUSE: variant {v} returned no usable report", file=sys.stderr)
+                return None
+            rep, _ = res
+        if variant_key(v, x, circuit_identity(pin)) != key:
+            print(f"REFUSE: the circuit, deck or request changed during variant {v}", file=sys.stderr)
             return None
-        reps[v], sets[v] = res
-        bad = report_identity_problems(reps[v], {p: key[k] for k, p in NETLISTS.items()},
-                                       json.load(open(REPO / "sim/pdk.json")))
+        bad = report_identity_problems(rep, {p: circuit[k] for k, p in NETLISTS.items()},
+                                       pin, deck_sha256=key["deck_sha256"])
         if bad:
             print(f"REFUSE: variant {v} report identity: {'; '.join(bad)}", file=sys.stderr)
             return None
-        if not probe and complete(reps[v], sets[v]):
-            PARTIALS.mkdir(exist_ok=True)
-            partial.write_text(json.dumps({"key": key, "report": reps[v],
-                                           "corners": sets[v]}))
-    return reps, sets
+        if not has_expected_corners(rep, expected, v):
+            continue
+        corners = extract(rep)
+        problems = corners_ok(corners)
+        required = set(KEYS[v])
+        for cid, c in corners.items():
+            if missing := required - c["m"].keys():
+                problems.append((cid, f"missing measurements: {', '.join(sorted(missing))}"))
+        if problems:
+            for cid, why in problems:
+                print(f"REFUSE: {v} {cid}: {why}", file=sys.stderr)
+            continue
+        if not probe and v in run:
+            save_partial(partial, {"key": key, "report": rep})
+        results[v] = {"report": rep, "corners": corners, "key": key, "analysis": analysis,
+                      "executed_request_sha256": hashlib.sha256(probe_text.encode()).hexdigest()
+                      if probe else key["request_sha256"]}
+    return (results, circuit) if len(results) == len(VARIANTS) else None
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pdk-root")
-    ap.add_argument("--probe", action="store_true", help="one tt/27C/1.8V corner of each variant, local, no record")
+    ap.add_argument("--probe", action="store_true",
+                    help="run just the tt/27C/1.8V corner of each variant locally")
     ap.add_argument("--record", action="store_true", help="write the record (append-only)")
     ap.add_argument("--record-name", default="record.json")
     ap.add_argument("--regrade", metavar="RECORD", help="re-propagate a committed record's own measurements "
@@ -626,36 +675,30 @@ def main():
                          "(DR-005 corrigendum 02); selects the matching decks and requests")
     ap.add_argument("--variant", choices=VARIANTS, action="append",
                     help="run only this variant (repeatable); the others are read from "
-                         ".partials/, keyed to their request and deck sha256")
+                         ".partials/, verified against the request, circuit and PDK")
     a = ap.parse_args()
     if a.regrade:
         rec = regrade_record(pathlib.Path(a.regrade), HERE / a.record_name)
         print(json.dumps(rec["summary"], indent=2))
         return 0
-    pin = json.load(open(REPO / "sim/pdk.json"))
-    _, stamp = require_pinned_stamp(pin, a.pdk_root)
+    pin = json.loads((REPO / "sim/pdk.json").read_text())
+    root, _ = require_pinned_stamp(pin, a.pdk_root)
     out = HERE / a.record_name
     if refuse_existing_output(a.record, out):
         return 2
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="modulator-noise-"))
     ibias_a = mk.IBIAS_NEW_A if a.ibias_total_ua == 10.0 else mk.IBIAS_A
     x = mk.bias_suffix(ibias_a)
-    loaded = run_variants(a.variant or VARIANTS, x, a.probe, tmp, a.hosts)
+    loaded = run_variants(a.variant or VARIANTS, x, a.probe, tmp, a.hosts, pin=pin, pdk_root=root)
     if loaded is None:
         return 1
-    reps, sets = loaded
-    full = {v: extract(reps[v]) for v in VARIANTS}
-    bad = [(v, *b) for v in VARIANTS for b in corners_ok(full[v])]
-    if bad:
-        for v, cid, why in bad:
-            print(f"REFUSE: {v} {cid}: {why}", file=sys.stderr)
-        return 1
+    results, circuit = loaded
+    reps = {v: results[v]["report"] for v in VARIANTS}
+    full = {v: results[v]["corners"] for v in VARIANTS}
     k1 = k2 = drawn_ratio()
     poles, gain_sha = gain_poles()
     rows = {}
-    for cid in sorted(sets["q1"]):
-        if cid not in sets["q2"] or cid not in sets["clk"]:
-            continue
+    for cid in sorted(expected_corners(a.probe)):
         rows[cid] = grade(full["q1"][cid]["m"], full["q2"][cid]["m"], full["clk"][cid]["m"],
                           k1, k2, poles.get(cid, 1.0), 1.0 / k1)
     summary = summarize(rows)
@@ -663,12 +706,6 @@ def main():
     if a.probe and not a.record:
         print(json.dumps(rows, indent=2))
         return 0
-    # --probe --record is the nominal-only record: one tt/27C/1.8V corner, run
-    # locally, held to the same value and shape gates, never an all-grid claim.
-    if not grid_complete([sets[v] for v in VARIANTS],
-                         expected=1 if a.probe else GRID_POINTS) or not measurements_present(
-            [sets["q1"], sets["q2"]], key="nz_tot") or not measurements_present([sets["clk"]], key="p_ana"):
-        return 1
     off = [(cid, r[stage]["flicker_shape_closure_rel"]) for cid, r in rows.items()
            for stage in ("stage1", "stage2")
            if r[stage]["flicker_shape_closure_rel"] is None
@@ -676,7 +713,7 @@ def main():
     if off:
         print("REFUSE: the spot densities do not reproduce the measured grade-band "
               f"integral within {SHAPE_TOL:g} at {len(off)} stage/corner(s): "
-              + "; ".join(f"{c} {s} {v:+.3f}" for c, s, v in off), file=sys.stderr)
+              + "; ".join(f"{c} {s} {v}" for c, s, v in off), file=sys.stderr)
         return 1
     env = reps["q1"].get("environment", {})
     rec = {
@@ -694,7 +731,7 @@ def main():
                         "coefficients, not a transistor-level transient-noise run). A simulated "
                         "number is never called measured."),
         "method": {
-            "analysis": {v: json.load(open(HERE / f"request_{v}{x}.json"))["analysis"] for v in VARIANTS},
+            "analysis": {v: results[v]["analysis"] for v in VARIANTS},
             "assembled_bias": (f"the block's single ibias of {ibias_a * 1e6:g} uA feeds one node that both "
                                "OTAs' XMB1 diodes share (design/modulator/modulator.spice), so each OTA "
                                f"is biased at about {ibias_a * 5e5:g} uA (standalone benches: 5 uA). "
@@ -725,16 +762,15 @@ def main():
                   "band_Hz": [lm.F0_HZ, lm.BW_HZ]},
         "loop": loop_record(k1, k2, gain_sha),
         "conditions": {**CONDITIONS, "ibias_uA": ibias_a * 1e6},
-        "pdk_sources_stamp": stamp,
+        **circuit,
         "pdk_pin": {"file": "sim/pdk.json", "open_pdks_revision": pin["open_pdks_revision"]},
         "ngspice": env.get("engine_version", "unknown"),
         "klt": klt_version(reps["q1"].get("provenance")),
         "engine_host": env.get("engine_host"),
         "remote": {v: reps[v].get("environment", {}).get("remote") for v in VARIANTS},
         "batch_receipt": {v: reps[v].get("batch_receipt") for v in VARIANTS},
-        "request_sha256": {v: sha256(HERE / f"request_{v}{x}.json") for v in VARIANTS},
-        "deck_sha256": {v: sha256(HERE / f"modulator_noise_{v}{x}.cir") for v in VARIANTS},
-        **{k: sha256(REPO / p) for k, p in NETLISTS.items()},
+        "request_sha256": {v: results[v]["key"]["request_sha256"] for v in VARIANTS},
+        "deck_sha256": {v: results[v]["key"]["deck_sha256"] for v in VARIANTS},
         "summary": summary,
         "corners": rows,
         "pass": all(not summary[k] for k in ("flicker_fail_corners", "flicker_unresolved_corners",
@@ -745,15 +781,18 @@ def main():
         # The full-grid request was not what ran: name it as the parent and bind
         # the one-corner request that was submitted.
         rec["grid_request_sha256"] = rec.pop("request_sha256")
-        rec["executed_request_sha256"] = {
-            v: hashlib.sha256(probe_request_text(HERE / f"request_{v}{x}.json").encode()).hexdigest()
-            for v in VARIANTS}
+        rec["executed_request_sha256"] = {v: results[v]["executed_request_sha256"] for v in VARIANTS}
         rec["fixture"] = rec["fixture"].replace("DR-002 full grid.", "tt/1.800V/27C only.")
         rec["scope"] = ("nominal only: tt/1.800V/27C, run locally; not the DR-002 grid and "
                         "no other process, supply or temperature is graded")
         rec["conditions"] = {**rec["conditions"], "corner_set": "nominal only (tt/1.800V/27C)"}
     if a.record:
-        out.write_text(json.dumps(rec, indent=2) + "\n")
+        try:
+            with out.open("x") as f:
+                f.write(json.dumps(rec, indent=2) + "\n")
+        except FileExistsError:
+            refuse_existing_output(True, out)
+            return 2
         print(f"wrote {out}", file=sys.stderr)
     return 0 if rec["pass"] else 1
 

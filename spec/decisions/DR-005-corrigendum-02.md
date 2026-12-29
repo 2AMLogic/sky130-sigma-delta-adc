@@ -22,12 +22,14 @@ All figures are simulated, not measured.
 
 | Quantity, tt / 1.800 V / 27 °C | 5 µA (corrigendum 01) | 10 µA (this) | Row 13 limit |
 |---|---|---|---|
-| `P_ana`, 4096-clock transient, VDDA + references | 0.478 mW | **0.787 mW** | 1 mW |
+| `P_ana`, 4096-clock transient, VDDA + references | 0.478 mW | 0.787 mW (provisional) | 1 mW |
 | VDDA draw, noise bench clocked transient | 0.458 mW | 0.768 mW | — |
 
-The 10 µA `P_ana` is one nominal corner, run locally. **Row 13 is not graded
-at 10 µA on any other corner.** At 5 µA the seven-anchor range was
-0.408–0.587 mW; no 10 µA range is inferred from it.
+The 10 µA `P_ana` is a provisional estimate from one local nominal run. The
+executed request and original simulator report are unavailable, so the
+request, netlists and PDK used for that result could not be verified. Row 13
+at 10 µA still needs a bound nominal rerun and the remaining anchors.
+At 5 µA the seven-anchor range was 0.408–0.587 mW.
 [10 µA transient](../../sim/modulator-tran/record-long-ib10u-tt.json) ·
 [5 µA transient](../../sim/modulator-tran/record-long.json)
 

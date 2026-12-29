@@ -14,7 +14,9 @@ re-simulating. A run requested in this invocation is NEVER served from
 as in run_settling.py and run_ci.py).
 """
 import argparse
+import hashlib
 import json
+import math
 import pathlib
 import sys
 import tempfile
@@ -74,22 +76,17 @@ def shas():
 
 
 def identity_problems(rep, pin, submitted):
-    """`sc.report_identity_problems` against the netlist hashes in `submitted`."""
-    return sc.report_identity_problems(rep, {v: submitted[k] for k, v in NETLISTS.items()}, pin)
+    return sc.report_identity_problems(rep, {v: submitted[k] for k, v in NETLISTS.items()},
+                                       pin, deck_sha256=submitted["deck_sha256"])
 
 
-def executed_request_problem(path):
-    """None if `path` is the bench's request cut to the one nominal unit."""
-    parent, req = (json.loads(p.read_text()) for p in (HERE / B.REQUEST, path))
-    moved = ("corners", "backend")
-    if {k: v for k, v in req.items() if k not in moved} != \
-            {k: v for k, v in parent.items() if k not in moved}:
-        return "it differs from the committed request beyond corners/backend"
-    tt = [u for u in parent["corners"]["units"]
-          if (u["process"], u["supply_v"]["vdda"], u["temperature_c"]) == NOMINAL]
-    if req.get("corners") != {**parent["corners"], "units": tt}:
-        return f"its corners are not the parent's single nominal unit {NOMINAL}"
-    return None
+def nominal_request(parent):
+    """Use the parent's nominal anchor, including its swept clock supply."""
+    corners = parent["corners"]
+    units = [u for u in corners["units"] if sc.corner_key(u) == NOMINAL]
+    if len(units) != 1 or units[0]["supply_v"] != {"vdda": 1.8, "vclk": 1.8}:
+        raise ValueError(f"the parent must have one nominal unit {NOMINAL} with vclk=1.8 V")
+    return {**parent, "backend": "local", "corners": {**corners, "units": units}}
 
 
 def corner_slug(c):
@@ -347,7 +344,7 @@ def batch_job_ids(rep_env):
     return [remote["job_id"]] if remote.get("job_id") else []
 
 
-def build_record(results, stamp, pin, rep_env, window_s, provenance=None):
+def build_record(results, stamp, pin, rep_env, window_s, provenance=None, *, identity=None):
     corners = results["corners"]
     worst_p = max((c["p_ana"], cid) for cid, c in corners.items())
     worst_o1 = max((c["o1_swing_pp"], cid) for cid, c in corners.items())
@@ -438,8 +435,7 @@ def build_record(results, stamp, pin, rep_env, window_s, provenance=None):
         "engine_host": rep_env.get("engine_host"),
         "remote": rep_env.get("remote"),
         "batch_job_ids": batch_job_ids(rep_env),
-        **{k: sha256(REPO / v) for k, v in NETLISTS.items()},
-        **shas(),
+        **(identity if identity is not None else shas()),
         "samples": results["samples_index"],
         "corners": corners,
         "summary": {
@@ -471,8 +467,8 @@ def dump_samples(s):
     return text + "\n"
 
 
-def write_samples(samples, outdir):
-    outdir.mkdir(parents=True, exist_ok=True)
+def write_samples(samples, outdir, *, exist_ok=True):
+    outdir.mkdir(parents=True, exist_ok=exist_ok)
     index = {}
     for cid, s in sorted(samples.items()):
         name = f"{corner_slug(s_corner(s))}.json"
@@ -494,42 +490,105 @@ def s_corner(s):
 NOMINAL = ("tt", 1.8, 27)
 
 
-def record_nominal(report_path, request_path, pdk_root=None):
-    """One nominal corner of the long bench, from a saved report. Append-only."""
-    pin = json.load(open(REPO / "sim/pdk.json"))
-    _, stamp = require_pinned_stamp(pin, pdk_root)
-    out = HERE / B.RECORD_NAME.replace(".json", "-tt.json")
-    sdir = HERE / f"{B.SAMPLES_DIR}-tt"
-    if out.exists() or sdir.exists():
+def nominal_limits_match(rep, request):
+    """Check the instrument's grades against the bench limits and raw values."""
+    expected = {m["name"]: m["limits"] for m in mk.scalar_measurements(B.N_REC) if "limits" in m}
+    requested = {m["name"]: m["limits"] for m in request["measurements"] if "limits" in m}
+    reported = {m["name"]: m["limits"] for m in rep.get("measurements", []) if m.get("limits")}
+    if requested != expected or reported != expected:
+        print("REFUSE: nominal request or report measurement limits differ from the bench limits",
+              file=sys.stderr)
+        return False
+    corner = rep["corners"][0]
+    measurements = measurement_map(corner)
+    for name, limits in expected.items():
+        entry = measurements.get(name, {})
+        value = entry.get("value")
+        if value is None or not math.isfinite(value):
+            print(f"REFUSE: no finite nominal value for {name}", file=sys.stderr)
+            return False
+        passed = limits.get("min", -math.inf) <= value <= limits.get("max", math.inf)
+        if entry.get("status") != ("pass" if passed else "fail") or (
+            corner["status"] == "pass" and not passed
+        ):
+            print(f"REFUSE: nominal {name} grade conflicts with its value and limits",
+                  file=sys.stderr)
+            return False
+    return True
+
+
+def run_nominal(pin, pdk_root, submitted, out=None, sdir=None):
+    """Run one local corner and retain the submitted request with its report."""
+    if out is not None and (out.exists() or sdir.exists()):
         print(f"REFUSE: {out.name} or {sdir.name}/ exists; records are append-only",
               file=sys.stderr)
         return 2
-    rep = json.loads(report_path.read_text())
-    env = rep.get("environment", {})
-    if env.get("netlist_sha256") != sha256(HERE / B.DECK):
-        print("REFUSE: the report was not run on the committed deck", file=sys.stderr)
+    request_path = HERE / B.REQUEST
+    parent = request_path.read_bytes()
+    if hashlib.sha256(parent).hexdigest() != submitted["request_sha256"]:
+        print("REFUSE: the parent request changed before the nominal run", file=sys.stderr)
         return 1
-    bad = identity_problems(rep, pin, shas())
+    try:
+        request = nominal_request(json.loads(parent))
+    except ValueError as e:
+        print(f"REFUSE: {e}", file=sys.stderr)
+        return 1
+    probe_text = json.dumps(request)
+    tag = f"{B.TAG}-tt"
+    artifacts = None
+    if out is not None:
+        ARTIFACTS.mkdir(exist_ok=True)
+        artifacts = pathlib.Path(tempfile.mkdtemp(prefix=f"{tag}-", dir=ARTIFACTS))
+    with tempfile.TemporaryDirectory(prefix="modulator-tran-probe-") as tmp:
+        res = run_klt(request_path, True, tmp, tag, None, keys=KEYS, artifacts_dir=artifacts,
+                      probe_text=probe_text, pdk_root=pdk_root)
+    if res is None:
+        print("REFUSE: no usable nominal report", file=sys.stderr)
+        return 1
+    rep, _ = res
+    if shas() != submitted:
+        print("REFUSE: the circuit, deck or request changed during the nominal run", file=sys.stderr)
+        return 1
+    bad = identity_problems(rep, pin, submitted)
     if bad:
         print(f"REFUSE: report identity: {'; '.join(bad)}", file=sys.stderr)
         return 1
-    why = executed_request_problem(request_path)
-    if why:
-        print(f"REFUSE: {request_path.name}: {why}", file=sys.stderr)
+    fields = ("process", "supply_v", "temperature_c")
+    ids = [{k: c.get(k) for k in fields} for c in rep["corners"]]
+    if ids != request["corners"]["units"]:
+        print(f"REFUSE: want exactly the nominal unit {request['corners']['units']}, got {ids}",
+              file=sys.stderr)
         return 1
     corners, samples = extract(rep, rec_clocks=B.REC_CLOCKS)
-    ids = [(c["process"], c["supply_v"]["vdda"], c["temperature_c"]) for c in corners.values()]
+    if out is None:
+        cid = next(iter(corners))
+        print(json.dumps({"corner": corners[cid],
+                          "first_8_clocks": {k: samples[cid][k][:8]
+                                             for k in ("bs_v", "y", "o1d_v", "o2d_v")}},
+                         indent=2))
+        return 0
     window_s = B.N_REC * B.TPER
-    if ids != [NOMINAL]:
-        print(f"REFUSE: want exactly the nominal corner {NOMINAL}, got {ids}", file=sys.stderr)
-        return 1
-    if not (scalars_present(corners) and samples_present(samples, n_rec=B.N_REC)
+    if not (nominal_limits_match(rep, request)
+            and scalars_present(corners) and samples_present(samples, n_rec=B.N_REC)
             and clock_ran_at_fs(corners, n_rec=B.N_REC)
             and power_routes_agree(corners, window_s)):
         return 1
-    index = write_samples(samples, sdir)
-    rec = build_record({"corners": corners, "samples_index": index}, stamp, pin, env,
-                       window_s, rep.get("provenance"))
+    request_artifact = artifacts / f"request-{tag}.json"
+    report_artifact = artifacts / f"report-{tag}.json"
+    executed_sha = hashlib.sha256(probe_text.encode()).hexdigest()
+    try:
+        report_bytes = report_artifact.read_bytes()
+        artifacts_match = sha256(request_artifact) == executed_sha and json.loads(report_bytes) == rep
+    except (OSError, ValueError):
+        artifacts_match = False
+    if not artifacts_match:
+        print("REFUSE: the captured request and report do not match the nominal run",
+              file=sys.stderr)
+        return 1
+    report_sha = hashlib.sha256(report_bytes).hexdigest()
+    index = write_samples(samples, sdir, exist_ok=False)
+    rec = build_record({"corners": corners, "samples_index": index}, pin["sources_stamp"], pin,
+                       rep["environment"], window_s, rep["provenance"], identity=submitted)
     rec["corner_set"] = {
         "name": "nominal only", "points": 1,
         "subset_statement": (
@@ -539,8 +598,10 @@ def record_nominal(report_path, request_path, pdk_root=None):
     }
     rec["limits"]["row_12_coverage"] = "Row 12 is not covered: one supply only."
     rec["grid_request_sha256"] = rec.pop("request_sha256")
-    rec["executed_request_sha256"] = sha256(request_path)
-    out.write_text(json.dumps(rec, indent=2) + "\n")
+    rec["executed_request_sha256"] = executed_sha
+    rec["report_sha256"] = report_sha
+    with out.open("x") as f:
+        f.write(json.dumps(rec, indent=2) + "\n")
     print(f"wrote {out.name} and {sdir.name}/: pass={rec['pass']}")
     return 0 if rec["pass"] else 1
 
@@ -550,7 +611,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pdk-root")
     ap.add_argument("--probe", action="store_true",
-                    help="one tt/27C/1.8V corner, run locally, no record")
+                    help="one tt/27C/1.8V corner, run locally; add --long --record to save it")
     ap.add_argument("--long", action="store_true",
                     help="the long-record bench (DR-001 corrigendum 01, issue "
                          "#290): request_long.json, %d recorded clocks, "
@@ -570,69 +631,52 @@ def main():
                     default=mk.IBIAS_UA,
                     help="shared bias current; %d (DR-005 corrigendum 02) requires --long "
                          "and uses its own request, samples and record" % mk.IBIAS_NEW_UA)
-    ap.add_argument("--nominal-report", metavar="REPORT",
-                    help="with --long: reduce a saved klt report holding only the tt/1.800V/27C "
-                         "unit into a nominal-only record (record-long*-tt.json), never an "
-                         "anchor-set record")
-    ap.add_argument("--nominal-request", metavar="REQUEST",
-                    help="with --nominal-report: the one-unit request that produced the report")
     a = ap.parse_args()
     B = mk.LONG if a.long else mk
     if a.ibias_total_ua != mk.IBIAS_UA:
         if not a.long:
             ap.error("--ibias-total-ua other than %d requires --long" % mk.IBIAS_UA)
         B = mk.LONG_IB10
-    if a.nominal_report:
-        if not (a.long and a.nominal_request):
-            ap.error("--nominal-report needs --long and --nominal-request")
-        return record_nominal(pathlib.Path(a.nominal_report), pathlib.Path(a.nominal_request),
-                              a.pdk_root)
-    record_name = a.record_name or B.RECORD_NAME
+    if a.probe and a.record and not a.long:
+        ap.error("--probe --record requires --long")
 
-    pin = json.load(open(REPO / "sim/pdk.json"))
+    pin = json.loads((REPO / "sim/pdk.json").read_text())
     root, stamp = require_pinned_stamp(pin, a.pdk_root)
-    out = HERE / record_name
+    submitted = shas()
+    if a.probe:
+        if not a.record:
+            return run_nominal(pin, root, submitted)
+        out = HERE / (a.record_name or B.RECORD_NAME.replace(".json", "-tt.json"))
+        sdir = out.with_name(f"samples-{out.stem}" if a.record_name else f"{B.SAMPLES_DIR}-tt")
+        return run_nominal(pin, root, submitted, out, sdir)
+
+    out = HERE / (a.record_name or B.RECORD_NAME)
     if a.record and out.exists():
         print(f"REFUSE: {out.name} exists; records are append-only "
               "(use --record-name)", file=sys.stderr)
         return 2
 
+    submitted["pdk_sources_stamp"] = stamp
     saved = None
     if a.record:
-        saved = sc.load_partial(PARTIALS / f"{B.TAG}.json", shas())
+        saved = sc.load_partial(PARTIALS / f"{B.TAG}.json", submitted)
 
-    if saved is None:
-        if a.probe:
-            tmp = pathlib.Path(tempfile.mkdtemp(prefix="modulator-tran-probe-"))
-        else:
-            tmp = SCRATCH
-            tmp.mkdir(parents=True, exist_ok=True)
-        submitted = shas()   # identity as submitted, not as collected
-        res = run_klt(HERE / B.REQUEST, a.probe, tmp, B.TAG,
-                      HERE / f"probe_{B.REQUEST}", keys=KEYS,
-                      artifacts_dir=None if a.probe else ARTIFACTS,
-                      resume=a.resume and not a.probe)
+    fresh = saved is None
+    if fresh:
+        SCRATCH.mkdir(parents=True, exist_ok=True)
+        res = run_klt(HERE / B.REQUEST, False, SCRATCH, B.TAG, None, keys=KEYS,
+                      artifacts_dir=ARTIFACTS, resume=a.resume)
         if res is None:
             print(f"REFUSE: no usable report (see .artifacts/klt-{B.TAG}.stderr.txt); "
                   "not falling back to a local grid or to .partials/",
                   file=sys.stderr)
             return 1
         rep, _ = res
-        bad = identity_problems(rep, pin, submitted)
-        if bad:
-            print(f"REFUSE: report identity: {'; '.join(bad)}", file=sys.stderr)
+        if {**shas(), "pdk_sources_stamp": stamp} != submitted:
+            print("REFUSE: the circuit, deck or request changed during the transient run",
+                  file=sys.stderr)
             return 1
         corners, samples = extract(rep, rec_clocks=B.REC_CLOCKS)
-        if a.probe:
-            cid = next(iter(corners))
-            print(json.dumps({"corner": corners[cid],
-                              "first_8_clocks": {
-                                  "bs_v": samples[cid]["bs_v"][:8],
-                                  "y": samples[cid]["y"][:8],
-                                  "o1d_v": samples[cid]["o1d_v"][:8],
-                                  "o2d_v": samples[cid]["o2d_v"][:8]}},
-                             indent=2))
-            return 0
         saved = {"corners": corners, "samples": samples,
                  "environment": rep.get("environment", {}),
                  "provenance": rep.get("provenance", {}),
@@ -640,6 +684,11 @@ def main():
                  "measurement_rollup": [m for m in rep.get("measurements", [])
                                         if m["name"] in KEYS],
                  **submitted}
+    bad = identity_problems(saved, pin, submitted)
+    if bad:
+        print(f"REFUSE: report identity: {'; '.join(bad)}", file=sys.stderr)
+        return 1
+    if fresh:
         sc.save_partial(PARTIALS / f"{B.TAG}.json", saved)
 
     corners, samples = saved["corners"], saved["samples"]
@@ -668,7 +717,7 @@ def main():
                             saved.get("staged_request_sha256")
                             or staged_request_hashes(B.TAG)},
                        stamp, pin, saved["environment"], window_s,
-                       saved.get("provenance"))
+                       saved.get("provenance"), identity=submitted)
     rec["measurement_rollup"] = saved.get("measurement_rollup", [])
     out.write_text(json.dumps(rec, indent=2) + "\n")
     print(f"wrote {out.name}: pass={rec['pass']} "

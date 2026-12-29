@@ -22,7 +22,8 @@ the assembled block runs each OTA at 5 µA**; the 2.5 µA results above are the
 previous operating point. Devices are unchanged. Loaded into the integrator
 cell at 5 µA, the second stage passes 13/45 corners under its load bound
 (worst 1.43e-3); the first stage passes at the nominal corner (2.88e-6) and
-its 45-corner grid is not run yet. Nominal `P_ana` is 0.787 mW (simulated).
+its 45-corner grid is not run yet. The provisional nominal `P_ana` estimate
+is 0.787 mW.
 
 `sky130-opamp` numbers are sanity bounds only (DR-003).
 
@@ -133,9 +134,10 @@ decision record written).
 
 ## Assembled bias and power
 
-The assembled bias is now 5 µA per OTA (DR-005 corrigendum 02); the nominal
-long transient gives `P_ana` 0.787 mW including the reference sources. The
-comparison below is what that choice was made from.
+The assembled bias is now 5 µA per OTA (DR-005 corrigendum 02). The
+provisional nominal transient estimate is 0.787 mW including the reference
+sources. The decision record explains which simulation inputs remain to be
+verified. [DR-005 corrigendum 02](../../spec/decisions/DR-005-corrigendum-02.md)
 
 At tt, 1.800 V and 27 °C the simulated input-pair device `gm` is 366.6 µS
 at the assembled 2.5 µA bias and 631.1 µS at the standalone 5 µA point.

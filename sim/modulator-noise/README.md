@@ -175,7 +175,9 @@ Unit tests (no EDA tools):
 `--ibias-total-ua 10` selects the `*_ib10u` decks and requests (DR-005
 corrigendum 02). `--variant q1|q2|clk` runs one variant and keeps it in
 `.partials/`; a re-run passes `--resume` for shards the fleet refused.
-`--probe --record` writes a nominal-only record.
+Every variant must supply the requested corners and match its deck hash and
+the common included-netlist and PDK identities. The same checks apply to
+cached variants. `--probe --record` writes a nominal-only record.
 `record-i539-ib10u-tt.json` is tt/1.800 V/27 C only, run locally: 1/f
 −19.0 dB (fail), thermal + shot −0.90 dB (unresolved). **The 45-corner grid at
 10 µA is owed.**

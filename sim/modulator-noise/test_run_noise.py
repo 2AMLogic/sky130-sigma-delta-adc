@@ -5,7 +5,9 @@ No fleet, no ngspice, no klt: the loop weights, the folding arithmetic, the
 contributor grouping and the per-corner grade are checked on hand-built
 measurement entries, and the committed record-i143.json the last class reads.
 """
+import contextlib
 import hashlib
+import io
 import json
 import math
 import pathlib
@@ -367,7 +369,7 @@ class RequestShape(unittest.TestCase):
         q = {m["name"] for m in json.loads((HERE / "request_q1.json").read_text())["measurements"]}
         c = {m["name"] for m in json.loads((HERE / "request_clk.json").read_text())["measurements"]}
         self.assertEqual(set(rn.Q_KEYS) - q, set())
-        self.assertEqual((set(rn.CLK_KEYS) | {k for pair in rn.CROSS_KEYS.values() for k in pair}) - c, set())
+        self.assertEqual(set(rn.CLK_KEYS) - c, set())
 
     def test_the_bands_are_the_ones_dr_009_grades(self):
         self.assertEqual(mk.F0_HZ, 80000.0 / 2 ** 16)
@@ -584,42 +586,116 @@ class VariantCache(unittest.TestCase):
     """A requested variant is never served from .partials/; an unrequested one
     only when its request and deck hashes still match."""
 
-    def run_variants(self, run, partials, submit):
-        with mock.patch.object(rn, "PARTIALS", partials), mock.patch.object(rn, "run_klt", submit):
-            return rn.run_variants(run, "_ib10u", False, partials, 3)
+    PIN = json.loads((HERE.parent / "pdk.json").read_text())
+
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.tmp = pathlib.Path(scratch.name)
+        self.circuit = rn.circuit_identity(self.PIN)
+
+    def key(self, v, suffix="_ib10u"):
+        return rn.variant_key(v, suffix, self.circuit)
+
+    def run_variants(self, run, submit):
+        with mock.patch.object(rn, "PARTIALS", self.tmp), mock.patch.object(rn, "run_klt", submit):
+            return rn.run_variants(run, "_ib10u", False, self.tmp, 3, pin=self.PIN, pdk_root=None)
+
+    def cache(self, v, key, rep=None):
+        (self.tmp / f"{v}_ib10u.json").write_text(json.dumps({"key": key, "report": rep}))
+
+    def report(self, variant, probe=False, suffix="_ib10u"):
+        measurements = clk_measurements() if variant == "clk" else q_measurements()
+        points = rn.expected_corners(probe)
+        self.assertEqual(len(points), 1 if probe else 45)
+        return {
+            "environment": {
+                "netlist_sha256": self.key(variant, suffix)["deck_sha256"],
+                "netlist_closure": [{"path": p, "sha256": self.circuit[k]}
+                                    for k, p in rn.NETLISTS.items()],
+            },
+            "provenance": {"klt_version": "fixture",
+                           "pdk": {"name": self.PIN["variant"], "version": self.PIN["sources_stamp"]}},
+            "corners": [{"corner_id": cid, "process": p, "supply_v": {"vdda": v},
+                         "temperature_c": t, "status": "pass",
+                         "measurements": [{**m, "name": n} for n, m in measurements.items()]}
+                        for cid, (p, v, t) in points.items()],
+        }
+
+    def run_nominal_record(self, reports, *, bias=10):
+        out = self.tmp / "probe.json"
+        argv = ["run_noise.py", "--probe", "--record", "--ibias-total-ua", str(bias),
+                "--record-name", str(out)]
+        with mock.patch.object(sys, "argv", argv), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                mock.patch.object(rn, "require_pinned_stamp", return_value=(self.tmp, self.PIN["sources_stamp"])), \
+                mock.patch.object(rn, "run_klt", side_effect=lambda *a, **k: (reports[a[3]], {})):
+            code = rn.main()
+        return code, out
 
     def test_requested_variant_failure_is_not_replaced_by_the_cache(self):
-        with tempfile.TemporaryDirectory() as td:
-            d = pathlib.Path(td)
-            (d / "q1_ib10u.json").write_text(json.dumps(
-                {"key": rn.variant_key("q1", "_ib10u"), "report": {}, "corners": {}}))
-            self.assertIsNone(self.run_variants(("q1",), d, lambda *a, **k: None))
+        self.cache("q1", self.key("q1"), self.report("q1"))
+        self.assertIsNone(self.run_variants(("q1",), lambda *a, **k: None))
 
     def test_missing_or_stale_cache_refuses(self):
-        with tempfile.TemporaryDirectory() as td:
-            d = pathlib.Path(td)
-            for v in rn.VARIANTS:
-                (d / f"{v}_ib10u.json").write_text(json.dumps(
-                    {"key": rn.variant_key(v, ""), "report": {}, "corners": {}}))
-            self.assertIsNone(self.run_variants((), d, lambda *a, **k: self.fail("submitted")))
-
+        for v in rn.VARIANTS:
+            self.cache(v, self.key(v, ""))
+        self.assertIsNone(self.run_variants((), lambda *a, **k: self.fail("submitted")))
 
     def test_a_changed_included_netlist_invalidates_the_cache(self):
-        with tempfile.TemporaryDirectory() as td:
-            d = pathlib.Path(td)
-            for k in rn.NETLISTS:
-                for v in rn.VARIANTS:
-                    key = {**rn.variant_key(v, "_ib10u"), k: "0" * 64}
-                    (d / f"{v}_ib10u.json").write_text(json.dumps(
-                        {"key": key, "report": {}, "corners": {}}))
-                self.assertIsNone(self.run_variants((), d, lambda *a, **k: self.fail("submitted")), k)
+        for k in rn.NETLISTS:
+            for v in rn.VARIANTS:
+                self.cache(v, {**self.key(v), k: "0" * 64})
+            self.assertIsNone(self.run_variants((), lambda *a, **kw: self.fail("submitted")), k)
 
-    def test_a_report_of_another_netlist_is_not_cached(self):
-        with tempfile.TemporaryDirectory() as td:
-            d = pathlib.Path(td)
-            self.assertIsNone(self.run_variants(
-                ("q1",), d, lambda *a, **k: ({"environment": {}, "corners": []}, {})))
-            self.assertFalse((d / "q1_ib10u.json").exists())
+    def test_a_report_under_a_forged_cache_key_is_checked_again(self):
+        for v in rn.VARIANTS:
+            report = self.report(v, suffix="" if v == "clk" else "_ib10u")
+            self.cache(v, self.key(v), report)
+        self.assertIsNone(self.run_variants((), lambda *a, **kw: self.fail("submitted")))
+
+    def test_reports_with_different_top_level_decks_cannot_be_mixed(self):
+        reports = {v: self.report(v, probe=True, suffix="") for v in rn.VARIANTS}
+        reports["clk"] = self.report("clk", probe=True)
+        code, out = self.run_nominal_record(reports, bias=5)
+        self.assertEqual(code, 1)
+        self.assertFalse(out.exists())
+
+    def test_noise_circuit_cannot_change_between_variants(self):
+        before, after = self.circuit, {**self.circuit, "ota_netlist_sha256": "0" * 64}
+        reports = {v: self.report(v, probe=True) for v in rn.VARIANTS}
+        with mock.patch.object(rn, "circuit_identity", side_effect=(before, before, after)):
+            code, out = self.run_nominal_record(reports)
+        self.assertEqual(code, 1)
+        self.assertFalse(out.exists())
+
+    def test_nominal_record_refuses_one_variant_at_another_corner(self):
+        reports = {v: self.report(v, probe=True) for v in rn.VARIANTS}
+        clk = reports["clk"]["corners"][0]
+        clk.update(corner_id="ss/1.620V/125C", process="ss",
+                   supply_v={"vdda": 1.62}, temperature_c=125)
+        code, out = self.run_nominal_record(reports)
+        self.assertEqual(code, 1)
+        self.assertFalse(out.exists())
+
+    def test_grid_requires_every_point_once_even_with_the_right_row_count(self):
+        clk = self.report("clk")
+        clk["corners"][-1] = clk["corners"][0]
+        self.assertIsNone(self.run_variants(("clk",), lambda *a, **kw: (clk, {})))
+        self.assertFalse((self.tmp / "clk_ib10u.json").exists())
+
+    def test_nominal_record_keeps_verified_hashes_and_the_single_grade(self):
+        reports = {v: self.report(v, probe=True) for v in rn.VARIANTS}
+        code, out = self.run_nominal_record(reports)
+        self.assertTrue(out.is_file())
+        record = json.loads(out.read_text())
+        self.assertEqual(code, 0 if record["pass"] else 1)
+        self.assertEqual(record["summary"]["corner_count"], 1)
+        self.assertEqual(list(record["corners"]), ["tt/1.800V/27C"])
+        self.assertEqual(record["ota_netlist_sha256"], self.circuit["ota_netlist_sha256"])
+        self.assertEqual(record["deck_sha256"]["clk"], self.key("clk")["deck_sha256"])
+        self.assertEqual(record["executed_request_sha256"]["clk"], hashlib.sha256(
+            sc.probe_request_text(HERE / "request_clk_ib10u.json").encode()).hexdigest())
 
 
 if __name__ == "__main__":

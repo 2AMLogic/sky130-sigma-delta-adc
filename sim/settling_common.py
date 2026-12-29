@@ -57,7 +57,7 @@ are toolchain, not bench content, and the local single-corner probe runners
 (`integrator-settling/run_diag.py`, `integrator-settling/run_variants.py`,
 `switch-probe/run_probe.py`, `integrator-ci/run_ci.py`) each need them.
 """
-import hashlib, json, math, pathlib, re, shutil, subprocess, sys
+import hashlib, json, math, pathlib, re, shutil, subprocess, sys, tempfile
 
 GRID_POINTS = 45  # DR-002 full grid: 5 process x 3 T x 3 Vdda
 
@@ -114,8 +114,10 @@ def load_partial(path, expected_shas):
         d = json.loads(p.read_text())
     except ValueError:
         return None
+    if not isinstance(d, dict):
+        return None
     if {k: d.get(k) for k in expected_shas} != expected_shas:
-        print(f"NOTE: ignoring stale .partials/{p.name} (request or deck changed since it ran)",
+        print(f"NOTE: ignoring stale .partials/{p.name} (simulation inputs changed since it ran)",
               file=sys.stderr)
         return None
     return d
@@ -124,7 +126,14 @@ def load_partial(path, expected_shas):
 def save_partial(path, result):
     p = pathlib.Path(path)
     p.parent.mkdir(exist_ok=True)
-    p.write_text(json.dumps(result, indent=2) + "\n")
+    f = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=p.parent, delete=False)
+    scratch = pathlib.Path(f.name)
+    try:
+        with f:
+            f.write(json.dumps(result, indent=2) + "\n")
+        scratch.replace(p)
+    finally:
+        scratch.unlink(missing_ok=True)
 
 
 def join_continuations(text):
@@ -392,33 +401,42 @@ def probe_request_text(request_path):
     """The request `run_klt(probe=True)` actually submits: the parent request cut
     to one local tt/27C/1.8V corner. A nominal-only record hashes this text, not
     only the parent grid's request file."""
-    req = json.load(open(request_path))
+    req = json.loads(pathlib.Path(request_path).read_text())
     req["corners"] = {"process": ["tt"], "supply_v": {"vdda": [1.8]}, "temperature_c": [27]}
     req.pop("monte_carlo", None)   # one local corner, no sampling
     req["backend"] = "local"
     return json.dumps(req)
 
 
-def report_identity_problems(rep, netlists, pin):
-    """Why `rep` cannot be attributed to these included netlists and pinned PDK.
+def report_identity_problems(rep, netlists, pin, *, deck_sha256):
+    """Why `rep` cannot be attributed to this deck, its includes and the pinned PDK.
 
     `netlists` is {repo-relative path: sha256}. The report's own
     `environment.netlist_closure` and `provenance.pdk` are read, so a report
     that carries neither is a problem, never a pass."""
-    closure = {e.get("path"): e.get("sha256")
-               for e in rep.get("environment", {}).get("netlist_closure") or []}
+    env = rep.get("environment", {})
+    closure = {e.get("path"): e.get("sha256") for e in env.get("netlist_closure") or []}
     bad = [f"{path}: report has {str(closure.get(path))[:12]}, want {want[:12]}"
            for path, want in netlists.items() if closure.get(path) != want]
+    if env.get("netlist_sha256") != deck_sha256:
+        bad.append("top-level deck hash differs from the submitted deck")
     pdk = (rep.get("provenance") or {}).get("pdk") or {}
     got, want = (pdk.get("name"), pdk.get("version")), (pin["variant"], pin["sources_stamp"])
     if got != want:
         bad.append(f"PDK: report has {got}, pinned {want}")
+    remote = env.get("remote") or {}
+    for job in remote.get("fleet") or [remote]:
+        worker = (job.get("worker_environment") or {}).get("pdk") or {}
+        if worker.get("stamp_text") is not None:
+            got = (worker.get("variant"), worker["stamp_text"])
+            if got != want:
+                bad.append(f"PDK: worker {job.get('job_id', '(unknown)')} has {got}, pinned {want}")
     return bad
 
 
 def run_klt(request_path, probe, tmpdir, tag, probe_path, *,
             capacity_wait_s=CAPACITY_WAIT_S, artifacts_dir=None, keys=KEYS,
-            hosts=None, outdir=None, resume=False):
+            hosts=None, outdir=None, resume=False, probe_text=None, pdk_root=None):
     """Run `klt sim` on request_path; with probe, on one local tt/27C/1.8V corner.
 
     Batch submits always pass --wait-for-capacity, so a refused launch waits
@@ -428,6 +446,10 @@ def run_klt(request_path, probe, tmpdir, tag, probe_path, *,
 
     `keys` selects which measurements are carried into the per-corner dict
     (default: the settling benches' KEYS).
+
+    `probe_text` submits an already derived nominal request from a unique file
+    beside the parent, preserving relative netlist paths. With `artifacts_dir`
+    set, the submitted request is retained alongside the report.
 
     `outdir` overrides the per-run scratch directory (default: a fresh one
     under `tmpdir`). A stable one is what makes `resume` possible: `klt sim`
@@ -453,8 +475,17 @@ def run_klt(request_path, probe, tmpdir, tag, probe_path, *,
     cmd = ["klt", "sim", str(request_path), "--format", "json",
            "-o", str(outdir), "--report-out", str(report_out)]
     if probe:
-        probe_path = pathlib.Path(probe_path)
-        probe_path.write_text(probe_request_text(request_path))
+        if probe_text is None:
+            probe_text = probe_request_text(request_path)
+            probe_path = pathlib.Path(probe_path)
+            probe_path.write_text(probe_text, encoding="utf-8")
+        else:
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=request_path.parent,
+                prefix=f"probe_request_{tag}-", suffix=".json", delete=False,
+            ) as f:
+                f.write(probe_text)
+                probe_path = pathlib.Path(f.name)
         cmd[2] = str(probe_path)
         cmd += ["--backend", "local"]
     else:
@@ -463,13 +494,19 @@ def run_klt(request_path, probe, tmpdir, tag, probe_path, *,
             cmd += ["--resume"]
         if hosts:
             cmd += ["--hosts", str(hosts)]
-    r = subprocess.run(cmd, capture_output=True, text=True)
-    if probe:
-        probe_path.unlink()
+    if pdk_root is not None:
+        cmd += ["--pdk-root", str(pdk_root)]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True)
+    finally:
+        if probe:
+            probe_path.unlink()
     receipt = _find_receipt(outdir)
     if artifacts_dir:
         artifacts_dir = pathlib.Path(artifacts_dir)
         artifacts_dir.mkdir(parents=True, exist_ok=True)
+        if probe:
+            (artifacts_dir / f"request-{tag}.json").write_text(probe_text, encoding="utf-8")
         if report_out.exists():
             shutil.copy2(report_out, artifacts_dir / report_out.name)
         if receipt is not None:
