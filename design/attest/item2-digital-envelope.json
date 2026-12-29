@@ -15,7 +15,7 @@
         "check": "stream_readable",
         "role": "layout",
         "passed": true,
-        "content_hash": "sha256:8bad7658eafd088e510ca96b8aae1c9537fa89340ae2c9aca934892b11896920"
+        "content_hash": "sha256:4b25ab4eca513fab42cb2eef78d0f6cb16fc7cf2ad338038c5e67d5efd25ce2e"
       },
       {
         "check": "top_cell_non_empty",
@@ -45,11 +45,11 @@
         "path": "layout/digital/decimator.gds",
         "scope": "repo"
       },
-      "content_hash": "sha256:8bad7658eafd088e510ca96b8aae1c9537fa89340ae2c9aca934892b11896920"
+      "content_hash": "sha256:4b25ab4eca513fab42cb2eef78d0f6cb16fc7cf2ad338038c5e67d5efd25ce2e"
     },
     "regeneration": {
       "generator": "python3 layout/digital/run_pnr.py --check",
-      "regenerated_hash": "sha256:8bad7658eafd088e510ca96b8aae1c9537fa89340ae2c9aca934892b11896920"
+      "regenerated_hash": "sha256:4b25ab4eca513fab42cb2eef78d0f6cb16fc7cf2ad338038c5e67d5efd25ce2e"
     }
   }
 }

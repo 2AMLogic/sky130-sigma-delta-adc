@@ -107,7 +107,7 @@ CONTROL_NAME = "components.negative-control.report.json"
 MODULATOR = {"file": "layout/analog/modulator.gds", "cell": "modulator",
              "sha256": "050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6"}
 DECIMATOR = {"file": "layout/digital/decimator.gds", "cell": "decimator",
-             "sha256": "8bad7658eafd088e510ca96b8aae1c9537fa89340ae2c9aca934892b11896920"}
+             "sha256": "4b25ab4eca513fab42cb2eef78d0f6cb16fc7cf2ad338038c5e67d5efd25ce2e"}
 
 L_LICON1 = (66, 44)
 L_LI1 = (67, 20)
