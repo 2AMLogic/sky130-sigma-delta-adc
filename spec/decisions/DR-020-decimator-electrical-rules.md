@@ -97,3 +97,46 @@ In the re-routed `decimator_pnr.v` the port `clk` still has one logic load,
 and it is not shown to be the loosest or the best value: decision 1 accepts the
 result it gave, not the number as optimal. Also not tried: A and B together, a different `max_transition_ns`, and
 `constraints.max_capacitance_pf`. Each trial takes over an hour.
+
+## Repair (issue #588)
+
+The remainder is repaired, so decision 2's acceptance no longer applies. One
+request field changes: `constraints.max_transition_ns` goes from 0.75 to
+**0.5 ns**, and `python3 layout/digital/run_pnr.py` re-placed-and-routed the
+decimator (klt 0.10.0, the pinned PDK, OpenROAD `26Q3-1510-g6cb3f2b704`,
+seed 1). Nothing else in the request moved, and no limit was relaxed.
+
+**Why 0.5 ns.** The repair passes read `tt_025C_1v80` only, so the target has
+to come from how much slower a slew is at `ss_n40C_1v60`, which "Not tried"
+below says 0.75 never was. On the #559 layout, with its committed DEF and
+SPEF, OpenROAD's `report_check_types -max_slew -verbose` reads `_4583_/X`,
+the design's worst slew at `tt_025C_1v80`, at 0.7381 ns at tt and 1.6033 ns
+at `ss_n40C_1v60`: a ratio of 2.17. Over the 6316 driver pins above 0.3 ns
+at tt the ratio runs 1.41 to 2.32 (median 1.96). The input limit at
+`ss_n40C_1v60` is 1.5 ns, so a tt target of 1.5 / 2.32 = 0.647 ns would meet
+it with no margin at the worst ratio; 0.5 ns leaves 23 %. At tt, 48 driver
+pins read between 0.5 and 0.75 ns (36 in 0.5–0.6, 11 in 0.6–0.7 and
+`_4583_/X` at 0.7381), which is roughly how many nets the tighter target
+can touch.
+
+**Result.** `repair_design` upsized `_4583_` from `clkbuf_1` to `clkbuf_2`;
+the ten loads on `_1153_` are unchanged. The as-built netlist has 5466 logic
+instances against 5395 and the layout 19 831 against 19 848 (fewer fillers),
+at 43.58 % utilization against 43.02 %. SPEFSTA_PLACEHOLDER
+The same request on the #559 DEF and SPEF re-reads 11 and 1 at
+`ss_n40C_1v60`, every figure equal to the report that layout committed: the
+negative control. The #588 run's own in-flow sweep
+(`pnr-decimator.response.json`, `estimate_parasitics -global_routing`) counts
+zero max-transition and zero max-capacitance violations against the library
+limits at all sixteen corners it reads, `ss_n40C_1v28` included, where the
+#559 run read 13 and 1. The in-flow pass is a pre-extraction estimate and
+the extracted-SPEF report remains the one the rules are judged on.
+
+The extraction-corner gap above is unchanged: nominal interconnect only.
+
+**DR-015 decision 2, re-checked on the #588 netlist.** The port `clk` still
+has one logic load, `clkbuf_0_clk` (`buf_4`, output `clknet_0_clk`), plus an
+antenna diode on `clk`, now `ANTENNA_2` (`ANTENNA_1` is a new diode on
+`_1350_`). The clock sinks are still 925 `dfxtp_1`. The buffer moved from
+(174.34, 174.08) to (175.72, 174.08). Decision 2 stands, and the Lapse
+section's re-route clause is discharged by the regenerated top.

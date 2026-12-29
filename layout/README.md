@@ -33,33 +33,41 @@ Recorded choices (`pnr_request.json`):
   tap cells; separate from `VDDA`/`VSSA` per DR-004. 1625 tap cells; the tool's own
   power-delivery audit reads `complete`.
 - **Die / core**: 360.22 x 360.22 um die (129,758 um^2), core 121,877 um^2, 40 % utilization
-  target (43.0 % achieved), 5 um core margin. DR-004 gives no coordinates and the decimator
+  target (43.6 % achieved), 5 um core margin. DR-004 gives no coordinates and the decimator
   is not placed against the analog block here (#29 reserves the strip south of the
   modulator's guard ring; #122 assembles the two), so this is a standalone block outline;
   the assembly step places the stream, unedited, in `top/adc_top.gds`
   ([Assembled top](#assembled-top-layouttop), below).
 - **Clock**: `clk`, 195.3125 ns (fs = 5.12 MHz, spec row 5). Timing is graded by the STA below.
 
-Reproducibility: the committed layout is the #559 route (klt 0.10.0, same pinned PDK,
-OpenROAD `26Q3-1510-g6cb3f2b704` container, seed 1). A second place-and-route of the same request reproduced the GDS, DEF and as-built netlist byte for byte; it was stopped after the merge, so it did not re-write the SDF.
-That second run is the whole of the reproduction claim: `run_pnr.py --check` itself was not
-run on this layout, and the committed `decimator.sdf`, `decimator.spef` and response have no
-reproduction receipt. The `generator` in `design/attest/item2-digital-envelope.json` names
+Reproducibility: the committed layout is the #588 route (klt 0.10.0, same pinned PDK,
+OpenROAD `26Q3-1510-g6cb3f2b704` container, seed 1). It has no reproduction receipt: the
+#559 route's byte-for-byte second run, and the three runs behind the route before it
+(#342), are receipts for those layouts, not this one, and `run_pnr.py --check` was not
+run on this layout (it is a full re-run, see below). The `generator` in
+`design/attest/item2-digital-envelope.json` names
 the command that regenerates the GDS; it does not record that the command was run.
-The earlier route was reproduced byte for byte three times (#342); that receipt is for that
-layout, not this one. The flow is not in CI; CI checks the envelope and the graded verdict.
+The flow is not in CI; CI checks the envelope and the graded verdict.
 The driver runs `klt` from the repo root because the containerised `openroad` mounts only
 the working directory.
 
-**Electrical repair** (#559): `constraints.max_transition_ns: 0.75` makes the repair passes
-work against a limit that holds margin for the slow corners they never read (they read
-`tt_025C_1v80` only). [DR-020](../spec/decisions/DR-020-decimator-electrical-rules.md) has
-the trials and the one net that remains.
+**Electrical repair** (#559, then #588): `constraints.max_transition_ns` makes the repair
+passes work against a limit that holds margin for the slow corners they never read (they read
+`tt_025C_1v80` only). #559 set it to 0.75 ns and left one net over both library limits at
+`ss_n40C_1v60`; #588 derives 0.5 ns from the measured tt-to-ss slew ratio, and that net is
+repaired: the extracted-SPEF STA below reads zero max-capacitance and zero max-transition
+violations at all ten corners. [DR-020](../spec/decisions/DR-020-decimator-electrical-rules.md)
+has the trials, the derivation and the re-check.
 
 Wall time per stage, measured on the 2026-11-21 klt 0.9.2 run (`.github/klt-version`; PDK
 `sky130A` per `sim/pdk.json`, `open_pdks f6eeac7…`; 8-vCPU host shared with other load):
 floorplan 3 s, place 10 s, CTS 5 s, detailed route 29.5 min, post-route corner sweep 46 s,
 parasitic extraction + SPEF/SDF write + SPEF-annotated STA 61 min — 92 min total.
+The #588 run (2026-12-29, klt 0.10.0, a 16-vCPU host at load 70–100 throughout) measured
+floorplan 7 s, place 18 s, CTS 11 s, detailed route 40 min and the corner sweep 3.5 min;
+its post-route SPEF pass had not finished after 100 min of wall time when that step
+ended, and the standalone `run_spef.py` extraction took about 70 min on the same host
+against the 24 min quoted above.
 `--check` is a **full re-run** of the same flow that then compares the fresh GDS with the
 committed one byte for byte (exit 3 on drift); it is not a hash comparison of committed
 files and costs the same ~90 minutes. Regenerate with `python3 layout/digital/run_pnr.py`
@@ -72,7 +80,8 @@ The SDF was written at the request's single liberty corner `tt_025C_1v80` (SDF h
 (not committed; the SDF is the only file the follow-on fv run consumes). The report's
 `spef_sta` block annotates 5307 of 5307 design nets and carries no annotation warning.
 
-Provenance note: `pnr-decimator.response.json` is the #559 run's response, written by the
+Provenance note: `pnr-decimator.response.json` is the #559 run's response (the #588 run's
+post-route pass had not written its own when that step ended), written by the
 driver's own `scrub_paths`, so the producing checkout's root is rewritten to repo-relative; the artifact paths it names (`gds_path`,
 `def_path`, `verilog_path`, `spef_sta.spef_path`, `spef_sta.sdf_path`) resolve only inside a
 fresh run's checkout, and every one is re-created by the regeneration command above. The one
@@ -99,7 +108,7 @@ What the router reports: 0 unrouted nets, detailed-route DRC count converged to 
 of the committed layout, netlist, cell library and deck, about 2 seconds; exit 0
 consistent, 3 drifted, 4 a recorded input unavailable), or `digital/run_lvs.sh`
 to regenerate (about 25 seconds at the 0.10.0 pin; the layout extraction of the
-19848 abstracted cell instances dominates), or `digital/run_lvs.sh --rerun` for
+19831 abstracted cell instances dominates), or `digital/run_lvs.sh --rerun` for
 the full compare re-run, which re-diffs the verdict-bearing fields against the
 committed report. Standard cells are compared at cell-instance level
 (`abstract_cells: sky130_fd_sc_hd__*`, pins resolved from the cells' own
@@ -110,9 +119,9 @@ which the signal-only Verilog reference never carries anyway).
 `power_connectivity.status` is `match` (0 findings): the request declares
 `expected_nets` `VPWR: VDDD`, `VGND: VSSD` (`supply_nets: VDDD, VSSD`, which the
 deck's default allowlist does not contain), and the per-instance pin-to-net
-check covers all 19848 abstracted instances against the power-pin universe
+check covers all 19831 abstracted instances against the power-pin universe
 derived from the layout (`VGND`, `VPB`, `VPWR`, declared by every one of the
-106 instantiated masters, corroborated). The declared mapping verifies
+110 instantiated masters, corroborated). The declared mapping verifies
 `VPWR`→`VDDD` and `VGND`→`VSSD` on every instance; `VPB` is unnamed in the
 declaration and gets the relative-consistency check instead — the verdict says
 every instance's `VPB` reaches the same net, and does not name which. This
@@ -149,7 +158,7 @@ misses it on a ciel store — whose layout is
 
 ## ERC supply continuity (T1 item 11, digital — #333)
 
-`klt erc` (pinned klt 0.9.2, klayout 0.30.13, `sky130` device deck) on
+`klt erc` (pinned klt 0.10.0, klayout 0.30.14, `sky130` device deck) on
 `decimator.gds`, top `decimator`, with the supply spec `digital/erc_request.json`
 (content-pinned by the report) reports `erc_status: clean` — 0 findings — with all
 four declared supplies (`VDDD`, `VSSD`, `VPWR`, `VGND`) resolving to exactly one
@@ -166,7 +175,7 @@ formality:
   the day it is cut), not a suppressed short.
 - **No orphan straps.** `VDDD`/`VSSD` own the strap layers (`roles: met4, met5`):
   conductor on those layers reachable from no label counts as `erc.unlabelled_conductor`
-  (0 islands, 0 um2 measured). The few signal segments routed there (80 NEW met4, no NEW met5 in the DEF) are label-reachable through cell pins, so the measurement
+  (0 islands, 0 um2 measured). The few signal segments routed there (92 NEW met4, no NEW met5 in the DEF) are label-reachable through cell pins, so the measurement
   stays the severed-strap negative.
 - **Ties, through the 1625 `tapvpwrvgnd` cells.** The n-well (`64/20`) tie to `VPWR`
   and the substrate tie to `VGND` (sky130 draws no p-well: the substrate half is the
@@ -183,7 +192,7 @@ row `met`.
 
 ## Multi-corner STA (T1 item 5, digital)
 
-`klt sta` (pinned klt 0.8.0, OpenROAD `26Q3-1510-g6cb3f2b704`) on the committed
+`klt sta` (pinned klt 0.10.0, OpenROAD `26Q3-1510-g6cb3f2b704`) on the committed
 `digital/decimator.def` — `geometry_source: "routed"`, clock `clk` at 195.3125 ns,
 `constraints.propagated_clock: true` — with
 `pdk.corners` naming ten corners, so one fixed geometry is characterized at all ten in a
@@ -208,8 +217,8 @@ covers a generated TCL that embeds the checkout's absolute `read_def` path. Comp
 
 **Result**: every one of the ten corners is `timing_status: "constrained"` with
 non-negative setup and hold slack and zero setup/hold violations. Worst setup slack
-159.883 ns of the 195.3125 ns period at `ss_n40C_1v60` (Fmax 28.22 MHz); worst hold slack
-0.2699 ns at `ff_n40C_1v95`; best Fmax 115.07 MHz at `ff_n40C_1v95`. The clock is 5.12 MHz,
+159.926 ns of the 195.3125 ns period at `ss_n40C_1v60` (Fmax 28.26 MHz); worst hold slack
+0.26954 ns at `ff_n40C_1v95`; best Fmax 115.97 MHz at `ff_n40C_1v95`. The clock is 5.12 MHz,
 so the slowest declared corner leaves a 5.5x frequency margin.
 
 The figures in the next paragraph are from the layout before the #559 re-route and compare the two clock models on that one DEF. The ideal-clock figures this report carried before #136 (worst setup
@@ -262,7 +271,7 @@ record cites.
   `set_propagated_clock [get_clocks clk]`, so the DEF's own clock tree carries insertion
   delay into both the launch and the capture edge of every check. The
   `clock_propagation` evidence block per corner reports the worst network latency actually
-  reached: 0.3204 ns at `ff_n40C_1v95` up to 0.9745 ns at `ss_n40C_1v60`, i.e. up to 0.5 %
+  reached: 0.3133 ns at `ff_n40C_1v95` up to 0.9670 ns at `ss_n40C_1v60`, i.e. up to 0.5 %
   of the 195.3125 ns period. Its `clock_sinks` count (2-3) is **not** the size of the tree:
   `report_clock_latency` prints only the min- and max-latency sinks, and `clock_sinks_sample`
   is a diagnostic sample. The latency is computed from the routed DEF's own interconnect
@@ -451,6 +460,12 @@ is a post-layout run, not a zero-delay one). `klt signoff` grades item 7 / digit
 on exactly that predicate. The report was re-run for the #559 re-route at the 0.10.0 pin,
 which writes `provenance.input.content_hash`, so the `7.digital` citation now pins it.
 
+**Not re-run for the #588 re-route.** The SDF is written by the P&R flow's post-route
+pass, which outlasted that step on its host (see [DR-020](../spec/decisions/DR-020-decimator-electrical-rules.md),
+Repair), so `decimator.sdf`, `pnr-decimator.response.json` and this report still describe
+the #559 netlist. The SDF-annotated run on the #588 netlist is the one item-7 evidence
+this re-route has not yet produced.
+
 **Two different corners are involved, do not conflate them.** The SDF was *written* at
 the P&R request's single liberty corner `tt_025C_1v80` (SDF header: 1.800 V, 25.0 °C;
 report `interconnect_corner: nom`) during the #559 P&R run. At simulation time `options.sdf.corner: "typ"` then *selects* the `typ`
@@ -463,8 +478,8 @@ shared signature** — the first output strobe never appears (`clock: edge 41: r
 valid=0, model valid=1`) — recorded verbatim in
 `../verification/decimator/fv-sdf-decimator-entries-all.report.json`. That is not a
 timing outcome and is not recorded as one: the design is timing-clean by a wide margin
-(setup slack +180.24 ns at the SDF's own write corner `tt_025C_1v80` on the
-195.3125 ns clock; worst across the ten committed no-SPEF STA corners +159.883 ns at
+(setup slack +180.31 ns at the SDF's own write corner `tt_025C_1v80` on the
+195.3125 ns clock; worst across the ten committed no-SPEF STA corners +159.926 ns at
 `ss_n40C_1v60`; TNS 0 and zero setup/hold violations at all ten), and klt's own isolation table
 (klayout-tools issue #2364, quoted in the report's
 `environment.sdf.dropped.iopath_interconnect_only.reason`) documents that on a
@@ -1339,8 +1354,8 @@ by the UTC second of the run and replaces nothing; the manifest names the curren
 
 | Partition | Stream, top cell | Report | `status` | Violations |
 |---|---|---|---|---|
-| analog | `analog/modulator.gds`, `modulator` | `analog/drc-modulator-20261209T211532Z.report.json` | `clean` | 0, no waiver file |
-| digital | `digital/decimator.gds`, `decimator` | `digital/drc-decimator-20261225T162324Z.report.json` | `clean` | 0, no waiver file |
+| analog | `analog/modulator.gds`, `modulator` | `analog/drc-modulator-20261229T202618Z.report.json` | `clean` | 0, no waiver file |
+| digital | `digital/decimator.gds`, `decimator` | `digital/drc-decimator-20261229T202618Z.report.json` | `clean` | 0, no waiver file |
 | assembled top | `top/adc_top.gds`, `adc_top` | `top/drc-adc_top-20261225T162519Z.report.json` | `clean` | 0, no waiver file |
 
 **The analog partition is clean by geometry, with no waiver** (#511). The comparator pin moved

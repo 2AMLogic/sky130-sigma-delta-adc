@@ -17,7 +17,7 @@ and wins over this file. Tracking issue: #3 (its hand-kept checklist is stale).
 |---|---|---|
 | 1 Design sources | met: `design/attest/item1-analog-envelope.json` (#116) | met |
 | 2 Layout | met: `layout/analog/modulator.gds` (#29; envelope `design/attest/item2-analog-envelope.json`) | met: `layout/digital/decimator.gds` |
-| 3 DRC clean | met: `layout/analog/drc-modulator-20261209T211532Z.report.json` (#31, #511; no waiver, DR-018) | met: `layout/digital/drc-decimator-20261225T162324Z.report.json` (#31) |
+| 3 DRC clean | met: `layout/analog/drc-modulator-20261229T202618Z.report.json` (#31, #511, #588; no waiver, DR-018) | met: `layout/digital/drc-decimator-20261229T202618Z.report.json` (#31, #588) |
 | 4 LVS clean | met: `layout/analog/lvs-modulator.report.json` (#32) | met: `layout/digital/lvs-decimator.report.json` (#82) |
 | 5 Corner verification | unmet (`check_failed`): envelope fails row 11 (integrator swing, #148) | met at ten liberty corners (#132; parasitic-annotated in #35); 35 DR-002 points uncovered, #131 |
 | 6 Monte Carlo | unmet: #34 | not applicable, hash-bound statement (#134) |
@@ -66,11 +66,12 @@ Evidence on `main` that does not yet move a row:
   follows #122, whose stream now exists.
 - **Comparator pin move** (#511, done, DR-018): the comparator is pinned at `67105a8dd507`, the DR-014 DRC
   waiver is discharged, and the analog layout and the evidence bound to it are regenerated.
-- **Decimator electrical rules** (#559): the route now carries a 0.75 ns max-transition
-  constraint. The parasitic-annotated STA reads zero max-capacitance and max-transition
-  violations at nine corners, and one net over both limits at `ss_n40C_1v60`
-  ([DR-020](spec/decisions/DR-020-decimator-electrical-rules.md), proposed). Done when
-  that record is ratified or the net is repaired.
+- **Decimator electrical rules** (#559, #588): the route carries a 0.5 ns max-transition
+  constraint, derived from the measured tt-to-ss slew ratio. The parasitic-annotated STA
+  reads zero max-capacitance and zero max-transition violations at all ten corners; the one
+  net #559 left over both limits at `ss_n40C_1v60` is repaired
+  ([DR-020](spec/decisions/DR-020-decimator-electrical-rules.md), proposed; its Repair
+  section records the #588 route).
 - **Item 8**: turns `met` only when rows 1 to 3, 5 and 11 to 14 of
   `measurements/characterization.md` leave `partial`/`pending` (#34, #35).
 
