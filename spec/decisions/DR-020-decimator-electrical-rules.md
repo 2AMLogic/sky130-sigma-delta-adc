@@ -137,4 +137,6 @@ has one logic load, `clkbuf_0_clk` (`buf_4`, output `clknet_0_clk`), plus an
 antenna diode on `clk`, now `ANTENNA_2` (`ANTENNA_1` is a new diode on
 `_1350_`). The clock sinks are still 925 `dfxtp_1`. The buffer moved from
 (174.34, 174.08) to (175.72, 174.08). Decision 2 stands. The Lapse
-section's re-route clause also needs the regenerated top and its evidence.
+section's re-route clause also needs the regenerated top and its evidence:
+`adc_top.gds` is recomposed on this route, with its DRC, connectivity, negative
+control and LVS reports. The signoff manifest does not cite them yet.
