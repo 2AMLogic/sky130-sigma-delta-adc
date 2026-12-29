@@ -122,7 +122,8 @@ can touch.
 **Result.** `repair_design` upsized `_4583_` from `clkbuf_1` to `clkbuf_2`;
 the ten loads on `_1153_` are unchanged. The as-built netlist has 5466 logic
 instances against 5395 and the layout 19 831 against 19 848 (fewer fillers),
-at 43.58 % utilization against 43.02 %. SPEFSTA_PLACEHOLDER
+at 43.58 % utilization against 43.02 %. [Pending at the time of the first push of #588's PR: the extracted-SPEF
+STA on this route was still being extracted; its figures replace this note.]
 The same request on the #559 DEF and SPEF re-reads 11 and 1 at
 `ss_n40C_1v60`, every figure equal to the report that layout committed: the
 negative control. The #588 run's own in-flow sweep
