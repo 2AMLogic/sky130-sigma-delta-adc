@@ -27,6 +27,7 @@ verification/*/build/
 verification/smoke/.klt/
 verification/decimator/.klt/
 layout/digital/.klt/
+layout/digital/.sta-din-*/
 # the decimator power bench's activity run: its build tree, transcript and
 # 184 MB trace (layout/digital/power/activity-decimator.json is the reduction)
 layout/digital/power/.klt/

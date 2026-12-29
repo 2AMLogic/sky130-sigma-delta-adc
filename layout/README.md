@@ -279,6 +279,8 @@ record cites.
   budget.
   [DR-019](../spec/decisions/DR-019-decimator-boundary-io-budget.md) (proposed) states that
   budget, and `digital/sta-io-decimator.report.json` is the run under it.
+  [DR-021](../spec/decisions/DR-021-din-min-delay-per-process.md) (proposed) amends its
+  `din` minimum per corner group (`digital/sta-io-din-decimator.*.report.json`).
 - **`fmax_mhz` is extrapolated**, `1/(T - WNS)`, not a bisected search.
 - **Electrical rules.** without parasitics all ten corners report zero max-transition and zero max-capacitance violations. The report with parasitics, below, is the one the electrical rules are judged on.
 
@@ -382,6 +384,16 @@ clock mode:
   `digital/sta-io-decimator.report.json` (`python3 layout/digital/run_sta_io.py`) reads
   `complete` at all ten corners, and reports **negative hold slack at `din`** at
   `ss_100C_1v60` and `ss_n40C_1v60` (#562).
+  With the `din` minimum of
+  [DR-021](../spec/decisions/DR-021-din-min-delay-per-process.md), the two STA runs
+  report zero setup or hold violations across all ten corners with clock uncertainty
+  and timing derates disabled. The **provisional** 2.2 ns minimum at those two
+  corners comes from pre-layout `ss` 1.62 V transients. Both `din` hold results
+  remain provisional until the extracted layout confirms that minimum at both
+  corners. The other eight use 1.0 ns. The tightest hold slack
+  is 0.060 ns at `ss_n40C_1v76`. The physical hold margin there remains
+  unestablished because the minimum comes from an `ff` transient and the
+  DR-015 crossing is outside the timing model.
 
 ## Decimator power `P_dig` (spec row 13; DR-016)
 
