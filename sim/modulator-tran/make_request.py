@@ -123,6 +123,12 @@ def u_diff(t):
 
 REC_CLOCKS = tuple(range(N_SETTLE, N_SETTLE + N_REC))
 
+# DR-005: the block's one shared bias current. IBIAS_UA is corrigendum 01's
+# value (the committed short and long benches); IBIAS_NEW_UA is corrigendum
+# 02's (issue #539), run on the long bench under its own file names.
+IBIAS_UA = 5
+IBIAS_NEW_UA = 10
+
 # ----------------------------------------------------------------- limits ---
 # Spec sec 5.4 is the only swing figure the ratified spec gives: the integrator
 # outputs "stay well inside the ~1.39 Vpp output swing sky130-opamp reports at
@@ -317,13 +323,16 @@ RECORD_NAME = "record.json"
 TAG = "anchors"
 
 
-def build_request(long=False):
+def build_request(long=False, ibias_ua=IBIAS_UA):
     # settling_common.request() carries the shared engine/models/backend block
     # and the common option and batch defaults; its full 45-point grid is
     # replaced here and its 0.1 ns step passed over (DR-002 keeps the full
     # grid for the cheap single-mechanism runs; this one is an anchor run).
     n_rec = N_REC_LONG if long else N_REC
     deck = DECK_LONG if long else DECK
+    if ibias_ua != IBIAS_UA:
+        assert long, "a changed bias is run on the long bench only"
+        deck = LONG_IB10.DECK
     timeout = PER_CORNER_TIMEOUT_S_LONG if long else PER_CORNER_TIMEOUT_S
     units = MAX_UNITS_PER_JOB_LONG if long else MAX_UNITS_PER_JOB
     conc = MAX_CONCURRENT_JOBS_LONG if long else MAX_CONCURRENT_JOBS
@@ -351,7 +360,7 @@ def build_request(long=False):
     return r
 
 
-def build_deck(long=False):
+def build_deck(long=False, ibias_ua=IBIAS_UA):
     tmpl = (HERE / "modulator_tran.cir.tmpl").read_text()
     cycles = CYCLES_LONG if long else CYCLES
     n_rec = N_REC_LONG if long else N_REC
@@ -367,6 +376,7 @@ def build_deck(long=False):
         "@NREC@": str(n_rec),
         "@DBFS@": f"{AMP_DBFS:g}",
         "@TRISE0@": f"{TRISE0:.12g}",
+        "@IBIAS_UA@": f"{ibias_ua:g}",
     }
     for k, v in subs.items():
         tmpl = tmpl.replace(k, v)
@@ -469,7 +479,7 @@ LONG = SimpleNamespace(
     MAX_CONCURRENT_JOBS=MAX_CONCURRENT_JOBS_LONG,
     SAMPLES_DIR="samples-long", RECORD_NAME="record-long.json",
     TAG="anchors-long",
-    sample_time=sample_time, u_diff=u_diff,
+    sample_time=sample_time, u_diff=u_diff, IBIAS_UA=IBIAS_UA,
     **_identity(True))
 # Every remaining bench-independent name run_tran.py reads, spelled out so a
 # missing one fails here rather than deep inside a record build.
@@ -477,6 +487,17 @@ for _name in ("N_SETTLE", "TPER", "T_MAX_STEP", "FS_HZ", "TRISE0",
               "AMP_DBFS", "AMP_SE_V", "VREF_DIFF_V", "ANCHOR_POINTS",
               "P_ANA_MAX_W", "SWING_MAX_VPP"):
     setattr(LONG, _name, globals()[_name])
+
+# The long bench at DR-005 corrigendum 02's bias: same length, tone and gates,
+# separate deck, request, samples and record (records are append-only).
+LONG_IB10 = SimpleNamespace(**{
+    **vars(LONG),
+    "DECK": "modulator_tran_long_ib10u.cir", "REQUEST": "request_long_ib10u.json",
+    "SAMPLES_DIR": "samples-long-ib10u", "RECORD_NAME": "record-long-ib10u.json",
+    "TAG": "anchors-long-ib10u", "IBIAS_UA": IBIAS_NEW_UA,
+    "RECORD_FIXTURE": LONG_RECORD_FIXTURE + (
+        f" Bias: {IBIAS_NEW_UA} uA shared ibias (DR-005 corrigendum 02, issue #539)."),
+})
 
 
 if __name__ == "__main__":
@@ -486,8 +507,17 @@ if __name__ == "__main__":
                     help="write the long-record bench (DR-001 corrigendum 01, "
                          "issue #290): modulator_tran_long.cir + "
                          "request_long.json, %d recorded clocks" % N_REC_LONG)
+    ap.add_argument("--ibias-total-ua", type=int, choices=(IBIAS_UA, IBIAS_NEW_UA),
+                    default=IBIAS_UA, help="shared bias current; %d requires --long" % IBIAS_NEW_UA)
     a = ap.parse_args()
-    if a.long:
+    if a.ibias_total_ua != IBIAS_UA and not a.long:
+        ap.error("--ibias-total-ua other than %d requires --long" % IBIAS_UA)
+    if a.long and a.ibias_total_ua != IBIAS_UA:
+        deck, req = LONG_IB10.DECK, LONG_IB10.REQUEST
+        n_rec, cycles = N_REC_LONG, CYCLES_LONG
+        body = build_deck(long=True, ibias_ua=a.ibias_total_ua)
+        request_doc = build_request(long=True, ibias_ua=a.ibias_total_ua)
+    elif a.long:
         deck, req = DECK_LONG, REQUEST_LONG
         n_rec, cycles = N_REC_LONG, CYCLES_LONG
         body, request_doc = build_deck(long=True), build_request(long=True)

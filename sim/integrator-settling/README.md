@@ -344,6 +344,16 @@ misses DR-005's 1e-4 target at every corner for both tested loads.
 [Seven-anchor comparison](../bmodel/xcheck-settling-i532-2p5uA-cbffe78.json) ·
 [Method](../bmodel/xcheck_settling.py)
 
+## Result at 5 µA per OTA on the merged cell (issue #539)
+
+DR-005 corrigendum 02 makes 5 µA per OTA the assembled bias.
+`record-i539-5uA-int2-6857c4ca.json` holds the `int2` grid (13/45, worst
+1.43e-3 at `fs`/1.620 V/125 C; batch fleet, simulated). It names `int1` in
+`missing_stages`: that grid was refused for fleet capacity and is still owed.
+`probe-i539-5uA-tt-6857c4ca.json` has both stages at tt/1.800 V/27 C (`int1`
+2.88e-6, `int2` 1.05e-4). A one-stage record is written from a completed
+`.partials/` grid with `--record --record-stage int2`, and is never a pass.
+
 ## B-model comparison at permitted input amplitudes
 
     python3 -I sim/integrator-settling/bmodel_threshold.py --out /tmp/settling.json
@@ -496,8 +506,11 @@ alone would accept), and refuses to overwrite a record (append-only; use
 failing the run.
 
 `--variant` runs one variant; each completed variant is cached under
-`.partials/` (gitignored, keyed to the request and deck sha256) so a capacity
-refusal on one variant does not discard the other's 45 corners — re-run the
+`.partials/` (gitignored, keyed to the request, deck, included netlist
+hashes and PDK stamp) so a capacity refusal on one variant does not discard
+the other's 45 corners. Both fresh and cached results must carry matching
+report provenance and the actual 45 requested corner identities; older
+partials without this metadata require a rerun. Re-run the
 missing variant and `--record` assembles both. A variant requested in *this*
 invocation is never taken from `.partials/`: if its submit fails, the run
 refuses with exit 1 and writes no record, so a failed submit can never be

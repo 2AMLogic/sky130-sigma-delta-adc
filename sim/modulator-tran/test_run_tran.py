@@ -30,10 +30,14 @@ What is pinned here:
 - The per-clock reduction: the sampling grid, the analytic u[n], and the
   bitstream polarity.
 """
+import contextlib
+import hashlib
+import io
 import json
 import math
 import pathlib
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -73,9 +77,9 @@ def scalars(**over):
     return v
 
 
-def report_corner(cid, n_clocks=None, status="pass", **over):
+def report_corner(cid, n_clocks=None, status="pass", rec_clocks=MK.REC_CLOCKS, **over):
     """One `corners[]` entry of a klt sim report, as `extract` consumes it."""
-    n_clocks = MK.N_REC if n_clocks is None else n_clocks
+    n_clocks = len(rec_clocks) if n_clocks is None else n_clocks
     proc, _, temp = cid.split("/")
     vdda = float(cid.split("vdda=")[1].split("V")[0])
     vals = scalars(**over)
@@ -85,7 +89,7 @@ def report_corner(cid, n_clocks=None, status="pass", **over):
     ms.append({"name": "bs_edges", "value": vals["bs_edges"], "status": "pass",
                "crossings": {"times": [1e-6, 2e-6], "edges": ["rise", "fall"],
                              "truncated": False}})
-    for i, k in enumerate(MK.REC_CLOCKS[:n_clocks]):
+    for i, k in enumerate(rec_clocks[:n_clocks]):
         ms.append({"name": f"sb_{k:05d}", "value": vdda if i % 2 else 0.0})
         ms.append({"name": f"s1_{k:05d}", "value": 0.1 * ((i % 7) - 3)})
         ms.append({"name": f"s2_{k:05d}", "value": 0.05 * ((i % 5) - 2)})
@@ -612,6 +616,314 @@ class LongRecordBindings(unittest.TestCase):
         self.assertEqual(record["record_length"]["modulator_clocks"], 1024)
         self.assertIn("samples/", record["samples"][
             "tt/vclk=1.800_vdda=1.800V/27C"]["file"])
+
+
+class ChangedBiasBench(unittest.TestCase):
+    """DR-005 corrigendum 02 (issue #539): the 10 uA long bench is separate
+    files from the 5 uA one and differs from it only in the bias source."""
+
+    def test_committed_deck_and_request_match_the_generator(self):
+        b = MK.LONG_IB10
+        self.assertEqual((HERE / b.DECK).read_text(),
+                         MK.build_deck(long=True, ibias_ua=b.IBIAS_UA))
+        self.assertEqual(json.loads((HERE / b.REQUEST).read_text()),
+                         json.loads(json.dumps(MK.build_request(long=True, ibias_ua=b.IBIAS_UA))))
+
+    def test_only_the_bias_source_differs_electrically(self):
+        old, new = ([ln for ln in MK.build_deck(long=True, ibias_ua=u).splitlines()
+                     if not ln.startswith("*")] for u in (MK.IBIAS_UA, MK.IBIAS_NEW_UA))
+        self.assertEqual([(a, b) for a, b in zip(old, new) if a != b],
+                         [("Ibias vdda ibias 5u", "Ibias vdda ibias 10u")])
+
+    def test_no_file_is_shared_with_the_historical_long_bench(self):
+        for name in ("DECK", "REQUEST", "SAMPLES_DIR", "RECORD_NAME", "TAG"):
+            self.assertNotEqual(getattr(MK.LONG_IB10, name), getattr(MK.LONG, name))
+
+
+class TransientProvenance(unittest.TestCase):
+    PIN = json.loads((HERE.parent / "pdk.json").read_text())
+
+    def identity(self, submitted):
+        closure = [{"path": p, "sha256": hashlib.sha256((HERE.parents[1] / p).read_bytes()).hexdigest()}
+                   for p in RUNNER.NETLISTS.values()]
+        return {"environment": {"netlist_closure": closure,
+                                "netlist_sha256": submitted["deck_sha256"]},
+                "provenance": {"pdk": {"name": self.PIN["variant"],
+                                       "version": self.PIN["sources_stamp"]}}}
+
+    def test_a_report_of_another_netlist_or_pdk_is_refused(self):
+        submitted = RUNNER.shas()
+        rep = self.identity(submitted)
+        self.assertEqual(RUNNER.identity_problems(rep, self.PIN, submitted), [])
+        rep["environment"]["netlist_closure"][1]["sha256"] = "0" * 64
+        rep["provenance"]["pdk"]["version"] = "open_pdks other"
+        self.assertEqual(len(RUNNER.identity_problems(rep, self.PIN, submitted)), 2)
+        self.assertEqual(len(RUNNER.identity_problems({}, self.PIN, submitted)), 5)
+
+    def long_identity(self):
+        with mock.patch.object(RUNNER, "B", MK.LONG_IB10):
+            return RUNNER.shas()
+
+    def run_probe_record(self, tmp, *, swing_limit=1.39, status="fail"):
+        parent = json.loads((HERE / MK.LONG_IB10.REQUEST).read_text())
+        rep = self.identity(self.long_identity())
+        rep["measurements"] = [{"name": m["name"], "limits": m["limits"]}
+                               for m in parent["measurements"] if "limits" in m]
+        next(m for m in rep["measurements"] if m["name"] == "o1_swing_pp")["limits"] = {
+            "max": swing_limit,
+        }
+        corner = report_corner(ANCHOR_IDS[0], status=status, rec_clocks=MK.LONG_IB10.REC_CLOCKS,
+                               o1_swing_pp=3.367672, o2_swing_pp=1.2, phi1_edges=MK.N_REC_LONG,
+                               e_vdda=4.7e-4 * MK.LONG_IB10.TPER * MK.N_REC_LONG)
+        corner["supply_v"]["vclk"] = 1.8
+        grades = RUNNER.measurement_map(corner)
+        grades["o1_swing_pp"]["status"] = status
+        grades["bs_edges"]["status"] = "pass"
+        rep["corners"] = [corner]
+
+        def klt(cmd, **kwargs):
+            executed = pathlib.Path(cmd[2]).read_bytes()
+            self.executed_sha = hashlib.sha256(executed).hexdigest()
+            self.assertEqual(json.loads(executed), {
+                **parent, "backend": "local",
+                "corners": {**parent["corners"], "units": parent["corners"]["units"][:1]},
+            })
+            report_artifact = pathlib.Path(cmd[cmd.index("--report-out") + 1])
+            text = json.dumps(rep)
+            report_artifact.write_text(text)
+            return mock.Mock(stdout=text, stderr="")
+
+        out = tmp / "nominal.json"
+        argv = ["run_tran.py", "--long", "--ibias-total-ua", "10", "--probe",
+                "--record", "--record-name", str(out)]
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(RUNNER, "B", MK), \
+                mock.patch.object(RUNNER, "ARTIFACTS", tmp / "artifacts"), \
+                mock.patch.object(RUNNER, "require_pinned_stamp", return_value=(tmp, self.PIN["sources_stamp"])), \
+                mock.patch.object(RUNNER.sc.subprocess, "run", side_effect=klt):
+            code = RUNNER.main()
+        return code, out
+
+    def test_nominal_report_with_looser_limit_is_refused_before_writing(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            code, out = self.run_probe_record(tmp, swing_limit=4.0, status="pass")
+            self.assertEqual(code, 1)
+            self.assertFalse(out.exists())
+            self.assertFalse((tmp / "samples-nominal").exists())
+
+    def test_nominal_report_with_wrong_verdict_is_refused_even_with_correct_limits(self):
+        with tempfile.TemporaryDirectory() as td:
+            code, out = self.run_probe_record(pathlib.Path(td), status="pass")
+            self.assertEqual(code, 1)
+            self.assertFalse(out.exists())
+
+    def test_bound_failing_run_writes_evidence_and_exits_one(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            code, out = self.run_probe_record(tmp)
+            self.assertEqual(code, 1)
+            rec = json.loads(out.read_text())
+            self.assertFalse(rec["pass"])
+            self.assertEqual(rec["corner_set"]["points"], 1)
+            self.assertEqual(rec["executed_request_sha256"], self.executed_sha)
+            self.assertEqual(rec["grid_request_sha256"], self.long_identity()["request_sha256"])
+            req, = (tmp / "artifacts").glob("*/request-*.json")
+            rep, = (tmp / "artifacts").glob("*/report-*.json")
+            self.assertEqual(rec["executed_request_sha256"], RUNNER.sha256(req))
+            self.assertEqual(rec["report_sha256"], RUNNER.sha256(rep))
+            sample = rec["samples"][ANCHOR_IDS[0]]
+            self.assertEqual(sample["sha256"], RUNNER.sha256(tmp / sample["file"]))
+
+    def test_pdk_pin_and_the_saved_report_provenance_both_gate_replay(self):
+        submitted = self.long_identity()
+        old_stamp = self.PIN["sources_stamp"]
+        new_stamp = "open_pdks different pin"
+        pin = {**self.PIN, "sources_stamp": new_stamp}
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            (tmp / "sim").mkdir()
+            (tmp / "sim/pdk.json").write_text(json.dumps(pin))
+            part = tmp / f"{MK.LONG_IB10.TAG}.json"
+            out = tmp / "record.json"
+            argv = ["run_tran.py", "--long", "--ibias-total-ua", "10",
+                    "--record", "--record-name", str(out)]
+            for key_stamp, provenance_stamp in ((old_stamp, old_stamp), (new_stamp, old_stamp),
+                                                (new_stamp, new_stamp)):
+                with self.subTest(key_stamp=key_stamp, provenance_stamp=provenance_stamp):
+                    rep = self.identity(submitted)
+                    rep["provenance"]["pdk"]["version"] = provenance_stamp
+                    rep["environment"]["remote"] = {"fleet": [{
+                        "job_id": "cached", "worker_environment": {
+                            "pdk": {"variant": self.PIN["variant"], "stamp_text": old_stamp},
+                        },
+                    }]}
+                    part.write_text(json.dumps({**submitted, "pdk_sources_stamp": key_stamp,
+                                                **rep}))
+                    with mock.patch.object(sys, "argv", argv), mock.patch.object(RUNNER, "B", MK), \
+                            mock.patch.object(RUNNER, "REPO", tmp), \
+                            mock.patch.object(RUNNER, "PARTIALS", tmp), \
+                            mock.patch.object(RUNNER, "SCRATCH", tmp / "scratch"), \
+                            mock.patch.object(RUNNER, "shas", return_value=submitted), \
+                            mock.patch.object(RUNNER, "require_pinned_stamp", return_value=(tmp, new_stamp)), \
+                            mock.patch.object(RUNNER, "run_klt", return_value=None) as submit:
+                        self.assertEqual(RUNNER.main(), 1)
+                    self.assertEqual(submit.call_count, int(key_stamp != new_stamp))
+                    self.assertFalse(out.exists())
+
+    def anchor_report(self, *, swing_limit=1.39, o1_grade="fail"):
+        rep = long_report()
+        rep.update(self.identity(self.long_identity()))
+        rep["measurements"] = [
+            {"name": m["name"], "limits": m["limits"]}
+            for m in MK.scalar_measurements(MK.N_REC_LONG) if "limits" in m
+        ]
+        next(m for m in rep["measurements"] if m["name"] == "o1_swing_pp")["limits"] = {
+            "max": swing_limit,
+        }
+        for c in rep["corners"]:
+            c["supply_v"]["vclk"] = c["supply_v"]["vdda"]
+            measurements = RUNNER.measurement_map(c)
+            measurements["o1_swing_pp"]["status"] = o1_grade
+            measurements["o2_swing_pp"]["value"] = 1.2
+            c["status"] = o1_grade
+        return rep
+
+    def run_anchors(self, tmp, rep, *args, name="record-a.json"):
+        out = tmp / name
+        submit = mock.Mock(return_value=None if rep is None else (rep, {}))
+        argv = ["run_tran.py", "--long", "--ibias-total-ua", "10", "--record",
+                "--record-name", str(out), *args]
+        err = io.StringIO()
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(RUNNER, "B", MK), \
+                mock.patch.object(RUNNER, "PARTIALS", tmp / "partials"), \
+                mock.patch.object(RUNNER, "SCRATCH", tmp / "partials/klt-run"), \
+                mock.patch.object(RUNNER, "ARTIFACTS", tmp / "artifacts"), \
+                mock.patch.object(RUNNER, "require_pinned_stamp",
+                                  return_value=(tmp, self.PIN["sources_stamp"])), \
+                mock.patch.object(RUNNER, "run_klt", submit), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            code = RUNNER.main()
+        return code, out, err.getvalue(), submit
+
+    def partial_path(self, tmp):
+        return tmp / "partials" / f"{MK.LONG_IB10.TAG}.json"
+
+    def test_anchor_request_with_looser_limit_is_refused_before_submission(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            bench = tmp / "bench"
+            bench.mkdir()
+            parent = json.loads((HERE / MK.LONG_IB10.REQUEST).read_text())
+            next(m for m in parent["measurements"] if m["name"] == "o1_swing_pp")["limits"] = {
+                "max": 4.0,
+            }
+            (bench / MK.LONG_IB10.REQUEST).write_text(json.dumps(parent))
+            (bench / MK.LONG_IB10.DECK).write_bytes((HERE / MK.LONG_IB10.DECK).read_bytes())
+            rep = self.anchor_report(swing_limit=4.0, o1_grade="pass")
+            with mock.patch.object(RUNNER, "HERE", bench):
+                code, out, err, submit = self.run_anchors(tmp, rep)
+            self.assertEqual(code, 1)
+            self.assertIn("anchor request measurement limits differ", err)
+            self.assertFalse(out.exists())
+            submit.assert_not_called()
+
+    def test_anchor_report_limits_and_grades_are_checked_before_caching(self):
+        for rep, message in (
+            (self.anchor_report(swing_limit=4.0, o1_grade="pass"), "report measurement limits differ"),
+            (self.anchor_report(o1_grade="pass"), "grade conflicts"),
+        ):
+            with self.subTest(message=message), tempfile.TemporaryDirectory() as td:
+                tmp = pathlib.Path(td)
+                code, out, err, _ = self.run_anchors(tmp, rep)
+                self.assertEqual(code, 1)
+                self.assertIn(message, err)
+                self.assertFalse(out.exists())
+                self.assertFalse(self.partial_path(tmp).exists())
+                self.assertFalse((tmp / "samples-record-a").exists())
+
+    def test_failing_anchors_are_recorded_and_named_samples_are_append_only(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            first = self.anchor_report()
+            code, out, err, _ = self.run_anchors(tmp, first)
+            self.assertEqual(code, 1, err)
+            rec = json.loads(out.read_text())
+            self.assertFalse(rec["pass"])
+            self.assertEqual(rec["summary"]["fail"], 7)
+            self.assertEqual(rec["limits"]["swing_max_Vpp"], 1.39)
+            second = self.anchor_report()
+            next(m for m in second["corners"][0]["measurements"]
+                 if m["name"].startswith("s1_"))["value"] = 0.9
+            code, other, err, submit = self.run_anchors(tmp, second, "--resume", name="record-b.json")
+            self.assertEqual(code, 1, err)
+            self.assertTrue(submit.call_args.kwargs["resume"])
+            other_rec = json.loads(other.read_text())
+            for cid, entry in rec["samples"].items():
+                next_entry = other_rec["samples"][cid]
+                self.assertNotEqual(entry["file"], next_entry["file"])
+                self.assertEqual(entry["sha256"], RUNNER.sha256(tmp / entry["file"]))
+                self.assertEqual(next_entry["sha256"], RUNNER.sha256(tmp / next_entry["file"]))
+            self.assertNotEqual(rec["samples"][ANCHOR_IDS[0]]["sha256"],
+                                other_rec["samples"][ANCHOR_IDS[0]]["sha256"])
+            code, _, _, submit = self.run_anchors(tmp, second, "--resume")
+            self.assertEqual(code, 2)
+            submit.assert_not_called()
+
+    def test_cached_limits_and_values_are_checked_again_on_record(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            self.run_anchors(tmp, self.anchor_report())
+            part = self.partial_path(tmp)
+            saved = json.loads(part.read_text())
+            for fault in ("rollup", "grade"):
+                with self.subTest(fault=fault):
+                    edited = json.loads(json.dumps(saved))
+                    if fault == "rollup":
+                        next(m for m in edited["measurement_rollup"]
+                             if m["name"] == "o1_swing_pp")["limits"]["max"] = 4.0
+                    else:
+                        corner = edited["corners"][ANCHOR_IDS[0]]
+                        corner["measurement_status"]["o1_swing_pp"] = "pass"
+                        corner["status"] = "pass"
+                    part.write_text(json.dumps(edited))
+                    code, out, err, submit = self.run_anchors(tmp, None, name="record-b.json")
+                    self.assertEqual(code, 1)
+                    self.assertIn("limits differ" if fault == "rollup" else "grade conflicts", err)
+                    self.assertFalse(out.exists())
+                    submit.assert_not_called()
+
+    def test_lost_shard_is_not_cached_and_resume_ignores_incomplete_legacy_partial(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            incomplete = self.anchor_report()
+            incomplete["environment"]["remote"] = {"fleet": [{"job_id": "ok"}, None]}
+            dead = incomplete["corners"][-1]
+            RUNNER.measurement_map(dead)["p_ana"]["value"] = None
+            code, out, err, _ = self.run_anchors(tmp, incomplete)
+            self.assertEqual(code, 1)
+            self.assertIn("lost shard", err)
+            self.assertFalse(out.exists())
+            part = self.partial_path(tmp)
+            self.assertFalse(part.exists())
+
+            # A report of a failed unit can also have complete worker metadata.
+            del incomplete["environment"]["remote"]
+            code, out, err, _ = self.run_anchors(tmp, incomplete)
+            self.assertEqual(code, 1)
+            self.assertIn("missing scalar", err)
+            self.assertFalse(part.exists())
+
+            # Old runner versions could save that incomplete report.
+            with mock.patch.object(RUNNER, "B", MK.LONG_IB10):
+                corners, samples = RUNNER.extract(incomplete, rec_clocks=MK.LONG_IB10.REC_CLOCKS)
+            part.write_text(json.dumps({**self.long_identity(), **self.identity(self.long_identity()),
+                                        "pdk_sources_stamp": self.PIN["sources_stamp"],
+                                        "measurement_rollup": incomplete["measurements"],
+                                        "corners": corners, "samples": samples}))
+            code, out, err, submit = self.run_anchors(tmp, self.anchor_report(), "--resume")
+            self.assertEqual(code, 1, err)
+            self.assertTrue(submit.call_args.kwargs["resume"])
+            self.assertEqual(json.loads(out.read_text())["summary"]["corner_count"], 7)
 
 
 if __name__ == "__main__":

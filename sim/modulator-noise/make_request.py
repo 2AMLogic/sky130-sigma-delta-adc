@@ -39,7 +39,13 @@ F_TRUNC = (1e9, 1e10)
 PTS_PER_DECADE = 20
 NATIVE_TOL, TRUNC_TOL = 1e-2, 1e-1
 
-IBIAS_A = 5e-6                 # DR-005: the one bias current the block is given
+IBIAS_A = 5e-6                 # DR-005 corrigendum 01: the block's one bias current (historical bench)
+IBIAS_NEW_A = 10e-6            # DR-005 corrigendum 02 (issue #539): 5 uA per OTA
+
+
+def bias_suffix(ibias_a=IBIAS_A):
+    """File-name suffix of a bias variant; the 5 uA bench keeps its committed names."""
+    return "" if ibias_a == IBIAS_A else f"_ib{ibias_a * 1e6:g}u"
 
 # Spot densities across the grading band. Integrator-2 noise is differentiated
 # once by the loop (84 dB across the band), so its band integral alone cannot
@@ -77,9 +83,8 @@ DECK_BODY = """* Assembled modulator noise bench (issue #143) -- circuit body fo
 * design/modulator/README.md "Consuming the netlists" prescribes.
 *
 * Boundary (DR-005, all ideal and noiseless): VCM 0.9 V, VREFP/VREFN 1.5/0.3 V,
-* and the ONE ibias current of the block, 5 uA into the node both OTAs' XMB1
-* diodes share. That is the assembled bias: about 2.5 uA per OTA, half of what
-* the standalone benches feed one OTA (#143 grades at this point, DR-009).
+* and the ONE ibias current of the block, @IBIAS_UA@ uA into the node both OTAs' XMB1
+* diodes share. @BIASNOTE@
 *
 * @VARIANTNOTE@
 """
@@ -88,7 +93,7 @@ BIAS_SOURCES = """Vdda vdda 0 1.8
 Vvcm vcm 0 0.9
 Vrefp vrefp 0 1.5
 Vrefn vrefn 0 0.3
-Ibias vdda ibias 5u
+Ibias vdda ibias @IBIAS_UA@u
 Xmod vdda 0 vinp vinn vrefp vrefn vcm ibias clk bs modulator
 """
 
@@ -273,34 +278,47 @@ VARIANTS = {
 }
 
 
-def deck_text(v):
+BIAS_NOTES = {
+    IBIAS_A: ("That is the assembled bias: about 2.5 uA per OTA, half of what\n"
+              "* the standalone benches feed one OTA (#143 grades at this point, DR-009)."),
+    IBIAS_NEW_A: ("That is the assembled bias of DR-005 corrigendum 02: about 5 uA\n"
+                  "* per OTA, what the standalone benches feed one OTA (#539)."),
+}
+
+
+def deck_text(v, ibias_a=IBIAS_A):
     d = VARIANTS[v]
-    head = DECK_BODY.replace("@VARIANTNOTE@", d["note"])
+    head = (DECK_BODY.replace("@VARIANTNOTE@", d["note"])
+            .replace("@IBIAS_UA@", f"{ibias_a * 1e6:g}").replace("@BIASNOTE@", BIAS_NOTES[ibias_a]))
+    bias = BIAS_SOURCES.replace("@IBIAS_UA@", f"{ibias_a * 1e6:g}")
     inc = ('.include "../../design/ota/ota_fd.spice"\n'
            '.include "../../design/modulator/comparator/comparator.spice"\n'
            '.include "../../design/modulator/modulator.spice"\n')
     if d["kind"] == "noise":
-        return head + inc + BIAS_SOURCES + NOISE_STATE.replace("@NODESETS@", nodesets()) + NOISE_PROBES
+        return head + inc + bias + NOISE_STATE.replace("@NODESETS@", nodesets()) + NOISE_PROBES
     clk = CLOCKED.format(tclk0=f"{TCLK0:g}", tedge=f"{TEDGE:g}", pw=f"{PW_CLK:.9g}", tper=f"{TPER:.9g}")
-    return (head.replace("@VARIANTNOTE@", d["note"]) + ".options gmin=1e-9\n" + inc
-            + BIAS_SOURCES + clk)
+    return head + ".options gmin=1e-9\n" + inc + bias + clk
 
 
-def variant_request(v):
+def variant_request(v, ibias_a=IBIAS_A):
+    deck = f"modulator_noise_{v}{bias_suffix(ibias_a)}.cir"
     if VARIANTS[v]["kind"] == "noise":
-        return request(f"modulator_noise_{v}.cir", noise_measurements(),
+        return request(deck, noise_measurements(),
                        analysis={"kind": "noise",
                                  "args": (f"{VARIANTS[v]['output']} Vinp dec {PTS_PER_DECADE} "
                                           f"{F_LO:g} {F_HI:g} 1")},
                        timeout_s=900, poll_timeout_s=7200,
                        options={"ngspice_init": ["set numdgt=12"]})
-    return request(f"modulator_noise_{v}.cir", transient_measurements(),
+    return request(deck, transient_measurements(),
                    analysis={"kind": "tran", "args": f"{T_STEP:g} {T_TRAN_END:.9g} 0 {T_STEP:g}"},
                    timeout_s=900, poll_timeout_s=7200, options={"ngspice_init": ["set numdgt=12"]})
 
 
 if __name__ == "__main__":
-    for v in VARIANTS:
-        (HERE / f"modulator_noise_{v}.cir").write_text(deck_text(v))
-        (HERE / f"request_{v}.json").write_text(json.dumps(variant_request(v), indent=2) + "\n")
-    print(f"wrote {len(VARIANTS)} decks and requests")
+    for ibias_a in (IBIAS_A, IBIAS_NEW_A):
+        x = bias_suffix(ibias_a)
+        for v in VARIANTS:
+            (HERE / f"modulator_noise_{v}{x}.cir").write_text(deck_text(v, ibias_a))
+            (HERE / f"request_{v}{x}.json").write_text(
+                json.dumps(variant_request(v, ibias_a), indent=2) + "\n")
+    print(f"wrote {2 * len(VARIANTS)} decks and requests")

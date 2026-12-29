@@ -1,0 +1,929 @@
+{
+  "fixture": "Assembled-modulator noise bench (issue #143): design/modulator/modulator.spice with its OTA and comparator, at the assembled bias (the block's one 10 uA ibias shared by both OTAs' XMB1), held in the static phi2 integrate state for small-signal .noise over 1 Hz - 1e+11 Hz read across each integrator's Ci, plus a clocked transient for the loaded phi2 pulse and the analog power; tt/1.800V/27C only.",
+  "source": "T",
+  "result_kind": "simulated (ngspice .noise and transient, transistor-level netlists of design/modulator/modulator.spice, design/ota/ota_fd.spice and design/modulator/comparator/comparator.spice; the clocked propagation is the linear sampled-data loop of sim/bmodel/model.py with the drawn coefficients, not a transistor-level transient-noise run). A simulated number is never called measured.",
+  "method": {
+    "analysis": {
+      "q1": {
+        "kind": "noise",
+        "args": "v(nqci1) Vinp dec 20 1 1e+11 1"
+      },
+      "q2": {
+        "kind": "noise",
+        "args": "v(nqci2) Vinp dec 20 1 1e+11 1"
+      },
+      "clk": {
+        "kind": "tran",
+        "args": "1e-10 1.27953125e-06 0 1e-10"
+      }
+    },
+    "assembled_bias": "the block's single ibias of 10 uA feeds one node that both OTAs' XMB1 diodes share (design/modulator/modulator.spice), so each OTA is biased at about 5 uA (standalone benches: 5 uA). This bench feeds the modulator exactly that one current.",
+    "read": "each stage's noise is read as the differential voltage across its two Ci, the accumulating per-cycle increment of sim/integrator-noise's `ampq`, and referred to that stage's input by 1/k (k = drawn Cs/Ci), the same referral the signal has.",
+    "mechanisms": "klt's native `noise.mechanism` form sums ngspice's per-generator spectra into flicker (`1overf`) and thermal + shot (everything else); each corner's completeness evidence (leaf power sum against onoise_spectrum, unclassified generators) is gated at klt's own 1e-3.",
+    "bands": {
+      "grade": [
+        1.220703125,
+        20000.0
+      ],
+      "baseband": [
+        1.0,
+        20000.0
+      ],
+      "sub_nyquist": [
+        20000.0,
+        2560000.0
+      ],
+      "folded": [
+        2560000.0,
+        100000000000.0
+      ]
+    },
+    "integrator_leak": "the loop pole p = A/(A+1) is taken per corner from the committed OTA DC-gain record (sim/ota-gain/record.json, standalone 5 uA bias); with finite gain a second-stage increment is not infinitely suppressed at DC, which its 1/f integral is sensitive to.",
+    "not_a_transient_noise_run": "no transistor-level transient-noise simulation was run: resolving 1.2 Hz flicker needs seconds of transient at noise time steps. The sources and their bias are transistor-level; the clocked path is the linear loop model.",
+    "propagation": "each stage's raw Ci increment is referred to the converter input once, by 1/k1 (referral_v), the reference point the STF is measured to: input-equivalent gains are 1/k1 for stage 1 and (z-p)/(k1*k2) for stage 2 (the raw output transfers k2/D and (z-p)/D over the STF k1*k2/D), so loop_model.weight() adds 1 for stage 1 and |(z-p)/k2|^2 for stage 2 on top of that referral. The decimator's own response (verification/decimator/model.py:chain_mag, the RTL's quantized coefficients, -0.0199..+0.0202 dB over 0..BW) weights the spectrum frequency by frequency. Slow 1/f noise keeps its measured spectrum below fs/2 (ten spot densities across the band, log-log interpolated, scaled to the measured band integral; the unscaled residual is reported as flicker_shape_closure_rel and gated at 0.1).",
+    "fold": "only source power above fs/2 folds, and the static read gives its TOTAL, not where it sits. The grade's point estimate spreads it uniformly over the images (exact for a flat density). The folded term is bracketed: 0 <= folded <= fs/(fs/2 - BW) = 2.016 x the estimate, the upper factor holding only if the density does not rise above fs/2 (an ASSUMPTION; verifying it, or replacing it, needs the density read in the image bands k*fs +/- BW, which this bench does not report). A corner is `pass` only if its upper bound meets the line, `fail` only if its lower bound (baseband alone) misses it, else `unresolved`.",
+    "shared_bias": "the only node both OTAs share is ibias, so the only sources with a path through both stages are the two XMB1 diodes. The coherent sum is bounded by the worst case (equal signs at the output): an excess of at most 2*sqrt(P1*P2), with each Pi the XMB1 power the stage's contributor list shows PLUS all the band power the list omits (so a diode outside the list cannot zero the bound), and the whole band power where no list was kept (baseband thermal). Folded terms carry the fold factor. It is added to the upper bound of each grade, not to the estimate.",
+    "aperture": "the loaded phi2 pulse width is measured per corner at half supply and at 1.3 V (about vcm + Vth of the lvt NMOS phi2 switches). The static `.noise` integral is the steady-state small-signal variance; the flat density and the power above fs/2 fix only a MEAN time constant (S0/(4P)). The un-built share at the 1.3 V width is bounded over any mixture of single-pole responses with that mean: e^-1 * tau_mean / (2T) (loop_model.aperture_over_count_mixture_bound). It is a model bound inside that class (no zeros, no higher-order tails), not a measurement of the OTA's loaded response, and it only lowers the thermal lower bound."
+  },
+  "lines": {
+    "from": "spec/decisions/DR-009-flicker-allocation.md (target column)",
+    "flicker_both_otas_V2": 1.43e-10,
+    "amplifier_thermal_and_shot_V2": 4.5e-10,
+    "band_Hz": [
+      1.220703125,
+      20000.0
+    ]
+  },
+  "loop": {
+    "k1": 0.4997116457475531,
+    "k2": 0.4997116457475531,
+    "pole_source": "sim/ota-gain/record.json dc_gain_v_per_v",
+    "gain_record_sha256": "9e17d55240ee700721ca364b46d50414f6daeb68dd4c06953f1aaea0eddb1deb",
+    "loop_model_sha256": "191e56b2a1b9f9b86e2dd0c6b04286d42151dcffb2f740faf66e75561c3f58d9",
+    "decimator_model_sha256": "2672e4e2da9af99d889ea76362509a9c8a873ed3b70e8e80912270f9cc014c03",
+    "decimator_coef_sha256": "a792c78fb3579d16505aed79b388db3460150af396794ed63a1707d07ddb85b6"
+  },
+  "conditions": {
+    "vcm_V": 0.9,
+    "vrefp_V": 1.5,
+    "vrefn_V": 0.3,
+    "ibias_uA": 10.0,
+    "vin_diff_V": {
+      "q1": 0.6,
+      "q2": 0.6,
+      "clk": 0.06
+    },
+    "vin_pair_V": {
+      "q1": [
+        1.2,
+        0.6
+      ],
+      "q2": [
+        1.2,
+        0.6
+      ],
+      "clk": [
+        0.93,
+        0.87
+      ]
+    },
+    "corner_set": "nominal only (tt/1.800V/27C)"
+  },
+  "pdk_sources_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "pdk_pin": {
+    "file": "sim/pdk.json",
+    "open_pdks_revision": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+  },
+  "ngspice": "47",
+  "klt": "0.10.15.dev965+g3666c94f6c85",
+  "engine_host": "local",
+  "remote": {
+    "q1": null,
+    "q2": null,
+    "clk": null
+  },
+  "batch_receipt": {
+    "q1": null,
+    "q2": null,
+    "clk": null
+  },
+  "grid_request_sha256": {
+    "q1": "e6b03642c22c979945569b5b1352570ee9392daeb2d3831061e971f82d80f9b0",
+    "q2": "7ef399c1d657e8d68309dea787d1ce9e3b792a6637457736690c4ae7f5a64760",
+    "clk": "067908b8e167e79bf28fce9a95a2b816c780dacc68fe263a05a0f67283103736"
+  },
+  "executed_request_sha256": {
+    "q1": "8193e635a9807b57086df75819cd457d28e984802b610a9c81f369b1584869d4",
+    "q2": "e83d86c6d7251c521f4ecd4b4a42f99bedf649efed55c20bb32e58ba40772cad",
+    "clk": "21f98cabb8861859f4a8dedb1fb069365d941089edaf82cef58948defee60bb4"
+  },
+  "deck_sha256": {
+    "q1": "461f5ec1838c0ec36bfed8449dc728e8af26fc73d8c9a75bdc4a0a186aea666d",
+    "q2": "164c1daef13f250d0722e66ce5331f4a0fab00fc41198aab31138669f0adb182",
+    "clk": "56531ea82e4ba96112c97b383ebaf29b2efbd6de46f441bd488e7475752068a1"
+  },
+  "modulator_netlist_sha256": "d07a9014880a3368db1e3cec71579465530a37891d6b74f8905b121683e8b8f2",
+  "ota_netlist_sha256": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977",
+  "comparator_netlist_sha256": "cb1cfac0f055297827874c930c8dac10a332073c96a6b8e5e2ee880180c1c89e",
+  "summary": {
+    "corner_count": 1,
+    "flicker_line_V2": 1.43e-10,
+    "thermal_line_V2": 4.5e-10,
+    "flicker_V2_range": [
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 1.132761322562125e-08
+      },
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 1.132761322562125e-08
+      }
+    ],
+    "flicker_margin_db_range": [
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": -18.98802374416112
+      },
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": -18.98802374416112
+      }
+    ],
+    "flicker_fail_corners": [
+      "tt/1.800V/27C"
+    ],
+    "flicker_unresolved_corners": [],
+    "flicker_pass_corners": [],
+    "flicker_pass_count": 0,
+    "flicker_estimate_over_line_corners": [
+      "tt/1.800V/27C"
+    ],
+    "flicker_upper_V2_range": [
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 1.1457464318138677e-08
+      },
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 1.1457464318138677e-08
+      }
+    ],
+    "flicker_lower_V2_range": [
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 1.1199775328337064e-08
+      },
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 1.1199775328337064e-08
+      }
+    ],
+    "thermal_V2_range": [
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 5.537495328162185e-10
+      },
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 5.537495328162185e-10
+      }
+    ],
+    "thermal_margin_db_range": [
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": -0.9010085905321088
+      },
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": -0.9010085905321088
+      }
+    ],
+    "thermal_fail_corners": [],
+    "thermal_unresolved_corners": [
+      "tt/1.800V/27C"
+    ],
+    "thermal_pass_corners": [],
+    "thermal_pass_count": 0,
+    "thermal_estimate_over_line_corners": [
+      "tt/1.800V/27C"
+    ],
+    "thermal_upper_V2_range": [
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 1.0934171819169195e-09
+      },
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 1.0934171819169195e-09
+      }
+    ],
+    "thermal_lower_V2_range": [
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 2.3575398376646252e-11
+      },
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 2.3575398376646252e-11
+      }
+    ],
+    "flicker_stage1_V2_range": [
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 1.1324971610464576e-08
+      },
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 1.1324971610464576e-08
+      }
+    ],
+    "flicker_stage2_over_stage1_range": [
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 0.0002332557861985103
+      },
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 0.0002332557861985103
+      }
+    ],
+    "thermal_stage2_over_stage1_range": [
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 0.0007807354636298313
+      },
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 0.0007807354636298313
+      }
+    ],
+    "flicker_folded_in_V2_range": [
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 1.2783789728418673e-10
+      },
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 1.2783789728418673e-10
+      }
+    ],
+    "thermal_folded_in_V2_range": [
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 5.299667204470817e-10
+      },
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 5.299667204470817e-10
+      }
+    ],
+    "shared_bias_cross_term_bound_max_V2": 1.3549960485700112e-12,
+    "phi2_cond_width_s_range": [
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 9.636685679228775e-08
+      },
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 9.636685679228775e-08
+      }
+    ],
+    "aperture_over_count_bound_max": 0.008721171797153758,
+    "p_ana_W_range": [
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 0.0007682897783341226
+      },
+      {
+        "corner_id": "tt/1.800V/27C",
+        "value": 0.0007682897783341226
+      }
+    ]
+  },
+  "corners": {
+    "tt/1.800V/27C": {
+      "stage1": {
+        "measured_V2": {
+          "fl_grade": 2.7974926539942137e-09,
+          "fl_bb": 2.839322317237691e-09,
+          "fl_sub": 3.9949069913989236e-09,
+          "fl_fold": 4.08700105813345e-09,
+          "th_bb": 5.939685984942387e-12,
+          "th_sub": 7.531904318410956e-10,
+          "th_fold": 1.6943369604516347e-08,
+          "nz_tot": 2.8623730089104894e-08,
+          "nz_bb": 2.8452620032224822e-09,
+          "nz_grade": 2.8034322296943327e-09,
+          "nz_sub": 4.748097423239426e-09,
+          "nz_fold": 2.1030370662660056e-08,
+          "nz_rms_trunc1": 2.807975319285691e-08,
+          "nz_rms_trunc2": 2.8436610682591615e-08
+        },
+        "referral_v": 2.0011540825790264,
+        "spectrum_flicker_V_per_rtHz": {
+          "1.2207": 2.5339314459336394e-05,
+          "3.16": 1.4041362970759645e-05,
+          "10": 8.296724001429712e-06,
+          "31.6": 5.069559574923671e-06,
+          "100": 3.1088011192591808e-06,
+          "316": 1.9097072997435882e-06,
+          "1000": 1.1731854313380238e-06,
+          "3160": 7.21568519840169e-07,
+          "10000": 4.4372976640346584e-07,
+          "20000": 3.312553792443016e-07
+        },
+        "flicker_baseband_in_V2": 1.1197235041365084e-08,
+        "flicker_folded_in_V2": 1.2773656909949186e-10,
+        "flicker_in_V2": 1.1324971610464576e-08,
+        "flicker_folded_upper_V2": 2.5748473771236155e-10,
+        "thermal_folded_upper_V2": 1.0674475040569074e-09,
+        "thermal_baseband_in_V2": 2.3763502975772797e-11,
+        "thermal_folded_in_V2": 5.295540352157314e-10,
+        "thermal_in_V2": 5.533175381915041e-10,
+        "flicker_shape_closure_rel": 0.00210668660316915,
+        "thermal_shape_flat_rel": 0.801810659955434,
+        "tau_cl_s": 4.382051639687018e-09,
+        "leaves": {
+          "fl_grade": {
+            "listed_V2": 2.7974926539942124e-09,
+            "by_group_V2": {
+              "ota1": 2.797492653993302e-09,
+              "ota2": 9.105117217151318e-22,
+              "int1_switches": 1.2193983845046215e-30,
+              "other": 2.4679914184094396e-31,
+              "clkgen": 4.535812819893571e-35,
+              "comparator": 4.359471376001094e-48,
+              "int2_switches": 1.7364260401803083e-48
+            },
+            "shared_bias_leaves_V2": {
+              "m.xmod.xi1.xota.xmb1.msky130_fd_pr__nfet_01v8.1overf": 9.1051172171513e-22,
+              "m.xmod.xi2.xota.xmb1.msky130_fd_pr__nfet_01v8.1overf": 9.1051172171513e-22
+            },
+            "smallest_listed_leaf_V2": 4.5930412166410064e-52,
+            "leaf_count": 120,
+            "loudest": [
+              {
+                "name": "m.xmod.xi1.xota.xm2.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 7.878704953587138e-10,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xm1.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 7.878703321244932e-10,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmn1.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 5.523391358437988e-10,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmn2.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 5.523390856244036e-10,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmp1.msky130_fd_pr__pfet_01v8.1overf",
+                "var_V2": 5.736514409808559e-11,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmp2.msky130_fd_pr__pfet_01v8.1overf",
+                "var_V2": 5.7365129270876064e-11,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmnc1.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 1.065814041700982e-12,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmnc2.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 1.0658139448436769e-12,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmpc2.msky130_fd_pr__pfet_01v8.1overf",
+                "var_V2": 1.0584552811478572e-13,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmpc1.msky130_fd_pr__pfet_01v8.1overf",
+                "var_V2": 1.0584542958844533e-13,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmcs.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 5.425954493023759e-18,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmcr.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 5.420407833009734e-18,
+                "mechanism": "flicker"
+              }
+            ]
+          },
+          "fl_fold": {
+            "listed_V2": 4.0870010581334535e-09,
+            "by_group_V2": {
+              "ota1": 4.087001058127422e-09,
+              "int1_switches": 5.819939856187336e-21,
+              "other": 2.0921905500653247e-22,
+              "ota2": 2.1026803112221574e-24,
+              "int2_switches": 4.1800107172976085e-25,
+              "comparator": 3.757032223208072e-28,
+              "clkgen": 5.56113116313353e-37
+            },
+            "shared_bias_leaves_V2": {
+              "m.xmod.xi1.xota.xmb1.msky130_fd_pr__nfet_01v8.1overf": 5.449649133983515e-27,
+              "m.xmod.xi2.xota.xmb1.msky130_fd_pr__nfet_01v8.1overf": 5.449649133983515e-27
+            },
+            "smallest_listed_leaf_V2": 2.196164467765068e-45,
+            "leaf_count": 120,
+            "loudest": [
+              {
+                "name": "m.xmod.xi1.xota.xm1.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 1.188462380610776e-09,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xm2.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 1.1884623804183304e-09,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmn1.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 8.363992893128454e-10,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmn2.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 8.363992892846363e-10,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmp1.msky130_fd_pr__pfet_01v8.1overf",
+                "var_V2": 1.5474271856733216e-11,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmp2.msky130_fd_pr__pfet_01v8.1overf",
+                "var_V2": 1.547427185583018e-11,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmnc1.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 3.0794734495540446e-12,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmnc2.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 3.079473447333321e-12,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmpc2.msky130_fd_pr__pfet_01v8.1overf",
+                "var_V2": 8.511394569747328e-14,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmpc1.msky130_fd_pr__pfet_01v8.1overf",
+                "var_V2": 8.511394568498232e-14,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xmrb_n_n.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 2.2118547838529394e-21,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi1.xmra_p_n.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 2.2106400049983596e-21,
+                "mechanism": "flicker"
+              }
+            ]
+          },
+          "th_fold": {
+            "listed_V2": 1.694331399141292e-08,
+            "by_group_V2": {
+              "ota1": 1.636326426921678e-08,
+              "int1_switches": 5.800037065621082e-10,
+              "int2_switches": 4.601563403233939e-14
+            },
+            "shared_bias_leaves_V2": {},
+            "smallest_listed_leaf_V2": 1.8348628137811794e-15,
+            "leaf_count": 160,
+            "loudest": [
+              {
+                "name": "m.xmod.xi1.xota.xm2.msky130_fd_pr__nfet_01v8.id",
+                "var_V2": 3.071730468236341e-09,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xm1.msky130_fd_pr__nfet_01v8.id",
+                "var_V2": 3.0717304640744784e-09,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmn2.msky130_fd_pr__nfet_01v8.id",
+                "var_V2": 2.7450254604195307e-09,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmn1.msky130_fd_pr__nfet_01v8.id",
+                "var_V2": 2.74502546034122e-09,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmp2.msky130_fd_pr__pfet_01v8.id",
+                "var_V2": 2.1860748910415165e-09,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmp1.msky130_fd_pr__pfet_01v8.id",
+                "var_V2": 2.1860748906366236e-09,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmpc2.msky130_fd_pr__pfet_01v8.id",
+                "var_V2": 1.0755089286287226e-10,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmpc1.msky130_fd_pr__pfet_01v8.id",
+                "var_V2": 1.0755089282364265e-10,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "r.xmod.xi1.xci_n.rs1_thermal",
+                "var_V2": 7.317422274875307e-11,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "r.xmod.xi1.xci_p.rs1_thermal",
+                "var_V2": 7.317422273874771e-11,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmnc2.msky130_fd_pr__nfet_01v8.id",
+                "var_V2": 6.911131192755147e-11,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "m.xmod.xi1.xota.xmnc1.msky130_fd_pr__nfet_01v8.id",
+                "var_V2": 6.911131146986688e-11,
+                "mechanism": "thermal"
+              }
+            ]
+          }
+        }
+      },
+      "stage2": {
+        "measured_V2": {
+          "fl_grade": 2.7974673536629247e-09,
+          "fl_bb": 2.8392855258180844e-09,
+          "fl_sub": 3.994473294462003e-09,
+          "fl_fold": 3.98989607182294e-09,
+          "th_bb": 5.9396858171791266e-12,
+          "th_sub": 7.529893984311794e-10,
+          "th_fold": 1.6249883370771394e-08,
+          "nz_tot": 2.783246734713014e-08,
+          "nz_bb": 2.8452252116349006e-09,
+          "nz_grade": 2.8034069292254104e-09,
+          "nz_sub": 4.747462692893076e-09,
+          "nz_fold": 2.0239779442603008e-08,
+          "nz_rms_trunc1": 2.7290274507786415e-08,
+          "nz_rms_trunc2": 2.7641590788299016e-08
+        },
+        "referral_v": 2.0011540825790264,
+        "spectrum_flicker_V_per_rtHz": {
+          "1.2207": 2.5336263647059997e-05,
+          "3.16": 1.4041006050500253e-05,
+          "10": 8.296701504552098e-06,
+          "31.6": 5.069558221242374e-06,
+          "100": 3.1088010567398843e-06,
+          "316": 1.9097073084093117e-06,
+          "1000": 1.1731854394920303e-06,
+          "3160": 7.215685246348806e-07,
+          "10000": 4.4372976691972157e-07,
+          "20000": 3.312553735627565e-07
+        },
+        "flicker_baseband_in_V2": 2.540286971979839e-12,
+        "flicker_folded_in_V2": 1.0132818469488499e-13,
+        "flicker_in_V2": 2.6416151566747238e-12,
+        "flicker_folded_upper_V2": 2.042520888337839e-13,
+        "thermal_folded_upper_V2": 8.318694427218447e-13,
+        "thermal_baseband_in_V2": 1.9309393364170724e-14,
+        "thermal_folded_in_V2": 4.1268523135029015e-13,
+        "thermal_in_V2": 4.319946247144609e-13,
+        "flicker_shape_closure_rel": 0.0021047349199569965,
+        "thermal_shape_flat_rel": 0.80190569666095,
+        "tau_cl_s": 4.569061597794423e-09,
+        "leaves": {
+          "fl_grade": {
+            "listed_V2": 2.7974673536629247e-09,
+            "by_group_V2": {
+              "ota2": 2.797467353648594e-09,
+              "comparator": 1.1060369733086938e-20,
+              "ota1": 3.2706378421554283e-21,
+              "int2_switches": 1.585553373447535e-30,
+              "other": 2.4679913614808106e-31,
+              "clkgen": 1.6307503056066195e-34,
+              "int1_switches": 1.6424743591913677e-48
+            },
+            "shared_bias_leaves_V2": {
+              "m.xmod.xi1.xota.xmb1.msky130_fd_pr__nfet_01v8.1overf": 3.2706378421457452e-21,
+              "m.xmod.xi2.xota.xmb1.msky130_fd_pr__nfet_01v8.1overf": 3.2706378421457452e-21
+            },
+            "smallest_listed_leaf_V2": 1.2026235397114165e-54,
+            "leaf_count": 120,
+            "loudest": [
+              {
+                "name": "m.xmod.xi2.xota.xm2.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 7.878637522580485e-10,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xm1.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 7.878634425714658e-10,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmn1.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 5.523343986947489e-10,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmn2.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 5.523343034941646e-10,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmp1.msky130_fd_pr__pfet_01v8.1overf",
+                "var_V2": 5.736407104477735e-11,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmp2.msky130_fd_pr__pfet_01v8.1overf",
+                "var_V2": 5.736404295184043e-11,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmnc1.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 1.0658049051862273e-12,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmnc2.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 1.0658047216360995e-12,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmpc2.msky130_fd_pr__pfet_01v8.1overf",
+                "var_V2": 1.0584371516232397e-13,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmpc1.msky130_fd_pr__pfet_01v8.1overf",
+                "var_V2": 1.0584352853870193e-13,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmcs.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 1.9507754250954312e-17,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmcr.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 1.9487812528570012e-17,
+                "mechanism": "flicker"
+              }
+            ]
+          },
+          "fl_fold": {
+            "listed_V2": 3.989896071822938e-09,
+            "by_group_V2": {
+              "ota2": 3.9897531945274975e-09,
+              "comparator": 1.428770385470787e-13,
+              "ota1": 2.504988189727532e-19,
+              "int2_switches": 6.1416542507550596e-21,
+              "other": 2.184985815986078e-22,
+              "int1_switches": 3.45647364516776e-23,
+              "clkgen": 2.0079524861345982e-31
+            },
+            "shared_bias_leaves_V2": {
+              "m.xmod.xi1.xota.xmb1.msky130_fd_pr__nfet_01v8.1overf": 2.4097108698758206e-19,
+              "m.xmod.xi2.xota.xmb1.msky130_fd_pr__nfet_01v8.1overf": 2.4097108698758206e-19
+            },
+            "smallest_listed_leaf_V2": 2.5552376496584144e-38,
+            "leaf_count": 120,
+            "loudest": [
+              {
+                "name": "m.xmod.xi2.xota.xm1.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 1.1602553103234562e-09,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xm2.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 1.160254791810342e-09,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmn1.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 8.164439562989985e-10,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmn2.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 8.164395929970836e-10,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmp1.msky130_fd_pr__pfet_01v8.1overf",
+                "var_V2": 1.5157179119186912e-11,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmp2.msky130_fd_pr__pfet_01v8.1overf",
+                "var_V2": 1.51571244976341e-11,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmnc1.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 2.941350476973629e-12,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmnc2.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 2.9412081507382073e-12,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmpc1.msky130_fd_pr__pfet_01v8.1overf",
+                "var_V2": 8.134111098967177e-14,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmpc2.msky130_fd_pr__pfet_01v8.1overf",
+                "var_V2": 8.13388134710044e-14,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xcmp.xm_pinp.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 7.144484546471544e-14,
+                "mechanism": "flicker"
+              },
+              {
+                "name": "m.xmod.xcmp.xm_pinn.msky130_fd_pr__nfet_01v8.1overf",
+                "var_V2": 7.143213369362287e-14,
+                "mechanism": "flicker"
+              }
+            ]
+          },
+          "th_fold": {
+            "listed_V2": 1.6249819738632382e-08,
+            "by_group_V2": {
+              "ota2": 1.564807928146048e-08,
+              "int2_switches": 6.00809444720334e-10,
+              "comparator": 9.310124515694206e-13
+            },
+            "shared_bias_leaves_V2": {},
+            "smallest_listed_leaf_V2": 2.125295600506999e-15,
+            "leaf_count": 160,
+            "loudest": [
+              {
+                "name": "m.xmod.xi2.xota.xm1.msky130_fd_pr__nfet_01v8.id",
+                "var_V2": 2.9408879127672564e-09,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xm2.msky130_fd_pr__nfet_01v8.id",
+                "var_V2": 2.940882934276918e-09,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmn1.msky130_fd_pr__nfet_01v8.id",
+                "var_V2": 2.6258542770345753e-09,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmn2.msky130_fd_pr__nfet_01v8.id",
+                "var_V2": 2.625807714001259e-09,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmp1.msky130_fd_pr__pfet_01v8.id",
+                "var_V2": 2.0929630276351136e-09,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmp2.msky130_fd_pr__pfet_01v8.id",
+                "var_V2": 2.092948293098448e-09,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmpc1.msky130_fd_pr__pfet_01v8.id",
+                "var_V2": 9.979270201983837e-11,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "m.xmod.xi2.xota.xmpc2.msky130_fd_pr__pfet_01v8.id",
+                "var_V2": 9.979190535597775e-11,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "r.xmod.xi2.xci_n.rs1_thermal",
+                "var_V2": 7.285593609763514e-11,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "r.xmod.xi2.xci_p.rs1_thermal",
+                "var_V2": 7.285432673639533e-11,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "m.xmod.xi2.xstr_p.msky130_fd_pr__nfet_01v8_lvt.id",
+                "var_V2": 6.75522387319254e-11,
+                "mechanism": "thermal"
+              },
+              {
+                "name": "m.xmod.xi2.xstr_n.msky130_fd_pr__nfet_01v8_lvt.id",
+                "var_V2": 6.698180949846483e-11,
+                "mechanism": "thermal"
+              }
+            ]
+          }
+        }
+      },
+      "aperture": {
+        "phi2_loaded_widths": {
+          "phi2_half": {
+            "pulses_s": [
+              9.642288315570471e-08,
+              9.642429977526024e-08,
+              9.642646948849028e-08
+            ],
+            "width_s": 9.642455080648507e-08,
+            "cycle_s": 1.953125e-07
+          },
+          "phi2_cond": {
+            "pulses_s": [
+              9.636393461945804e-08,
+              9.636788312899804e-08,
+              9.636875262840716e-08
+            ],
+            "width_s": 9.636685679228775e-08,
+            "cycle_s": 1.953125e-07
+          }
+        },
+        "nominal_phase_s": 9.765625e-08,
+        "tau_cl_mean_s": 4.569061597794423e-09,
+        "static_integral_over_count_bound": 0.008721171797153758,
+        "bound_class": "any mixture of single-pole responses with the measured flat density and power (loop_model.aperture_over_count_mixture_bound); a model bound, not a measurement of the OTA's loaded response"
+      },
+      "shared_bias_cross_term_bound": {
+        "flicker_V2": 4.1655100166376927e-22,
+        "thermal_V2": 1.3549960481534602e-12
+      },
+      "grade": {
+        "flicker_V2": 1.132761322562125e-08,
+        "flicker_line_V2": 1.43e-10,
+        "flicker_margin_db": -18.98802374416112,
+        "flicker_lower_V2": 1.1199775328337064e-08,
+        "flicker_upper_V2": 1.1457464318138677e-08,
+        "flicker_verdict": "fail",
+        "flicker_stage1_V2": 1.1324971610464576e-08,
+        "flicker_stage2_V2": 2.6416151566747238e-12,
+        "flicker_with_cross_term_bound_V2": 1.1327613225621668e-08,
+        "thermal_V2": 5.537495328162185e-10,
+        "thermal_line_V2": 4.5e-10,
+        "thermal_margin_db": -0.9010085905321088,
+        "thermal_lower_V2": 2.3575398376646252e-11,
+        "thermal_upper_V2": 1.0934171819169195e-09,
+        "thermal_verdict": "unresolved",
+        "thermal_stage1_V2": 5.533175381915041e-10,
+        "thermal_stage2_V2": 4.319946247144609e-13,
+        "thermal_with_cross_term_bound_V2": 5.55104528864372e-10,
+        "thermal_static_integral_over_count_bound_V2": 4.829344808283875e-12
+      },
+      "archive_link_stage1": {
+        "flicker_V2": 1.1623251485662664e-08,
+        "thermal_V2": 5.774420845453997e-10
+      },
+      "p_ana_W": 0.0007682897783341226
+    }
+  },
+  "pass": false,
+  "leaves_out": [
+    "the clocked path is the linear sampled-data loop with drawn coefficients, not extracted from the transistor-level converter: no transistor-level transient-noise or perturbation run confirms the STF or the second-stage shaping at the assembled bias",
+    "where the noise above fs/2 sits: the images' densities are not read, so the folded term is bracketed (method.fold) and the amplifier thermal verdict is unresolved wherever the line falls inside that bracket. The measurement that settles it: the thermal and flicker density integrated over each image band [k*fs - BW, k*fs + BW]",
+    "the loaded response beyond a single-pole mixture: the aperture bound is a model bound; settling it needs a transistor-level step or transient-noise run of the loaded phase",
+    "the shared-bias cross term is an upper bound on its magnitude: path signs are not measured",
+    "large-signal operation: the static phi2 read is small-signal about one operating point, so slew-limited phases and signal-dependent transconductance are not in it",
+    "mismatch: nominal grid, no Monte Carlo, so a tail or bias device's noise stays common-mode inside an OTA; mismatch would let part of it reach the differential output",
+    "reference and bias noise at the boundary (DR-005: ideal and noiseless), clock jitter, comparator and clkgen noise graded here only as they appear at the two Ci probes",
+    "layout parasitics (DR-001 item 4, post-layout)"
+  ],
+  "scope": "nominal only: tt/1.800V/27C, run locally; not the DR-002 grid and no other process, supply or temperature is graded"
+}

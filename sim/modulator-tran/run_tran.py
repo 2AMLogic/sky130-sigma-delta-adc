@@ -9,12 +9,12 @@ See README.md. Submits request.json (DR-002 anchor set, 7 points) through
     python3 -I sim/modulator-tran/run_tran.py --record   # write record.json + samples/
 
 A completed run is saved under .partials/, so --record can be run later without
-re-simulating. A run requested in this invocation is NEVER served from
-.partials/: a failed submit must not be reported as a result (issue #94's rule,
-as in run_settling.py and run_ci.py).
+re-simulating. --resume always asks klt to finish the outstanding shards.
 """
 import argparse
+import hashlib
 import json
+import math
 import pathlib
 import sys
 import tempfile
@@ -68,7 +68,30 @@ NETLISTS = {
 
 
 def shas():
-    return sc.shas(HERE / B.REQUEST, HERE / B.DECK)
+    """What a result is bound to: request, deck and the included netlists."""
+    return {**sc.shas(HERE / B.REQUEST, HERE / B.DECK),
+            **{k: sha256(REPO / v) for k, v in NETLISTS.items()}}
+
+
+def identity_problems(rep, pin, submitted):
+    return sc.report_identity_problems(rep, {v: submitted[k] for k, v in NETLISTS.items()},
+                                       pin, deck_sha256=submitted["deck_sha256"])
+
+
+def identity_matches(rep, pin, submitted):
+    bad = identity_problems(rep, pin, submitted)
+    if bad:
+        print(f"REFUSE: report identity: {'; '.join(bad)}", file=sys.stderr)
+    return not bad
+
+
+def nominal_request(parent):
+    """Use the parent's nominal anchor, including its swept clock supply."""
+    corners = parent["corners"]
+    units = [u for u in corners["units"] if sc.corner_key(u) == NOMINAL]
+    if len(units) != 1 or units[0]["supply_v"] != {"vdda": 1.8, "vclk": 1.8}:
+        raise ValueError(f"the parent must have one nominal unit {NOMINAL} with vclk=1.8 V")
+    return {**parent, "backend": "local", "corners": {**corners, "units": units}}
 
 
 def corner_slug(c):
@@ -322,11 +345,11 @@ def batch_job_ids(rep_env):
     if ids:
         return list(ids)
     if remote.get("fleet"):
-        return [f.get("job_id") for f in remote["fleet"]]
+        return [f["job_id"] for f in remote["fleet"] if f and f.get("job_id")]
     return [remote["job_id"]] if remote.get("job_id") else []
 
 
-def build_record(results, stamp, pin, rep_env, window_s, provenance=None):
+def build_record(results, stamp, pin, rep_env, window_s, provenance=None, *, identity=None):
     corners = results["corners"]
     worst_p = max((c["p_ana"], cid) for cid, c in corners.items())
     worst_o1 = max((c["o1_swing_pp"], cid) for cid, c in corners.items())
@@ -369,7 +392,7 @@ def build_record(results, stamp, pin, rep_env, window_s, provenance=None):
             "p_ana_definition": (
                 "Time-weighted mean over the recorded clocks of the power "
                 "delivered by the VDDA source plus the two reference sources. "
-                "The 5 uA bias current is drawn from vdda, so it is inside the "
+                f"The {B.IBIAS_UA} uA bias current is drawn from vdda, so it is inside the "
                 "VDDA term. The vcm source is reported as p_vcm and is NOT in "
                 "this sum."),
             "swing_max_Vpp": B.SWING_MAX_VPP,
@@ -396,7 +419,7 @@ def build_record(results, stamp, pin, rep_env, window_s, provenance=None):
         },
         "boundary": {
             "vcm_V": 0.9, "vrefp_V": 1.5, "vrefn_V": 0.3,
-            "vref_differential_V": mk.VREF_DIFF_V, "ibias_uA": 5,
+            "vref_differential_V": mk.VREF_DIFF_V, "ibias_uA": B.IBIAS_UA,
             "note": ("DR-005: the reference, vcm and bias are ideal inputs at "
                      "the boundary. vcm is held at 0.9 V on every corner and "
                      "does not track Vdda, as in the other transistor-level "
@@ -417,8 +440,7 @@ def build_record(results, stamp, pin, rep_env, window_s, provenance=None):
         "engine_host": rep_env.get("engine_host"),
         "remote": rep_env.get("remote"),
         "batch_job_ids": batch_job_ids(rep_env),
-        **{k: sha256(REPO / v) for k, v in NETLISTS.items()},
-        **shas(),
+        **(identity if identity is not None else shas()),
         "samples": results["samples_index"],
         "corners": corners,
         "summary": {
@@ -451,15 +473,14 @@ def dump_samples(s):
 
 
 def write_samples(samples, outdir):
-    outdir.mkdir(parents=True, exist_ok=True)
+    outdir.mkdir(parents=True, exist_ok=False)
     index = {}
     for cid, s in sorted(samples.items()):
         name = f"{corner_slug(s_corner(s))}.json"
         path = outdir / name
         path.write_text(dump_samples(s))
-        # the index is repo-relative and names the bench's own samples
-        # directory (samples/ for the short bench, samples-long/ for the
-        # long bench -- record-long.json must never point into samples/)
+        # Paths are relative to the record's directory. Each run owns its
+        # sample directory for as long as the record indexes those bytes.
         index[cid] = {"file": f"{outdir.name}/{name}", "sha256": sha256(path),
                       "n_clocks": s["n_clocks"]}
     return index
@@ -470,12 +491,180 @@ def s_corner(s):
             "temperature_c": s["temperature_c"]}
 
 
+NOMINAL = ("tt", 1.8, 27)
+
+
+def bench_limits():
+    return {m["name"]: m["limits"] for m in mk.scalar_measurements(B.N_REC) if "limits" in m}
+
+
+def limits_match(measurements, *, source):
+    """The requested and reported limits must be exactly the bench limits."""
+    limited = [m for m in measurements if m.get("limits") is not None]
+    actual = {m["name"]: m["limits"] for m in limited}
+    expected = bench_limits()
+    if actual != expected or len(limited) != len(expected):
+        print(f"REFUSE: {source} measurement limits differ from the bench limits",
+              file=sys.stderr)
+        return False
+    return True
+
+
+def grades_match(corners):
+    """Validate each corner's limited measurements using their finite values."""
+    expected = bench_limits()
+    for cid, corner in corners.items():
+        for name, limits in expected.items():
+            value = corner.get(name)
+            if value is None or not math.isfinite(value):
+                print(f"REFUSE: {cid}: no finite value for {name}", file=sys.stderr)
+                return False
+            passed = limits.get("min", -math.inf) <= value <= limits.get("max", math.inf)
+            if corner.get("measurement_status", {}).get(name) != ("pass" if passed else "fail") or (
+                corner["status"] == "pass" and not passed
+            ):
+                print(f"REFUSE: {cid}: {name} grade conflicts with its value and limits",
+                      file=sys.stderr)
+                return False
+    return True
+
+
+def record_gates(corners, samples, measurements, window_s):
+    """Admission rules shared by nominal, fresh anchor and cached anchor runs."""
+    if samples.keys() != corners.keys():
+        print("REFUSE: sample and scalar corner identities differ", file=sys.stderr)
+        return False
+    for cid, sample in samples.items():
+        if (sample.get("corner_id") != cid
+                or sc.corner_key(s_corner(sample)) != sc.corner_key(corners[cid])
+                or sample.get("n_clocks") != B.N_REC):
+            print(f"REFUSE: {cid}: samples do not belong to this corner or record length",
+                  file=sys.stderr)
+            return False
+    return (limits_match(measurements, source="report")
+            and scalars_present(corners) and grades_match(corners)
+            and samples_present(samples, n_rec=B.N_REC)
+            and clock_ran_at_fs(corners, n_rec=B.N_REC)
+            and power_routes_agree(corners, window_s))
+
+
+def anchor_units_complete(units):
+    """Check the anchor identities and the clock supply swept with VDDA."""
+    if not sc.anchors_complete([sc.corner_key(c) for c in units]):
+        return False
+    if any(c["supply_v"] != {"vdda": c["supply_v"]["vdda"], "vclk": c["supply_v"]["vdda"]}
+           for c in units):
+        print("REFUSE: vclk must match vdda at every anchor", file=sys.stderr)
+        return False
+    return True
+
+
+def output_available(out, sdir):
+    if out.exists() or sdir.exists():
+        print(f"REFUSE: {out.name} or {sdir.name}/ exists; records and samples are append-only "
+              "(use --record-name)", file=sys.stderr)
+        return False
+    return True
+
+
+def output_paths(record_name, probe):
+    default_record = B.RECORD_NAME.replace(".json", "-tt.json") if probe else B.RECORD_NAME
+    default_samples = f"{B.SAMPLES_DIR}-tt" if probe else B.SAMPLES_DIR
+    out = HERE / (record_name or default_record)
+    sdir = out.with_name(default_samples if out.name == default_record else f"samples-{out.stem}")
+    return out, sdir
+
+
+def run_nominal(pin, pdk_root, submitted, out=None, sdir=None):
+    """Run one local corner and retain the submitted request with its report."""
+    if out is not None and not output_available(out, sdir):
+        return 2
+    request_path = HERE / B.REQUEST
+    parent = request_path.read_bytes()
+    if hashlib.sha256(parent).hexdigest() != submitted["request_sha256"]:
+        print("REFUSE: the parent request changed before the nominal run", file=sys.stderr)
+        return 1
+    try:
+        request = nominal_request(json.loads(parent))
+    except ValueError as e:
+        print(f"REFUSE: {e}", file=sys.stderr)
+        return 1
+    if not limits_match(request["measurements"], source="nominal request"):
+        return 1
+    probe_text = json.dumps(request)
+    tag = f"{B.TAG}-tt"
+    artifacts = None
+    if out is not None:
+        ARTIFACTS.mkdir(exist_ok=True)
+        artifacts = pathlib.Path(tempfile.mkdtemp(prefix=f"{tag}-", dir=ARTIFACTS))
+    with tempfile.TemporaryDirectory(prefix="modulator-tran-probe-") as tmp:
+        res = run_klt(request_path, True, tmp, tag, None, keys=KEYS, artifacts_dir=artifacts,
+                      probe_text=probe_text, pdk_root=pdk_root)
+    if res is None:
+        print("REFUSE: no usable nominal report", file=sys.stderr)
+        return 1
+    rep, _ = res
+    if shas() != submitted:
+        print("REFUSE: the circuit, deck or request changed during the nominal run", file=sys.stderr)
+        return 1
+    if not identity_matches(rep, pin, submitted):
+        return 1
+    fields = ("process", "supply_v", "temperature_c")
+    ids = [{k: c.get(k) for k in fields} for c in rep["corners"]]
+    if ids != request["corners"]["units"]:
+        print(f"REFUSE: want exactly the nominal unit {request['corners']['units']}, got {ids}",
+              file=sys.stderr)
+        return 1
+    corners, samples = extract(rep, rec_clocks=B.REC_CLOCKS)
+    if out is None:
+        cid = next(iter(corners))
+        print(json.dumps({"corner": corners[cid],
+                          "first_8_clocks": {k: samples[cid][k][:8]
+                                             for k in ("bs_v", "y", "o1d_v", "o2d_v")}},
+                         indent=2))
+        return 0
+    window_s = B.N_REC * B.TPER
+    if not record_gates(corners, samples, rep.get("measurements", []), window_s):
+        return 1
+    request_artifact = artifacts / f"request-{tag}.json"
+    report_artifact = artifacts / f"report-{tag}.json"
+    executed_sha = hashlib.sha256(probe_text.encode()).hexdigest()
+    try:
+        report_bytes = report_artifact.read_bytes()
+        artifacts_match = sha256(request_artifact) == executed_sha and json.loads(report_bytes) == rep
+    except (OSError, ValueError):
+        artifacts_match = False
+    if not artifacts_match:
+        print("REFUSE: the captured request and report do not match the nominal run",
+              file=sys.stderr)
+        return 1
+    report_sha = hashlib.sha256(report_bytes).hexdigest()
+    index = write_samples(samples, sdir)
+    rec = build_record({"corners": corners, "samples_index": index}, pin["sources_stamp"], pin,
+                       rep["environment"], window_s, rep["provenance"], identity=submitted)
+    rec["corner_set"] = {
+        "name": "nominal only", "points": 1,
+        "subset_statement": (
+            "tt/1.800V/27C only, run locally as a single corner. It is NOT the DR-002 "
+            "anchor set and grades no other process, supply or temperature."),
+        "anchors": [{"process": "tt", "vdda_v": 1.8, "temperature_c": 27}],
+    }
+    rec["limits"]["row_12_coverage"] = "Row 12 is not covered: one supply only."
+    rec["grid_request_sha256"] = rec.pop("request_sha256")
+    rec["executed_request_sha256"] = executed_sha
+    rec["report_sha256"] = report_sha
+    with out.open("x") as f:
+        f.write(json.dumps(rec, indent=2) + "\n")
+    print(f"wrote {out.name} and {sdir.name}/: pass={rec['pass']}")
+    return 0 if rec["pass"] else 1
+
+
 def main():
     global B
     ap = argparse.ArgumentParser()
     ap.add_argument("--pdk-root")
     ap.add_argument("--probe", action="store_true",
-                    help="one tt/27C/1.8V corner, run locally, no record")
+                    help="one tt/27C/1.8V corner, run locally; add --long --record to save it")
     ap.add_argument("--long", action="store_true",
                     help="the long-record bench (DR-001 corrigendum 01, issue "
                          "#290): request_long.json, %d recorded clocks, "
@@ -491,67 +680,85 @@ def main():
     ap.add_argument("--record-name", default=None,
                     help="record file name override (default: the bench's "
                          "own -- record.json, or record-long.json with --long)")
+    ap.add_argument("--ibias-total-ua", type=int, choices=(mk.IBIAS_UA, mk.IBIAS_NEW_UA),
+                    default=mk.IBIAS_UA,
+                    help="shared bias current; %d (DR-005 corrigendum 02) requires --long "
+                         "and uses its own request, samples and record" % mk.IBIAS_NEW_UA)
     a = ap.parse_args()
     B = mk.LONG if a.long else mk
-    record_name = a.record_name or B.RECORD_NAME
+    if a.ibias_total_ua != mk.IBIAS_UA:
+        if not a.long:
+            ap.error("--ibias-total-ua other than %d requires --long" % mk.IBIAS_UA)
+        B = mk.LONG_IB10
+    if a.probe and a.record and not a.long:
+        ap.error("--probe --record requires --long")
 
-    pin = json.load(open(REPO / "sim/pdk.json"))
+    pin = json.loads((REPO / "sim/pdk.json").read_text())
     root, stamp = require_pinned_stamp(pin, a.pdk_root)
-    out = HERE / record_name
-    if a.record and out.exists():
-        print(f"REFUSE: {out.name} exists; records are append-only "
-              "(use --record-name)", file=sys.stderr)
+    submitted = shas()
+    if a.probe:
+        if not a.record:
+            return run_nominal(pin, root, submitted)
+        out, sdir = output_paths(a.record_name, probe=True)
+        return run_nominal(pin, root, submitted, out, sdir)
+
+    out, sdir = output_paths(a.record_name, probe=False)
+    if a.record and not output_available(out, sdir):
         return 2
 
-    saved = None
-    if a.record:
-        saved = sc.load_partial(PARTIALS / f"{B.TAG}.json", shas())
+    parent = (HERE / B.REQUEST).read_bytes()
+    if hashlib.sha256(parent).hexdigest() != submitted["request_sha256"]:
+        print("REFUSE: the anchor request changed before the run", file=sys.stderr)
+        return 1
+    request = json.loads(parent)
+    if not (anchor_units_complete(request["corners"]["units"])
+            and limits_match(request["measurements"], source="anchor request")):
+        return 1
 
-    if saved is None:
-        if a.probe:
-            tmp = pathlib.Path(tempfile.mkdtemp(prefix="modulator-tran-probe-"))
-        else:
-            tmp = SCRATCH
-            tmp.mkdir(parents=True, exist_ok=True)
-        res = run_klt(HERE / B.REQUEST, a.probe, tmp, B.TAG,
-                      HERE / f"probe_{B.REQUEST}", keys=KEYS,
-                      artifacts_dir=None if a.probe else ARTIFACTS,
-                      resume=a.resume and not a.probe)
+    submitted["pdk_sources_stamp"] = stamp
+    saved = None
+    if a.record and not a.resume:
+        saved = sc.load_partial(PARTIALS / f"{B.TAG}.json", submitted)
+
+    fresh = saved is None
+    if fresh:
+        SCRATCH.mkdir(parents=True, exist_ok=True)
+        res = run_klt(HERE / B.REQUEST, False, SCRATCH, B.TAG, None, keys=KEYS,
+                      artifacts_dir=ARTIFACTS, resume=a.resume)
         if res is None:
             print(f"REFUSE: no usable report (see .artifacts/klt-{B.TAG}.stderr.txt); "
                   "not falling back to a local grid or to .partials/",
                   file=sys.stderr)
             return 1
         rep, _ = res
+        if {**shas(), "pdk_sources_stamp": stamp} != submitted:
+            print("REFUSE: the circuit, deck or request changed during the transient run",
+                  file=sys.stderr)
+            return 1
+        if not (identity_matches(rep, pin, submitted)
+                and anchor_units_complete(rep["corners"])
+                and limits_match(rep.get("measurements", []), source="report")):
+            return 1
         corners, samples = extract(rep, rec_clocks=B.REC_CLOCKS)
-        if a.probe:
-            cid = next(iter(corners))
-            print(json.dumps({"corner": corners[cid],
-                              "first_8_clocks": {
-                                  "bs_v": samples[cid]["bs_v"][:8],
-                                  "y": samples[cid]["y"][:8],
-                                  "o1d_v": samples[cid]["o1d_v"][:8],
-                                  "o2d_v": samples[cid]["o2d_v"][:8]}},
-                             indent=2))
-            return 0
+        if len(corners) != len(rep["corners"]):
+            print("REFUSE: duplicate report corner IDs", file=sys.stderr)
+            return 1
         saved = {"corners": corners, "samples": samples,
                  "environment": rep.get("environment", {}),
                  "provenance": rep.get("provenance", {}),
                  "staged_request_sha256": staged_request_hashes(B.TAG),
                  "measurement_rollup": [m for m in rep.get("measurements", [])
                                         if m["name"] in KEYS],
-                 **shas()}
-        sc.save_partial(PARTIALS / f"{B.TAG}.json", saved)
-
+                 **submitted}
+    elif not identity_matches(saved, pin, submitted):
+        return 1
     corners, samples = saved["corners"], saved["samples"]
     window_s = B.N_REC * B.TPER
-    gates = (anchors_complete(corners)
-             and scalars_present(corners)
-             and samples_present(samples, n_rec=B.N_REC)
-             and clock_ran_at_fs(corners, n_rec=B.N_REC)
-             and power_routes_agree(corners, window_s))
-    if not gates:
+    if not (anchor_units_complete(list(corners.values()))
+            and record_gates(corners, samples, saved.get("measurement_rollup", []), window_s)):
         return 1
+    if fresh:
+        sc.save_partial(PARTIALS / f"{B.TAG}.json", saved)
     print(json.dumps({cid: {"status": c["status"], "p_ana_W": c["p_ana"],
                             "o1_swing_pp_V": c["o1_swing_pp"],
                             "o2_swing_pp_V": c["o2_swing_pp"],
@@ -563,16 +770,17 @@ def main():
               "re-run with --record to write the record")
         return 0
 
-    index = write_samples(samples, HERE / B.SAMPLES_DIR)
+    index = write_samples(samples, sdir)
     rec = build_record({"corners": corners, "samples_index": index,
                         "staged_request_sha256":
                             saved.get("staged_request_sha256")
                             or staged_request_hashes(B.TAG)},
                        stamp, pin, saved["environment"], window_s,
-                       saved.get("provenance"))
+                       saved.get("provenance"), identity=submitted)
     rec["measurement_rollup"] = saved.get("measurement_rollup", [])
-    out.write_text(json.dumps(rec, indent=2) + "\n")
-    print(f"wrote {out.name}: pass={rec['pass']} "
+    with out.open("x") as f:
+        f.write(json.dumps(rec, indent=2) + "\n")
+    print(f"wrote {out.name} and {sdir.name}/: pass={rec['pass']} "
           f"({rec['summary']['pass']}/{rec['summary']['corner_count']} anchors)")
     return 0 if rec["pass"] else 1
 

@@ -30,11 +30,12 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
 import runner_test_common as rtc                                    # noqa: E402
-from runner_test_common import CORNER_IDS                           # noqa: E402
 
 RUNNER = rtc.load_runner("run_settling_under_test", HERE / "run_settling.py")
 SC = sys.modules["settling_common"]   # put on sys.path by run_settling.py above
 KEYS, GRID_POINTS = SC.KEYS, SC.GRID_POINTS
+CORNER_IDS = tuple(f"{p}/{v:.3f}V/{t:g}C" for p, v, t in SC.grid_corner_keys())
+NOMINAL_ID = "tt/1.800V/27C"
 
 
 def measured_corners(n=GRID_POINTS, status="pass", err_phase=1.2e-5):
@@ -49,8 +50,25 @@ def measured_corners(n=GRID_POINTS, status="pass", err_phase=1.2e-5):
     return out
 
 
-def report(status="pass", job="job-0001"):
-    return rtc.report(status, job, engine_version="ngspice-44")
+def report(v, corners=None, status="pass", job="job-0001", ibias_ua=5):
+    corners = measured_corners() if corners is None else corners
+    name = f"integrator_settling_{v}.cir"
+    deck = (HERE / name).read_bytes().replace(b"ibias 5", f"ibias {ibias_ua:g}".encode())
+    hashes = RUNNER.shas(v)
+    rep = rtc.report(status, job, engine_version="ngspice-44",
+                     netlist_sha256=hashlib.sha256(deck).hexdigest(),
+                     netlist_closure=[{"path": path, "sha256": hashes[k]}
+                                      for k, path in RUNNER.NETLISTS.items()])
+    rep["provenance"] = {"klt_version": "fixture",
+                         "pdk": {"name": rtc.PIN["variant"], "version": rtc.PIN["sources_stamp"]}}
+    rep["corners"] = []
+    for cid in corners:
+        proc, supply, temp = cid.split("/")
+        rep["corners"].append({
+            "corner_id": cid, "process": proc, "supply_v": {"vdda": float(supply.rstrip("V"))},
+            "temperature_c": float(temp.rstrip("C")),
+        })
+    return rep
 
 
 class RunnerCase(rtc.RunnerCase):
@@ -75,6 +93,13 @@ class RunnerCase(rtc.RunnerCase):
         s["worst_err_phase"] = [1.2e-5, CORNER_IDS[0]]
         return s
 
+    def shas(self, v, **kw):
+        return {**super().shas(v, **kw), "pdk_sources_stamp": rtc.PIN["sources_stamp"]}
+
+    def partial_body(self, v, corners, passed):
+        rep = report(v, corners, status="pass" if passed else "fail")
+        return {**super().partial_body(v, corners, passed), **RUNNER.report_fields(rep)}
+
 
 class FailedSubmitIsNotServedFromPartials(rtc.FailedSubmitRefusalTests, RunnerCase):
     REQUESTED = "int1"
@@ -98,7 +123,7 @@ class NonRequestedVariantReuseIsUnchanged(RunnerCase):
         saved = self.write_partial("int1")
 
         rc, out, err = self.run_main(
-            ["--variant", "int2"], {"int2": (report(), measured_corners())})
+            ["--variant", "int2"], {"int2": (report("int2"), measured_corners())})
 
         self.assertEqual(rc, 0, f"stdout={out!r} stderr={err!r}")
         self.assertIn("int1: reusing .partials/int1.json", out)
@@ -113,7 +138,7 @@ class NonRequestedVariantReuseIsUnchanged(RunnerCase):
         self.write_partial("int1", stale=True)
 
         rc, out, err = self.run_main(
-            ["--variant", "int2"], {"int2": (report(), measured_corners())})
+            ["--variant", "int2"], {"int2": (report("int2"), measured_corners())})
 
         self.assertEqual(rc, 1)
         self.assertIn("ignoring stale .partials/int1.json", err)
@@ -126,7 +151,7 @@ class NonRequestedVariantReuseIsUnchanged(RunnerCase):
         self.write_partial("int1", corners=dead)
 
         rc, out, err = self.run_main(
-            ["--variant", "int2", "--record"], {"int2": (report(), measured_corners())})
+            ["--variant", "int2", "--record"], {"int2": (report("int2"), measured_corners())})
 
         self.assertEqual(rc, 1)
         self.assertIn("returned no err_phase", err)
@@ -150,10 +175,10 @@ class Probe(RunnerCase):
         self.assertIn("REFUSE: no result for the int2 probe", err)
 
     def test_successful_probe_is_unaffected(self):
-        one = measured_corners(n=1)
+        one = {NOMINAL_ID: measured_corners(n=1)[CORNER_IDS[0]]}
 
         rc, out, err = self.run_main(
-            ["--probe", "int1"], {"int1": (report(), one)})
+            ["--probe", "int1"], {"int1": (report("int1", one), one)})
 
         self.assertEqual(rc, 0, f"stderr={err!r}")
         self.assertIn(json.dumps(one, indent=2), out, "the probe prints its own corners")
@@ -166,8 +191,9 @@ class AssembledBias(RunnerCase):
     def test_grid_and_probe_stamp_the_bias_in_the_deck_and_record(self):
         for v in self.VARIANTS:
             self.write_partial(v)
-        one = measured_corners(n=1, status="fail", err_phase=0.02)
-        submits = {f"{v}-2.5uA": (report(status="fail"), one) for v in self.VARIANTS}
+        one = {NOMINAL_ID: measured_corners(n=1, status="fail", err_phase=0.02)[CORNER_IDS[0]]}
+        submits = {f"{v}-2.5uA": (report(v, one, status="fail", ibias_ua=2.5), one)
+                   for v in self.VARIANTS}
         rc, _, err = self.run_main(["--ibias-ua", "2.5", "--probe", "both", "--record"], submits)
         self.assertEqual(rc, 1, err)
         rec = self.record()
@@ -182,11 +208,75 @@ class AssembledBias(RunnerCase):
 
     def test_five_microamp_partial_cannot_supply_half_bias_grid(self):
         self.write_partial("int1")
-        submits = {"int2-2.5uA": (report(), measured_corners())}
+        submits = {"int2-2.5uA": (report("int2", ibias_ua=2.5), measured_corners())}
         rc, _, err = self.run_main(["--ibias-ua", "2.5", "--variant", "int2", "--record"], submits)
         self.assertEqual(rc, 1)
         self.assertIn("no result for int1", err)
         self.assertNoRecord()
+
+
+class SingleStageReplay(RunnerCase):
+    def replay(self):
+        self.work.mkdir(exist_ok=True)
+        rc, _, err = self.run_main(["--record", "--record-stage", "int2"], {})
+        self.assertEqual(self.calls, [], "single-stage replay must never launch a grid")
+        self.assertEqual(rc, 1, err)  # single-stage evidence is never a pass
+        return err
+
+    def update_partial(self, saved):
+        (self.partials / "int2.json").write_text(json.dumps(saved))
+
+    def test_completed_stage_is_recorded_with_its_execution_identity(self):
+        saved = self.write_partial("int2")
+        self.replay()
+        rec = self.record()
+        self.assertFalse(rec["pass"])
+        self.assertEqual(rec["missing_stages"], ["int1"])
+        self.assertEqual(rec["pdk_sources_stamp"], rtc.PIN["sources_stamp"])
+        self.assertEqual(rec["variants"]["int2"], {**saved, "summary": {
+            **saved["summary"], "err_phase_misses": []}})
+
+    def test_partial_under_another_pdk_pin_is_not_replayed(self):
+        saved = self.write_partial("int2")
+        saved["pdk_sources_stamp"] = "open_pdks old"
+        self.update_partial(saved)
+        self.assertIn("ignoring stale", self.replay())
+        self.assertNoRecord()
+
+    def test_matching_cache_key_cannot_override_report_or_worker_pdk(self):
+        for source in ("report", "worker"):
+            with self.subTest(source=source):
+                saved = self.write_partial("int2")
+                if source == "report":
+                    saved["provenance"]["pdk"]["version"] = "open_pdks old"
+                else:
+                    saved["remote"] = {"fleet": [{"job_id": "old-worker",
+                                                   "worker_environment": {"pdk": {
+                                                       "variant": rtc.PIN["variant"],
+                                                       "stamp_text": "open_pdks old"}}}]}
+                self.update_partial(saved)
+                self.assertIn("PDK:", self.replay())
+                self.assertNoRecord()
+
+    def test_same_count_substitution_is_refused_on_replay(self):
+        saved = self.write_partial("int2")
+        row = saved["corners"].pop(NOMINAL_ID)
+        saved["corners"]["tt/1.700V/27C"] = row
+        for identity in saved["corner_identities"]:
+            if identity[0] == NOMINAL_ID:
+                identity[:] = ["tt/1.700V/27C", "tt", 1.7, 27]
+        self.update_partial(saved)
+        self.assertIn("45 requested corners", self.replay())
+        self.assertNoRecord()
+
+    def test_duplicate_report_corner_is_not_cached(self):
+        corners = measured_corners()
+        rep = report("int2", corners)
+        rep["corners"][-1] = rep["corners"][0]
+        rc, _, err = self.run_main(["--variant", "int2"], {"int2": (rep, corners)})
+        self.assertEqual(rc, 1)
+        self.assertIn("45 requested corners", err)
+        self.assertFalse((self.partials / "int2.json").exists())
 
 
 class CommittedRecordI129(unittest.TestCase):

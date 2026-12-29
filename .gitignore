@@ -11,7 +11,7 @@ __pycache__/
 # settling-bench scratch: per-variant partial results and the raw klt
 # report / batch receipt kept for debugging a failed or partial grid
 sim/*/.partials/
-sim/*/.artifacts/
+sim/*/.artifacts*/
 # probe scratch: single-corner request copies the runners write beside the
 # request file and delete again (left behind only if a probe crashes)
 sim/*/probe_request_*.json

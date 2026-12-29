@@ -10,7 +10,7 @@
 * top-level netlist already defines both subcircuits.
 *
 * Boundary (DR-005, all ideal): VCM 0.9 V, VREFP/VREFN 1.5/0.3 V (VREF =
-* 1.2 V differential), ibias 5 uA. VCM is held at 0.9 V on every corner, as
+* 1.2 V differential), ibias @IBIAS_UA@ uA. VCM is held at 0.9 V on every corner, as
 * the other transistor-level benches in this repo do; it does not track Vdda.
 *
 * Stimulus: a single coherent tone, @AMP@ V peak per side about VCM, so the
@@ -36,7 +36,7 @@ Vdda vdda 0 1.8
 Vvcm vcm 0 0.9
 Vrefp vrefp 0 1.5
 Vrefn vrefn 0 0.3
-Ibias vdda ibias 5u
+Ibias vdda ibias @IBIAS_UA@u
 Vclk clk 0 PULSE(0 1.8 @TCLK0@ 0.2n 0.2n @PW@ @TPER@)
 Vinp vinp 0 SIN(0.9 @AMP@ @FIN@ 0 0 0)
 Vinn vinn 0 SIN(0.9 @AMP@ @FIN@ 0 0 180)
@@ -52,6 +52,6 @@ Bpvdda pvdda 0 V='-v(vdda)*i(vdda)'
 Bpref  pref  0 V='-(v(vrefp)*i(vrefp)+v(vrefn)*i(vrefn))'
 Bpvcm  pvcm  0 V='-v(vcm)*i(vvcm)'
 * P_ana as spec row 13 is graded here: the VDDA rail (which already carries
-* the 5 uA bias current, since Ibias is fed from vdda) plus the reference
+* the @IBIAS_UA@ uA bias current, since Ibias is fed from vdda) plus the reference
 * current. The vcm source is reported separately and is NOT in this sum.
 Bpana  pana  0 V='v(pvdda)+v(pref)'
