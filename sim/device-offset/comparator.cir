@@ -1,0 +1,13 @@
+* Comparator input-null bench. The DUT's transistor cards are appended below.
+* One fully precharged latch decision for each constant trial input.
+Vdda vdda 0 1.8
+Vssa vssa 0 0
+Vdrive vid 0 0
+Bplus vinp 0 V='0.9 + 0.5*v(vid)'
+Bminus vinn 0 V='0.9 - 0.5*v(vid)'
+Vphase phase 0 PULSE(0 1 10n 0.2n 0.2n 97.45625n 195.3125n)
+Bclock clk 0 V='v(vdda)*v(phase)'
+* Equal ideal output loads isolate the comparator's own mismatch.
+Clp outp 0 5f
+Cln outn 0 5f
+.options reltol=1e-5 vntol=1e-8 abstol=1e-13

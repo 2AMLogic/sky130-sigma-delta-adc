@@ -141,6 +141,7 @@ CHECKS=(
   # geometry, and the gates that decide whether its record is written at
   # all (issue #127). Fixtures only: no fleet, no ngspice, no klt.
   ".|python3 -I -m unittest discover -s sim/comparator-decision -p 'test_*.py'"
+  ".|python3 -I -m unittest discover -s sim/device-offset -p 'test_*.py'"
   # The short full-modulator transient's record-admission gates (issue
   # #125): a partial grid, a missing measurement, a short per-clock sample
   # set, a clock that did not run at fs, or two power routes that

@@ -1,0 +1,11 @@
+* OTA DC input-null bench. The DUT's transistor cards are appended below.
+Vdda vdda 0 1.8
+Vssa vssa 0 0
+Vcm vcm 0 0.9
+Ibias vdda ibias 5u
+* Unity negative differential feedback. Exactly at V(outp,outn)=0 the
+* feedback correction vanishes, and the differential input equals Vdrive.
+Vdrive vid 0 0
+Bplus inp vcm V='0.5*(v(vid)-v(outp,outn))'
+Bminus inn vcm V='-0.5*(v(vid)-v(outp,outn))'
+.options reltol=1e-6 vntol=1e-9 abstol=1e-14
