@@ -58,8 +58,17 @@ are toolchain, not bench content, and the local single-corner probe runners
 `switch-probe/run_probe.py`, `integrator-ci/run_ci.py`) each need them.
 """
 import hashlib, json, math, pathlib, re, shutil, subprocess, sys, tempfile
+from itertools import product
 
-GRID_POINTS = 45  # DR-002 full grid: 5 process x 3 T x 3 Vdda
+# DR-002 full grid: 5 process x 3 T x 3 Vdda.
+GRID_PROCESSES = ("tt", "ss", "ff", "sf", "fs")
+GRID_SUPPLIES = (1.62, 1.80, 1.98)
+GRID_TEMPERATURES = (-40, 27, 125)
+GRID_POINTS = 45
+
+
+def grid_corner_keys():
+    return product(GRID_PROCESSES, GRID_SUPPLIES, GRID_TEMPERATURES)
 
 # DR-002 anchor set, for the runs the full grid is too expensive for (the short
 # full-modulator transient, Monte Carlo): 7 points, (process, Vdda, T_degC).
@@ -375,9 +384,9 @@ def request(deck, measurements, t_end=None, timeout_s=None, poll_timeout_s=None,
         "backend": "batch",
         "models": {"pdk": "sky130A", "lib": "libs.tech/ngspice/sky130.lib.spice"},
         "corners": {
-            "process": ["tt", "ss", "ff", "sf", "fs"],
-            "supply_v": {"vdda": [1.62, 1.80, 1.98]},
-            "temperature_c": [-40, 27, 125],
+            "process": list(GRID_PROCESSES),
+            "supply_v": {"vdda": list(GRID_SUPPLIES)},
+            "temperature_c": list(GRID_TEMPERATURES),
         },
         "analysis": analysis if analysis is not None
         else {"kind": "tran", "args": f"10p {t_end:.6g} 0 0.1n"},
@@ -425,7 +434,10 @@ def report_identity_problems(rep, netlists, pin, *, deck_sha256):
     if got != want:
         bad.append(f"PDK: report has {got}, pinned {want}")
     remote = env.get("remote") or {}
-    for job in remote.get("fleet") or [remote]:
+    for i, job in enumerate(remote.get("fleet") or [remote]):
+        if not isinstance(job, dict):
+            bad.append(f"missing fleet worker entry {i + 1} (lost shard)")
+            continue
         worker = (job.get("worker_environment") or {}).get("pdk") or {}
         if worker.get("stamp_text") is not None:
             got = (worker.get("variant"), worker["stamp_text"])
@@ -627,7 +639,7 @@ def anchors_complete(corner_keys, expected=len(ANCHOR_POINTS)):
 
 def submit_variant(run_klt_fn, request_path, tmp, tag, probe_path, *,
                    variant=None, probe=False, artifacts_dir=None,
-                   summarize_fn, shas, env_fields=None, status_line=False,
+                   summarize_fn, shas, env_fields=None, report_fields=None, status_line=False,
                    **run_klt_kw):
     """One variant's `klt sim` submission, assembled into its result dict.
 
@@ -642,7 +654,8 @@ def submit_variant(run_klt_fn, request_path, tmp, tag, probe_path, *,
     `summarize_fn(variant, corners)` sees. `status_line` prints the summary
     with the report status merged in, the settling benches' shape.
     `env_fields` derives extra result fields from the report's environment
-    block (the charge-injection bench's `monte_carlo_env`).
+    block (the charge-injection bench's `monte_carlo_env`). `report_fields`
+    can retain other report metadata needed to validate cached results.
     """
     v = tag if variant is None else variant
     res = run_klt_fn(request_path, probe, tmp, tag, probe_path,
@@ -658,7 +671,8 @@ def submit_variant(run_klt_fn, request_path, tmp, tag, probe_path, *,
               "pass": rep.get("status") == "pass",
               "ngspice": e.get("engine_version", "unknown"),
               "engine_host": e.get("engine_host"), "remote": e.get("remote"),
-              **(env_fields(e) if env_fields else {}), **shas}
+              **(env_fields(e) if env_fields else {}),
+              **(report_fields(rep) if report_fields else {}), **shas}
     line = {"status": rep.get("status"), **summary} if status_line else summary
     print(v, json.dumps(line, indent=2))
     return result
@@ -666,7 +680,7 @@ def submit_variant(run_klt_fn, request_path, tmp, tag, probe_path, *,
 
 def run_probe(variant, tmp, *, run_klt_fn, request_fn,
               probe_request_fn, tag_fn, summarize_fn, shas_fn,
-              env_fields=None, status_line=False, **run_klt_kw):
+              env_fields=None, report_fields=None, status_line=False, **run_klt_kw):
     """One local tt/27C/1.8V corner of one variant; None means refuse (exit 1).
 
     The single-variant `--probe` shape every runner shares: submit locally,
@@ -679,7 +693,7 @@ def run_probe(variant, tmp, *, run_klt_fn, request_fn,
     res = submit_variant(run_klt_fn, request_fn(variant), tmp, tag_fn(variant),
                          probe_request_fn(variant), variant=variant, probe=True,
                          summarize_fn=summarize_fn, shas=shas_fn(variant),
-                         env_fields=env_fields, status_line=status_line,
+                         env_fields=env_fields, report_fields=report_fields, status_line=status_line,
                          **run_klt_kw)
     if res is None:
         print(f"REFUSE: no result for the {variant} probe; nothing printed.",
@@ -691,7 +705,7 @@ def run_probe(variant, tmp, *, run_klt_fn, request_fn,
 def run_variant_set(want, run, tmp, *, run_klt_fn, artifacts_dir, request_fn,
                     probe_request_fn, tag_fn, partial_fn, shas_fn, summarize_fn,
                     reuse_label_fn=None, submit_kwargs_fn=None, usable_fn=None,
-                    env_fields=None, status_line=False):
+                    env_fields=None, report_fields=None, validate_fn=None, status_line=False):
     """The want-vs-run loop: reuse a partial, submit fresh, cache. -> results.
 
     For every variant in `want` that this invocation did not ask for (not in
@@ -709,12 +723,14 @@ def run_variant_set(want, run, tmp, *, run_klt_fn, artifacts_dir, request_fn,
     filename) the reuse line's label; `shas_fn` the hash gate;
     `summarize_fn(variant, corners)` the summary; and `submit_kwargs_fn(v)`
     any extra run_klt kwargs (keys, capacity_wait_s, hosts, outdir, resume).
+    `validate_fn(v, result)`, when given, admits both fresh and cached results
+    before they can participate in a record or be saved as a completed variant.
     """
     results = {}
     for v in want:
         if v not in run:
             saved = load_partial(partial_fn(v), shas_fn(v))
-            if saved:
+            if saved and (validate_fn is None or validate_fn(v, saved)):
                 label = partial_fn(v).name if reuse_label_fn is None else reuse_label_fn(v)
                 print(f"{v}: reusing {label} ({saved['summary']})")
                 results[v] = saved
@@ -722,9 +738,10 @@ def run_variant_set(want, run, tmp, *, run_klt_fn, artifacts_dir, request_fn,
         res = submit_variant(
             run_klt_fn, request_fn(v), tmp, tag_fn(v), probe_request_fn(v),
             variant=v, artifacts_dir=artifacts_dir, summarize_fn=summarize_fn,
-            shas=shas_fn(v), env_fields=env_fields, status_line=status_line,
+            shas=shas_fn(v), env_fields=env_fields, report_fields=report_fields,
+            status_line=status_line,
             **(submit_kwargs_fn(v) if submit_kwargs_fn else {}))
-        if res is None:
+        if res is None or (validate_fn is not None and not validate_fn(v, res)):
             continue
         results[v] = res
         if usable_fn is None or usable_fn(v, res["corners"]):

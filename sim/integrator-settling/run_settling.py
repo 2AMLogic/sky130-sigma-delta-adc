@@ -19,19 +19,65 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 from make_request import ERR_MAX, write_inputs
 import settling_common as sc
-from settling_common import (grid_complete, klt_version, measurements_present,
+from settling_common import (klt_version, measurements_present,
                              require_pinned_stamp, run_klt, sha256, summarize)
 
 VARIANTS = ("int1", "int2")
 PARTIALS = HERE / ".partials"      # per-variant results, gitignored (see README)
 ARTIFACTS = HERE / ".artifacts"    # raw klt report / batch receipt, gitignored
+NETLISTS = {
+    "integrator_netlist_sha256": "design/integrator/integrator.spice",
+    "ota_netlist_sha256": "design/ota/ota_fd.spice",
+}
 
 
 def shas(v, directory=None):
     directory = directory or HERE
     return {**sc.shas(directory / f"request_{v}.json", directory / f"integrator_settling_{v}.cir"),
-            "integrator_netlist_sha256": sha256(REPO / "design/integrator/integrator.spice"),
-            "ota_netlist_sha256": sha256(REPO / "design/ota/ota_fd.spice")}
+            **{k: sha256(REPO / path) for k, path in NETLISTS.items()}}
+
+
+def report_fields(rep):
+    """Retain the execution identity and raw corner coordinates in each partial."""
+    env = rep.get("environment") or {}
+    try:
+        identities = [[c["corner_id"], *sc.corner_key(c)] for c in rep["corners"]]
+    except (KeyError, TypeError):
+        identities = []
+    return {
+        "provenance": rep.get("provenance"),
+        "netlist_sha256": env.get("netlist_sha256"),
+        "netlist_closure": env.get("netlist_closure"),
+        "corner_identities": identities,
+    }
+
+
+def expected_corners(probe):
+    points = [("tt", 1.8, 27)] if probe else sc.grid_corner_keys()
+    return {f"{p}/{v:.3f}V/{t:g}C": [p, v, t] for p, v, t in points}
+
+
+def validate_result(v, result, submitted, pin, probe):
+    """Admit a completed stage only with the requested corners and identity."""
+    rep = {"environment": {k: result.get(k) for k in ("netlist_sha256", "netlist_closure", "remote")},
+           "provenance": result.get("provenance")}
+    bad = sc.report_identity_problems(rep, {path: submitted[k] for k, path in NETLISTS.items()},
+                                      pin, deck_sha256=submitted["deck_sha256"])
+    if bad:
+        print(f"REFUSE: {v} report identity: {'; '.join(bad)}", file=sys.stderr)
+        return False
+    expected = expected_corners(probe)
+    identities = result.get("corner_identities") or []
+    try:
+        reported = {cid: coords for cid, *coords in identities}
+    except (ValueError, TypeError):
+        reported = {}
+    corners = result["corners"]
+    if reported != expected or len(identities) != len(expected) or corners.keys() != expected.keys():
+        print(f"REFUSE: {v} did not return each of the {len(expected)} requested corners once",
+              file=sys.stderr)
+        return False
+    return measurements_present([corners])
 
 
 def main():
@@ -57,7 +103,7 @@ def main():
     if not math.isfinite(a.ibias_ua) or a.ibias_ua <= 0:
         ap.error("--ibias-ua must be finite and positive")
     pin = json.load(open(REPO / "sim/pdk.json"))
-    _, stamp = require_pinned_stamp(pin, a.pdk_root)
+    root, stamp = require_pinned_stamp(pin, a.pdk_root)
     out = HERE / a.record_name
     if sc.refuse_existing_output(a.record, out):
         return 2
@@ -76,16 +122,25 @@ def main():
         def tag(v):
             return v + tag_suffix
 
+        submitted = {v: {**shas(v, tmp), "pdk_sources_stamp": stamp} for v in VARIANTS}
+
+        def valid(v, result):
+            if shas(v, tmp) != {k: value for k, value in submitted[v].items()
+                                if k != "pdk_sources_stamp"}:
+                print(f"REFUSE: {v} circuit, request or deck changed during the run", file=sys.stderr)
+                return False
+            return validate_result(v, result, submitted[v], pin, bool(a.probe))
+
         inputs = dict(run_klt_fn=run_klt, request_fn=lambda v: tmp / f"request_{v}.json",
                       probe_request_fn=lambda v: tmp / f"probe_request_{v}.json", tag_fn=tag,
-                      shas_fn=lambda v: shas(v, tmp), summarize_fn=lambda v, c: summarize(c),
-                      status_line=True)
+                      shas_fn=lambda v: submitted[v], summarize_fn=lambda v, c: summarize(c),
+                      report_fields=report_fields, status_line=True)
         stages = (a.record_stage,) if a.record_stage else VARIANTS
         if a.probe:
             results = {}
             for v in VARIANTS if a.probe == "both" else (a.probe,):
-                result = sc.run_probe(v, tmp, **inputs)
-                if result is None:
+                result = sc.run_probe(v, tmp, pdk_root=root, **inputs)
+                if result is None or not valid(v, result):
                     return 1
                 result["grid_request_sha256"] = result.pop("request_sha256")
                 results[v] = result
@@ -99,12 +154,12 @@ def main():
             results = sc.run_variant_set(
                 stages, run, tmp, artifacts_dir=ARTIFACTS,
                 partial_fn=lambda v: PARTIALS / f"{tag(v)}.json",
-                reuse_label_fn=lambda v: f".partials/{tag(v)}.json", **inputs)
+                reuse_label_fn=lambda v: f".partials/{tag(v)}.json",
+                validate_fn=valid, **inputs)
         if sc.refuse_missing_variants(stages, results):
             return 1
-        corner_sets = [results[v]["corners"] for v in stages]
-        expected = 1 if a.probe else sc.GRID_POINTS
-        if not grid_complete(corner_sets, expected=expected) or not measurements_present(corner_sets):
+        # All variants must still describe the same circuit when assembled.
+        if not all(valid(v, results[v]) for v in stages):
             return 1
         if not a.record:
             print("all variants complete; re-run with --record to write the record")
@@ -126,9 +181,8 @@ def main():
                               "settled differential step) at every corner, plus the two reference-validity gates",
             "pdk_sources_stamp": stamp,
             "pdk_pin": {"file": "sim/pdk.json", "open_pdks_revision": pin["open_pdks_revision"]},
-            "klt": klt_version(),
-            "integrator_netlist_sha256": sha256(REPO / "design/integrator/integrator.spice"),
-            "ota_netlist_sha256": sha256(REPO / "design/ota/ota_fd.spice"),
+            "klt": klt_version(results[stages[0]].get("provenance")),
+            **{k: results[stages[0]][k] for k in NETLISTS},
             "variants": results,
             "pass": not a.record_stage and all(r["pass"] for r in results.values()),
         }

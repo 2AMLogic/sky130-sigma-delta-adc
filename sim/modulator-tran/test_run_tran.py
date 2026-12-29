@@ -30,7 +30,9 @@ What is pinned here:
 - The per-clock reduction: the sampling grid, the analytic u[n], and the
   bitstream polarity.
 """
+import contextlib
 import hashlib
+import io
 import json
 import math
 import pathlib
@@ -767,6 +769,161 @@ class TransientProvenance(unittest.TestCase):
                         self.assertEqual(RUNNER.main(), 1)
                     self.assertEqual(submit.call_count, int(key_stamp != new_stamp))
                     self.assertFalse(out.exists())
+
+    def anchor_report(self, *, swing_limit=1.39, o1_grade="fail"):
+        rep = long_report()
+        rep.update(self.identity(self.long_identity()))
+        rep["measurements"] = [
+            {"name": m["name"], "limits": m["limits"]}
+            for m in MK.scalar_measurements(MK.N_REC_LONG) if "limits" in m
+        ]
+        next(m for m in rep["measurements"] if m["name"] == "o1_swing_pp")["limits"] = {
+            "max": swing_limit,
+        }
+        for c in rep["corners"]:
+            c["supply_v"]["vclk"] = c["supply_v"]["vdda"]
+            measurements = RUNNER.measurement_map(c)
+            measurements["o1_swing_pp"]["status"] = o1_grade
+            measurements["o2_swing_pp"]["value"] = 1.2
+            c["status"] = o1_grade
+        return rep
+
+    def run_anchors(self, tmp, rep, *args, name="record-a.json"):
+        out = tmp / name
+        submit = mock.Mock(return_value=None if rep is None else (rep, {}))
+        argv = ["run_tran.py", "--long", "--ibias-total-ua", "10", "--record",
+                "--record-name", str(out), *args]
+        err = io.StringIO()
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(RUNNER, "B", MK), \
+                mock.patch.object(RUNNER, "PARTIALS", tmp / "partials"), \
+                mock.patch.object(RUNNER, "SCRATCH", tmp / "partials/klt-run"), \
+                mock.patch.object(RUNNER, "ARTIFACTS", tmp / "artifacts"), \
+                mock.patch.object(RUNNER, "require_pinned_stamp",
+                                  return_value=(tmp, self.PIN["sources_stamp"])), \
+                mock.patch.object(RUNNER, "run_klt", submit), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            code = RUNNER.main()
+        return code, out, err.getvalue(), submit
+
+    def partial_path(self, tmp):
+        return tmp / "partials" / f"{MK.LONG_IB10.TAG}.json"
+
+    def test_anchor_request_with_looser_limit_is_refused_before_submission(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            bench = tmp / "bench"
+            bench.mkdir()
+            parent = json.loads((HERE / MK.LONG_IB10.REQUEST).read_text())
+            next(m for m in parent["measurements"] if m["name"] == "o1_swing_pp")["limits"] = {
+                "max": 4.0,
+            }
+            (bench / MK.LONG_IB10.REQUEST).write_text(json.dumps(parent))
+            (bench / MK.LONG_IB10.DECK).write_bytes((HERE / MK.LONG_IB10.DECK).read_bytes())
+            rep = self.anchor_report(swing_limit=4.0, o1_grade="pass")
+            with mock.patch.object(RUNNER, "HERE", bench):
+                code, out, err, submit = self.run_anchors(tmp, rep)
+            self.assertEqual(code, 1)
+            self.assertIn("anchor request measurement limits differ", err)
+            self.assertFalse(out.exists())
+            submit.assert_not_called()
+
+    def test_anchor_report_limits_and_grades_are_checked_before_caching(self):
+        for rep, message in (
+            (self.anchor_report(swing_limit=4.0, o1_grade="pass"), "report measurement limits differ"),
+            (self.anchor_report(o1_grade="pass"), "grade conflicts"),
+        ):
+            with self.subTest(message=message), tempfile.TemporaryDirectory() as td:
+                tmp = pathlib.Path(td)
+                code, out, err, _ = self.run_anchors(tmp, rep)
+                self.assertEqual(code, 1)
+                self.assertIn(message, err)
+                self.assertFalse(out.exists())
+                self.assertFalse(self.partial_path(tmp).exists())
+                self.assertFalse((tmp / "samples-record-a").exists())
+
+    def test_failing_anchors_are_recorded_and_named_samples_are_append_only(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            first = self.anchor_report()
+            code, out, err, _ = self.run_anchors(tmp, first)
+            self.assertEqual(code, 1, err)
+            rec = json.loads(out.read_text())
+            self.assertFalse(rec["pass"])
+            self.assertEqual(rec["summary"]["fail"], 7)
+            self.assertEqual(rec["limits"]["swing_max_Vpp"], 1.39)
+            second = self.anchor_report()
+            next(m for m in second["corners"][0]["measurements"]
+                 if m["name"].startswith("s1_"))["value"] = 0.9
+            code, other, err, submit = self.run_anchors(tmp, second, "--resume", name="record-b.json")
+            self.assertEqual(code, 1, err)
+            self.assertTrue(submit.call_args.kwargs["resume"])
+            other_rec = json.loads(other.read_text())
+            for cid, entry in rec["samples"].items():
+                next_entry = other_rec["samples"][cid]
+                self.assertNotEqual(entry["file"], next_entry["file"])
+                self.assertEqual(entry["sha256"], RUNNER.sha256(tmp / entry["file"]))
+                self.assertEqual(next_entry["sha256"], RUNNER.sha256(tmp / next_entry["file"]))
+            self.assertNotEqual(rec["samples"][ANCHOR_IDS[0]]["sha256"],
+                                other_rec["samples"][ANCHOR_IDS[0]]["sha256"])
+            code, _, _, submit = self.run_anchors(tmp, second, "--resume")
+            self.assertEqual(code, 2)
+            submit.assert_not_called()
+
+    def test_cached_limits_and_values_are_checked_again_on_record(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            self.run_anchors(tmp, self.anchor_report())
+            part = self.partial_path(tmp)
+            saved = json.loads(part.read_text())
+            for fault in ("rollup", "grade"):
+                with self.subTest(fault=fault):
+                    edited = json.loads(json.dumps(saved))
+                    if fault == "rollup":
+                        next(m for m in edited["measurement_rollup"]
+                             if m["name"] == "o1_swing_pp")["limits"]["max"] = 4.0
+                    else:
+                        corner = edited["corners"][ANCHOR_IDS[0]]
+                        corner["measurement_status"]["o1_swing_pp"] = "pass"
+                        corner["status"] = "pass"
+                    part.write_text(json.dumps(edited))
+                    code, out, err, submit = self.run_anchors(tmp, None, name="record-b.json")
+                    self.assertEqual(code, 1)
+                    self.assertIn("limits differ" if fault == "rollup" else "grade conflicts", err)
+                    self.assertFalse(out.exists())
+                    submit.assert_not_called()
+
+    def test_lost_shard_is_not_cached_and_resume_ignores_incomplete_legacy_partial(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            incomplete = self.anchor_report()
+            incomplete["environment"]["remote"] = {"fleet": [{"job_id": "ok"}, None]}
+            dead = incomplete["corners"][-1]
+            RUNNER.measurement_map(dead)["p_ana"]["value"] = None
+            code, out, err, _ = self.run_anchors(tmp, incomplete)
+            self.assertEqual(code, 1)
+            self.assertIn("lost shard", err)
+            self.assertFalse(out.exists())
+            part = self.partial_path(tmp)
+            self.assertFalse(part.exists())
+
+            # A report of a failed unit can also have complete worker metadata.
+            del incomplete["environment"]["remote"]
+            code, out, err, _ = self.run_anchors(tmp, incomplete)
+            self.assertEqual(code, 1)
+            self.assertIn("missing scalar", err)
+            self.assertFalse(part.exists())
+
+            # Old runner versions could save that incomplete report.
+            with mock.patch.object(RUNNER, "B", MK.LONG_IB10):
+                corners, samples = RUNNER.extract(incomplete, rec_clocks=MK.LONG_IB10.REC_CLOCKS)
+            part.write_text(json.dumps({**self.long_identity(), **self.identity(self.long_identity()),
+                                        "pdk_sources_stamp": self.PIN["sources_stamp"],
+                                        "measurement_rollup": incomplete["measurements"],
+                                        "corners": corners, "samples": samples}))
+            code, out, err, submit = self.run_anchors(tmp, self.anchor_report(), "--resume")
+            self.assertEqual(code, 1, err)
+            self.assertTrue(submit.call_args.kwargs["resume"])
+            self.assertEqual(json.loads(out.read_text())["summary"]["corner_count"], 7)
 
 
 if __name__ == "__main__":

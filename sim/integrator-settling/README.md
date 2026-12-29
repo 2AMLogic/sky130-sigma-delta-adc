@@ -506,8 +506,11 @@ alone would accept), and refuses to overwrite a record (append-only; use
 failing the run.
 
 `--variant` runs one variant; each completed variant is cached under
-`.partials/` (gitignored, keyed to the request and deck sha256) so a capacity
-refusal on one variant does not discard the other's 45 corners — re-run the
+`.partials/` (gitignored, keyed to the request, deck, included netlist
+hashes and PDK stamp) so a capacity refusal on one variant does not discard
+the other's 45 corners. Both fresh and cached results must carry matching
+report provenance and the actual 45 requested corner identities; older
+partials without this metadata require a rerun. Re-run the
 missing variant and `--record` assembles both. A variant requested in *this*
 invocation is never taken from `.partials/`: if its submit fails, the run
 refuses with exit 1 and writes no record, so a failed submit can never be

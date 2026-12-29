@@ -9,9 +9,7 @@ See README.md. Submits request.json (DR-002 anchor set, 7 points) through
     python3 -I sim/modulator-tran/run_tran.py --record   # write record.json + samples/
 
 A completed run is saved under .partials/, so --record can be run later without
-re-simulating. A run requested in this invocation is NEVER served from
-.partials/: a failed submit must not be reported as a result (issue #94's rule,
-as in run_settling.py and run_ci.py).
+re-simulating. --resume always asks klt to finish the outstanding shards.
 """
 import argparse
 import hashlib
@@ -78,6 +76,13 @@ def shas():
 def identity_problems(rep, pin, submitted):
     return sc.report_identity_problems(rep, {v: submitted[k] for k, v in NETLISTS.items()},
                                        pin, deck_sha256=submitted["deck_sha256"])
+
+
+def identity_matches(rep, pin, submitted):
+    bad = identity_problems(rep, pin, submitted)
+    if bad:
+        print(f"REFUSE: report identity: {'; '.join(bad)}", file=sys.stderr)
+    return not bad
 
 
 def nominal_request(parent):
@@ -340,7 +345,7 @@ def batch_job_ids(rep_env):
     if ids:
         return list(ids)
     if remote.get("fleet"):
-        return [f.get("job_id") for f in remote["fleet"]]
+        return [f["job_id"] for f in remote["fleet"] if f and f.get("job_id")]
     return [remote["job_id"]] if remote.get("job_id") else []
 
 
@@ -467,16 +472,15 @@ def dump_samples(s):
     return text + "\n"
 
 
-def write_samples(samples, outdir, *, exist_ok=True):
-    outdir.mkdir(parents=True, exist_ok=exist_ok)
+def write_samples(samples, outdir):
+    outdir.mkdir(parents=True, exist_ok=False)
     index = {}
     for cid, s in sorted(samples.items()):
         name = f"{corner_slug(s_corner(s))}.json"
         path = outdir / name
         path.write_text(dump_samples(s))
-        # the index is repo-relative and names the bench's own samples
-        # directory (samples/ for the short bench, samples-long/ for the
-        # long bench -- record-long.json must never point into samples/)
+        # Paths are relative to the record's directory. Each run owns its
+        # sample directory for as long as the record indexes those bytes.
         index[cid] = {"file": f"{outdir.name}/{name}", "sha256": sha256(path),
                       "n_clocks": s["n_clocks"]}
     return index
@@ -490,38 +494,90 @@ def s_corner(s):
 NOMINAL = ("tt", 1.8, 27)
 
 
-def nominal_limits_match(rep, request):
-    """Check the instrument's grades against the bench limits and raw values."""
-    expected = {m["name"]: m["limits"] for m in mk.scalar_measurements(B.N_REC) if "limits" in m}
-    requested = {m["name"]: m["limits"] for m in request["measurements"] if "limits" in m}
-    reported = {m["name"]: m["limits"] for m in rep.get("measurements", []) if m.get("limits")}
-    if requested != expected or reported != expected:
-        print("REFUSE: nominal request or report measurement limits differ from the bench limits",
+def bench_limits():
+    return {m["name"]: m["limits"] for m in mk.scalar_measurements(B.N_REC) if "limits" in m}
+
+
+def limits_match(measurements, *, source):
+    """The requested and reported limits must be exactly the bench limits."""
+    limited = [m for m in measurements if m.get("limits") is not None]
+    actual = {m["name"]: m["limits"] for m in limited}
+    expected = bench_limits()
+    if actual != expected or len(limited) != len(expected):
+        print(f"REFUSE: {source} measurement limits differ from the bench limits",
               file=sys.stderr)
         return False
-    corner = rep["corners"][0]
-    measurements = measurement_map(corner)
-    for name, limits in expected.items():
-        entry = measurements.get(name, {})
-        value = entry.get("value")
-        if value is None or not math.isfinite(value):
-            print(f"REFUSE: no finite nominal value for {name}", file=sys.stderr)
-            return False
-        passed = limits.get("min", -math.inf) <= value <= limits.get("max", math.inf)
-        if entry.get("status") != ("pass" if passed else "fail") or (
-            corner["status"] == "pass" and not passed
-        ):
-            print(f"REFUSE: nominal {name} grade conflicts with its value and limits",
+    return True
+
+
+def grades_match(corners):
+    """Validate each corner's limited measurements using their finite values."""
+    expected = bench_limits()
+    for cid, corner in corners.items():
+        for name, limits in expected.items():
+            value = corner.get(name)
+            if value is None or not math.isfinite(value):
+                print(f"REFUSE: {cid}: no finite value for {name}", file=sys.stderr)
+                return False
+            passed = limits.get("min", -math.inf) <= value <= limits.get("max", math.inf)
+            if corner.get("measurement_status", {}).get(name) != ("pass" if passed else "fail") or (
+                corner["status"] == "pass" and not passed
+            ):
+                print(f"REFUSE: {cid}: {name} grade conflicts with its value and limits",
+                      file=sys.stderr)
+                return False
+    return True
+
+
+def record_gates(corners, samples, measurements, window_s):
+    """Admission rules shared by nominal, fresh anchor and cached anchor runs."""
+    if samples.keys() != corners.keys():
+        print("REFUSE: sample and scalar corner identities differ", file=sys.stderr)
+        return False
+    for cid, sample in samples.items():
+        if (sample.get("corner_id") != cid
+                or sc.corner_key(s_corner(sample)) != sc.corner_key(corners[cid])
+                or sample.get("n_clocks") != B.N_REC):
+            print(f"REFUSE: {cid}: samples do not belong to this corner or record length",
                   file=sys.stderr)
             return False
+    return (limits_match(measurements, source="report")
+            and scalars_present(corners) and grades_match(corners)
+            and samples_present(samples, n_rec=B.N_REC)
+            and clock_ran_at_fs(corners, n_rec=B.N_REC)
+            and power_routes_agree(corners, window_s))
+
+
+def anchor_units_complete(units):
+    """Check the anchor identities and the clock supply swept with VDDA."""
+    if not sc.anchors_complete([sc.corner_key(c) for c in units]):
+        return False
+    if any(c["supply_v"] != {"vdda": c["supply_v"]["vdda"], "vclk": c["supply_v"]["vdda"]}
+           for c in units):
+        print("REFUSE: vclk must match vdda at every anchor", file=sys.stderr)
+        return False
     return True
+
+
+def output_available(out, sdir):
+    if out.exists() or sdir.exists():
+        print(f"REFUSE: {out.name} or {sdir.name}/ exists; records and samples are append-only "
+              "(use --record-name)", file=sys.stderr)
+        return False
+    return True
+
+
+def output_paths(record_name, probe):
+    default_record = B.RECORD_NAME.replace(".json", "-tt.json") if probe else B.RECORD_NAME
+    default_samples = f"{B.SAMPLES_DIR}-tt" if probe else B.SAMPLES_DIR
+    out = HERE / (record_name or default_record)
+    sdir = out.with_name(default_samples if out.name == default_record else f"samples-{out.stem}")
+    return out, sdir
 
 
 def run_nominal(pin, pdk_root, submitted, out=None, sdir=None):
     """Run one local corner and retain the submitted request with its report."""
-    if out is not None and (out.exists() or sdir.exists()):
-        print(f"REFUSE: {out.name} or {sdir.name}/ exists; records are append-only",
-              file=sys.stderr)
+    if out is not None and not output_available(out, sdir):
         return 2
     request_path = HERE / B.REQUEST
     parent = request_path.read_bytes()
@@ -532,6 +588,8 @@ def run_nominal(pin, pdk_root, submitted, out=None, sdir=None):
         request = nominal_request(json.loads(parent))
     except ValueError as e:
         print(f"REFUSE: {e}", file=sys.stderr)
+        return 1
+    if not limits_match(request["measurements"], source="nominal request"):
         return 1
     probe_text = json.dumps(request)
     tag = f"{B.TAG}-tt"
@@ -549,9 +607,7 @@ def run_nominal(pin, pdk_root, submitted, out=None, sdir=None):
     if shas() != submitted:
         print("REFUSE: the circuit, deck or request changed during the nominal run", file=sys.stderr)
         return 1
-    bad = identity_problems(rep, pin, submitted)
-    if bad:
-        print(f"REFUSE: report identity: {'; '.join(bad)}", file=sys.stderr)
+    if not identity_matches(rep, pin, submitted):
         return 1
     fields = ("process", "supply_v", "temperature_c")
     ids = [{k: c.get(k) for k in fields} for c in rep["corners"]]
@@ -568,10 +624,7 @@ def run_nominal(pin, pdk_root, submitted, out=None, sdir=None):
                          indent=2))
         return 0
     window_s = B.N_REC * B.TPER
-    if not (nominal_limits_match(rep, request)
-            and scalars_present(corners) and samples_present(samples, n_rec=B.N_REC)
-            and clock_ran_at_fs(corners, n_rec=B.N_REC)
-            and power_routes_agree(corners, window_s)):
+    if not record_gates(corners, samples, rep.get("measurements", []), window_s):
         return 1
     request_artifact = artifacts / f"request-{tag}.json"
     report_artifact = artifacts / f"report-{tag}.json"
@@ -586,7 +639,7 @@ def run_nominal(pin, pdk_root, submitted, out=None, sdir=None):
               file=sys.stderr)
         return 1
     report_sha = hashlib.sha256(report_bytes).hexdigest()
-    index = write_samples(samples, sdir, exist_ok=False)
+    index = write_samples(samples, sdir)
     rec = build_record({"corners": corners, "samples_index": index}, pin["sources_stamp"], pin,
                        rep["environment"], window_s, rep["provenance"], identity=submitted)
     rec["corner_set"] = {
@@ -646,19 +699,25 @@ def main():
     if a.probe:
         if not a.record:
             return run_nominal(pin, root, submitted)
-        out = HERE / (a.record_name or B.RECORD_NAME.replace(".json", "-tt.json"))
-        sdir = out.with_name(f"samples-{out.stem}" if a.record_name else f"{B.SAMPLES_DIR}-tt")
+        out, sdir = output_paths(a.record_name, probe=True)
         return run_nominal(pin, root, submitted, out, sdir)
 
-    out = HERE / (a.record_name or B.RECORD_NAME)
-    if a.record and out.exists():
-        print(f"REFUSE: {out.name} exists; records are append-only "
-              "(use --record-name)", file=sys.stderr)
+    out, sdir = output_paths(a.record_name, probe=False)
+    if a.record and not output_available(out, sdir):
         return 2
+
+    parent = (HERE / B.REQUEST).read_bytes()
+    if hashlib.sha256(parent).hexdigest() != submitted["request_sha256"]:
+        print("REFUSE: the anchor request changed before the run", file=sys.stderr)
+        return 1
+    request = json.loads(parent)
+    if not (anchor_units_complete(request["corners"]["units"])
+            and limits_match(request["measurements"], source="anchor request")):
+        return 1
 
     submitted["pdk_sources_stamp"] = stamp
     saved = None
-    if a.record:
+    if a.record and not a.resume:
         saved = sc.load_partial(PARTIALS / f"{B.TAG}.json", submitted)
 
     fresh = saved is None
@@ -676,7 +735,14 @@ def main():
             print("REFUSE: the circuit, deck or request changed during the transient run",
                   file=sys.stderr)
             return 1
+        if not (identity_matches(rep, pin, submitted)
+                and anchor_units_complete(rep["corners"])
+                and limits_match(rep.get("measurements", []), source="report")):
+            return 1
         corners, samples = extract(rep, rec_clocks=B.REC_CLOCKS)
+        if len(corners) != len(rep["corners"]):
+            print("REFUSE: duplicate report corner IDs", file=sys.stderr)
+            return 1
         saved = {"corners": corners, "samples": samples,
                  "environment": rep.get("environment", {}),
                  "provenance": rep.get("provenance", {}),
@@ -684,22 +750,15 @@ def main():
                  "measurement_rollup": [m for m in rep.get("measurements", [])
                                         if m["name"] in KEYS],
                  **submitted}
-    bad = identity_problems(saved, pin, submitted)
-    if bad:
-        print(f"REFUSE: report identity: {'; '.join(bad)}", file=sys.stderr)
+    elif not identity_matches(saved, pin, submitted):
+        return 1
+    corners, samples = saved["corners"], saved["samples"]
+    window_s = B.N_REC * B.TPER
+    if not (anchor_units_complete(list(corners.values()))
+            and record_gates(corners, samples, saved.get("measurement_rollup", []), window_s)):
         return 1
     if fresh:
         sc.save_partial(PARTIALS / f"{B.TAG}.json", saved)
-
-    corners, samples = saved["corners"], saved["samples"]
-    window_s = B.N_REC * B.TPER
-    gates = (anchors_complete(corners)
-             and scalars_present(corners)
-             and samples_present(samples, n_rec=B.N_REC)
-             and clock_ran_at_fs(corners, n_rec=B.N_REC)
-             and power_routes_agree(corners, window_s))
-    if not gates:
-        return 1
     print(json.dumps({cid: {"status": c["status"], "p_ana_W": c["p_ana"],
                             "o1_swing_pp_V": c["o1_swing_pp"],
                             "o2_swing_pp_V": c["o2_swing_pp"],
@@ -711,7 +770,7 @@ def main():
               "re-run with --record to write the record")
         return 0
 
-    index = write_samples(samples, HERE / B.SAMPLES_DIR)
+    index = write_samples(samples, sdir)
     rec = build_record({"corners": corners, "samples_index": index,
                         "staged_request_sha256":
                             saved.get("staged_request_sha256")
@@ -719,8 +778,9 @@ def main():
                        stamp, pin, saved["environment"], window_s,
                        saved.get("provenance"), identity=submitted)
     rec["measurement_rollup"] = saved.get("measurement_rollup", [])
-    out.write_text(json.dumps(rec, indent=2) + "\n")
-    print(f"wrote {out.name}: pass={rec['pass']} "
+    with out.open("x") as f:
+        f.write(json.dumps(rec, indent=2) + "\n")
+    print(f"wrote {out.name} and {sdir.name}/: pass={rec['pass']} "
           f"({rec['summary']['pass']}/{rec['summary']['corner_count']} anchors)")
     return 0 if rec["pass"] else 1
 

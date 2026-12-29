@@ -684,6 +684,28 @@ class VariantCache(unittest.TestCase):
         self.assertIsNone(self.run_variants(("clk",), lambda *a, **kw: (clk, {})))
         self.assertFalse((self.tmp / "clk_ib10u.json").exists())
 
+    def test_missing_fleet_worker_refuses_cleanly_and_preserves_resume(self):
+        clk = self.report("clk")
+        clk["environment"]["remote"] = {"fleet": [{"job_id": "complete"}, None]}
+        outdir = self.tmp / "klt-run" / "out-clk_ib10u"
+        outdir.mkdir(parents=True)
+        checkpoint = outdir / "batch-shards.json"
+        checkpoint.write_text("{}")
+        failed = mock.Mock(return_value=(clk, {}))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertIsNone(self.run_variants(("clk",), failed))
+        self.assertIn("lost shard", err.getvalue())
+        self.assertFalse((self.tmp / "clk_ib10u.json").exists())
+        self.assertTrue(checkpoint.is_file())
+
+        for v in ("q1", "q2"):
+            self.cache(v, self.key(v), self.report(v))
+        completed = mock.Mock(return_value=(self.report("clk"), {}))
+        self.assertIsNotNone(self.run_variants(("clk",), completed))
+        self.assertTrue(completed.call_args.kwargs["resume"])
+        self.assertTrue((self.tmp / "clk_ib10u.json").is_file())
+
     def test_nominal_record_keeps_verified_hashes_and_the_single_grade(self):
         reports = {v: self.report(v, probe=True) for v in rn.VARIANTS}
         code, out = self.run_nominal_record(reports)

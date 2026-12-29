@@ -85,6 +85,7 @@ here):
 - |mean(y_B) - mean(y_T)| <= 0.05
 """
 import argparse
+import hashlib
 import json
 import pathlib
 import sys
@@ -108,14 +109,10 @@ DUTY_LIMIT = 0.05
 
 # T-side records: the committed 1024-clock bench and the long bench (DR-001
 # corrigendum 01). tone_bin_of reads tone_cycles_in_record from the named
-# record rather than assuming it; SAMPLES long/-short keep the same slugs.
+# record rather than assuming it. Sample paths and digests come from its index.
 T_RECORDS = {
     False: REPO / "sim/modulator-tran/record.json",
     True: REPO / "sim/modulator-tran/record-long.json",
-}
-T_SAMPLES_DIRS = {
-    False: REPO / "sim/modulator-tran/samples",
-    True: REPO / "sim/modulator-tran/samples-long",
 }
 
 INBAND_NOT_COMPUTABLE = {
@@ -291,7 +288,8 @@ def waveform_stats(a):
     }
 
 
-def compare_corner(corner_path, b_side_path, t_samples_path, long=False):
+def compare_corner(corner_path, b_side_path, t_samples_path, long=False, *,
+                   t_index=None, tone_bin=None):
     """All comparisons for one corner. Returns the record entry.
 
     `long=True` reads the tone bin from the long bench's record and — when
@@ -301,8 +299,15 @@ def compare_corner(corner_path, b_side_path, t_samples_path, long=False):
     corner = brun.load_corner(corner_path)
     with open(b_side_path) as f:
         b = json.load(f)
-    with open(t_samples_path) as f:
-        t = json.load(f)
+    sample_bytes = pathlib.Path(t_samples_path).read_bytes()
+    digest = hashlib.sha256(sample_bytes).hexdigest()
+    if t_index is not None and digest != t_index["sha256"]:
+        raise ValueError(f"{t_samples_path}: SHA-256 does not match the T record's sample index")
+    t = json.loads(sample_bytes)
+    if t_index is not None and (
+        t.get("corner_id") != t_index["corner_id"] or t.get("n_clocks") != t_index["n_clocks"]
+    ):
+        raise ValueError(f"{t_samples_path}: corner or clock count differs from the T sample index")
 
     return {
         "corner_params_file": rel_path(corner_path),
@@ -310,12 +315,12 @@ def compare_corner(corner_path, b_side_path, t_samples_path, long=False):
         "b_side_file": rel_path(b_side_path),
         "b_side_sha256": sha256(b_side_path),
         "t_samples_file": rel_path(t_samples_path),
-        "t_samples_sha256": sha256(t_samples_path),
-        **compare_samples(corner, b, t, long),
+        "t_samples_sha256": "sha256:" + digest,
+        **compare_samples(corner, b, t, long, tone_bin=tone_bin),
     }
 
 
-def compare_samples(corner, b, t, long, *, stage_transfer=None):
+def compare_samples(corner, b, t, long, *, stage_transfer=None, tone_bin=None):
     """Grade paired B and T samples, using the same settling at every B seed."""
     n = int(t["n_clocks"])
     yb = np.asarray(b["y"], dtype=np.float64)
@@ -329,7 +334,8 @@ def compare_samples(corner, b, t, long, *, stage_transfer=None):
     x2t = np.asarray(t["o2d_v"], dtype=np.float64) / FS_VOLTS
 
     fs = brun.model.FS_HZ
-    tone_bin = tone_bin_of(T_RECORDS[long])
+    if tone_bin is None:
+        tone_bin = tone_bin_of(T_RECORDS[long])
     pb, pt = spectrum(yb), spectrum(yt)
     inb_b, oob_b, edge, _ = inband_and_noise(pb, n, fs, BAND_HZ, tone_bin)
     inb_t, oob_t, _, _ = inband_and_noise(pt, n, fs, BAND_HZ, tone_bin)
@@ -567,17 +573,41 @@ def finalise_entry(entry, long=False):
     return entry
 
 
-def no_t_samples_entry(corner_path, long=False):
+def indexed_sample(record_path, record, corner):
+    """Find the indexed T sample for the B corner by its physical coordinates."""
+    process, voltage, temp = corner["corner_id"].split("/")
+    want = (process, float(voltage.removesuffix("V")), float(temp.removesuffix("C")))
+    matches = [cid for cid, c in record["corners"].items()
+               if (c["process"], c["supply_v"]["vdda"], c["temperature_c"]) == want]
+    if not matches:
+        return None
+    if len(matches) != 1:
+        raise ValueError(f"{record_path}: more than one indexed T corner for {corner['corner_id']}")
+    cid = matches[0]
+    index = record["samples"].get(cid)
+    if index is None:
+        raise ValueError(f"{record_path}: no sample index entry for {cid}")
+    path = pathlib.Path(record_path).parent / index["file"]
+    if index["n_clocks"] != record["record_length"]["modulator_clocks"]:
+        raise ValueError(f"{record_path}: indexed clock count differs from the record for {cid}")
+    return path, {**index, "corner_id": cid}
+
+
+def no_t_samples_entry(corner_path, long=False, *, record=None):
     """A corner with no committed T bitstream is reported uncross-checked,
     never skipped (issue #128 acceptance criteria)."""
     corner = brun.load_corner(corner_path)
+    record_path = T_RECORDS[long]
+    if record is None:
+        record = json.loads(pathlib.Path(record_path).read_text())
+    directories = sorted({str(pathlib.Path(s["file"]).parent) for s in record["samples"].values()})
     return {
         "corner_id": corner["corner_id"],
         "corner_params_file": rel_path(corner_path),
         "corner_params_sha256": sha256(corner_path),
         "t_samples_file": None,
-        "error": (f"no committed T samples at "
-                  f"{T_SAMPLES_DIRS[long] / (corner['sample_slug'] + '.json')}"),
+        "error": (f"no committed T samples indexed for this corner in {record_path}"
+                  f" (indexed directories: {', '.join(directories)})"),
     }
 
 
@@ -592,7 +622,7 @@ def build_record(entries, long=False):
             "method_basis": (
                 "spec/decisions/DR-001-evidence-split.md item 3, as amended by "
                 "spec/decisions/DR-001-corrigendum-01.md (issue #290); T side "
-                f"sim/modulator-tran {T_RECORDS[True].name} + {T_SAMPLES_DIRS[True].name}/"),
+                f"sim/modulator-tran {T_RECORDS[True].name} and its indexed samples"),
             "acceptance_gates": {
                 "sndr_inband_3db": (
                     "|SNDR_inband_B - SNDR_inband_T| <= 3.0 dB -- DR-001's "
@@ -698,44 +728,55 @@ def main(argv=None):
     ap.add_argument("--long", action="store_true",
                     help="the corrigendum's 4096-clock record (DR-001 "
                          "corrigendum 01, issue #290): T samples from "
-                         "samples-long/, tone bin from record-long.json, and "
+                         "the sample index and tone bin in record-long.json, and "
                          "DR-001 item 3's in-band SNDR leg computed where the "
                          "band resolves")
     ap.add_argument("--record", required=True, help="output record (exclusive create)")
     ap.add_argument("--t-suffix", default="",
-                    help="with --long: read record-long<suffix>.json and samples-long<suffix>/ "
+                    help="with --long: read record-long<suffix>.json and its indexed samples "
                          "(e.g. -ib10u, DR-005 corrigendum 02)")
     args = ap.parse_args(argv)
     if args.t_suffix and not args.long:
         ap.error("--t-suffix needs --long")
     tran = REPO / "sim/modulator-tran"
     T_RECORDS[True] = tran / f"record-long{args.t_suffix}.json"
-    T_SAMPLES_DIRS[True] = tran / f"samples-long{args.t_suffix}"
 
     corners = sorted(HERE.glob("corners/*.json")) if args.all else [pathlib.Path(args.corner)]
     if not args.all and not args.corner:
         ap.error("give --corner or --all")
 
     entries = []
-    for cpath in corners:
-        corner = brun.load_corner(cpath)
-        tpath = T_SAMPLES_DIRS[args.long] / f"{corner['sample_slug']}.json"
-        if not tpath.is_file():
-            entries.append(no_t_samples_entry(cpath, long=args.long))
-            continue
-        bpath = (pathlib.Path(args.b_dir) / f"{args.b_prefix}{corner['sample_slug']}.json") \
-            if args.all else pathlib.Path(args.b_side)
-        if not bpath.is_file():
-            entries.append({
-                "corner_id": corner["corner_id"],
-                "corner_params_file": rel_path(cpath),
-                "error": f"no B-side samples at {bpath}; run run.py --xcheck first",
-            })
-            continue
-        entries.append(compare_corner(cpath, bpath, tpath, long=args.long))
+    record_path = T_RECORDS[args.long]
+    try:
+        record_bytes = pathlib.Path(record_path).read_bytes()
+        record = json.loads(record_bytes)
+        tone_bin = int(record["input_sequence"]["tone_cycles_in_record"])
+        for cpath in corners:
+            corner = brun.load_corner(cpath)
+            indexed = indexed_sample(record_path, record, corner)
+            if indexed is None:
+                entries.append(no_t_samples_entry(cpath, long=args.long, record=record))
+                continue
+            tpath, t_index = indexed
+            bpath = (pathlib.Path(args.b_dir) / f"{args.b_prefix}{corner['sample_slug']}.json") \
+                if args.all else pathlib.Path(args.b_side)
+            if not bpath.is_file():
+                entries.append({
+                    "corner_id": corner["corner_id"],
+                    "corner_params_file": rel_path(cpath),
+                    "error": f"no B-side samples at {bpath}; run run.py --xcheck first",
+                })
+                continue
+            entries.append(compare_corner(cpath, bpath, tpath, long=args.long,
+                                          t_index=t_index, tone_bin=tone_bin))
+    except (OSError, ValueError, KeyError) as e:
+        print(f"REFUSE: {e}", file=sys.stderr)
+        return 1
     entries = [finalise_entry(e, long=args.long) for e in entries]
 
     rec = build_record(entries, long=args.long)
+    rec["t_record_file"] = rel_path(record_path)
+    rec["t_record_sha256"] = "sha256:" + hashlib.sha256(record_bytes).hexdigest()
     brun.write_record(args.record, rec)
     for e in entries:
         line = f"{e['corner_id']}: {e['cross_check_status'].split('. ')[0]}"

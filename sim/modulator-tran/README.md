@@ -21,8 +21,10 @@ the top-level netlist already defines — against ideal DR-005 boundary sources
     python3 -I -m unittest discover -s sim/modulator-tran -p 'test_*.py'
 
 The runner refuses a PDK whose `SOURCES` stamp differs from `sim/pdk.json`
-(exit 2) and refuses to overwrite an existing record (records are append-only;
-use `--record-name`).
+(exit 2). Records and their sample directories are append-only. A new
+`--record-name record-rerun.json` writes samples to `samples-record-rerun/`
+beside the record. The record's sample index stores the relative paths and
+SHA-256 digests, which `sim/bmodel/xcheck.py` verifies before grading.
 
 ## `report.json` — the retained raw `klt sim` report
 
@@ -107,7 +109,9 @@ a capacity refusal is not a result.
     python3 -I sim/modulator-tran/run_tran.py --resume   # only the lost anchors
 
 `--resume` re-launches only the unfinished units, using the shard map a
-previous run left under `.partials/klt-run/` (gitignored).
+previous run left under `.partials/klt-run/` (gitignored). It submits the
+resume even when `--record` is also present. Only complete, admitted
+anchor results enter the completed-run cache.
 
 **Do not regenerate the deck or the request while a run is in flight.** klt
 stages the request once at submission and the shard map carries a fingerprint
@@ -203,8 +207,11 @@ Run and record a new nominal simulation with
 `run_tran.py --long --ibias-total-ua 10 --probe --record --record-name record-long-ib10u-tt-rerun.json`.
 The runner submits the nominal unit from the anchor request, retains the
 executed request and raw report together under `.artifacts/`, and records
-both hashes. It checks the report's limits, circuit and PDK before writing
-samples. A valid failing run writes its evidence and exits 1.
+both hashes. Both the nominal and seven-anchor record paths check the
+requested limits, report grades and per-corner values, circuit and PDK
+before writing samples. A valid failing run writes its evidence and exits 1.
+To cross-check the named nominal rerun, use
+`xcheck.py --long --t-suffix=-ib10u-tt-rerun` with its matching B-side samples.
 
 ## What it measures, and against what
 
