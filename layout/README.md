@@ -1554,7 +1554,7 @@ the one gap below 0.4 (the deck's minimum is 0.30).
 
 #### LVS of the assembled top
 
-`klt lvs` (pinned klt 0.10.0, klayout 0.30.14, the pinned deck `sha256:325e3e39…`) on
+`klt lvs` (pinned klt 0.10.0, klayout 0.30.13, the pinned deck `sha256:325e3e39…`) on
 `top/adc_top.gds`, top `adc_top`: **`match`, 0 errors**, 235 of 235 devices and all 30
 top-level pins. The report `top/lvs-adc_top.report.json` records the stream's and the
 reference's sha256. Its warnings are the modulator report's categories and counts (LVS,
