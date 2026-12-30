@@ -69,8 +69,8 @@ Evidence on `main` that does not yet move a row:
 - **Decimator electrical rules** (#559, #588): the route carries a 0.5 ns max-transition
   constraint, derived from the measured tt-to-ss slew ratio. The parasitic-annotated STA
   of this route reports no max-transition or max-capacitance violation at the ten declared
-  corners. The post-route SDF, P&R response, SDF-annotated re-simulation and power records
-  still describe the #559 route
+  corners. The power records are re-run on this route. The post-route SDF, P&R response and
+  SDF-annotated re-simulation still describe the #559 route
   ([DR-020](spec/decisions/DR-020-decimator-electrical-rules.md), proposed).
 - **Item 8**: turns `met` only when rows 1 to 3, 5 and 11 to 14 of
   `measurements/characterization.md` leave `partial`/`pending` (#34, #35).

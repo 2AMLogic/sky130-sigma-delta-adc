@@ -296,9 +296,8 @@ record cites.
 
 ## Parasitic-annotated STA (T1 item 5, digital; issue #35)
 
-`klt sta` (klt 0.10.0, OpenROAD `26Q3-1510-g6cb3f2b704`) on the #559 DEF
-and SPEF at `c23693e`. The timing and power results with SPEF below describe
-that route. Extraction for the #588 route is pending.
+`klt sta` (klt 0.10.0, OpenROAD `26Q3-1510-g6cb3f2b704`) on the #588 DEF
+and SPEF. The #559 results with SPEF remain in git history at `c23693e`.
 `digital/sta_spef_request.json` adds `"spef": "decimator.spef"` to
 `digital/sta_request.json`, retaining the same ten corners, propagated clock,
 and 195.3125 ns period. Report `digital/sta-spef-decimator.report.json`.
@@ -307,18 +306,18 @@ The SPEF is `klt extract --parasitics --spef` over `digital/decimator.gds`
 (`digital/spef_request.json`; klt 0.10.0 with klayout 0.30.13, the engine klt was tested
 against, so `provenance.klayout_version_mismatch` is `false`; the curated `sky130` deck
 `sha256:325e3e39…`, parasitic corner `nominal`), written as `digital/decimator.spef`
-(sha256 `a4acf0c7…2538cd1d`, 3.5 MB) with its report gzipped beside it. The standard
+(sha256 `33f2561d…5d0aec66`, 3.5 MB) with its report gzipped beside it. The standard
 cells are abstracted (`sky130_fd_sc_hd__*`, as the LVS above abstracts them), so the
 extraction covers the routing between cells and no cell interior; every routed net takes
 its name from the DEF (`--def-net-names`) and its pin connections from the DEF's `NETS`
 section (`--def-net-connections`), and the `*PORTS` list is the DEF's `PINS`
 (`--def-pins`). The model is the deck's first-order one: one lumped series resistance and
 one ground capacitance per net, plus vertical-overlap coupling between adjacent metal
-levels. 5399 nets carry parasitics and the SPEF holds 5307 of them: the DEF's 5305
+levels. 5469 nets carry parasitics and the SPEF holds 5371 of them: the DEF's 5369
 routed nets and the two supply nets. The 92 it leaves out are unlabelled layout nets
 (`$N`), which OpenSTA rejects, and the DEF's other 18 nets (`prod[33]`, `rnd[18]` …
 `rnd[34]`) declare no connection and no routing, so there is nothing to annotate. Coupling
-is 62 365 capacitors (713.8 fF in all) against 28.96 pF to ground. The SPEF carries wire
+is 63 944 capacitors (727.9 fF in all) against 29.21 pF to ground. The SPEF carries wire
 capacitance but no wire delay: each DEF pin joins its net's node through a zero-ohm leg,
 and only the per-terminal legs of the extractor's own model have resistance.
 
@@ -340,54 +339,49 @@ DEF — the repository root, as both drivers do.
 
 **Result**: every one of the ten corners is `timing_status: "constrained"` with
 non-negative setup and hold slack and zero setup/hold violations. Worst setup slack
-157.415 ns of the 195.3125 ns period at `ss_n40C_1v60` (Fmax 26.39 MHz); worst hold slack
-0.28701 ns at `ff_n40C_1v95`; best Fmax 106.54 MHz at `ff_n40C_1v95`. The clock is
+157.690 ns of the 195.3125 ns period at `ss_n40C_1v60` (Fmax 26.58 MHz); worst hold slack
+0.28897 ns at `ff_n40C_1v95`; best Fmax 107.79 MHz at `ff_n40C_1v95`. The clock is
 5.12 MHz, so the slowest declared corner leaves a 5.2x frequency margin. Corner set,
 stand-ins and the 35-point gap are the section above's: this is not 45-corner coverage.
 
 **Annotation, stated before the numbers.** At every corner `spef_annotation` reads
-`annotation_complete: true`, `delay_changed: true`, `design_nets_annotated` 5307 of `design_nets_total` 5307 and `reader_warning_count` 0: every net OpenSTA times is named
-by the SPEF, and the delays moved when it was read. The 92 `floating_driver`s are the
+`annotation_complete: true`, `delay_changed: true`, `design_nets_annotated` 5371 of `design_nets_total` 5371 and `reader_warning_count` 0: every net OpenSTA times is named
+by the SPEF, and the delays moved when it was read. The 98 `floating_driver`s are the
 unconnected outputs of the clock tree's dummy-load cells (`clkload*`), which drive no net
 and so have nothing to annotate. The P&R flow's own in-flow pass
-(`pnr-decimator.response.json`, `spef_sta`) reads 5307 of 5307 design nets with no annotation warning.
+(`pnr-decimator.response.json`, `spef_sta`) on the #559 layout read all its design nets with no annotation warning; its #588 response is pending.
 
 **What the parasitics changed**, against the no-SPEF report on the same DEF, corners and
 clock mode:
 
 | Declared liberty corner | Setup slack, no SPEF (ns) | with SPEF (ns) | delta | Hold slack, no SPEF (ns) | with SPEF (ns) | delta | Fmax, no SPEF (MHz) | with SPEF (MHz) |
 |---|---|---|---|---|---|---|---|---|
-| `tt_025C_1v80` | 180.242 | 179.068 | −1.174 | 0.43813 | 0.46715 | +0.02902 | 66.36 | 61.56 |
-| `tt_100C_1v80` | 180.410 | 179.235 | −1.175 | 0.44591 | 0.47429 | +0.02838 | 67.10 | 62.20 |
-| `ss_100C_1v60` | 164.510 | 162.367 | −2.143 | 0.88468 | 0.93466 | +0.04998 | 32.46 | 30.35 |
-| `ss_n40C_1v60` | 159.883 | 157.415 | −2.468 | 0.89064 | 0.94210 | +0.05146 | 28.22 | 26.39 |
-| `ss_n40C_1v76` | 170.144 | 168.226 | −1.918 | 0.67380 | 0.71335 | +0.03955 | 39.73 | 36.92 |
-| `ff_100C_1v65` | 183.807 | 182.907 | −0.900 | 0.35423 | 0.37347 | +0.01924 | 86.92 | 80.61 |
-| `ff_n40C_1v65` | 182.746 | 181.746 | −1.000 | 0.36372 | 0.38579 | +0.02207 | 79.58 | 73.71 |
-| `ff_n40C_1v76` | 184.579 | 183.723 | −0.856 | 0.32115 | 0.34041 | +0.01926 | 93.17 | 86.28 |
-| `ff_100C_1v95` | 186.489 | 185.801 | −0.688 | 0.28089 | 0.29681 | +0.01592 | 113.33 | 105.13 |
-| `ff_n40C_1v95` | 186.622 | 185.926 | −0.696 | 0.26994 | 0.28701 | +0.01707 | 115.07 | 106.54 |
+| `tt_025C_1v80` | 180.308 | 179.296 | −1.012 | 0.43776 | 0.46946 | +0.03170 | 66.65 | 62.44 |
+| `tt_100C_1v80` | 180.454 | 179.492 | −0.962 | 0.44557 | 0.47663 | +0.03106 | 67.30 | 63.21 |
+| `ss_100C_1v60` | 164.590 | 162.669 | −1.921 | 0.88450 | 0.93632 | +0.05182 | 32.55 | 30.63 |
+| `ss_n40C_1v60` | 159.926 | 157.690 | −2.236 | 0.89043 | 0.94475 | +0.05432 | 28.26 | 26.58 |
+| `ss_n40C_1v76` | 170.158 | 168.509 | −1.649 | 0.67360 | 0.71581 | +0.04221 | 39.75 | 37.31 |
+| `ff_100C_1v65` | 183.858 | 183.018 | −0.840 | 0.35394 | 0.37531 | +0.02137 | 87.30 | 81.34 |
+| `ff_n40C_1v65` | 182.822 | 181.892 | −0.930 | 0.36325 | 0.39012 | +0.02687 | 80.06 | 74.51 |
+| `ff_n40C_1v76` | 184.652 | 183.848 | −0.804 | 0.32065 | 0.34407 | +0.02342 | 93.80 | 87.22 |
+| `ff_100C_1v95` | 186.543 | 185.879 | −0.664 | 0.28061 | 0.29727 | +0.01666 | 114.03 | 106.00 |
+| `ff_n40C_1v95` | 186.689 | 186.035 | −0.654 | 0.26954 | 0.28897 | +0.01943 | 115.97 | 107.79 |
 
-- **Setup and Fmax fell at every corner**: setup slack by 0.688–2.468 ns (0.4–1.5 % of the slack) and Fmax by 7.0–8.0 %, the no-SPEF report having timed the same wires from
+- **Setup and Fmax fell at every corner**: setup slack by 0.654–2.236 ns (0.4–1.4 % of the slack) and Fmax by 6.3–7.6 %, the no-SPEF report having timed the same wires from
   the LEF alone. The worst setup corner is the same one.
 - **Hold rose at every corner.** The clock is propagated, and with the SPEF the clock
-  tree's own net RC is in the arrival times: worst network latency grows from
-  0.312–0.965 ns to 0.437–1.598 ns, which lands on the capture edge as well as the
-  launch edge, and hold slack gains 0.0159–0.0515 ns. `clock_sinks` reads 925 here
-  against 2–3 without a SPEF; it is the engine's own sample of sinks, not the size of
-  the tree.
+  tree's own net RC is in the arrival times: worst network latency reads
+  0.433–1.585 ns, which lands on the capture edge as well as the
+  launch edge, and hold slack gains 0.0167–0.0543 ns. `clock_sinks` is the engine's
+  own sample of sinks, not the size of the tree.
 - **The verdict does not move**: both reports are constrained with zero setup and hold violations at
   all ten corners.
 - **Electrical rules, against the SPEF.** `max_capacitance` and `max_transition` both
-  read `coverage: "checked"` at all ten corners. Nine corners report zero of both.
-  `ss_n40C_1v60` reports 1 nets at `ss_n40C_1v60` (worst excess 0.004 pF at `_4583_/X`)
-  over the max-capacitance limit, with 0 at `ss_100C_1v60` and 0 at `ss_n40C_1v76`, and
-  11 max-transition rows, all on that one net (1.603 ns against a 1.500 ns input limit).
-  [DR-020](../spec/decisions/DR-020-decimator-electrical-rules.md) (proposed) names the
-  net, states its effect and compares the trial requests (#559). The layout before that
-  re-route, at `716f629`, read 45, 16 and 11 max-capacitance nets at `ss_n40C_1v60`,
-  `ss_100C_1v60` and `ss_n40C_1v76`, and `coverage: "unsupported"` for max-transition
-  there (engine log rows 2108, 959 and 674).
+  read `coverage: "checked"` and zero violations at all ten corners, including
+  0 nets at `ss_n40C_1v60` (worst excess none). The #559 layout read 1 max-capacitance
+  net and 11 max-transition rows there;
+  [DR-020](../spec/decisions/DR-020-decimator-electrical-rules.md) (proposed) records
+  that net and the #588 repair.
 - **Register-to-register only**, as above: `constraint_completeness` is `incomplete` with
   the same 17 unconstrained endpoints, for the reason DR-008 records.
   [DR-019](../spec/decisions/DR-019-decimator-boundary-io-budget.md) (proposed, not
@@ -402,7 +396,7 @@ clock mode:
   corners comes from pre-layout `ss` 1.62 V transients. Both `din` hold results
   remain provisional until the extracted layout confirms that minimum at both
   corners. The other eight use 1.0 ns. The tightest hold slack
-  is 0.060 ns at `ss_n40C_1v76`. The physical hold margin there remains
+  is 0.036 ns at `ss_n40C_1v76`. The physical hold margin there remains
   unestablished because the minimum comes from an `ff` transient and the
   DR-015 crossing is outside the timing model.
 

@@ -68,22 +68,22 @@ records and writes `sta-io-din-decimator.{ss1v60,rest}.report.json`.
 
 ## Results
 
-Slack in ns on the re-routed DEF and nominal-interconnect SPEF from #569.
+Slack in ns on the re-routed DEF and nominal-interconnect SPEF from #588.
 The first slack column comes from DR-019 on that same layout. The output
 columns are the worst of the 17 ports.
 
 | Corner | `din` hold, DR-019 | `din` hold | `din` setup | `rst` setup | `rst` hold | outputs setup | outputs hold |
 |---|---|---|---|---|---|---|---|
-| `tt_025C_1v80` | 0.449 | 0.449 | 183.523 | 95.191 | 1.830 | 96.330 | 1.131 |
-| `tt_100C_1v80` | 0.470 | 0.470 | 183.501 | 95.268 | 1.847 | 96.367 | 1.140 |
-| `ss_100C_1v60` | -0.021 | 1.179 (provisional) | 181.568 | 92.982 | 1.692 | 95.187 | 2.160 |
-| `ss_n40C_1v60` | -0.309 | 0.891 (provisional) | 181.595 | 91.943 | 1.471 | 94.668 | 2.376 |
-| `ss_n40C_1v76` | 0.060 | 0.060 | 182.553 | 93.492 | 1.645 | 95.472 | 1.767 |
-| `ff_100C_1v65` | 0.561 | 0.561 | 183.791 | 95.698 | 1.840 | 96.580 | 0.948 |
-| `ff_n40C_1v65` | 0.493 | 0.493 | 183.763 | 95.440 | 1.791 | 96.442 | 0.988 |
-| `ff_n40C_1v76` | 0.565 | 0.565 | 183.952 | 95.744 | 1.833 | 96.596 | 0.871 |
-| `ff_100C_1v95` | 0.659 | 0.659 | 184.120 | 96.114 | 1.895 | 96.802 | 0.762 |
-| `ff_n40C_1v95` | 0.649 | 0.649 | 184.173 | 96.080 | 1.882 | 96.778 | 0.732 |
+| `tt_025C_1v80` | 0.437 | 0.437 | 183.563 | 95.493 | 1.805 | 96.327 | 1.142 |
+| `tt_100C_1v80` | 0.459 | 0.459 | 183.538 | 95.541 | 1.822 | 96.364 | 1.151 |
+| `ss_100C_1v60` | -0.047 | 1.153 (provisional) | 181.641 | 93.574 | 1.637 | 95.178 | 2.185 |
+| `ss_n40C_1v60` | -0.344 | 0.856 (provisional) | 181.693 | 92.732 | 1.413 | 94.655 | 2.407 |
+| `ss_n40C_1v76` | 0.036 | 0.036 | 182.631 | 94.079 | 1.604 | 95.463 | 1.789 |
+| `ff_100C_1v65` | 0.552 | 0.552 | 183.822 | 95.915 | 1.819 | 96.579 | 0.956 |
+| `ff_n40C_1v65` | 0.482 | 0.482 | 183.800 | 95.716 | 1.770 | 96.440 | 0.998 |
+| `ff_n40C_1v76` | 0.556 | 0.556 | 183.982 | 95.967 | 1.814 | 96.595 | 0.879 |
+| `ff_100C_1v95` | 0.653 | 0.653 | 184.143 | 96.275 | 1.878 | 96.802 | 0.768 |
+| `ff_n40C_1v95` | 0.642 | 0.642 | 184.195 | 96.249 | 1.866 | 96.777 | 0.738 |
 
 Both runs report zero setup and hold violations across the ten corners under
 the assumptions below. The two `ss1v60` hold results remain **provisional**
@@ -102,7 +102,7 @@ on the re-routed layout, the two hold violations in the first column persist.
   `sta_io_request.json` does. Each hold slack above is therefore the whole
   allowance for jitter, on-chip variation on the decimator's propagated clock
   tree, and clock arrival difference between the two blocks.
-- **The tightest hold corner is `ss_n40C_1v76`, at 0.060 ns.** An adverse
+- **The tightest hold corner is `ss_n40C_1v76`, at 0.036 ns.** An adverse
   timing shift larger than that would fail hold under this budget.
 - **The DR-015 crossing** is in no run. Its delay on `bs` adds to `din` hold
   slack at all ten corners; a later `clk` at the decimator than at the
@@ -136,6 +136,6 @@ None. No value of [`modulator-adc.md`](../modulator-adc.md) changes.
 
 ## Consequences
 
-- A re-routed decimator (#559) or a regenerated modulator record invalidates
+- A re-routed decimator (#559, #588) or a regenerated modulator record invalidates
   these reports; `layout/digital/test_run_sta_din.py` fails on a changed DEF,
   SPEF, request or record.

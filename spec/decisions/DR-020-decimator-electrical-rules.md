@@ -100,7 +100,7 @@ result it gave, not the number as optimal. Also not tried: A and B together, a d
 
 ## Repair (issue #588)
 
-A repair is routed; its extracted-timing evidence is pending (see Result). One
+A repair is routed and its extracted timing is clean (see Result). One
 request field changes: `constraints.max_transition_ns` goes from 0.75 to
 **0.5 ns**, and `python3 layout/digital/run_pnr.py` re-placed-and-routed the
 decimator (klt 0.10.0, the pinned PDK, OpenROAD `26Q3-1510-g6cb3f2b704`,
@@ -121,9 +121,11 @@ can touch.
 **Result.** `repair_design` upsized `_4583_` from `clkbuf_1` to `clkbuf_2`;
 the ten loads on `_1153_` are unchanged. The as-built netlist has 5466 logic
 instances against 5395 and the layout 19 831 against 19 848 (fewer fillers),
-at 43.58 % utilization against 43.02 %. The #588 route's extracted STA and
-boundary timing are pending. The committed SPEF and timing reports with SPEF
-describe #559.
+at 43.58 % utilization against 43.02 %. The #588 route's extracted-SPEF STA
+(`layout/digital/sta-spef-decimator.report.json`) reads zero max-transition and
+zero max-capacitance violations at all ten corners, coverage `checked`, with
+worst setup 157.690 ns at `ss_n40C_1v60` and worst hold 0.28897 ns at
+`ff_n40C_1v95`. The boundary STA is re-run too (DR-019, DR-021).
 The same request on the #559 DEF and SPEF re-reads 11 and 1 at
 `ss_n40C_1v60`, every figure equal to the report that layout committed: the
 negative control. A pinned re-run reproduced the #588 DEF, GDS and netlist

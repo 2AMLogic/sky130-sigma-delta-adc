@@ -254,7 +254,7 @@ library is `sky130_fd_sc_hd`.
 | Fmax at the ten declared `sky130_fd_sc_hd` liberty corners | 28.26 MHz worst, 115.97 MHz best; every declared corner clears the 5.12 MHz clock | ss/-40C/1.60V binds (setup slack 159.926 ns of the 195.3125 ns period) | `layout/digital/sta-decimator.report.json` | evidenced (STA on the routed DEF; propagated clock, no SPEF) |
 | Fmax at the other 35 DR-002 corners | none | the sf, fs, 1.98 V, 125 C and 27 C points | none | declared-gap per `spec/decisions/DR-008-digital-timing-corners.md`: the pinned PDK ships no liberty file for these points, so no STA run can close it. Not evidenced, and outside the digital partition's corner set per that record; it reopens only if a PDK pin bump brings new liberty files |
 | Fmax at the ten declared corners, parasitic-annotated | 26.58 MHz worst, 107.79 MHz best | ss/-40C/1.60V binds (setup slack 157.690 ns of the 195.3125 ns period) | `layout/digital/sta-spef-decimator.report.json` | evidenced (STA on the #588 routed DEF with its extracted parasitics, nominal interconnect) |
-| Power `P_dig` at the ten DR-002 points with a liberty stand-in | 0.4069-0.7092 mW on #559 | ff/125C/1.98V, through `ff_100C_1v95` (0.7092 mW under its own stream) | `layout/digital/power/power-decimator.json` | pending (#588); the cited activity and power reports cover the previous route |
+| Power `P_dig` at the ten DR-002 points with a liberty stand-in | 0.4062-0.7072 mW | ff/125C/1.98V, through `ff_100C_1v95` (0.7072 mW under its own stream) | `layout/digital/power/power-decimator.json` | evidenced (simulated on the #588 route; global activity model) |
 | Power at the other 35 DR-002 corners | none | the sf, fs, 1.98 V, 125 C and 27 C points | none | declared-gap per `spec/decisions/DR-016-decimator-power-corner-set.md`: power reads the same liberty files timing does, and the pinned PDK ships none for these points, so no klt sta run can report it there. Not evidenced; it reopens with the same pin bump as the Fmax gap |
 
 - **Fmax.** `klt sta` (0.10.0, OpenROAD `26Q3-1510-g6cb3f2b704`) on the committed
@@ -285,30 +285,30 @@ library is `sky130_fd_sc_hd`.
   max-transition and max-capacitance violations against the library limits
   do not appear in this no-SPEF report: it counts zero of both at all ten corners since the #559 re-route.
 - **Fmax, parasitic-annotated (T1 item 5, #35).**
-  `layout/digital/sta-spef-decimator.report.json` times the #559 DEF with its
+  `layout/digital/sta-spef-decimator.report.json` times the #588 DEF with its
   extracted SPEF (`layout/digital/decimator.spef`), using the same ten corners
   and propagated clock. Every corner is `constrained` with zero setup and hold
-  violations; worst setup is 157.415 ns at `ss_n40C_1v60` (Fmax 26.39 MHz), worst hold 0.28701 ns at `ff_n40C_1v95`, best Fmax 106.54 MHz. Against the
-  no-SPEF report the parasitics cost setup 0.688-2.468 ns and 7.0-8.0 % of Fmax
-  at every corner and earn hold 0.0159-0.0515 ns; annotation is complete at
-  every corner (5307 of 5307 timed nets, no reader warning). Electrical rules against the SPEF are reported, not graded: nine corners read zero of both, and `ss_n40C_1v60` reads 1 net over its max-capacitance limit and 11 max-transition rows on the net it drives (DR-020, proposed). `layout/README.md` has the per-corner table and the
+  violations; worst setup is 157.690 ns at `ss_n40C_1v60` (Fmax 26.58 MHz), worst hold 0.28897 ns at `ff_n40C_1v95`, best Fmax 107.79 MHz. Against the
+  no-SPEF report the parasitics cost setup 0.654-2.236 ns and 6.3-7.6 % of Fmax
+  at every corner and earn hold 0.0167-0.0543 ns; annotation is complete at
+  every corner (5371 of 5371 timed nets, no reader warning). Electrical rules against the SPEF are reported, not graded: all ten corners read zero of both; `ss_n40C_1v60` reads 0 net over its max-capacitance limit, where the #559 route read 1 net and 11 max-transition rows (DR-020, proposed). `layout/README.md` has the per-corner table and the
   model's limits.
 - **Power `P_dig` (spec row 13, #35; DR-016).**
   `layout/digital/power/power-decimator.json` reports simulated power for the
-  #559 route:
+  #588 route:
   - *Source and record length.* Each of the seven long transistor-level streams
     of `sim/modulator-tran/samples-long/` (source T, 4096 modulator clocks =
     64 output words, one per DR-002 anchor) is the activity vector.
   - *Activity.* The routed gate netlist runs each stream at zero delay and the
     bench checks all 64 words against the bit-exact model; the toggles of its
-    5305 traced bits reduce to one activity and one duty per stream
-    (0.3165-0.3177 and 0.4865-0.4896), which `klt sta` applies to every pin
+    5369 traced bits reduce to one activity and one duty per stream
+    (0.3093-0.3103 and 0.4875-0.4905), which `klt sta` applies to every pin
     (`constraints.power_activity`) on the routed DEF with the extracted SPEF.
-  - *Result.* `P_dig` is 0.4069-0.7092 mW over the ten declared liberty
+  - *Result.* `P_dig` is 0.4062-0.7072 mW over the ten declared liberty
     corners, lowest at `ss_n40C_1v60` and highest at `ff_100C_1v95`. Five
     DR-002 points are reported under their own stream and five as a range over
     all seven, which is under 0.2 % wide. The measured activity reads
-    46-51 % higher than the engine's built-in default.
+    45-50 % higher than the engine's built-in default.
   - *Misses.* The other 35 DR-002 points are recorded as misses with their
     reason: no liberty file at or above 1.60 V, the gap DR-008 records for
     timing and DR-016 extends to power.

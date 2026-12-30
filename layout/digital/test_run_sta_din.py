@@ -103,7 +103,7 @@ class CommittedEvidence(unittest.TestCase):
 
     def test_the_tightest_hold_corner(self):
         slack, name = min((c["port_paths"]["din"]["hold"]["slack_ns"], n) for n, c in self.new.items())
-        self.assertEqual((name, round(slack, 3)), ("ss_n40C_1v76", 0.060))
+        self.assertEqual((name, round(slack, 3)), ("ss_n40C_1v76", 0.036))
         self.assertEqual((slack, name),
                          min((c["worst_hold_slack_ns"], n) for n, c in self.new.items()))
         self.assertIn(f"`{name}`, at {slack:.3f} ns", DR.read_text())

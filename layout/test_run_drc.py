@@ -293,9 +293,9 @@ class RegenerateOnStubs(unittest.TestCase):
 
 class WhichFiles(unittest.TestCase):
     def test_the_reports_belong_to_their_runs(self):
-        self.assertEqual(rd.timestamp_of(ASSEMBLY_REL), "20261209T211532Z")
-        self.assertEqual(rd.timestamp_of(DIGITAL_REL), "20261225T162324Z")
-        self.assertEqual(rd.timestamp_of(TOP_REL), "20261225T162519Z")
+        self.assertEqual(rd.timestamp_of(ASSEMBLY_REL), "20261229T202618Z")
+        self.assertEqual(rd.timestamp_of(DIGITAL_REL), "20261229T202618Z")
+        self.assertEqual(rd.timestamp_of(TOP_REL), "20261230T000405Z")
 
     def test_a_report_without_a_stamp_is_not_this_flows(self):
         for name in ("layout/digital/drc-decimator.report.json", "drc.json",

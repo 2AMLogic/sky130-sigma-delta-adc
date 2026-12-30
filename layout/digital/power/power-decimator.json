@@ -39,150 +39,150 @@
   {
    "anchor": "ff-1.980V-125C",
    "point": "ff/125C/1.98V",
-   "activity": 0.31765636045004714,
-   "duty": 0.4887025248880773,
+   "activity": 0.3103117378847318,
+   "duty": 0.4896355051860216,
    "report": "layout/digital/power/sta-power-ff-1.980V-125C.report.json",
-   "report_sha256": "c08f5afb07c76ba4e1e3f5a1085fb26aacf4b0d1b2693ad42d9784c30679e312"
+   "report_sha256": "f5d1ae511b91b194b77524f275263e4f369da2705e7b429e93e71fbcd6c7a999"
   },
   {
    "anchor": "ff-1.980V-m40C",
    "point": "ff/-40C/1.98V",
-   "activity": 0.31692982924422713,
-   "duty": 0.48816790016788286,
+   "activity": 0.3096126926569194,
+   "duty": 0.48908910990757004,
    "report": "layout/digital/power/sta-power-ff-1.980V-m40C.report.json",
-   "report_sha256": "69c1b7fa7026308dd5ef2195408d9e84b1e0e0e23c5aeec0af2d4c647d81e1a8"
+   "report_sha256": "7fc336d97da98e8c6dc53838d054ec6f8ca607506f6cd9c1c6c55eb8ac34c49c"
   },
   {
    "anchor": "fs-1.800V-27C",
    "point": "fs/27C/1.80V",
-   "activity": 0.3165461994138784,
-   "duty": 0.4877715230325165,
+   "activity": 0.3092557807989151,
+   "duty": 0.48873683668688306,
    "report": "layout/digital/power/sta-power-fs-1.800V-27C.report.json",
-   "report_sha256": "2152975b10a19461cf7e4381eff14e45e59c5cf3a8477fcb6209cd8b03763a68"
+   "report_sha256": "e14eab03e9e2f9175be964ca4a3d146681d2e18fdb3bfb4f9d357c76c35adcb5"
   },
   {
    "anchor": "sf-1.800V-27C",
    "point": "sf/27C/1.80V",
-   "activity": 0.3176821321277097,
-   "duty": 0.48960550004418,
+   "activity": 0.3102152457248789,
+   "duty": 0.49051812197336564,
    "report": "layout/digital/power/sta-power-sf-1.800V-27C.report.json",
-   "report_sha256": "bfadec938af5d536a752f859383a5326149c5fb529ba6ed192a44cb372a95888"
+   "report_sha256": "cb27c6fbd2732fbcda6991fdf373c2b1407c22ba379f701b62995deb850705d4"
   },
   {
    "anchor": "ss-1.620V-125C",
    "point": "ss/125C/1.62V",
-   "activity": 0.3169012042736805,
-   "duty": 0.48653254962888787,
+   "activity": 0.3096485702790324,
+   "duty": 0.48748389372147977,
    "report": "layout/digital/power/sta-power-ss-1.620V-125C.report.json",
-   "report_sha256": "aa6dca816c7a092f408acac942514c08a766c658ae0907d0bd9f62dac1574558"
+   "report_sha256": "1dd482a08409907394cf49c571680f144abc2bb5d4fc73341f03e7425448505f"
   },
   {
    "anchor": "ss-1.620V-m40C",
    "point": "ss/-40C/1.62V",
-   "activity": 0.3167754292825165,
-   "duty": 0.4883828175512476,
+   "activity": 0.3095070605705206,
+   "duty": 0.489290051874766,
    "report": "layout/digital/power/sta-power-ss-1.620V-m40C.report.json",
-   "report_sha256": "a84ead303483655a2190e0a4225e04a1a57268e970b4718f154ff338d58d9cd2"
+   "report_sha256": "6aa66af1905d8809fa0c03fbbae7ac5bdfa0e923672b5ae8266c36e2bcb953b8"
   },
   {
    "anchor": "tt-1.800V-27C",
    "point": "tt/27C/1.80V",
-   "activity": 0.3172291488719369,
-   "duty": 0.48853243181550426,
+   "activity": 0.309961965173333,
+   "duty": 0.4894694859232399,
    "report": "layout/digital/power/sta-power-tt-1.800V-27C.report.json",
-   "report_sha256": "eb0d9624666f6bf09eb10e5a08c17360eabc7119779444a3a2260427505a3d04"
+   "report_sha256": "5d3c2cb659cd163f0f1f4380ec859c9a6a5741ffbd89c682aa153a7f8b6e9f96"
   }
  ],
  "matrix_mw": {
   "tt_025C_1v80": {
-   "ff-1.980V-125C": 0.5371,
-   "ff-1.980V-m40C": 0.5366,
-   "fs-1.800V-27C": 0.5363,
-   "sf-1.800V-27C": 0.5372,
-   "ss-1.620V-125C": 0.5366,
-   "ss-1.620V-m40C": 0.5365,
-   "tt-1.800V-27C": 0.5368
+   "ff-1.980V-125C": 0.5361,
+   "ff-1.980V-m40C": 0.5355,
+   "fs-1.800V-27C": 0.5353,
+   "sf-1.800V-27C": 0.536,
+   "ss-1.620V-125C": 0.5356,
+   "ss-1.620V-m40C": 0.5355,
+   "tt-1.800V-27C": 0.5358
   },
   "tt_100C_1v80": {
-   "ff-1.980V-125C": 0.5585,
-   "ff-1.980V-m40C": 0.5579,
-   "fs-1.800V-27C": 0.5576,
-   "sf-1.800V-27C": 0.5585,
-   "ss-1.620V-125C": 0.5579,
-   "ss-1.620V-m40C": 0.5578,
-   "tt-1.800V-27C": 0.5581
+   "ff-1.980V-125C": 0.5572,
+   "ff-1.980V-m40C": 0.5566,
+   "fs-1.800V-27C": 0.5563,
+   "sf-1.800V-27C": 0.5571,
+   "ss-1.620V-125C": 0.5567,
+   "ss-1.620V-m40C": 0.5565,
+   "tt-1.800V-27C": 0.5569
   },
   "ss_100C_1v60": {
-   "ff-1.980V-125C": 0.4527,
-   "ff-1.980V-m40C": 0.4523,
-   "fs-1.800V-27C": 0.4521,
-   "sf-1.800V-27C": 0.4528,
-   "ss-1.620V-125C": 0.4523,
-   "ss-1.620V-m40C": 0.4522,
-   "tt-1.800V-27C": 0.4525
+   "ff-1.980V-125C": 0.4525,
+   "ff-1.980V-m40C": 0.4521,
+   "fs-1.800V-27C": 0.4519,
+   "sf-1.800V-27C": 0.4525,
+   "ss-1.620V-125C": 0.4521,
+   "ss-1.620V-m40C": 0.452,
+   "tt-1.800V-27C": 0.4523
   },
   "ss_n40C_1v60": {
-   "ff-1.980V-125C": 0.4075,
-   "ff-1.980V-m40C": 0.4071,
-   "fs-1.800V-27C": 0.4069,
-   "sf-1.800V-27C": 0.4075,
-   "ss-1.620V-125C": 0.4071,
-   "ss-1.620V-m40C": 0.407,
-   "tt-1.800V-27C": 0.4073
+   "ff-1.980V-125C": 0.4068,
+   "ff-1.980V-m40C": 0.4064,
+   "fs-1.800V-27C": 0.4062,
+   "sf-1.800V-27C": 0.4067,
+   "ss-1.620V-125C": 0.4064,
+   "ss-1.620V-m40C": 0.4063,
+   "tt-1.800V-27C": 0.4066
   },
   "ss_n40C_1v76": {
-   "ff-1.980V-125C": 0.5039,
-   "ff-1.980V-m40C": 0.5034,
-   "fs-1.800V-27C": 0.5031,
-   "sf-1.800V-27C": 0.5039,
-   "ss-1.620V-125C": 0.5033,
-   "ss-1.620V-m40C": 0.5032,
-   "tt-1.800V-27C": 0.5036
+   "ff-1.980V-125C": 0.503,
+   "ff-1.980V-m40C": 0.5025,
+   "fs-1.800V-27C": 0.5023,
+   "sf-1.800V-27C": 0.5029,
+   "ss-1.620V-125C": 0.5025,
+   "ss-1.620V-m40C": 0.5024,
+   "tt-1.800V-27C": 0.5028
   },
   "ff_100C_1v65": {
-   "ff-1.980V-125C": 0.4868,
-   "ff-1.980V-m40C": 0.4863,
-   "fs-1.800V-27C": 0.4861,
-   "sf-1.800V-27C": 0.4868,
-   "ss-1.620V-125C": 0.4863,
-   "ss-1.620V-m40C": 0.4862,
-   "tt-1.800V-27C": 0.4865
+   "ff-1.980V-125C": 0.486,
+   "ff-1.980V-m40C": 0.4855,
+   "fs-1.800V-27C": 0.4853,
+   "sf-1.800V-27C": 0.4859,
+   "ss-1.620V-125C": 0.4855,
+   "ss-1.620V-m40C": 0.4855,
+   "tt-1.800V-27C": 0.4857
   },
   "ff_n40C_1v65": {
-   "ff-1.980V-125C": 0.4365,
-   "ff-1.980V-m40C": 0.436,
-   "fs-1.800V-27C": 0.4358,
-   "sf-1.800V-27C": 0.4365,
-   "ss-1.620V-125C": 0.436,
-   "ss-1.620V-m40C": 0.436,
-   "tt-1.800V-27C": 0.4362
+   "ff-1.980V-125C": 0.4356,
+   "ff-1.980V-m40C": 0.4352,
+   "fs-1.800V-27C": 0.4349,
+   "sf-1.800V-27C": 0.4355,
+   "ss-1.620V-125C": 0.4352,
+   "ss-1.620V-m40C": 0.4351,
+   "tt-1.800V-27C": 0.4354
   },
   "ff_n40C_1v76": {
-   "ff-1.980V-125C": 0.4992,
-   "ff-1.980V-m40C": 0.4987,
-   "fs-1.800V-27C": 0.4985,
-   "sf-1.800V-27C": 0.4992,
-   "ss-1.620V-125C": 0.4987,
-   "ss-1.620V-m40C": 0.4986,
-   "tt-1.800V-27C": 0.4989
+   "ff-1.980V-125C": 0.4982,
+   "ff-1.980V-m40C": 0.4977,
+   "fs-1.800V-27C": 0.4975,
+   "sf-1.800V-27C": 0.4982,
+   "ss-1.620V-125C": 0.4978,
+   "ss-1.620V-m40C": 0.4977,
+   "tt-1.800V-27C": 0.498
   },
   "ff_100C_1v95": {
-   "ff-1.980V-125C": 0.7092,
-   "ff-1.980V-m40C": 0.7085,
-   "fs-1.800V-27C": 0.7081,
-   "sf-1.800V-27C": 0.7092,
-   "ss-1.620V-125C": 0.7084,
-   "ss-1.620V-m40C": 0.7083,
-   "tt-1.800V-27C": 0.7088
+   "ff-1.980V-125C": 0.7072,
+   "ff-1.980V-m40C": 0.7065,
+   "fs-1.800V-27C": 0.7062,
+   "sf-1.800V-27C": 0.7071,
+   "ss-1.620V-125C": 0.7065,
+   "ss-1.620V-m40C": 0.7064,
+   "tt-1.800V-27C": 0.7069
   },
   "ff_n40C_1v95": {
-   "ff-1.980V-125C": 0.6203,
-   "ff-1.980V-m40C": 0.6197,
-   "fs-1.800V-27C": 0.6193,
-   "sf-1.800V-27C": 0.6203,
-   "ss-1.620V-125C": 0.6196,
-   "ss-1.620V-m40C": 0.6195,
-   "tt-1.800V-27C": 0.6199
+   "ff-1.980V-125C": 0.6187,
+   "ff-1.980V-m40C": 0.6181,
+   "fs-1.800V-27C": 0.6178,
+   "sf-1.800V-27C": 0.6187,
+   "ss-1.620V-125C": 0.6182,
+   "ss-1.620V-m40C": 0.618,
+   "tt-1.800V-27C": 0.6184
   }
  },
  "points": [
@@ -224,7 +224,7 @@
    "vector": "tt-1.800V-27C",
    "status": "reported",
    "vector_match": true,
-   "p_dig_mw": 0.5368
+   "p_dig_mw": 0.5358
   },
   {
    "id": "tt/27C/1.98V",
@@ -249,8 +249,8 @@
    "status": "reported",
    "vector_match": false,
    "p_dig_mw": {
-    "min": 0.5576,
-    "max": 0.5585
+    "min": 0.5563,
+    "max": 0.5572
    },
    "vectors": "no anchor vector is at this point; the range is over all seven"
   },
@@ -268,7 +268,7 @@
    "vector": "ss-1.620V-m40C",
    "status": "reported",
    "vector_match": true,
-   "p_dig_mw": 0.407
+   "p_dig_mw": 0.4063
   },
   {
    "id": "ss/-40C/1.80V",
@@ -277,8 +277,8 @@
    "status": "reported",
    "vector_match": false,
    "p_dig_mw": {
-    "min": 0.5031,
-    "max": 0.5039
+    "min": 0.5023,
+    "max": 0.503
    },
    "vectors": "no anchor vector is at this point; the range is over all seven"
   },
@@ -320,7 +320,7 @@
    "vector": "ss-1.620V-125C",
    "status": "reported",
    "vector_match": true,
-   "p_dig_mw": 0.4523
+   "p_dig_mw": 0.4521
   },
   {
    "id": "ss/125C/1.80V",
@@ -345,8 +345,8 @@
    "status": "reported",
    "vector_match": false,
    "p_dig_mw": {
-    "min": 0.4358,
-    "max": 0.4365
+    "min": 0.4349,
+    "max": 0.4356
    },
    "vectors": "no anchor vector is at this point; the range is over all seven"
   },
@@ -357,8 +357,8 @@
    "status": "reported",
    "vector_match": false,
    "p_dig_mw": {
-    "min": 0.4985,
-    "max": 0.4992
+    "min": 0.4975,
+    "max": 0.4982
    },
    "vectors": "no anchor vector is at this point; the range is over all seven"
   },
@@ -368,7 +368,7 @@
    "vector": "ff-1.980V-m40C",
    "status": "reported",
    "vector_match": true,
-   "p_dig_mw": 0.6197
+   "p_dig_mw": 0.6181
   },
   {
    "id": "ff/27C/1.62V",
@@ -401,8 +401,8 @@
    "status": "reported",
    "vector_match": false,
    "p_dig_mw": {
-    "min": 0.4861,
-    "max": 0.4868
+    "min": 0.4853,
+    "max": 0.486
    },
    "vectors": "no anchor vector is at this point; the range is over all seven"
   },
@@ -420,7 +420,7 @@
    "vector": "ff-1.980V-125C",
    "status": "reported",
    "vector_match": true,
-   "p_dig_mw": 0.7092
+   "p_dig_mw": 0.7072
   },
   {
    "id": "sf/-40C/1.62V",
@@ -573,9 +573,9 @@
   "reported_with_own_vector": 5,
   "miss": 35,
   "worst_mw": {
-   "value": 0.7092,
+   "value": 0.7072,
    "liberty_corner": "ff_100C_1v95",
-   "vector": "sf-1.800V-27C"
+   "vector": "ff-1.980V-125C"
   }
  }
 }
