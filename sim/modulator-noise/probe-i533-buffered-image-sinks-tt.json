@@ -1,0 +1,77 @@
+{
+  "experiment": "first-image",
+  "group": "sinks",
+  "corner": "tt/1.800V/27C",
+  "max_step_ns": 0.25,
+  "pdk": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "engine": "ngspice-47",
+  "clock_Hz": 5120000.0,
+  "shared_bias_uA": 10,
+  "aperture_falling_V": 1.3,
+  "source_sha256": {
+    "design/modulator/modulator.spice": "d07a9014880a3368db1e3cec71579465530a37891d6b74f8905b121683e8b8f2",
+    "design/modulator/modulator_chop.spice": "f6552beedc857115c89f16bd2d2d037d2a8726aee7a469dad719b8096a748b50",
+    "design/ota/ota_fd.spice": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977",
+    "design/modulator/comparator/comparator.spice": "cb1cfac0f055297827874c930c8dac10a332073c96a6b8e5e2ee880180c1c89e",
+    "sim/modulator-tran/modulator_tran_long_ib10u.cir": "f36f38aecf9979b8cc65d22520943b26652ceae02d1d84ad10169f82a40b96a1"
+  },
+  "frequency_Hz": 2560000.0,
+  "differential_gate_peak_V": 0.0005,
+  "sine": {
+    "body_sha256": [
+      "0923352d17d03a9c2962526371ff05f238a9f6b3b545356ac2e953d628522e06",
+      "4f05b0bfb38adee5086c3b189acdef7de9716f982a59316fdadee2ab1e87582a"
+    ],
+    "samples": 32,
+    "first_aperture_positive": false,
+    "across_Ci_increment": {
+      "dc_V": -8.007618681165479e-05,
+      "nyquist_peak_V": 1.1514264854420309e-07,
+      "20kHz_peak_V": null
+    },
+    "stage1_output": {
+      "dc_V": -0.002659501897505794,
+      "nyquist_peak_V": 3.9839386227259656e-05,
+      "20kHz_peak_V": null
+    },
+    "even_in_offset_stage1_output": {
+      "dc_V": 1.1031656021519181e-06,
+      "nyquist_peak_V": 1.4165631641462452e-09,
+      "20kHz_peak_V": null
+    },
+    "applied_positive_stage1_output": {
+      "dc_V": -0.002658398731903642,
+      "nyquist_peak_V": 3.9837969664095686e-05,
+      "20kHz_peak_V": null
+    }
+  },
+  "quarter_period_delayed_sine": {
+    "body_sha256": [
+      "80034814cc645c145b2ff9aae1a840c9013479fdddfe9210f46c38e09871b997",
+      "037bd9628ef360d734489046813f54e3ced5de0ddf23b658f80b33e21db90fad"
+    ],
+    "samples": 32,
+    "first_aperture_positive": false,
+    "across_Ci_increment": {
+      "dc_V": 0.0003785302268948538,
+      "nyquist_peak_V": 9.442801586819621e-07,
+      "20kHz_peak_V": null
+    },
+    "stage1_output": {
+      "dc_V": 0.012529948474889512,
+      "nyquist_peak_V": 0.00018863483646913053,
+      "20kHz_peak_V": null
+    },
+    "even_in_offset_stage1_output": {
+      "dc_V": 1.0665497001832193e-06,
+      "nyquist_peak_V": 9.120109562007843e-08,
+      "20kHz_peak_V": null
+    },
+    "applied_positive_stage1_output": {
+      "dc_V": 0.012531015024589698,
+      "nyquist_peak_V": 0.00018854363537351053,
+      "20kHz_peak_V": null
+    }
+  },
+  "increment_to_dc_V_per_V": 0.7738147798210229
+}

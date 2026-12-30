@@ -360,9 +360,14 @@ The Python environment for this reduction needs NumPy and the pinned
         --combine q1-reference.json q2-reference.json q1-straight.json q2-straight.json \
                   q1-crossed.json q2-crossed.json --output ideal-images.json
 
-Each of the six inputs holds a 221-point noise spectrum from 1 Hz to
-100 GHz. The reducer checks the squared device noise densities against the
-total at every frequency and retains their contributions by source group.
+For the 45 DR-002 corners, omit `--probe` from the six simulation commands
+on the batch fleet, then pass all six grid records to `--combine`.
+The reducer checks that their corner sets and model netlists match.
+
+Each simulation produces a 221-point noise spectrum from 1 Hz to 100 GHz.
+The reducer checks the squared device noise densities against the total at
+every frequency. Each record retains the spectrum hash and integrated
+contributions by source group.
 For an in-band frequency `f`, it interpolates power density linearly in
 log frequency. Stationary sources contribute at `f` and at `n·fs ± f` for
 positive integers `n`. Ideally alternating sources contribute at
