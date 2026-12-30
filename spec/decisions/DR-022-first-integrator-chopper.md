@@ -56,6 +56,14 @@ On the buffered circuit, the signed one-clock gate pulse completed from both ini
 
 [Input response](../../sim/modulator-noise/probe-i533-buffered-impulse-pair.json) · [Sink response](../../sim/modulator-noise/probe-i533-buffered-impulse-sinks.json) · [Source response](../../sim/modulator-noise/probe-i533-buffered-impulse-sources.json)
 
+A continuous 20 kHz gate tone tested the upper band edge independently of the held-input calculation. Each column uses both stimulus signs, a 0.5 mV differential peak and one coherent 256-clock window. The values are the 20 kHz peak of the per-clock voltage increment across Ci at the loaded φ2 aperture.
+
+| Perturbed devices | Fixed polarity | Clocked | Reduction |
+|---|---:|---:|---:|
+| Input pair | [511.25 µV](../../sim/modulator-noise/probe-i533-buffered-20k-fixed-pair.json) | [0.08146 µV](../../sim/modulator-noise/probe-i533-buffered-20k-clocked-pair.json) | 75.95 dB |
+| NMOS sinks | [359.86 µV](../../sim/modulator-noise/probe-i533-buffered-20k-fixed-sinks.json) | [0.04299 µV](../../sim/modulator-noise/probe-i533-buffered-20k-clocked-sinks.json) | 78.46 dB |
+| PMOS sources | [612.43 µV](../../sim/modulator-noise/probe-i533-buffered-20k-fixed-sources.json) | [0.08663 µV](../../sim/modulator-noise/probe-i533-buffered-20k-clocked-sources.json) | 76.99 dB |
+
 With the buffered divider initialized both ways, a signed ±0.5 mV DC gate disturbance gave the following components of the sampled first-stage output. These runs discard 16 clocks after injection and average the next 32. All traces alternated through the actual loaded φ2 apertures.
 
 | Group | Mean reversing with startup | Mean persisting across starts | Nyquist peak, straight start |
