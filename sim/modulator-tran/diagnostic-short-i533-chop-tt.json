@@ -1,0 +1,65 @@
+{
+  "fixture": "Nominal driven first-stage chopper, failed polarity admission",
+  "qualification": "rejected",
+  "corner": "tt/vclk=1.800_vdda=1.800V/27C",
+  "recorded_clocks": 1024,
+  "pdk_sources_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "engine": "47",
+  "klt": "0.10.0",
+  "request_sha256": "b695f678b339ae4235f2e51e5d6b2180c67c3b2da7e8cc9b4e6a3149772f68f2",
+  "deck_sha256": "a32b68fa7ca15b4d3b9ddd8d973fa17eb9f8d98cec16c0fe0b8bccd077b19887",
+  "modulator_netlist_sha256": "e178947de5bfd1ae91866350f9c9d002734a20345f92c7202c2887af0c8f7697",
+  "ota_netlist_sha256": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977",
+  "comparator_netlist_sha256": "cb1cfac0f055297827874c930c8dac10a332073c96a6b8e5e2ee880180c1c89e",
+  "executed_request_sha256": "96ebb3a3c508412fc598d94690020334d6931bbf6359252e1f67c3c977fadeb2",
+  "report_sha256": "c59927ecaa3c912d1c6552de79c41d2b870d104c9f9b028b5f094aba213ce0ca",
+  "runtime_s": 2580.588,
+  "native_status": "fail",
+  "chop_clock": {
+    "positive_rises": 508,
+    "negative_rises": 507,
+    "alternates_each_clock": false,
+    "complete_phi1_clock": true,
+    "empty_phi1_intervals": [
+      114,
+      155,
+      202,
+      211,
+      264,
+      411,
+      616,
+      849,
+      974
+    ],
+    "multiple_rise_intervals": [],
+    "repeated_polarity_intervals": [],
+    "out_of_window_rises": 0,
+    "delay_after_phi1_rise_s": null
+  },
+  "scalar_diagnostics": {
+    "phi1_edges": {
+      "value": 1024,
+      "status": "pass"
+    },
+    "bs_edges": {
+      "value": 602,
+      "status": "pass"
+    },
+    "p_ana": {
+      "value": 0.0008024477655907889,
+      "status": "pass"
+    },
+    "o1_swing_pp": {
+      "value": 3.323618,
+      "status": "fail"
+    },
+    "o2_swing_pp": {
+      "value": 2.15351,
+      "status": "fail"
+    }
+  },
+  "solver_diagnostics": [
+    "nonconvergence",
+    "singular_matrix"
+  ]
+}

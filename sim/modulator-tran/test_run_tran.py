@@ -202,6 +202,22 @@ class ChopperClock(unittest.TestCase):
         with mock.patch.object(RUNNER.B, "N_REC", 4), mock.patch.object(RUNNER.B, "TPER", 1):
             return RUNNER.chop_transitions(m)
 
+    def test_matched_short_requests_share_bias_samples_and_limits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            configs = [RUNNER.staged_bench(pathlib.Path(tmp), False, chopped)
+                       for chopped in (False, True)]
+            ref, candidate = [json.loads(b.REQUEST.read_text()) for b in configs]
+            for b in configs:
+                self.assertEqual(b.IBIAS_UA, 10)
+                self.assertIn("Ibias vdda ibias 10u", b.DECK.read_text())
+                self.assertEqual(b.N_REC, 1024)
+            self.assertEqual(configs[0].MODULATOR, RUNNER.NETLISTS["modulator_netlist_sha256"])
+            self.assertEqual(configs[1].MODULATOR, RUNNER.CHOP_MODULATOR)
+            self.assertEqual(ref["corners"], candidate["corners"])
+            self.assertEqual(ref["analysis"], candidate["analysis"])
+            expected = [m for m in candidate["measurements"] if not m["name"].startswith("chop_")]
+            self.assertEqual(ref["measurements"], expected)
+
     def test_each_polarity_can_start_the_window(self):
         for p, n in [([0.25, 2.25], [1.25, 3.25]), ([1.25, 3.25], [0.25, 2.25])]:
             result = self.measure(p, n)

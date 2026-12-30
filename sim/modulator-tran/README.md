@@ -405,3 +405,20 @@ recorded clock. It reports the count of each enable and its earliest and
 latest delay from φ1. For a local candidate run on a slower machine,
 `--probe-timeout-s N` changes the wall-clock allowance. The integration
 step, number of samples and record-admission checks retain their values.
+
+The short production control at the same 10 µA bias uses its own deck,
+record and per-clock samples. It shares the candidate's 1,024-clock
+window, 15 kHz tone and power limits. The 4,096-clock control at this bias
+is the existing `record-long-ib10u.json`.
+
+    python3 -I sim/modulator-tran/run_tran.py --ibias-total-ua 10 --probe --record
+
+For a completed nominal candidate run rejected by the polarity check,
+`diagnose_chop.py` reads the executed request and report from its
+`.artifacts/anchors-*-chopped-ib10u-tt-*/` directory. It verifies the
+circuit hashes, loaded modulator clock, sample count, limits and power
+routes and reports the indices that missed an enable. The diagnostic keeps
+the rejected run's scalar results and carries the request and report hashes.
+Use `--long` for a 4,096-clock run.
+
+    python3 -I sim/modulator-tran/diagnose_chop.py ARTIFACT_DIRECTORY --output rejected-clock.json

@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 from make_request import BW_HZ, FS_HZ, PHI2_COND_V, TPER
+from loop_model import F0_HZ
 from chop_fixture import BASE_MODULATOR as BASE, CHOP_MODULATOR as CHOP, BASE_OTA as OTA, GROUPS
 from settling_common import ngspice_version, require_pinned_stamp
 
@@ -25,6 +26,8 @@ CLOCK_START = 10e-9
 OFFSET = 0.5e-3
 INJECT_AT = 8 * TPER
 WARMUP = 16  # complete clocks discarded after the offset is applied
+PULSE_AT = INJECT_AT + WARMUP * TPER
+PULSE_TAPS = 32
 NODES = ("v(xmod.phi2)", "v(xmod.phi1e)", "v(o1d)", "v(xmod.xi1.sump)", "v(xmod.xi1.sumn)",
          "v(pana)", "v(xmod.dp)", "v(vinp)", "v(vinn)")
 PHASES = ("v(xmod.xi1.xota.pos)", "v(xmod.xi1.xota.neg)")
@@ -57,6 +60,9 @@ def offset_ota(netlist, group, sign, experiment, frozen, quadrature):
         amplitude = sign * polarity * OFFSET / 2
         if experiment in ("offset", "offset-startup"):
             drive = f"PWL(0 0 {INJECT_AT:.12g} 0 {INJECT_AT + 1e-9:.12g} {amplitude:.12g})"
+        elif experiment == "impulse":
+            drive = (f"PWL(0 0 {PULSE_AT:.12g} 0 {PULSE_AT + 1e-9:.12g} {amplitude:.12g} "
+                     f"{PULSE_AT + TPER:.12g} {amplitude:.12g} {PULSE_AT + TPER + 1e-9:.12g} 0)")
         else:
             frequency = FS_HZ / 2 if experiment == "first-image" else BW_HZ
             # A quarter-period onset shift gives the second quadrature while
@@ -84,7 +90,7 @@ def circuit(sources, candidate, experiment, group=None, sign=None, frozen=False,
         high, low = ("0", "1.8") if reverse else ("1.8", "0")
         body += (f"\n.nodeset v(xmod.xi1.xota.xch.sh)={high} v(xmod.xi1.xota.xch.q)={high} "
                  f"v(xmod.xi1.xota.xch.qb)={low}\n")
-        if experiment == "offset-startup":
+        if experiment in ("offset-startup", "impulse"):
             rail = "0" if reverse else "vdda"
             body += (f"Sinitial xmod.xi1.xota.xch.sh {rail} initial 0 prep\n"
                      "Vinitial initial 0 PWL(0 1 7n 1 8n 0)\n"
@@ -100,6 +106,7 @@ def falling_edges(t, clock):
 
 
 class Trace(NamedTuple):
+    apertures_s: np.ndarray
     charge_V: np.ndarray
     samples: dict
     input_V: np.ndarray
@@ -154,7 +161,7 @@ def run_trace(directory, body, lib, count, candidate, frozen, step_ns):
     window = np.r_[lo, t[inside], hi]
     power = np.r_[values["v(pana)"][first], d[NODES.index("v(pana)") + 1, inside], values["v(pana)"][-1]]
     p_avg = np.sum(np.diff(window) * (power[1:] + power[:-1]) / 2) / (hi - lo)
-    return Trace(q, values, sampled_input, float(p_avg), hashlib.sha256(body.encode()).hexdigest())
+    return Trace(edges, q, values, sampled_input, float(p_avg), hashlib.sha256(body.encode()).hexdigest())
 
 
 def signal_result(trace):
@@ -224,9 +231,61 @@ def startup_response(directory, sources, lib, args):
     return {"differential_gate_peak_V": OFFSET, "starts": by_start, "signed_mean_components": components}
 
 
+def pulse_transfer(directory, sources, lib, args):
+    """Signed response to one held input sample in each divider polarity."""
+    runs = {}
+    for state in ("straight_start", "crossed_start", "fixed_straight"):
+        frozen = state == "fixed_straight"
+        pair = []
+        for sign in (1, -1):
+            body = circuit(sources, True, "impulse", args.group, sign, frozen=frozen,
+                           reverse=state == "crossed_start")
+            pair.append(run_trace(directory, body, lib, 8 + WARMUP + PULSE_TAPS + 2,
+                                  True, frozen, args.max_step_ns))
+        pos, neg = pair
+        phases = pos.samples[PHASES[0]] > 0.9
+        if np.any(phases != (neg.samples[PHASES[0]] > 0.9)):
+            raise ValueError("pulse signs began in different divide-by-two states")
+        first = int(np.searchsorted(pos.apertures_s, PULSE_AT))
+        if first != np.searchsorted(neg.apertures_s, PULSE_AT):
+            raise ValueError("pulse signs fell on different loaded apertures")
+        increments = np.diff(pos.charge_V - neg.charge_V) / (2 * OFFSET)
+        taps = increments[first-1:first-1 + PULSE_TAPS]
+        if len(taps) != PULSE_TAPS:
+            raise ValueError("incomplete sampled pulse response")
+        runs[state] = {"body_sha256": [t.body_sha256 for t in pair],
+                       "first_pulse_aperture_positive": bool(phases[first]),
+                       "first_pulse_aperture_delay_s": float(pos.apertures_s[first] - PULSE_AT),
+                       "pre_pulse_max_abs_V_per_V": float(np.max(abs(increments[:first-1]))),
+                       "increments_V_per_V": taps.tolist()}
+    if runs["straight_start"]["first_pulse_aperture_positive"] == runs["crossed_start"]["first_pulse_aperture_positive"]:
+        raise ValueError("both pulse experiments saw the same sampled chop state")
+    # The ordinary (baseband-to-baseband) component of the period-two
+    # linearization is the average of its two impulse kernels. A common
+    # delay between stimulus and aperture cancels in the gain ratio.
+    active = 0.5 * (np.array(runs["straight_start"]["increments_V_per_V"])
+                    + runs["crossed_start"]["increments_V_per_V"])
+    fixed = np.array(runs["fixed_straight"]["increments_V_per_V"])
+    frequencies = np.geomspace(F0_HZ, BW_HZ, 257)
+    basis = np.exp((-2j * np.pi / FS_HZ) * np.outer(frequencies, np.arange(PULSE_TAPS)))
+    windows = {}
+    for n in (PULSE_TAPS // 2, PULSE_TAPS):
+        ratio = abs((basis[:, :n] @ active[:n]) / (basis[:, :n] @ fixed[:n]))
+        if not np.all(np.isfinite(ratio)) or np.min(ratio) <= 0:
+            raise ValueError("degenerate sampled pulse transfer")
+        worst = int(np.argmax(ratio))
+        reduction = -20 * np.log10(ratio)
+        windows[str(n)] = {"min_reduction_dB": float(reduction[worst]),
+                           "worst_frequency_Hz": float(frequencies[worst]),
+                           "low_edge_dB": float(reduction[0]), "high_edge_dB": float(reduction[-1])}
+    return {"differential_gate_peak_V": OFFSET, "pulse_start_s": PULSE_AT, "pulse_area_s": TPER,
+            "input_ramp_s": 1e-9, "frequency_points": len(frequencies),
+            "band_Hz": [F0_HZ, BW_HZ], "runs": runs, "finite_kernel": windows}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("experiment", choices=("signal", "offset", "band-edge", "first-image", "offset-startup"))
+    ap.add_argument("experiment", choices=("signal", "offset", "band-edge", "first-image", "offset-startup", "impulse"))
     ap.add_argument("--group", choices=GROUPS)
     ap.add_argument("--pdk-root")
     ap.add_argument("--max-step-ns", type=float, choices=(0.25, 0.5), default=0.25)
@@ -249,6 +308,8 @@ def main():
             for name, candidate in (("baseline", False), ("chopped", True)):
                 body = circuit(sources, candidate, a.experiment)
                 result[name] = signal_result(run_trace(tmp, body, lib, 48, candidate, False, a.max_step_ns))
+        elif a.experiment == "impulse":
+            result.update(pulse_transfer(tmp, sources, lib, a))
         elif a.experiment == "first-image":
             result.update(first_image(tmp, sources, lib, a))
         elif a.experiment == "offset-startup":

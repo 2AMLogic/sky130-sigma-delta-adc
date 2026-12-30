@@ -384,3 +384,16 @@ loaded clock probe measures the actual aperture duration. Its variation
 in gain within that aperture, charge transferred at edges and noise
 correlation across successive switching events still need clocked
 measurement. The conditional model cannot qualify the converter alone.
+
+The `impulse` probe applies one held differential gate sample after 24
+startup clocks. Its two 1 ns ramps are one clock period apart. Both signed
+runs are repeated for the opposite divider start and for a straight,
+fixed-polarity control. The output keeps 32 sampled increments across Ci
+per volt of gate drive. Averaging the two active impulse responses gives
+the baseband response of this period-two linearization to held input
+samples. The reducer compares it with the control at 257 frequencies
+across the grading band using both 16 and 32 response taps. The window
+comparison indicates sensitivity to tail truncation. A continuous gate
+tone at 20 kHz is a separate check on the held-input approximation.
+
+    python3 -I sim/modulator-noise/run_chop_probe.py impulse --group pair --max-step-ns 0.5 --output impulse-pair.json

@@ -2,6 +2,10 @@
 from pathlib import Path
 import sys
 import unittest
+from unittest import mock
+from types import SimpleNamespace
+
+import numpy as np
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -9,6 +13,7 @@ sys.path.insert(0, str(HERE.parent))
 from chop_fixture import BASE_MODULATOR, CHOP_MODULATOR, held_ota, verify_measurements
 from settling_common import join_continuations
 import run_held_noise as held
+import run_chop_probe as probe
 
 
 def cells(path):
@@ -63,6 +68,24 @@ class FirstStageCircuit(unittest.TestCase):
 
 
 class ClockedNoiseFixture(unittest.TestCase):
+    def test_pulse_average_preserves_only_the_baseband_residual(self):
+        def circuit(src, candidate, experiment, group, sign, frozen, reverse):
+            return sign, frozen, reverse
+
+        def trace(directory, body, lib, count, candidate, frozen, step):
+            sign, _, reverse = body
+            times = (np.arange(count) + 0.25) * probe.TPER
+            phases = np.ones(count) if frozen else (np.arange(count) % 2 == reverse)
+            gain = 1.0 if frozen else (0.01 + (-1.0 if reverse else 1.0))
+            charge = (times >= probe.PULSE_AT) * sign * probe.OFFSET * gain
+            return probe.Trace(times, charge, {probe.PHASES[0]: 1.8 * phases}, None, 0, "fixture")
+
+        args = SimpleNamespace(group="pair", max_step_ns=0.5)
+        with mock.patch.object(probe, "circuit", circuit), mock.patch.object(probe, "run_trace", trace):
+            result = probe.pulse_transfer(None, {}, None, args)
+        for window in result["finite_kernel"].values():
+            self.assertAlmostEqual(window["min_reduction_dB"], 40.0)
+
     def test_each_image_resolves_both_grading_sidebands(self):
         _, req = held.inputs(1, "straight", 1)
         self.assertEqual(req["analysis"]["args"], "v(nqci1) Vinp lin 81 2540000 2580000 1")

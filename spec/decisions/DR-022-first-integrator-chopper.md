@@ -61,6 +61,10 @@ A second experiment repeats the signed stimulus from opposite initial divider po
 
 [Input pair starts](../../sim/modulator-noise/probe-i533-startup-pair-tt.json) · [NMOS sink starts](../../sim/modulator-noise/probe-i533-startup-sinks-tt.json) · [PMOS source starts](../../sim/modulator-noise/probe-i533-startup-sources-tt.json)
 
+### Driven divider failure
+
+The 1,024-clock nominal run at −6 dBFS completed all scalar and per-clock readings. The loaded φ1 clock rose 1,024 times. The initial candidate (`e178947d…`) enabled the straight orientation 508 times and the crossed orientation 507 times. Nine recorded intervals had no enable transition. Each followed a crossed enable, with the next straight enable delayed an entire conversion clock. The other transitions occurred 43.56–44.70 ns after φ1 rose. This violates the periodic sequence assumed by the image model under the driven condition. The native admission check rejected the record. The rejected run drew 0.80245 mW and reached 3.324 and 2.154 Vpp on the two integrators, both above the pre-existing 1.39 Vpp row 11 limit. [Failed intervals and run identity](../../sim/modulator-tran/diagnostic-short-i533-chop-tt.json)
+
 ### Checks against the original circuit
 
 The nominal operating-point test verified all 23 continuously biased devices in saturation in both switch orientations. The independent AC gain simulation increased by 1.88 dB. A second estimate from the integrator's alternating DAC test increased from 56.50 to 58.37 dB. Both estimates use the bias applied by the assembled block. [Operating point](../../sim/ota-op-smoke/probe-i533-straight.json) · [AC gain](../../sim/ota-gain/probe-i533-straight.json) · [DAC steps](../../sim/integrator-ci/probe-i533-post_dac.json)
@@ -83,6 +87,8 @@ A separate linear-frequency sweep at 500 Hz spacing resolves both sidebands arou
 | XMP1/XMP2 flicker | 1.7831 × 10⁻¹³ V² | 1.3063 × 10⁻¹³ V² |
 | All thermal and shot sources | 1.1825 × 10⁻¹¹ V² | 9.6467 × 10⁻¹² V² |
 
+Driving the assembled gate pairs at 2.56 MHz confirms a path into DC at the loaded aperture. The two input quadratures give 0.991 V/V for the input pair, 0.773 V/V for the sinks and 1.304 V/V for the PMOS sources. These are norms of the signed DC increments across Ci per volt of differential gate drive, obtained at ±0.5 mV. They establish that noise at the first image can fold into band. Absolute mechanism power still depends on each device's noise generator and the rest of the images. [Input-pair image](../../sim/modulator-noise/probe-i533-image-pair-tt.json) · [Sink image](../../sim/modulator-noise/probe-i533-image-sinks-tt.json) · [Source image](../../sim/modulator-noise/probe-i533-image-sources-tt.json)
+
 The two orientations agree to the digits shown. The static second-stage grade-band flicker and above-Nyquist thermal readings also agree with the production second stage within 0.0001 dB at nominal. [Reference image](../../sim/modulator-noise/probe-i533-image1-spectrum-reference.json) · [Straight image](../../sim/modulator-noise/probe-i533-image1-spectrum-straight.json) · [Crossed image](../../sim/modulator-noise/probe-i533-image1-spectrum-crossed.json) · [Stage two straight](../../sim/modulator-noise/probe-i533-q2-straight-tt.json) · [Stage two crossed](../../sim/modulator-noise/probe-i533-q2-crossed-tt.json)
 
 ### Converter-input noise under ideal polarity reversal
@@ -93,6 +99,8 @@ A matched calculation uses all integer and half-integer sampling images of each 
 |---|---:|---:|---:|---:|---:|
 | Flicker | 1.43 × 10⁻¹⁰ | 1.132 × 10⁻⁸ | 9.841 × 10⁻¹¹ | −20.61 dB | +1.62 dB |
 | Thermal and shot | 4.50 × 10⁻¹⁰ | 5.531 × 10⁻¹⁰ | 5.307 × 10⁻¹⁰ | −0.180 dB | −0.72 dB |
+
+Within this model, first-stage flicker from the images alone falls from 1.238 × 10⁻¹⁰ to 9.576 × 10⁻¹¹ V² at the converter input. The thermal image term changes from 5.289 × 10⁻¹⁰ to 5.291 × 10⁻¹⁰ V². Most of the total thermal improvement comes from the baseband term.
 
 The three enclosed pairs would contribute 6.038 × 10⁻⁹ V² of baseband flicker if held stationary. Leaving 30 dB of attenuation across that term, with folded power fixed, raises the candidate model to 1.044 × 10⁻¹⁰ V². The thermal estimate improves relative to the reference while remaining above its absolute allocation.
 
