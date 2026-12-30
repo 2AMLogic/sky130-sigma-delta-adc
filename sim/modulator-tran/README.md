@@ -422,3 +422,16 @@ the rejected run's scalar results and carries the request and report hashes.
 Use `--long` for a 4,096-clock run.
 
     python3 -I sim/modulator-tran/diagnose_chop.py ARTIFACT_DIRECTORY --output rejected-clock.json
+
+The divider-transfer diagnostic uses the 10 µA long tone deck with the
+candidate assembly at nominal. Use the native drive and DC startup, set
+the maximum transient step to 1 ns and stop at 44.62890625 µs. Save
+`xmod.phi1`, the two enables, `ibias`, and `m`, `mh`, `sh`, `delb` and
+`phi1_late` inside `xmod.xi1.xota.xch`. Use rising 0.9 V crossings and
+the 228 complete intervals between successive φ1 rises. Interpolate the
+saved nodes at 40 and 48 ns after the rise in interval 178, counting from
+zero. The record includes deck and raw waveform hashes and the two
+alternative circuits tested during diagnosis. The 9.5 µm alternative
+changes both dimensions of the delay capacitor. The feedback alternative
+connects the slave feedback PMOS gate to `phi1_late` and its NMOS gate to
+`phi1_lateb`. [Divider transfer](probe-i533-divider-transfer-tt.json)

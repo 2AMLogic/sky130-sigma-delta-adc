@@ -1,0 +1,88 @@
+{
+  "pdk_sources_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "engine": "47",
+  "provenance": {
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.14",
+    "pdk": {
+      "name": "sky130A",
+      "source": "--pdk-root flag",
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "install": {
+        "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+        "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "via": "artifact-broker",
+        "synced": "2026-11-23T07:17:36Z"
+      },
+      "store_layout": "manager_family"
+    },
+    "deck": {
+      "name": "sky130.lib.spice",
+      "content_hash": "sha256:17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
+      "released": false
+    },
+    "input": {
+      "content_hash": "sha256:db365be3779a8772e9acd5f7239266bcc04ff91c3a4d838e0dc40095d653f616",
+      "role": "netlist"
+    }
+  },
+  "netlist_closure": [
+    {
+      "path": "sim/.chop-sim-3blzvdoi/ota_swing.cir",
+      "scope": "repo",
+      "sha256": "db365be3779a8772e9acd5f7239266bcc04ff91c3a4d838e0dc40095d653f616"
+    },
+    {
+      "path": "design/ota/ota_chop.spice",
+      "scope": "repo",
+      "sha256": "9f6fe1eda897c8f176543e06fbcb21296764569d19d914cd604e09508ac2aa22"
+    }
+  ],
+  "model_netlists": {
+    "design/ota/ota_chop.spice": "9f6fe1eda897c8f176543e06fbcb21296764569d19d914cd604e09508ac2aa22"
+  },
+  "deck_sha256": "db365be3779a8772e9acd5f7239266bcc04ff91c3a4d838e0dc40095d653f616",
+  "grid_request_sha256": "bef1e9389dfd647ecfd0baf33070b15238eb542699178ac4e94fcf5411dda796",
+  "executed_request_sha256": "0698b9d8edc6d07ab46546fb609c2d6a6b2a969a5b97a7bff7b4af96a087b5fa",
+  "pass": false,
+  "fixture": "ota-swing with the first-stage chopper in held phi2",
+  "corner_set": "tt/1.800V/27C only",
+  "state": "crossed",
+  "ibias_uA": 5,
+  "ota_netlist_sha256": "9f6fe1eda897c8f176543e06fbcb21296764569d19d914cd604e09508ac2aa22",
+  "pass_criterion": "small-signal reference within 0.5 dB of ota-gain",
+  "disposition": "compression record refused",
+  "gain_crosscheck": {
+    "a": {
+      "tt/1.800V/27C": {
+        "ota_gain_record_db": 58.6188127319746,
+        "this_bench_small_signal_db": 58.04332561076707,
+        "delta_db": -0.5754871212075301
+      }
+    },
+    "b": {
+      "tt/1.800V/27C": {
+        "ota_gain_record_db": 58.6188127319746,
+        "this_bench_small_signal_db": 58.19036036257026,
+        "delta_db": -0.42845236940434006
+      }
+    }
+  },
+  "direct_small_signal": {
+    "tt/1.800V/27C": {
+      "a": {
+        "output_delta_V": 0.19949643907627002,
+        "input_delta_V": 0.0002339901401807,
+        "direct_secant_gain_dB": 58.61475181050701
+      },
+      "b": {
+        "output_delta_V": 0.19960422071407,
+        "input_delta_V": 0.0002341168413895,
+        "direct_secant_gain_dB": 58.6147412846144
+      }
+    }
+  },
+  "gain_record_sha256": "f023ab82a1d0b46c3df2a14a38672597b0f53e663ebd74d99ce798f94339d150"
+}

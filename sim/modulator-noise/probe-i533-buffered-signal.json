@@ -1,0 +1,40 @@
+{
+  "experiment": "signal",
+  "group": null,
+  "corner": "tt/1.800V/27C",
+  "max_step_ns": 0.25,
+  "pdk": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "engine": "ngspice-47",
+  "clock_Hz": 5120000.0,
+  "shared_bias_uA": 10,
+  "aperture_falling_V": 1.3,
+  "source_sha256": {
+    "design/modulator/modulator.spice": "d07a9014880a3368db1e3cec71579465530a37891d6b74f8905b121683e8b8f2",
+    "design/modulator/modulator_chop.spice": "f6552beedc857115c89f16bd2d2d037d2a8726aee7a469dad719b8096a748b50",
+    "design/ota/ota_fd.spice": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977",
+    "design/modulator/comparator/comparator.spice": "cb1cfac0f055297827874c930c8dac10a332073c96a6b8e5e2ee880180c1c89e",
+    "sim/modulator-tran/modulator_tran_long_ib10u.cir": "f36f38aecf9979b8cc65d22520943b26652ceae02d1d84ad10169f82a40b96a1"
+  },
+  "baseline": {
+    "body_sha256": "c40e992f4795927365038bc27504ca212e79e67f664154da669265e333c3be53",
+    "samples_in_fit": 40,
+    "p_ana_W": 0.0007857203784196627,
+    "retention": 0.9983902637669885,
+    "k_dac": 0.4987814597142297,
+    "k_in": 0.49869927980360046,
+    "parity_V": 4.313843530356341e-06,
+    "constant_V": -3.63469080867046e-05,
+    "fit_residual_rms_V": 3.0025976960227314e-05
+  },
+  "chopped": {
+    "body_sha256": "483eba4206b485bca233582e9057fae05e1af9f587bdb0c27f90b4a6ead93c6d",
+    "samples_in_fit": 40,
+    "p_ana_W": 0.0008012844570064525,
+    "retention": 0.9984318618223595,
+    "k_dac": 0.4988116202870461,
+    "k_in": 0.49871271745243456,
+    "parity_V": -2.7602108478110813e-05,
+    "constant_V": -3.0768437011507176e-05,
+    "fit_residual_rms_V": 8.965796830568319e-05
+  }
+}

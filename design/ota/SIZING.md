@@ -269,7 +269,8 @@ The input-pair gate area grows by 32 µm² across the two devices. At 0.9 V
 the selected switch measured 548 Ω at nominal in the #129 DC test. The
 additional 10.8 × 10.8 µm MIM capacitor delays commutation into φ1 to
 preserve the stored differential charge. Its discharge leg takes its gate
-bias from the shared mirror. The held nominal operating point draws
-173.83 µA from VDDA versus 172.39 µA in the reference OTA. The assembled
-40-clock power comparison, including the references, was 0.80117 mW versus
-0.78572 mW. [Technique and budget evidence](../../spec/decisions/DR-022-first-integrator-chopper.md)
+bias from the shared mirror. An additional 4/0.15 µm PMOS and 2/0.15 µm
+NMOS form an inverter between the master storage latch and the slave
+transmission gate. It prevents the slave from overwriting the master when
+the delayed phase asserts. The held nominal operating point draws
+173.83 µA from VDDA versus 172.39 µA in the reference OTA. In the matched 1,024-clock nominal run, the assembled VDDA plus reference power rose from 0.78759 to 0.80290 mW (+15.30 µW), leaving 197.1 µW under row 13. [Buffered power record](../../sim/modulator-tran/record-short-i533-buffered-tt.json) · [Production control](../../sim/modulator-tran/record-short-i533-reference-tt.json) [Technique and budget evidence](../../spec/decisions/DR-022-first-integrator-chopper.md)

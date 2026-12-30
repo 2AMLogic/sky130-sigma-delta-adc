@@ -1,6 +1,6 @@
 # DR-022. Half-rate chopping of the first integrator OTA
 
-Proposed for issue #533. The circuit under evaluation is `modulator_chop`. The production reference is `modulator` at `687548c`. Both use 10 µA of shared bias. This decision selects the circuit for verification. Qualification against DR-009 is open.
+Proposed for issue #533. The circuit under evaluation is `modulator_chop` with buffered divider output (`f6552bee…`). The production reference is `modulator` (`d07a9014…`), identical at `687548c` and at the post-#586 base `1efeaed`. Both use 10 µA of shared bias. This decision selects the circuit for verification. Qualification against DR-009 is open.
 
 ## Choice of technique
 
@@ -20,9 +20,59 @@ At 0.9 V the committed 10 mV switch probe gave 548 Ω for this gate geometry at 
 
 Commutating as soon as φ1 rose reduced fitted charge retention to 0.953 per cycle in a driven nominal design probe. Moving the switch connections to the internal branches gave 0.948. Stage two is acquiring its sample at this edge. The selected circuit waits for this transient to settle using a 10.8 × 10.8 µm MIM capacitor discharged by an ibias-referenced 2/0.5 µm NMOS. Its control crossed half supply about 45 ns after the loaded φ2 falling edge in the nominal probe. The fitted retention recovered to 0.99844 versus 0.99839 for the reference. These are short-window fits of the voltage across the two first-stage feedback capacitors with the real clock, DAC, comparator and second-stage load. [Driven comparison](../../sim/modulator-noise/probe-i533-clocked-signal.json)
 
-## Nominal evidence
+## Buffered divider at nominal
 
-All values below are transistor-level simulations at tt/1.800 V/27 °C. The integrating-phase single-OTA fixtures use 5 µA. The assembled fixtures use 10 µA shared.
+The initial divider lost the master's stored high level when its delayed slave transmission gate began conducting. The revised circuit drives the slave from a separate inverter on the master's complementary node `mb`. Its PMOS is 4/0.15 µm and its NMOS is 2/0.15 µm. Its output `mdrive` has no conductive path back into the master's feedback node `m`. The latch timing and the 10.8 µm delay capacitor retain their original values.
+
+With the full 15 kHz, −6 dBFS stimulus and 1 ns maximum time step, the unbuffered circuit missed three of the first 228 complete φ1 intervals. The buffered circuit produced 114 straight and 114 crossed enables, alternating in all 228 intervals. At the loaded noise aperture, the buffered φ2 width averaged 96.365 ns at 1.3 V, against 96.367 ns in the reference. The two enables were at least 0.994 of a rail apart during conduction. [Instrumented comparison](../../sim/modulator-tran/probe-i533-divider-transfer-tt.json) · [Loaded aperture](../../sim/modulator-noise/probe-i533-buffered-clock-tt.json)
+
+At 5 µA and the specified 0.1 pF stage-one load, the residual at 97.66 ns was 4.813 × 10⁻⁵ straight and 7.345 × 10⁻⁶ crossed, against 2.880 × 10⁻⁶ for the production reference. Both candidate polarities passed the 10⁻⁴ gate. The standalone OTA at 1.1 pF gave residuals of 2.122 × 10⁻⁶ and 2.128 × 10⁻⁶, against 2.141 × 10⁻⁷. Both DC fixtures found 23 of 23 continuously biased devices in saturation. The AC gain was 58.619 dB in both orientations. The swing fixture again refused its compression curve because its drawn-ratio gain differed from AC by 0.575 dB. [Stage-one settling](../../sim/integrator-settling/probe-i533-buffered-tt.json) · [Standalone settling](../../sim/ota-settling/probe-i533-buffered-straight.json) · [Operating point](../../sim/ota-op-smoke/probe-i533-buffered-straight.json) · [Gain](../../sim/ota-gain/probe-i533-buffered-straight.json) · [Swing diagnostic](../../sim/ota-swing/diagnostic-probe-i533-buffered-straight.json)
+
+The native 1,024-clock run then verified every buffered transition after the 64-clock startup. There were 512 positive and 512 negative enables, one per φ1 interval, 43.54–44.69 ns after the rising edge. Both reference and candidate produced 608 bitstream transitions. The table compares identical three-cycle, 15 kHz, −6 dBFS windows at 10 µA shared bias.
+
+| Assembled check | Production | Buffered chopper | Nominal verdict |
+|---|---:|---:|---|
+| VDDA plus reference power | 0.78759 mW | 0.80290 mW | Row 13 passes with 197.1 µW headroom. The increase is 15.30 µW. |
+| First integrator swing | 3.183 Vpp | 3.247 Vpp | Both exceed the 1.39 Vpp row 11 limit. |
+| Second integrator swing | 1.978 Vpp | 2.045 Vpp | Both exceed the 1.39 Vpp row 11 limit. |
+
+The failed native verdict for each record is due to the two swing readings. Both records passed sample completeness and power-route consistency, and the buffered record passed its additional polarity gate. [Buffered record and samples](../../sim/modulator-tran/record-short-i533-buffered-tt.json) · [Matched production record and samples](../../sim/modulator-tran/record-short-i533-reference-tt.json)
+
+Over the first driven 40-clock comparison, VDDA plus reference power rose from 0.78572 to 0.80128 mW, an increase of 15.56 µW. The fitted first-stage retention was 0.99839 in the reference and 0.99843 in the buffered circuit. The fitted input coefficient changed from 0.498699 to 0.498713. In the loaded noise fixture the two-clock VDDA-only average rose from 0.76829 to 0.78377 mW. [Driven comparison](../../sim/modulator-noise/probe-i533-buffered-signal.json) · [Loaded clock](../../sim/modulator-noise/probe-i533-buffered-clock-tt.json)
+
+The nominal comparator made seven alternating-sign decisions in both circuits. Its worst decision time increased from 0.868% to 0.906% of φ1. The trip sweep shifted its estimated offset from −105 to +70 µV and increased hysteresis from 0.463 to 0.908 mV. Both native fixtures passed. [Decision time](../../sim/comparator-decision/probe-i533-buffered-loop.json) · [Trip sweep](../../sim/comparator-decision/probe-i533-buffered-trip.json)
+
+In the zero-input charge-injection fixture with nulled references, the mean differential step rose from 19.4 to 91.3 pV per clock. With the live DAC the signed increments still alternated near 0.598 V. The per-clock mean over two clocks improved from −447 to −361 µV. The corresponding mean common-mode step rose from 0.71 to 29.85 µV. The differential hold drift, scaled from the 28 ns observation to a full period, changed from −1.57 to −7.04 µV per clock. At both 0.2 V and 0.6 V, all five samples just before opening the bottom-plate switch equaled the applied differential voltage to the reported precision. [0.2 V sampling](../../sim/integrator-ci/probe-i533-buffered-i106_post_v0p2.json) · [0.6 V sampling](../../sim/integrator-ci/probe-i533-buffered-i106_post_v0p6.json) · [Nulled references](../../sim/integrator-ci/probe-i533-buffered-post_v0.json) · [Live DAC](../../sim/integrator-ci/probe-i533-buffered-post_dac.json)
+
+In both orientations, the simulated total first-stage flicker above 2.56 MHz dropped from 4.087 × 10⁻⁹ to 2.308 × 10⁻⁹ V² across Ci (−2.482 dB). Thermal and shot noise dropped 0.890 dB in baseband and 0.151 dB above 2.56 MHz. A separate 500 Hz-spaced sweep around the first image gave 9.602 × 10⁻¹² V² flicker and 9.647 × 10⁻¹² V² thermal across Ci in its two grading sidebands. [Straight spectrum](../../sim/modulator-noise/probe-i533-buffered-held-straight.json) · [Crossed spectrum](../../sim/modulator-noise/probe-i533-buffered-held-crossed.json) · [Straight image](../../sim/modulator-noise/probe-i533-buffered-image1-straight.json) · [Crossed image](../../sim/modulator-noise/probe-i533-buffered-image1-crossed.json)
+
+On the buffered circuit, the signed one-clock gate pulse completed from both initial polarities for all three groups. The table gives the minimum reduction in baseband increment relative to the fixed-polarity control, evaluated at 257 frequencies over 1.2207 Hz–20 kHz. These are finite sampled responses to a held input. The remaining tail and the within-clock response to continuous noise still limit the physical grade.
+
+| Perturbed devices | 16 taps | 32 taps |
+|---|---:|---:|
+| Input pair | 90.49 dB | 67.96 dB |
+| NMOS sinks | 60.06 dB | 59.53 dB |
+| PMOS sources | 71.31 dB | 65.91 dB |
+
+[Input response](../../sim/modulator-noise/probe-i533-buffered-impulse-pair.json) · [Sink response](../../sim/modulator-noise/probe-i533-buffered-impulse-sinks.json) · [Source response](../../sim/modulator-noise/probe-i533-buffered-impulse-sources.json)
+
+With the buffered divider initialized both ways, a signed ±0.5 mV DC gate disturbance gave the following components of the sampled first-stage output. These runs discard 16 clocks after injection and average the next 32. All traces alternated through the actual loaded φ2 apertures.
+
+| Group | Mean reversing with startup | Mean persisting across starts | Nyquist peak, straight start |
+|---|---:|---:|---:|
+| Input pair | +214.85 µV | −4.20 µV | 778.7 µV |
+| NMOS sinks | +172.51 µV | −4.64 µV | 547.8 µV |
+| PMOS sources | +297.19 µV | −2.74 µV | 932.8 µV |
+
+The start-independent signed increments across Ci were −0.213, −0.160 and +0.007 µV per clock. This finite window separates the startup-sensitive component but leaves the asymptotic rectified offset unresolved. [Input pair](../../sim/modulator-noise/probe-i533-buffered-offset-startup-pair.json) · [NMOS sinks](../../sim/modulator-noise/probe-i533-buffered-offset-startup-sinks.json) · [PMOS sources](../../sim/modulator-noise/probe-i533-buffered-offset-startup-sources.json)
+
+The full six-spectrum image calculation was repeated on both stage outputs of the buffered assembly. Its ideal commutation estimate for both OTAs together is 9.841 × 10⁻¹¹ V² of input-referred flicker against the 1.43 × 10⁻¹⁰ V² allocation (+1.62 dB). The matched production estimate is 1.132 × 10⁻⁸ V² (−18.98 dB). With residual baseband flicker corresponding to just 30 dB of attenuation on the three pairs, the candidate model becomes 1.044 × 10⁻¹⁰ V². The candidate thermal and shot estimate is 5.307 × 10⁻¹⁰ V² against a 4.50 × 10⁻¹⁰ V² allocation (−0.72 dB). It falls 0.180 dB relative to the matched reference's 5.531 × 10⁻¹⁰ V².
+
+Allowing arbitrary correlation of the modeled stage contributions gives candidate intervals of [6.66 × 10⁻¹¹, 1.30 × 10⁻¹⁰] V² for flicker and [5.00 × 10⁻¹⁰, 5.61 × 10⁻¹⁰] V² for thermal and shot noise. The shared XMB1 terms alone permit at most 1.48 × 10⁻²¹ and 7.40 × 10⁻²⁴ V² of coherent excess. The model assumes ideal sign reversal and integrates all interpolated stationary and shifted images through 100 GHz. It does not capture cyclostationary device noise or edge injection. The actual sampled-noise and ripple budgets remain unresolved. [Buffered converter-input model and all six source hashes](../../sim/modulator-noise/probe-i533-buffered-ideal-images-tt.json) · [Model and reproduction](../../sim/modulator-noise/README.md#converter-input-model-using-every-image-of-the-held-spectra)
+
+## Initial chopper revision at nominal
+
+The results in this section describe the initial chopper (`e178947d…`) and the production reference at tt/1.800 V/27 °C. The initial run decks and reducer are available at `316bb80`. The integrating-phase single-OTA fixtures use 5 µA. The assembled fixtures use 10 µA shared.
 
 | Check | Reference | First-stage chopper |
 |---|---:|---:|
@@ -121,6 +171,6 @@ The 45-corner flicker and thermal allocations, each source group's 30 dB suppres
 | tt, 1.80 V, 27 °C | Unresolved | Unresolved | Unresolved | Pass, both polarities | Unresolved |
 | Each of the other 44 points | Unresolved | Unresolved | Unresolved | Unresolved | Unresolved |
 
-The nominal short-window power comparison covers part of a tone cycle. Row 13 uses complete transient anchor records. The reference already has unresolved thermal noise at all 45 corners and exceeds the row 11 swing limit at all seven long-record anchors. [Noise method](../../sim/modulator-noise/README.md) · [Transient baseline](../../sim/modulator-tran/record-long-ib10u.json)
+The matched 1,024-clock nominal record covers three complete tone cycles and passes row 13. The six other transient anchors and the buffered 4,096-clock window remain unqualified. The reference already has unresolved thermal noise at all 45 corners and exceeds the row 11 swing limit at all seven long-record anchors. [Noise method](../../sim/modulator-noise/README.md) · [Transient baseline](../../sim/modulator-tran/record-long-ib10u.json)
 
 Layout rework is required for the OTA geometry from #118, the integrator geometry from #119, the assembly under `layout/analog/` and the integration under `layout/top/`. The added input gates, switching drains, phase generation and MIM delay capacitor require placement, matching and clock routing. Extracted charge injection, parasitic loading, DRC and LVS belong to the revised geometry. The comparison circuit is kept in its own assembly while those checks and the schematic-level budgets are open.

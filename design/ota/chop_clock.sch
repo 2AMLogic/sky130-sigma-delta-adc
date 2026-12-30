@@ -78,10 +78,29 @@ N 1000 160 955 160 {}
 C {devices/lab_pin.sym} 955 160 0 0 {name=l_MFN_gate lab=phi1}
 N 1040 160 1095 160 {}
 C {devices/lab_pin.sym} 1095 160 0 0 {name=l_MFN_body lab=vssa}
+T {Isolated slave drive} 1360 -110 0 0 0.45 0.45 {}
+C {sky130_fd_pr/pfet_01v8.sym} 1360 0 0 0 {name=MDP L=0.15 W=4 nf=1 mult=1 model=pfet_01v8 spiceprefix=X}
+N 1380 -30 1430 -50 {}
+C {devices/lab_pin.sym} 1430 -50 0 0 {name=l_MDP_hi lab=vdda}
+N 1380 30 1430 50 {}
+C {devices/lab_pin.sym} 1430 50 0 0 {name=l_MDP_lo lab=mdrive}
+N 1340 0 1295 0 {}
+C {devices/lab_pin.sym} 1295 0 0 0 {name=l_MDP_gate lab=mb}
+N 1380 0 1435 0 {}
+C {devices/lab_pin.sym} 1435 0 0 0 {name=l_MDP_body lab=vdda}
+C {sky130_fd_pr/nfet_01v8.sym} 1360 160 0 0 {name=MDN L=0.15 W=2 nf=1 mult=1 model=nfet_01v8 spiceprefix=X}
+N 1380 130 1430 110 {}
+C {devices/lab_pin.sym} 1430 110 0 0 {name=l_MDN_hi lab=mdrive}
+N 1380 190 1430 210 {}
+C {devices/lab_pin.sym} 1430 210 0 0 {name=l_MDN_lo lab=vssa}
+N 1340 160 1295 160 {}
+C {devices/lab_pin.sym} 1295 160 0 0 {name=l_MDN_gate lab=mb}
+N 1380 160 1435 160 {}
+C {devices/lab_pin.sym} 1435 160 0 0 {name=l_MDN_body lab=vssa}
 T {Slave latch} 0 350 0 0 0.45 0.45 {}
 C {sky130_fd_pr/pfet_01v8.sym} 0 470 0 0 {name=SIP L=0.15 W=2 nf=1 mult=1 model=pfet_01v8 spiceprefix=X}
 N 20 440 70 420 {}
-C {devices/lab_pin.sym} 70 420 0 0 {name=l_SIP_hi lab=m}
+C {devices/lab_pin.sym} 70 420 0 0 {name=l_SIP_hi lab=mdrive}
 N 20 500 70 520 {}
 C {devices/lab_pin.sym} 70 520 0 0 {name=l_SIP_lo lab=sh}
 N -20 470 -65 470 {}
@@ -92,7 +111,7 @@ C {sky130_fd_pr/nfet_01v8.sym} 0 630 0 0 {name=SIN L=0.15 W=1 nf=1 mult=1 model=
 N 20 600 70 580 {}
 C {devices/lab_pin.sym} 70 580 0 0 {name=l_SIN_hi lab=sh}
 N 20 660 70 680 {}
-C {devices/lab_pin.sym} 70 680 0 0 {name=l_SIN_lo lab=m}
+C {devices/lab_pin.sym} 70 680 0 0 {name=l_SIN_lo lab=mdrive}
 N -20 630 -65 630 {}
 C {devices/lab_pin.sym} -65 630 0 0 {name=l_SIN_gate lab=phi1_late}
 N 20 630 75 630 {}

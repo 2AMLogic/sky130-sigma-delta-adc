@@ -1,0 +1,192 @@
+{
+  "pdk_sources_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "engine": "47",
+  "provenance": {
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.14",
+    "pdk": {
+      "name": "sky130A",
+      "source": "--pdk-root flag",
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "install": {
+        "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+        "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "via": "artifact-broker",
+        "synced": "2026-11-23T07:17:36Z"
+      },
+      "store_layout": "manager_family"
+    },
+    "deck": {
+      "name": "sky130.lib.spice",
+      "content_hash": "sha256:17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
+      "released": false
+    },
+    "input": {
+      "content_hash": "sha256:20566abdb65133c52c0b45fb2b610ab91b7725fd03f76f996250cf3d66f23657",
+      "role": "netlist"
+    }
+  },
+  "netlist_closure": [
+    {
+      "path": "sim/.chop-sim-cau8rj9f/modulator_noise_q2_ib10u.cir",
+      "scope": "repo",
+      "sha256": "20566abdb65133c52c0b45fb2b610ab91b7725fd03f76f996250cf3d66f23657"
+    },
+    {
+      "path": "design/ota/ota_fd.spice",
+      "scope": "repo",
+      "sha256": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977"
+    },
+    {
+      "path": "design/modulator/comparator/comparator.spice",
+      "scope": "repo",
+      "sha256": "cb1cfac0f055297827874c930c8dac10a332073c96a6b8e5e2ee880180c1c89e"
+    },
+    {
+      "path": "design/modulator/modulator_chop.spice",
+      "scope": "repo",
+      "sha256": "f6552beedc857115c89f16bd2d2d037d2a8726aee7a469dad719b8096a748b50"
+    }
+  ],
+  "model_netlists": {
+    "design/modulator/modulator_chop.spice": "f6552beedc857115c89f16bd2d2d037d2a8726aee7a469dad719b8096a748b50",
+    "design/ota/ota_fd.spice": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977",
+    "design/modulator/comparator/comparator.spice": "cb1cfac0f055297827874c930c8dac10a332073c96a6b8e5e2ee880180c1c89e"
+  },
+  "deck_sha256": "20566abdb65133c52c0b45fb2b610ab91b7725fd03f76f996250cf3d66f23657",
+  "grid_request_sha256": "fee5869d1132d934bcb4c4ca4ad36e9859eb9e8164b898cf174de2e10da8c8a0",
+  "executed_request_sha256": "9487548f3fcc7adabce43dfd1b69d026f91188e06e0342f8ae8224e8a642e21f",
+  "corners": {
+    "tt/1.800V/27C": {
+      "frequency_points": 221,
+      "sweep_Hz": [
+        1.0,
+        99999999999.9983
+      ],
+      "first_stage_leak_pole": 0.9985471196255397,
+      "closure": {
+        "leaf_sum_max_relative_error": 3.3306690738754696e-15,
+        "max_unclassified_power_fraction": 0.0
+      },
+      "groups": {
+        "thermal": {
+          "cascodes": {
+            "stationary_baseband_V2": 2.805202791262982e-40,
+            "integer_images_V2": 1.2115083113971696e-24,
+            "half_integer_images_V2": 1.2115081453430235e-24,
+            "ideal_shifted_fraction": 0.0,
+            "model_input_V2": 1.21150831139717e-24
+          },
+          "commutators": {
+            "stationary_baseband_V2": 2.552383954745582e-38,
+            "integer_images_V2": 2.2014745699696225e-23,
+            "half_integer_images_V2": 2.2014721782011872e-23,
+            "ideal_shifted_fraction": 0.0,
+            "model_input_V2": 2.201474569969625e-23
+          },
+          "other": {
+            "stationary_baseband_V2": 1.9308310530623934e-14,
+            "integer_images_V2": 4.1217723415370463e-13,
+            "half_integer_images_V2": 4.3149873263845073e-13,
+            "ideal_shifted_fraction": 0.0,
+            "model_input_V2": 4.314855446843286e-13
+          },
+          "pair": {
+            "stationary_baseband_V2": 1.2444479193902762e-37,
+            "integer_images_V2": 1.173014034141283e-24,
+            "half_integer_images_V2": 1.173013596297404e-24,
+            "ideal_shifted_fraction": 0.0,
+            "model_input_V2": 1.1730140341414076e-24
+          },
+          "shared_bias": {
+            "stationary_baseband_V2": 5.540308675446511e-31,
+            "integer_images_V2": 7.636988260112043e-23,
+            "half_integer_images_V2": 7.629604072601865e-23,
+            "ideal_shifted_fraction": 0.0,
+            "model_input_V2": 7.63698831551513e-23
+          },
+          "sinks": {
+            "stationary_baseband_V2": 9.923053570143705e-38,
+            "integer_images_V2": 1.573475384103452e-24,
+            "half_integer_images_V2": 1.573473392232226e-24,
+            "ideal_shifted_fraction": 0.0,
+            "model_input_V2": 1.5734753841035512e-24
+          },
+          "sources": {
+            "stationary_baseband_V2": 8.188259631953768e-38,
+            "integer_images_V2": 6.78666989391627e-27,
+            "half_integer_images_V2": 6.785591580446597e-27,
+            "ideal_shifted_fraction": 0.0,
+            "model_input_V2": 6.786669893998153e-27
+          }
+        },
+        "flicker": {
+          "cascodes": {
+            "stationary_baseband_V2": 2.753249488002765e-38,
+            "integer_images_V2": 1.0347837430045985e-26,
+            "half_integer_images_V2": 1.0347413086149631e-26,
+            "ideal_shifted_fraction": 0.0,
+            "model_input_V2": 1.0347837430073517e-26
+          },
+          "commutators": {
+            "stationary_baseband_V2": 1.0146729095566185e-57,
+            "integer_images_V2": 1.5806292520321475e-46,
+            "half_integer_images_V2": 1.5806291071368512e-46,
+            "ideal_shifted_fraction": 0.0,
+            "model_input_V2": 1.5806292520422943e-46
+          },
+          "other": {
+            "stationary_baseband_V2": 2.5471234877979516e-12,
+            "integer_images_V2": 9.810935943766994e-14,
+            "half_integer_images_V2": 1.3796273922935788e-13,
+            "ideal_shifted_fraction": 0.0,
+            "model_input_V2": 2.6452328472356214e-12
+          },
+          "pair": {
+            "stationary_baseband_V2": 9.880397440558894e-36,
+            "integer_images_V2": 1.6727051368776076e-27,
+            "half_integer_images_V2": 1.6726247950440973e-27,
+            "ideal_shifted_fraction": 0.0,
+            "model_input_V2": 1.672705146758005e-27
+          },
+          "shared_bias": {
+            "stationary_baseband_V2": 1.4684750090905948e-25,
+            "integer_images_V2": 1.2265016079775787e-23,
+            "half_integer_images_V2": 1.2248021515750766e-23,
+            "ideal_shifted_fraction": 0.0,
+            "model_input_V2": 1.2411863580684846e-23
+          },
+          "sinks": {
+            "stationary_baseband_V2": 1.347403685820246e-35,
+            "integer_images_V2": 1.1816580816038541e-26,
+            "half_integer_images_V2": 1.1816100108852374e-26,
+            "ideal_shifted_fraction": 0.0,
+            "model_input_V2": 1.1816580829512578e-26
+          },
+          "sources": {
+            "stationary_baseband_V2": 7.312716355847841e-37,
+            "integer_images_V2": 6.465889924298779e-30,
+            "half_integer_images_V2": 6.463943678628252e-30,
+            "ideal_shifted_fraction": 0.0,
+            "model_input_V2": 6.465890655570414e-30
+          }
+        }
+      },
+      "model_input_V2": {
+        "thermal": 4.31485544786678e-13,
+        "flicker": 2.645232847248057e-12
+      },
+      "spectrum_sha256": "2ebc8e2a817e62b9b7cd3b968223aaf7cf3e07495af2215c6b204157de5d263b"
+    }
+  },
+  "method": "Ideal sign commutation of held spectra, point-sampled, DR-009 loop and decimator",
+  "qualification": "unresolved",
+  "shared_bias_uA": 10,
+  "Cs_over_Ci": 0.4997116457475531,
+  "gain_record_sha256": "9e17d55240ee700721ca364b46d50414f6daeb68dd4c06953f1aaea0eddb1deb",
+  "state": "crossed",
+  "stage": 2,
+  "corner_set": "nominal only"
+}

@@ -793,8 +793,8 @@ The `integrator_chop` variant uses the same two sampling networks, feedback
 capacitors and external pins as `integrator`. Its OTA uses the existing φ1
 and φ2 signals and their local complements. Stage two in `modulator_chop`
 uses the original `integrator` and `ota_fd`. The 5 µA, 0.1 pF nominal step
-settled to 4.56 × 10⁻⁵ or 7.86 × 10⁻⁶ in 97.66 ns, depending on the held
-orientation. The reference residual was 2.88 × 10⁻⁶. In the assembled
-40-clock power window the candidate added 15.45 µW. The clock timing,
+settled to 4.81 × 10⁻⁵ or 7.35 × 10⁻⁶ in 97.66 ns, depending on the held
+orientation. The reference residual was 2.88 × 10⁻⁶. A separate inverter isolates the
+master storage node from the slave transfer gate. In the matched 1,024-clock nominal run, the assembled VDDA plus reference power rose from 0.78759 to 0.80290 mW (+15.30 µW), leaving 197.1 µW under row 13. [Buffered power record](../../sim/modulator-tran/record-short-i533-buffered-tt.json) · [Production control](../../sim/modulator-tran/record-short-i533-reference-tt.json) The clock timing,
 source sizes, full-grid qualification status and affected layout hierarchy
 are documented together. [Decision record](../../spec/decisions/DR-022-first-integrator-chopper.md)

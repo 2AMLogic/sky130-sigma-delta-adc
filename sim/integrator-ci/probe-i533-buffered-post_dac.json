@@ -1,0 +1,215 @@
+{
+  "bench": "integrator-ci",
+  "variant": "post_dac",
+  "probe": true,
+  "monte_carlo": null,
+  "bias_uA": 5,
+  "reference_request_sha256": "eefd7c1c48ec5a86c333aa3807c75818d52168020acdfdffb150b931123875d0",
+  "reference": {
+    "pdk_sources_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+    "engine": "47",
+    "provenance": {
+      "klt_version": "0.10.0",
+      "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+      "klt_reinstall_spec": "klayout-tools==0.10.0",
+      "klayout_version": "0.30.14",
+      "pdk": {
+        "name": "sky130A",
+        "source": "--pdk-root flag",
+        "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "install": {
+          "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+          "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+          "via": "artifact-broker",
+          "synced": "2026-11-23T07:17:36Z"
+        },
+        "store_layout": "manager_family"
+      },
+      "deck": {
+        "name": "sky130.lib.spice",
+        "content_hash": "sha256:17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
+        "released": false
+      },
+      "input": {
+        "content_hash": "sha256:b767a50fcb940593168b25b472ac3e34c382d502d8396d4e98fe228c767de6af",
+        "role": "netlist"
+      }
+    },
+    "netlist_closure": [
+      {
+        "path": "sim/.chop-sim-xhy_31ag/integrator_ci_post_dac.cir",
+        "scope": "repo",
+        "sha256": "b767a50fcb940593168b25b472ac3e34c382d502d8396d4e98fe228c767de6af"
+      },
+      {
+        "path": "design/ota/ota_fd.spice",
+        "scope": "repo",
+        "sha256": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977"
+      },
+      {
+        "path": "design/integrator/integrator.spice",
+        "scope": "repo",
+        "sha256": "6857c4ca5422d9736e6e18a898ab873a7fab9cc1bc89e3e395abe55ab66e1c9d"
+      }
+    ],
+    "model_netlists": {
+      "design/integrator/integrator.spice": "6857c4ca5422d9736e6e18a898ab873a7fab9cc1bc89e3e395abe55ab66e1c9d",
+      "design/ota/ota_fd.spice": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977"
+    },
+    "deck_sha256": "b767a50fcb940593168b25b472ac3e34c382d502d8396d4e98fe228c767de6af",
+    "grid_request_sha256": "eefd7c1c48ec5a86c333aa3807c75818d52168020acdfdffb150b931123875d0",
+    "executed_request_sha256": "a91748728c1f932875b398a81c22f07fbcdae9ca821e98a0a65c036766e07665",
+    "pass": true,
+    "native_status": "pass",
+    "corners": {
+      "tt/1.800V/27C": {
+        "status": "pass",
+        "w_rst": 0.005741764,
+        "vod_rst": -5.86702e-11,
+        "voc_rst": 0.8997782,
+        "w_d3": 0.007177205,
+        "vod_d3": 0.5967815,
+        "voc_d3": 0.8999,
+        "w_c0": 0.007177205,
+        "vod_c0": -5.78361e-12,
+        "voc_c0": 0.8997782,
+        "w_c1": 0.007177205,
+        "vod_c1": 0.5976787,
+        "voc_c1": 0.8998151,
+        "w_c2": 0.007177205,
+        "vod_c2": -0.000898189,
+        "voc_c2": 0.8998167,
+        "w_c3": 0.007177205,
+        "vod_c3": 0.5967812,
+        "voc_c3": 0.8998175,
+        "w_c4": 0.007177205,
+        "vod_c4": -0.00179392,
+        "voc_c4": 0.8998185,
+        "w_c5": 0.007177205,
+        "vod_c5": 0.5958867,
+        "voc_c5": 0.8998188,
+        "dvod_c1": 0.5976787,
+        "dvoc_c1": 3.68776e-05,
+        "dvod_c2": -0.598577,
+        "dvoc_c2": 1.548488e-06,
+        "dvod_c3": 0.5976794,
+        "dvoc_c3": 8.764286e-07,
+        "dvod_c4": -0.598575,
+        "dvoc_c4": 9.457057e-07,
+        "dvod_c5": 0.5976807,
+        "dvoc_c5": 3.182119e-07,
+        "dvod_mean": 0.1989283,
+        "dvoc_mean": 7.134487e-07,
+        "dvod_2clk": -0.000447246,
+        "drift_hold": -2.25046e-07,
+        "dvod_leak": -1.5698e-06,
+        "dvoc_leak": -0.000575189,
+        "voc_swing": 0.1052576,
+        "diagnostics": [
+          "dc_homotopy_recovery"
+        ]
+      }
+    }
+  },
+  "candidate": {
+    "pdk_sources_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+    "engine": "47",
+    "provenance": {
+      "klt_version": "0.10.0",
+      "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+      "klt_reinstall_spec": "klayout-tools==0.10.0",
+      "klayout_version": "0.30.14",
+      "pdk": {
+        "name": "sky130A",
+        "source": "--pdk-root flag",
+        "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "install": {
+          "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+          "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+          "via": "artifact-broker",
+          "synced": "2026-11-23T07:17:36Z"
+        },
+        "store_layout": "manager_family"
+      },
+      "deck": {
+        "name": "sky130.lib.spice",
+        "content_hash": "sha256:17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
+        "released": false
+      },
+      "input": {
+        "content_hash": "sha256:4fb892ce52d526e02d93517076e44de7f67ba2117dacdd6b8ef16310140165a4",
+        "role": "netlist"
+      }
+    },
+    "netlist_closure": [
+      {
+        "path": "sim/.chop-sim-l2ha2gkt/integrator_ci_post_dac.cir",
+        "scope": "repo",
+        "sha256": "4fb892ce52d526e02d93517076e44de7f67ba2117dacdd6b8ef16310140165a4"
+      },
+      {
+        "path": "design/integrator/integrator_chop.spice",
+        "scope": "repo",
+        "sha256": "5d107d6627e2511f3043122ab29a8ae1df9d1b94129417a26e25405c3dffcf38"
+      }
+    ],
+    "model_netlists": {
+      "design/integrator/integrator_chop.spice": "5d107d6627e2511f3043122ab29a8ae1df9d1b94129417a26e25405c3dffcf38"
+    },
+    "deck_sha256": "4fb892ce52d526e02d93517076e44de7f67ba2117dacdd6b8ef16310140165a4",
+    "grid_request_sha256": "eefd7c1c48ec5a86c333aa3807c75818d52168020acdfdffb150b931123875d0",
+    "executed_request_sha256": "a91748728c1f932875b398a81c22f07fbcdae9ca821e98a0a65c036766e07665",
+    "pass": true,
+    "native_status": "pass",
+    "corners": {
+      "tt/1.800V/27C": {
+        "status": "pass",
+        "w_rst": 0.005269051,
+        "vod_rst": -2.93015e-11,
+        "voc_rst": 0.900551,
+        "w_d3": 0.006586314,
+        "vod_d3": 0.5972397,
+        "voc_d3": 0.9008894,
+        "w_c0": 0.006586314,
+        "vod_c0": -1.21718e-11,
+        "voc_c0": 0.9000629,
+        "w_c1": 0.006586314,
+        "vod_c1": 0.5979625,
+        "voc_c1": 0.9001673,
+        "w_c2": 0.006586314,
+        "vod_c2": -0.000722526,
+        "voc_c2": 0.9000798,
+        "w_c3": 0.006586314,
+        "vod_c3": 0.5972387,
+        "voc_c3": 0.9001686,
+        "w_c4": 0.006586314,
+        "vod_c4": -0.00144503,
+        "voc_c4": 0.9000802,
+        "w_c5": 0.006586314,
+        "vod_c5": 0.5965165,
+        "voc_c5": 0.9001693,
+        "dvod_c1": 0.5979625,
+        "dvoc_c1": 0.0001043368,
+        "dvod_c2": -0.598685,
+        "dvoc_c2": -8.7482e-05,
+        "dvod_c3": 0.5979613,
+        "dvoc_c3": 8.880915e-05,
+        "dvod_c4": -0.598684,
+        "dvoc_c4": -8.84118e-05,
+        "dvod_c5": 0.5979615,
+        "dvoc_c5": 8.914603e-05,
+        "dvod_mean": 0.1990797,
+        "dvoc_mean": 2.984779e-05,
+        "dvod_2clk": -0.000361116,
+        "drift_hold": -1.00975e-06,
+        "dvod_leak": -7.04347e-06,
+        "dvoc_leak": -0.00502819,
+        "voc_swing": 0.07192976,
+        "diagnostics": [
+          "nonconvergence",
+          "dc_homotopy_recovery"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "experiment": "Divider transfer with the assembled 15 kHz, -6 dBFS tone",
+  "corner": "tt/1.800V/27C",
+  "pdk_sources_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "ngspice": 47,
+  "simulation": "tran 1n 4.462890625e-5 0 1n",
+  "clock_hz": 5120000,
+  "shared_bias_uA": 10,
+  "control": "Rising threshold 0.9 V on phi1, pos and neg. Count enables between consecutive phi1 edges, including startup.",
+  "source_sha256": {
+    "sim/modulator-tran/modulator_tran_long_ib10u.cir": "f36f38aecf9979b8cc65d22520943b26652ceae02d1d84ad10169f82a40b96a1",
+    "design/ota/ota_fd.spice": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977",
+    "design/modulator/comparator/comparator.spice": "cb1cfac0f055297827874c930c8dac10a332073c96a6b8e5e2ee880180c1c89e"
+  },
+  "circuits": {
+    "unbuffered": {
+      "base_modulator_sha256": "e178947de5bfd1ae91866350f9c9d002734a20345f92c7202c2887af0c8f7697",
+      "expanded_test_deck_sha256": "18aeac61295ab30392629456e1c65a83b564c7a3fb0e96d6c65beaa3e11b4eba",
+      "raw_trace_sha256": "b852c249eca6bc540d4b665e63530d5ddff2900426844cb8abd483b10ec2fe1c",
+      "complete_phi1_intervals": 228,
+      "intervals_without_exactly_one_enable": [
+        19,
+        178,
+        219
+      ],
+      "successive_same_enable_positions": [],
+      "positive_enables": 112,
+      "negative_enables": 113,
+      "cycle_178_V": [
+        {
+          "delay_from_phi1_ns": 40,
+          "m": 1.7998764111011667,
+          "mh": 1.7998158561100526,
+          "sh": -0.03046401939978183,
+          "ibias": 0.7100403394120464,
+          "delb": 0.9720575458492079,
+          "phi1_late": 0.14102367807359695,
+          "pos": 7.937783687118677e-06,
+          "neg": 1.7999998767532865
+        },
+        {
+          "delay_from_phi1_ns": 48,
+          "m": 0.018298946866190192,
+          "mh": 0.02772357773006363,
+          "sh": 0.016812975107380418,
+          "ibias": 0.7101490675032907,
+          "delb": 0.812939455302693,
+          "phi1_late": 1.6655405296620194,
+          "pos": 7.937065969313347e-06,
+          "neg": 1.7999968086599876
+        }
+      ]
+    },
+    "9.5 um delay capacitor": {
+      "base_modulator_sha256": "e178947de5bfd1ae91866350f9c9d002734a20345f92c7202c2887af0c8f7697",
+      "expanded_test_deck_sha256": "8e120f9fcba86e579ae51492bbad46e5c976677079a6d7382714ea9f3f2a2e54",
+      "raw_trace_sha256": "61c2666ac8f7d423eab04930bbcf41b8db64af10022f3f5f864d1aa535c6b7a2",
+      "complete_phi1_intervals": 228,
+      "intervals_without_exactly_one_enable": [
+        141,
+        144,
+        146
+      ],
+      "successive_same_enable_positions": [],
+      "positive_enables": 112,
+      "negative_enables": 113
+    },
+    "slave feedback until delayed phi1": {
+      "base_modulator_sha256": "e178947de5bfd1ae91866350f9c9d002734a20345f92c7202c2887af0c8f7697",
+      "expanded_test_deck_sha256": "92f4248dc0b6f675c0cb0988ce5ca4fbf7bc91a3ed928a328bbc21132bc0e094",
+      "raw_trace_sha256": "02e3c410a61bd04575693209aae87f3644df87d77fd9bbe83811c3a6f0eb8074",
+      "complete_phi1_intervals": 228,
+      "intervals_without_exactly_one_enable": [
+        188
+      ],
+      "successive_same_enable_positions": [],
+      "positive_enables": 113,
+      "negative_enables": 114
+    },
+    "isolated master drive": {
+      "base_modulator_sha256": "f6552beedc857115c89f16bd2d2d037d2a8726aee7a469dad719b8096a748b50",
+      "expanded_test_deck_sha256": "6232b2af33235a2f7e87ce9968028597c1a25647bbe03a89776dc4dd38e97e78",
+      "raw_trace_sha256": "97b93d1307fd9a9b1620d4b7efaa7e32d87885f7950bc58336139131beb79cdc",
+      "complete_phi1_intervals": 228,
+      "intervals_without_exactly_one_enable": [],
+      "successive_same_enable_positions": [],
+      "positive_enables": 114,
+      "negative_enables": 114,
+      "cycle_178_V": [
+        {
+          "delay_from_phi1_ns": 40,
+          "m": 9.590333456983544e-06,
+          "mh": 5.600425979597313e-06,
+          "sh": 1.8526916971073588,
+          "ibias": 0.710008805101603,
+          "delb": 0.9721274348374364,
+          "phi1_late": 0.14387533853690482,
+          "pos": 1.79999456270125,
+          "neg": 1.986671819195165e-06
+        },
+        {
+          "delay_from_phi1_ns": 48,
+          "m": 6.118717199742999e-05,
+          "mh": 6.399865405438293e-05,
+          "sh": 0.004771184339873612,
+          "ibias": 0.7101110613258669,
+          "delb": 0.8129931422313257,
+          "phi1_late": 1.6682224733470166,
+          "pos": 0.011322944136408046,
+          "neg": 1.7864020449988143
+        }
+      ]
+    }
+  }
+}

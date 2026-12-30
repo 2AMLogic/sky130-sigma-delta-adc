@@ -14,3 +14,9 @@ The runner refuses a PDK whose `SOURCES` stamp differs from `sim/pdk.json`
 (exit 2). `--record` overwrites `record.json`; otherwise the run only prints.
 Regenerate the netlist first if the schematic changed:
 `klt netlist design/ota/ota_fd.sch -o design/ota/ota_fd.spice --rcfile design/xschemrc --block`.
+
+The first-stage chopper smoke test uses either `--chop-state straight` or
+`--chop-state crossed` and verifies the held orientation alongside the
+bias readings. Use a fresh record name for each revised circuit.
+
+    python3 -I sim/ota-op-smoke/run_op.py --chop-state straight --record --record-name op-straight.json

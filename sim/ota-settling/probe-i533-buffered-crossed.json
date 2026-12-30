@@ -1,0 +1,80 @@
+{
+  "pdk_sources_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "engine": "47",
+  "provenance": {
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.14",
+    "pdk": {
+      "name": "sky130A",
+      "source": "--pdk-root flag",
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "install": {
+        "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+        "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "via": "artifact-broker",
+        "synced": "2026-11-23T07:17:36Z"
+      },
+      "store_layout": "manager_family"
+    },
+    "deck": {
+      "name": "sky130.lib.spice",
+      "content_hash": "sha256:17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
+      "released": false
+    },
+    "input": {
+      "content_hash": "sha256:7d97abf5808086abcdb6b193be76bf451f03252cd35c2bd9507d0d974ad48dca",
+      "role": "netlist"
+    }
+  },
+  "netlist_closure": [
+    {
+      "path": "sim/.chop-sim-xsengyzb/ota_fd_step.cir",
+      "scope": "repo",
+      "sha256": "7d97abf5808086abcdb6b193be76bf451f03252cd35c2bd9507d0d974ad48dca"
+    },
+    {
+      "path": "design/ota/ota_chop.spice",
+      "scope": "repo",
+      "sha256": "9f6fe1eda897c8f176543e06fbcb21296764569d19d914cd604e09508ac2aa22"
+    }
+  ],
+  "model_netlists": {
+    "design/ota/ota_chop.spice": "9f6fe1eda897c8f176543e06fbcb21296764569d19d914cd604e09508ac2aa22"
+  },
+  "deck_sha256": "7d97abf5808086abcdb6b193be76bf451f03252cd35c2bd9507d0d974ad48dca",
+  "grid_request_sha256": "603c559f4d7fdc0716162d64b5623b9ccce3157cbc837d5d30443d528b7c6971",
+  "executed_request_sha256": "b0a0b905024640f5693fc395b541acedd05db1ede6869b42498457f252d0b9ad",
+  "pass": true,
+  "fixture": "ota-settling with the first-stage chopper in held phi2",
+  "corner_set": "tt/1.800V/27C only",
+  "state": "crossed",
+  "ibias_uA": 5,
+  "ota_netlist_sha256": "9f6fe1eda897c8f176543e06fbcb21296764569d19d914cd604e09508ac2aa22",
+  "corners": {
+    "tt/1.800V/27C": {
+      "status": "pass",
+      "vod_pre": 4.932532e-11,
+      "vod_end": 0.8981698,
+      "step_dv": 0.8981698,
+      "k_phase": 1055.0,
+      "vod_phase": 0.8981678,
+      "err_phase": 2.127809e-06,
+      "t_1e4": 6.820268e-08,
+      "t_1e3": 5.950268e-08,
+      "t_1e2": 5.050268e-08,
+      "slope_pk": 38532530.0,
+      "t_slew": 3.57e-08,
+      "slew_frac": 0.5234399,
+      "end_ripple_rel": 3.476319e-07,
+      "step_err_vs_ideal": 0.002033607,
+      "chop_polarity": 0.9904851,
+      "diagnostics": [
+        "dc_homotopy_recovery"
+      ],
+      "baseline_err_phase": 2.141235e-07
+    }
+  },
+  "baseline_record_sha256": "c8f25c25f37cb18478240e025ed41b7521fc759e486f3899d310328ba729cdd8"
+}

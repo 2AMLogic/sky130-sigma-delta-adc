@@ -57,6 +57,14 @@ class FirstStageCircuit(unittest.TestCase):
             for name, body in cells(file).items():
                 self.assertEqual(body, candidate[name], name)
 
+    def test_slave_reads_a_buffer_separate_from_master_feedback(self):
+        devices = {row[0]: row for row in cells(CHOP_MODULATOR)["chop_clock"][1:]}
+        self.assertEqual(devices["XMFN"][1:4], ["mh", "phi1", "m"])
+        for name in ("XMDP", "XMDN"):
+            self.assertEqual(devices[name][1:3], ["mdrive", "mb"])
+        for name in ("XSIP", "XSIN"):
+            self.assertEqual((devices[name][1], devices[name][3]), ("sh", "mdrive"))
+
     def test_held_fixture_drives_both_instances_of_swing_bench(self):
         body = (REPO / "sim/ota-swing/ota_swing.cir").read_text()
         for state, rail in (("straight", "vdda"), ("crossed", "0")):
