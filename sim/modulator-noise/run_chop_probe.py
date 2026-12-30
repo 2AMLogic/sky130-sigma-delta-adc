@@ -84,6 +84,11 @@ def circuit(sources, candidate, experiment, group=None, sign=None, frozen=False,
         high, low = ("0", "1.8") if reverse else ("1.8", "0")
         body += (f"\n.nodeset v(xmod.xi1.xota.xch.sh)={high} v(xmod.xi1.xota.xch.q)={high} "
                  f"v(xmod.xi1.xota.xch.qb)={low}\n")
+        if experiment == "offset-startup":
+            rail = "0" if reverse else "vdda"
+            body += (f"Sinitial xmod.xi1.xota.xch.sh {rail} initial 0 prep\n"
+                     "Vinitial initial 0 PWL(0 1 7n 1 8n 0)\n"
+                     ".model prep sw vt=0.5 vh=0.1 ron=1 roff=1e15\n")
     for file, cell in ((BASE, mod), (OTA, sources[OTA]), (COMP, sources[COMP])):
         body = replace_line(body, rf'^\.include "\.\./\.\./{re.escape(file)}"$', lambda _: cell)
     return body

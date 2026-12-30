@@ -10,6 +10,8 @@ The reference white-noise estimate already exceeds the allocation at nominal. Au
 
 Derive two polarities at 2.56 MHz from the existing 5.12 MHz clock. A master latch acquires the complement in φ2. A delayed slave transfer in φ1 leaves the output connection stable throughout integration. The interlocked controls allow the previous connection to turn off before enabling the next. The two half-cycles carry opposite signs to the sampling aperture. At exact Nyquist the existing fourth-order CIC has a zero. Any imbalance that aliases to DC passes through that filter, so the DC component must be measured separately. [Decimator model](../../verification/decimator/model.py)
 
+The digital ripple reduction can be checked independently. Feed the bit-exact decimator 8,192 alternating bits starting with either 0 or 1. In both cases every output from the 12th through the 128th is zero. Across the whole interval within 20 kHz of Nyquist, the analytic CIC magnitude is at most `[sin(16πB/fs) / (16 cos(πB/fs))]⁴`, where `B = 20 kHz`. Multiplying by the FIR coefficient absolute sum `375380 / 262144` gives a chain magnitude at most 3.167 × 10⁻⁸ (−149.98 dB) before output rounding. This bound applies to a component already present at the bitstream input. An analog disturbance that the chopper has translated to DC follows the filter's unity DC gain. [Bit-exact model and response](../../verification/decimator/model.py) · [RTL coefficients](../../rtl/decimator_coef.v)
+
 ## Device and timing choices
 
 The first input pair is 48/0.5 µm per device. Increasing width at the same length also reduces the high-frequency flicker available to fold. Each commutator uses four complementary transmission gates, with low-threshold NMOS 4/0.15 µm and PMOS 8/0.35 µm. The OTA's common-mode sense network stays on the external held outputs. The second integrator, both feedback coefficients, the comparator and the external clock interface use the reference circuit.
@@ -33,7 +35,9 @@ All values below are transistor-level simulations at tt/1.800 V/27 °C. The inte
 | Standalone quiescent VDDA current including bias | 172.39 µA | 173.83 µA in both orientations |
 | Assembled VDDA + reference power, 40 complete clocks of the 15 kHz stimulus | 0.78572 mW | 0.80117 mW, +15.45 µW |
 
-Both settling steps passed the 10⁻⁴ limit and both reference-validity gates. In each test the measured select differential exceeded 0.99 of the rail throughout φ2. The held-noise calculation includes switch devices. Its upper-frequency integral measures available source noise before aperture sampling. Under half-rate modulation the neighborhoods of odd multiples of 2.56 MHz can land at DC, including frequencies just below the first Nyquist edge. The switched aperture and shared-bias cross term are needed to refer these powers to the converter input. [Settling](../../sim/integrator-settling/probe-i533-chopped-tt.json) · [Straight spectrum](../../sim/modulator-noise/probe-i533-held-straight-tt.json) · [Crossed spectrum](../../sim/modulator-noise/probe-i533-held-crossed-tt.json)
+Both settling steps passed the 10⁻⁴ limit and both reference-validity gates. In each test the measured select differential exceeded 0.99 of the rail throughout φ2. In the assembled noise bench the loaded φ2 conduction window at 1.3 V averaged 96.364 ns, compared with 96.367 ns in the reference. The two enable voltages stayed at least 0.9929 rail apart during conduction. There was exactly one polarity change between consecutive complete apertures. The bench's two-clock mean VDDA-only power rose from 0.76829 to 0.78477 mW. [Clock and VDDA](../../sim/modulator-noise/probe-i533-clock-aperture-tt.json)
+
+The held-noise calculation includes switch devices. Its upper-frequency integral measures available source noise before aperture sampling. Under half-rate modulation the neighborhoods of odd multiples of 2.56 MHz can land at DC, including frequencies just below the first Nyquist edge. The switched aperture and shared-bias cross term are needed to refer these powers to the converter input. [Settling](../../sim/integrator-settling/probe-i533-chopped-tt.json) · [Straight spectrum](../../sim/modulator-noise/probe-i533-held-straight-tt.json) · [Crossed spectrum](../../sim/modulator-noise/probe-i533-held-crossed-tt.json)
 
 ### Clocked offset measurements
 
@@ -73,6 +77,13 @@ The two orientations agree to the digits shown. The static second-stage grade-ba
 
 ## Qualification and layout
 
-The 45-corner flicker and thermal allocations, each source group's 30 dB suppression over 1.2207 Hz–20 kHz, the 0.1 dB sampled white-noise allowance and folded offset remain open. The nominal settling point passes in both orientations. The other 44 settling points need the batch run. The nominal short-window power comparison covers part of a tone cycle. Row 13 uses complete transient anchor records. The reference already has unresolved thermal noise at all 45 corners and exceeds the row 11 swing limit at all seven long-record anchors. [Noise method](../../sim/modulator-noise/README.md) · [Transient baseline](../../sim/modulator-tran/record-long-ib10u.json)
+The 45-corner flicker and thermal allocations, each source group's 30 dB suppression over 1.2207 Hz–20 kHz, the 0.1 dB sampled white-noise allowance and folded offset remain open. The grid is tt, ss, ff, sf and fs at 1.62, 1.80 and 1.98 V and −40, 27 and 125 °C. The following classifications cover every grid point. A source-power decrease at nominal supports budget 2. Its contribution at the converter input still needs the clocked folding calculation.
+
+| DR-002 point | 1 · 30 dB all sources over the band | 2 · smaller folded flicker | 3 · ≤0.1 dB added sampled white noise | 4 · ≤10⁻⁴ residual | 5 · folded offset |
+|---|---|---|---|---|---|
+| tt, 1.80 V, 27 °C | Unresolved | Unresolved | Unresolved | Pass, both polarities | Unresolved |
+| Each of the other 44 points | Unresolved | Unresolved | Unresolved | Unresolved | Unresolved |
+
+The nominal short-window power comparison covers part of a tone cycle. Row 13 uses complete transient anchor records. The reference already has unresolved thermal noise at all 45 corners and exceeds the row 11 swing limit at all seven long-record anchors. [Noise method](../../sim/modulator-noise/README.md) · [Transient baseline](../../sim/modulator-tran/record-long-ib10u.json)
 
 Layout rework is required for the OTA geometry from #118, the integrator geometry from #119, the assembly under `layout/analog/` and the integration under `layout/top/`. The added input gates, switching drains, phase generation and MIM delay capacitor require placement, matching and clock routing. Extracted charge injection, parasitic loading, DRC and LVS belong to the revised geometry. The comparison circuit is kept in its own assembly while those checks and the schematic-level budgets are open.

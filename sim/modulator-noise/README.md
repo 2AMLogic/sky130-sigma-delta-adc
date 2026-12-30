@@ -328,3 +328,9 @@ selects the original assembled circuit for a matched comparison. The
 source power across Ci and the transfer from a gate disturbance to DC
 have different references. Combining them for a noise grade also requires
 the noise generators' transfers and the other images.
+
+Use `run_held_noise.py --clock` with the same probe or fleet selection to
+exercise the assembled noise fixture with its real clock. It records the
+loaded φ2 thresholds and widths, both enable voltages' minimum separation
+during conduction, the intervening polarity edges and the two-clock
+VDDA-only power measurement.

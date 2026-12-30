@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare one held chopper orientation to the #539 assembled noise record.
+"""Measure a held source spectrum or the real clock aperture against the #539 record.
 
 Run with --probe for TT or submit the original DR-002 grid on the batch fleet.
 These are static phi2 spectra across Ci. No sampled-noise grade is assigned.
@@ -14,7 +14,8 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import run_noise as bench
-from make_request import BW_HZ, F0_HZ, F_HI, IBIAS_NEW_A, NYQ_HZ, TOP_FLICKER, TOP_THERMAL, deck_text, nz, variant_request
+from make_request import (BW_HZ, F0_HZ, F_HI, IBIAS_NEW_A, NYQ_HZ, PHI2_COND_V, T_MEAS0, T_TRAN_END,
+                          TOP_FLICKER, TOP_THERMAL, deck_text, nz, variant_request)
 from chop_fixture import GROUPS, CHOP_MODULATOR, chopped_modulator, run_staged_case
 from settling_common import sha256
 
@@ -58,6 +59,49 @@ def compare(row, old, stage):
             "leaves": {k: bench.leaf_summary(m[k]) for k in ("fl_grade", "fl_fold", "th_fold")}}
 
 
+def clock_inputs():
+    req = variant_request("clk", IBIAS_NEW_A)
+    on = f"((time ge {T_MEAS0:.12g}) & (v(xmod.phi2) ge {PHI2_COND_V:g}))"
+    select = "v(xmod.xi1.xota.pos)-v(xmod.xi1.xota.neg)"
+    req["measurements"].extend([
+        {"name": "polarity_separation", "limits": {"min": 0.8},
+         "expr": f"vecmin(abs({select})/v(vdda)*{on} + 2*(1-{on}))"},
+        {"name": "polarity_edges",
+         "crossings": {"signal": "v(xmod.xi1.xota.pos)-0.5*v(vdda)", "level": 0,
+                       "edge": "either", "from": T_MEAS0, "to": T_TRAN_END, "max": 20}}])
+    return chopped_modulator(deck_text("clk", IBIAS_NEW_A)), req
+
+
+def clock_result(row, baseline):
+    m = row["m"]
+
+    def times(name):
+        crossings = m[name].get("crossings") or {}
+        if crossings.get("truncated") or not crossings.get("times"):
+            raise ValueError(f"incomplete {name} crossings")
+        return crossings["times"]
+
+    widths = {}
+    for key, (rise, fall) in bench.CROSS_KEYS.items():
+        rises, falls = times(rise), times(fall)
+        values = bench.pulses(rises, falls)
+        if len(values) < 2 or any(not 0 < w < 1 / (2 * NYQ_HZ) for w in values):
+            raise ValueError(f"incomplete {key} apertures")
+        widths[key] = {"pulses_s": values, "width_s": sum(values) / len(values),
+                       "reference_width_s": baseline["aperture"]["phi2_loaded_widths"][key]["width_s"]}
+    rises = times(bench.CROSS_KEYS["phi2_cond"][0])
+    intervals = [(r, r + w) for r, w in zip(rises, widths["phi2_cond"]["pulses_s"])]
+    edges = times("polarity_edges")
+    if any(any(start <= e <= stop for e in edges) for start, stop in intervals):
+        raise ValueError("chopper changed polarity inside the conducting aperture")
+    for (_, previous_end), (start, _) in zip(intervals, intervals[1:]):
+        if sum(previous_end < e < start for e in edges) != 1:
+            raise ValueError("missing or extra polarity change between conducting apertures")
+    return {"apertures": widths, "polarity_edges_s": edges,
+            "polarity_separation_min_V_per_V": m["polarity_separation"]["value"],
+            "vdda_power_W": m["p_ana"]["value"], "reference_vdda_power_W": baseline["p_ana_W"]}
+
+
 def image_powers(row):
     result = {}
     for mech in ("flicker", "thermal"):
@@ -87,13 +131,17 @@ def image_powers(row):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--stage", type=int, choices=(1, 2), default=1)
-    ap.add_argument("--state", choices=("reference", "straight", "crossed"), required=True)
+    mode = ap.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--state", choices=("reference", "straight", "crossed"))
+    mode.add_argument("--clock", action="store_true", help="use the loaded clock aperture and VDDA power fixture")
     ap.add_argument("--image", type=int, help="resolve the two DR-009 sidebands around this multiple of fs/2")
     ap.add_argument("--probe", action="store_true", help="one nominal corner locally")
     ap.add_argument("--pdk-root")
     ap.add_argument("--hosts", type=int)
     ap.add_argument("--output", type=Path, required=True)
     a = ap.parse_args()
+    if a.clock and (a.image is not None or a.stage != 1):
+        ap.error("--image and --stage 2 select a held noise output")
     if a.image is not None and not 1 <= a.image <= (F_HI - BW_HZ) / NYQ_HZ:
         ap.error("--image must select a complete positive-frequency image within the 100 GHz band")
     if a.output.exists():
@@ -104,8 +152,8 @@ def main():
         paths["modulator_netlist_sha256"] = CHOP_MODULATOR
     if any(reference[key] != sha256(bench.REPO / path) for key, path in bench.NETLISTS.items()):
         raise ValueError("baseline record and reference assembly do not match")
-    body, req = inputs(a.stage, a.state, a.image)
-    tag = f"held-q{a.stage}-{a.state}"
+    body, req = clock_inputs() if a.clock else inputs(a.stage, a.state, a.image)
+    tag = "chop-clock" if a.clock else f"held-q{a.stage}-{a.state}"
     if a.image is not None:
         tag += f"-image{a.image}"
     try:
@@ -124,7 +172,11 @@ def main():
                   state=a.state, stage=a.stage, shared_bias_uA=10,
                   corner_set="nominal only" if a.probe else "DR-002 45-corner grid",
                   baseline_sha256=sha256(BASELINE))
-    if a.image is None:
+    if a.clock:
+        result.update(quantity="loaded phi2 apertures and VDDA-only power", state="clocked")
+        result.pop("stage")
+        result["corners"] = {cid: clock_result(row, reference["corners"][cid]) for cid, row in rows.items()}
+    elif a.image is None:
         result["corners"] = {cid: compare(row, reference["corners"][cid], a.stage)
                              for cid, row in rows.items()}
     else:

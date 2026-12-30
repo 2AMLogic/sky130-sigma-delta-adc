@@ -1,0 +1,98 @@
+{
+  "pdk_sources_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "engine": "47",
+  "provenance": {
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.14",
+    "pdk": {
+      "name": "sky130A",
+      "source": "--pdk-root flag",
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "install": {
+        "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+        "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "via": "artifact-broker",
+        "synced": "2026-11-23T07:17:36Z"
+      },
+      "store_layout": "manager_family"
+    },
+    "deck": {
+      "name": "sky130.lib.spice",
+      "content_hash": "sha256:17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
+      "released": false
+    },
+    "input": {
+      "content_hash": "sha256:df5e53895fbf8189552ec971a44efd8caf829994848ff370b4150ab1d0fd2902",
+      "role": "netlist"
+    }
+  },
+  "netlist_closure": [
+    {
+      "path": "sim/.chop-sim-mnre15m2/modulator_noise_clk_ib10u.cir",
+      "scope": "repo",
+      "sha256": "df5e53895fbf8189552ec971a44efd8caf829994848ff370b4150ab1d0fd2902"
+    },
+    {
+      "path": "design/ota/ota_fd.spice",
+      "scope": "repo",
+      "sha256": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977"
+    },
+    {
+      "path": "design/modulator/comparator/comparator.spice",
+      "scope": "repo",
+      "sha256": "cb1cfac0f055297827874c930c8dac10a332073c96a6b8e5e2ee880180c1c89e"
+    },
+    {
+      "path": "design/modulator/modulator_chop.spice",
+      "scope": "repo",
+      "sha256": "e178947de5bfd1ae91866350f9c9d002734a20345f92c7202c2887af0c8f7697"
+    }
+  ],
+  "model_netlists": {
+    "design/modulator/modulator_chop.spice": "e178947de5bfd1ae91866350f9c9d002734a20345f92c7202c2887af0c8f7697",
+    "design/ota/ota_fd.spice": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977",
+    "design/modulator/comparator/comparator.spice": "cb1cfac0f055297827874c930c8dac10a332073c96a6b8e5e2ee880180c1c89e"
+  },
+  "deck_sha256": "df5e53895fbf8189552ec971a44efd8caf829994848ff370b4150ab1d0fd2902",
+  "grid_request_sha256": "d6dc9b18704b78dc21edb85c2f5dbe28dd3da81906d69b2a69319a6632a00ffa",
+  "executed_request_sha256": "b895d59a0e0ba0747c4ae1d99c2246920353f2e7eb1d262be21e47f29002ff1e",
+  "quantity": "loaded phi2 apertures and VDDA-only power",
+  "state": "clocked",
+  "shared_bias_uA": 10,
+  "corner_set": "nominal only",
+  "baseline_sha256": "45836ccf31698313398a5eaf2214b44ed5bf34b9e5ca284d0ffab3bc534226e6",
+  "corners": {
+    "tt/1.800V/27C": {
+      "apertures": {
+        "phi2_half": {
+          "pulses_s": [
+            9.642134970145708e-08,
+            9.64220443719964e-08,
+            9.64214040336869e-08
+          ],
+          "width_s": 9.642159936904679e-08,
+          "reference_width_s": 9.642455080648507e-08
+        },
+        "phi2_cond": {
+          "pulses_s": [
+            9.636453320559197e-08,
+            9.63634491753099e-08,
+            9.636441531421071e-08
+          ],
+          "width_s": 9.636413256503753e-08,
+          "reference_width_s": 9.636685679228775e-08
+        }
+      },
+      "polarity_edges_s": [
+        8.365124649770386e-07,
+        1.0322311726075505e-06,
+        1.2271380783759532e-06
+      ],
+      "polarity_separation_min_V_per_V": 0.9928940316417,
+      "vdda_power_W": 0.0007847659430595278,
+      "reference_vdda_power_W": 0.0007682897783341226
+    }
+  }
+}

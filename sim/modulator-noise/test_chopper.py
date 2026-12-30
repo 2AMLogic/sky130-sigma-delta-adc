@@ -8,6 +8,7 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
 from chop_fixture import BASE_MODULATOR, CHOP_MODULATOR, held_ota, verify_measurements
 from settling_common import join_continuations
+import run_held_noise as held
 
 
 def cells(path):
@@ -59,6 +60,33 @@ class FirstStageCircuit(unittest.TestCase):
             self.assertEqual(held.count(" 0 vdda vdda 0 ota_chop\n"), 2)
             for name in ("Xotaa", "Xotab"):
                 self.assertIn(f"Lstate_{name} {name}.xch.sh {rail} 1e12", held)
+
+
+class ClockedNoiseFixture(unittest.TestCase):
+    def test_each_image_resolves_both_grading_sidebands(self):
+        _, req = held.inputs(1, "straight", 1)
+        self.assertEqual(req["analysis"]["args"], "v(nqci1) Vinp lin 81 2540000 2580000 1")
+        bands = {m["name"]: m["noise"]["band_hz"] for m in req["measurements"]}
+        for mech in ("flicker", "thermal"):
+            self.assertEqual(bands[f"{mech}_lower"], [2540000, 2560000 - held.F0_HZ])
+            self.assertEqual(bands[f"{mech}_upper"], [2560000 + held.F0_HZ, 2580000])
+
+    def test_chop_must_change_between_loaded_apertures(self):
+        def crossings(times):
+            return {"crossings": {"times": [v * 1e-9 for v in times], "truncated": False}}
+        m = {"polarity_edges": crossings([140, 340]), "polarity_separation": {"value": 0.99},
+             "p_ana": {"value": 0.8e-3}}
+        widths = {}
+        for k, (rise, fall) in held.bench.CROSS_KEYS.items():
+            m[rise], m[fall] = crossings([10, 210, 410]), crossings([100, 300, 500])
+            widths[k] = {"width_s": 90e-9}
+        ref = {"p_ana_W": 0.77e-3, "aperture": {"phi2_loaded_widths": widths}}
+        row = {"m": m}
+        self.assertAlmostEqual(held.clock_result(row, ref)["apertures"]["phi2_cond"]["width_s"], 90e-9)
+        for bad in ([50, 340], [140], [120, 140, 340]):
+            m["polarity_edges"] = crossings(bad)
+            with self.assertRaises(ValueError):
+                held.clock_result(row, ref)
 
 
 class SimulationIdentity(unittest.TestCase):
