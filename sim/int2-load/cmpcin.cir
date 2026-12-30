@@ -1,0 +1,10 @@
+* Comparator input charge, reset (clk low = the integrate phase), issue #586.
+* Inputs ramp 0.9 V -> 0.9 +/- 0.45 V in 50 ns.
+.include "../../design/modulator/comparator/comparator.spice"
+Vdda vdda 0 1.8
+Vclk clk 0 0
+Bvp vinp 0 V='0.9 + 0.45*min(max((time-10n)/50n,0),1)'
+Bvn vinn 0 V='0.9 - 0.45*min(max((time-10n)/50n,0),1)'
+Vsp vinp gp 0
+Vsn vinn gn 0
+Xcmp vdda 0 clk gp gn outp outn comparator

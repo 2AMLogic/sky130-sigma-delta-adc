@@ -1,0 +1,64 @@
+{
+  "netlist": "cmpcin.cir",
+  "engine": "ngspice",
+  "backend": "batch",
+  "models": {
+    "pdk": "sky130A",
+    "lib": "libs.tech/ngspice/sky130.lib.spice"
+  },
+  "corners": {
+    "process": [
+      "tt",
+      "ss",
+      "ff",
+      "sf",
+      "fs"
+    ],
+    "supply_v": {
+      "vdda": [
+        1.62,
+        1.8,
+        1.98
+      ]
+    },
+    "temperature_c": [
+      -40,
+      27,
+      125
+    ]
+  },
+  "analysis": {
+    "kind": "tran",
+    "args": "10p 1.5e-07 0 0.1n"
+  },
+  "measurements": [
+    {
+      "name": "cin_p",
+      "unit": "F",
+      "expr": "integ(i(vsp))[length(i(vsp))-1]/0.45"
+    },
+    {
+      "name": "cpeak_p",
+      "unit": "F",
+      "expr": "vecmax(abs(i(vsp)))/9e+06"
+    },
+    {
+      "name": "cin_n",
+      "unit": "F",
+      "expr": "-integ(i(vsn))[length(i(vsn))-1]/0.45"
+    },
+    {
+      "name": "cpeak_n",
+      "unit": "F",
+      "expr": "vecmax(abs(i(vsn)))/9e+06"
+    }
+  ],
+  "options": {
+    "timeout_s": 60,
+    "keep_artifacts": false
+  },
+  "batch": {
+    "poll_timeout_s": 7200,
+    "capacity_wait_s": 600
+  }
+}
