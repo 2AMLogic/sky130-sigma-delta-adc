@@ -16,7 +16,7 @@ The digital ripple reduction can be checked independently. Feed the bit-exact de
 
 The first input pair is 48/0.5 µm per device. Increasing width at the same length also reduces the high-frequency flicker available to fold. Each commutator uses four complementary transmission gates, with low-threshold NMOS 4/0.15 µm and PMOS 8/0.35 µm. The OTA's common-mode sense network stays on the external held outputs. The second integrator, both feedback coefficients, the comparator and the external clock interface use the reference circuit.
 
-At 0.9 V the committed 10 mV switch probe measured 548 Ω for this gate geometry at tt/1.8 V/27 °C, inside the issue's nominal 840 Ω estimate. At ss/1.62 V/−40 °C it measured 2.81 kΩ. A resistance estimate alone cannot qualify white noise across corners. [Switch probes](../../sim/switch-probe/probe-i129.json)
+At 0.9 V the committed 10 mV switch probe gave 548 Ω for this gate geometry at tt/1.8 V/27 °C, inside the issue's nominal 840 Ω estimate. At ss/1.62 V/−40 °C the same probe gave 2.81 kΩ. A resistance estimate alone cannot qualify white noise across corners. [Switch probes](../../sim/switch-probe/probe-i129.json)
 
 Commutating as soon as φ1 rose reduced fitted charge retention to 0.953 per cycle in a driven nominal design probe. Moving the switch connections to the internal branches gave 0.948. Stage two is acquiring its sample at this edge. The selected circuit waits for this transient to settle using a 10.8 × 10.8 µm MIM capacitor discharged by an ibias-referenced 2/0.5 µm NMOS. Its control crossed half supply about 45 ns after the loaded φ2 falling edge in the nominal probe. The fitted retention recovered to 0.99844 versus 0.99839 for the reference. These are short-window fits of the voltage across the two first-stage feedback capacitors with the real clock, DAC, comparator and second-stage load. [Driven comparison](../../sim/modulator-noise/probe-i533-clocked-signal.json)
 
@@ -35,13 +35,13 @@ All values below are transistor-level simulations at tt/1.800 V/27 °C. The inte
 | Standalone quiescent VDDA current including bias | 172.39 µA | 173.83 µA in both orientations |
 | Assembled VDDA + reference power, 40 complete clocks of the 15 kHz stimulus | 0.78572 mW | 0.80117 mW, +15.45 µW |
 
-Both settling steps passed the 10⁻⁴ limit and both reference-validity gates. In each test the measured select differential exceeded 0.99 of the rail throughout φ2. In the assembled noise bench the loaded φ2 conduction window at 1.3 V averaged 96.364 ns, compared with 96.367 ns in the reference. The two enable voltages stayed at least 0.9929 rail apart during conduction. There was exactly one polarity change between consecutive complete apertures. The bench's two-clock mean VDDA-only power rose from 0.76829 to 0.78477 mW. [Clock and VDDA](../../sim/modulator-noise/probe-i533-clock-aperture-tt.json)
+Both settling steps passed the 10⁻⁴ limit and both reference-validity gates. In each test the simulated select differential exceeded 0.99 of the rail throughout φ2. In the assembled noise bench the loaded φ2 conduction window at 1.3 V averaged 96.364 ns, compared with 96.367 ns in the reference. The two enable voltages stayed at least 0.9929 rail apart during conduction. There was exactly one polarity change between consecutive complete apertures. The bench's two-clock mean VDDA-only power rose from 0.76829 to 0.78477 mW. [Clock and VDDA](../../sim/modulator-noise/probe-i533-clock-aperture-tt.json)
 
 The held-noise calculation includes switch devices. Its upper-frequency integral measures available source noise before aperture sampling. Under half-rate modulation the neighborhoods of odd multiples of 2.56 MHz can land at DC, including frequencies just below the first Nyquist edge. The switched aperture and shared-bias cross term are needed to refer these powers to the converter input. [Settling](../../sim/integrator-settling/probe-i533-chopped-tt.json) · [Straight spectrum](../../sim/modulator-noise/probe-i533-held-straight-tt.json) · [Crossed spectrum](../../sim/modulator-noise/probe-i533-held-crossed-tt.json)
 
-### Clocked offset measurements
+### Clocked offset simulations
 
-At the falling 1.3 V crossing of φ2, a ±0.5 mV differential gate stimulus gave the following signed response. The third column compares the mean per-cycle increment across Ci with the identical OTA held straight. The last two columns describe the differential first-stage output sampled at the same instants. Each measurement uses both signs, 16 discarded clocks after applying the offset and 32 clocks of data. The signal and both DAC reference levels are at VCM during this diagnostic.
+At the falling 1.3 V crossing of φ2, a ±0.5 mV differential gate stimulus gave the following signed response. The third column compares the mean per-cycle increment across Ci with the identical OTA held straight. The last two columns describe the differential first-stage output sampled at the same instants. Each run uses both signs, 16 discarded clocks after applying the offset and 32 clocks of data. The signal and both DAC reference levels are at VCM during this diagnostic.
 
 | Stimulated devices | Chopped mean increment | Reduction from fixed polarity | Mean sampled output | Nyquist peak |
 |---|---:|---:|---:|---:|
@@ -51,11 +51,21 @@ At the falling 1.3 V crossing of φ2, a ±0.5 mV differential gate stimulus gave
 
 These results resolve a polarity reversal in each source group. The nonzero mean held voltage includes charge already stored on Ci. This short window cannot separate startup charge, slowly decaying charge and rectified offset, or resolve a spectrum down to 1.2207 Hz. The folded-offset and full-band suppression criteria remain unresolved. [Input pair](../../sim/modulator-noise/probe-i533-offset-pair-tt.json) · [NMOS sinks](../../sim/modulator-noise/probe-i533-offset-sinks-tt.json) · [PMOS sources](../../sim/modulator-noise/probe-i533-offset-sources-tt.json)
 
+A second experiment repeats the signed stimulus from opposite initial divider polarities. It checks that the first sampled apertures really have opposite signs. Across the 32-clock observation window, most of the mean held output changes sign with the start. The smaller start-independent component persists in the simulated output. Its steady-state limit requires either a longer observation or an independently validated settling model.
+
+| Devices | Held output changing sign with start | Start-independent held output | Start-independent increment across Ci |
+|---|---:|---:|---:|
+| XM1/XM2 | +217.1 µV | −4.53 µV | −0.165 µV/cycle |
+| XMN1/XMN2 | +173.3 µV | −6.28 µV | −0.169 µV/cycle |
+| XMP1/XMP2 | +297.4 µV | +1.94 µV | +0.116 µV/cycle |
+
+[Input pair starts](../../sim/modulator-noise/probe-i533-startup-pair-tt.json) · [NMOS sink starts](../../sim/modulator-noise/probe-i533-startup-sinks-tt.json) · [PMOS source starts](../../sim/modulator-noise/probe-i533-startup-sources-tt.json)
+
 ### Checks against the original circuit
 
-The nominal operating-point test verified all 23 continuously biased devices in saturation in both switch orientations. The independently measured AC gain increased by 1.88 dB. A second estimate from the integrator's alternating DAC test increased from 56.50 to 58.37 dB. Both estimates use the bias applied by the assembled block. [Operating point](../../sim/ota-op-smoke/probe-i533-straight.json) · [AC gain](../../sim/ota-gain/probe-i533-straight.json) · [DAC steps](../../sim/integrator-ci/probe-i533-post_dac.json)
+The nominal operating-point test verified all 23 continuously biased devices in saturation in both switch orientations. The independent AC gain simulation increased by 1.88 dB. A second estimate from the integrator's alternating DAC test increased from 56.50 to 58.37 dB. Both estimates use the bias applied by the assembled block. [Operating point](../../sim/ota-op-smoke/probe-i533-straight.json) · [AC gain](../../sim/ota-gain/probe-i533-straight.json) · [DAC steps](../../sim/integrator-ci/probe-i533-post_dac.json)
 
-The nominal swing test refused the compression curve in both orientations. At 0.2 Vpp with a 2 pF feedback capacitor, gain inferred from the drawn capacitor ratio was 58.043 dB against 58.619 dB from AC. The difference of 0.575 dB exceeds the 0.5 dB admission limit. The reference circuit gave 56.574 dB against 56.743 dB and passed. Measuring the OTA differential input and output directly in the candidate gave 58.615 dB at the same endpoints for both capacitor loads. That supports the AC result and identifies the drawn feedback ratio as a source of error. A qualified large-signal compression curve is still owed. [Straight diagnostic](../../sim/ota-swing/diagnostic-probe-i533-straight.json) · [Crossed diagnostic](../../sim/ota-swing/diagnostic-probe-i533-crossed.json) · [Reference swing](../../sim/ota-swing/record.json)
+The nominal swing test refused the compression curve in both orientations. At 0.2 Vpp with a 2 pF feedback capacitor, gain inferred from the drawn capacitor ratio was 58.043 dB against 58.619 dB from AC. The difference of 0.575 dB exceeds the 0.5 dB admission limit. The reference circuit gave 56.574 dB against 56.743 dB and passed. Taking the ratio of the simulated OTA output and input directly in the candidate gave 58.615 dB at the same endpoints for both capacitor loads. That supports the AC result and identifies the drawn feedback ratio as a source of error. A qualified large-signal compression curve is still owed. [Straight diagnostic](../../sim/ota-swing/diagnostic-probe-i533-straight.json) · [Crossed diagnostic](../../sim/ota-swing/diagnostic-probe-i533-crossed.json) · [Reference swing](../../sim/ota-swing/record.json)
 
 The comparator-decision fixtures compare both assembled netlists at 10 µA shared. Each made seven decisions that changed sign. The worst decision time increased from 0.868% to 0.872% of φ1. Hysteresis increased from 0.463 to 0.595 mV and the estimated trip offset moved from −105 to +55 µV. These are deterministic nominal simulations. [In-loop decision](../../sim/comparator-decision/probe-i533-loop.json) · [Trip sweep](../../sim/comparator-decision/probe-i533-trip.json)
 
@@ -75,9 +85,22 @@ A separate linear-frequency sweep at 500 Hz spacing resolves both sidebands arou
 
 The two orientations agree to the digits shown. The static second-stage grade-band flicker and above-Nyquist thermal readings also agree with the production second stage within 0.0001 dB at nominal. [Reference image](../../sim/modulator-noise/probe-i533-image1-spectrum-reference.json) · [Straight image](../../sim/modulator-noise/probe-i533-image1-spectrum-straight.json) · [Crossed image](../../sim/modulator-noise/probe-i533-image1-spectrum-crossed.json) · [Stage two straight](../../sim/modulator-noise/probe-i533-q2-straight-tt.json) · [Stage two crossed](../../sim/modulator-noise/probe-i533-q2-crossed-tt.json)
 
+### Converter-input noise under ideal polarity reversal
+
+A matched calculation uses all integer and half-integer sampling images of each stage's simulated noise density through 100 GHz. It includes switch noise, the loop transfer and the quantized decimator response. The candidate calculation assumes exact reversal of the enclosed source groups and matched switch banks active on alternating cycles. Actual edge injection, variation of the transfer during integration and mismatch can change the result. The original circuit goes through the same model. [Equations and reproduction](../../sim/modulator-noise/README.md#converter-input-model-using-every-image-of-the-held-spectra) · [Six-spectrum comparison](../../sim/modulator-noise/probe-i533-ideal-images-tt.json)
+
+| Both stages, converter-input V² at nominal | DR-009 line | Reference estimate | Chopper estimate | Change | Chopper margin |
+|---|---:|---:|---:|---:|---:|
+| Flicker | 1.43 × 10⁻¹⁰ | 1.132 × 10⁻⁸ | 9.841 × 10⁻¹¹ | −20.61 dB | +1.62 dB |
+| Thermal and shot | 4.50 × 10⁻¹⁰ | 5.531 × 10⁻¹⁰ | 5.307 × 10⁻¹⁰ | −0.180 dB | −0.72 dB |
+
+The three enclosed pairs would contribute 6.038 × 10⁻⁹ V² of baseband flicker if held stationary. Leaving 30 dB of attenuation across that term, with folded power fixed, raises the candidate model to 1.044 × 10⁻¹⁰ V². The thermal estimate improves relative to the reference while remaining above its absolute allocation.
+
+Allowing arbitrary correlation between the two modeled stage contributions gives [6.66 × 10⁻¹¹, 1.30 × 10⁻¹⁰] V² of candidate flicker and [5.00 × 10⁻¹⁰, 5.61 × 10⁻¹⁰] V² of candidate thermal and shot noise. Restricting covariance to the two XMB1 diodes bounds the absolute cross terms by 7.90 × 10⁻²² and 4.07 × 10⁻²⁴ V², respectively. All contributing source densities were classified. Their sum closed against the native total at each frequency to within 3.6 × 10⁻¹⁵ relative. For the first image, interpolation of the broad spectra agrees with the separate 500 Hz-spaced sweeps within 0.003 dB for thermal and flicker in every orientation. Doubling the passband quadrature from 257 to 513 points changed each of the three first-stage estimates by less than 0.001 dB. These checks cover numerical reduction. The switched-device noise grade remains open.
+
 ## Qualification and layout
 
-The 45-corner flicker and thermal allocations, each source group's 30 dB suppression over 1.2207 Hz–20 kHz, the 0.1 dB sampled white-noise allowance and folded offset remain open. The grid is tt, ss, ff, sf and fs at 1.62, 1.80 and 1.98 V and −40, 27 and 125 °C. The following classifications cover every grid point. A source-power decrease at nominal supports budget 2. Its contribution at the converter input still needs the clocked folding calculation.
+The 45-corner flicker and thermal allocations, each source group's 30 dB suppression over 1.2207 Hz–20 kHz, the 0.1 dB sampled white-noise allowance and folded offset remain open. The grid is tt, ss, ff, sf and fs at 1.62, 1.80 and 1.98 V and −40, 27 and 125 °C. The following classifications cover every grid point. The nominal source-power decrease and the matched image model support budgets 2 and 3. The loaded, periodically switched noise transfer still needs confirmation at the converter input.
 
 | DR-002 point | 1 · 30 dB all sources over the band | 2 · smaller folded flicker | 3 · ≤0.1 dB added sampled white noise | 4 · ≤10⁻⁴ residual | 5 · folded offset |
 |---|---|---|---|---|---|

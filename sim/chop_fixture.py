@@ -109,7 +109,7 @@ def verify_measurements(rep, raw, request, probe):
             raise ValueError(f"{cid} missing {missing}; diagnostics {row['diagnostics']}")
 
 
-def run_staged_case(bench, args, tag, request, body, paths, *, extra_files=()):
+def run_staged_case(bench, args, tag, request, body, paths, *, extra_files=(), read_artifacts=None):
     """Run one native fixture with ephemeral inputs, retaining its validated identity."""
     repo = bench.parents[1]
     pin = json.loads((repo / "sim/pdk.json").read_text())
@@ -151,6 +151,8 @@ def run_staged_case(bench, args, tag, request, body, paths, *, extra_files=()):
                     "pass": rep["status"] == "pass"}
         if rep["environment"].get("remote"):
             metadata["remote"] = rep["environment"]["remote"]
+        if read_artifacts is not None:
+            metadata["corners"] = read_artifacts(rep)
     return rep, raw, metadata
 
 

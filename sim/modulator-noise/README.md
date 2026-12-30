@@ -334,3 +334,53 @@ exercise the assembled noise fixture with its real clock. It records the
 loaded φ2 thresholds and widths, both enable voltages' minimum separation
 during conduction, the intervening polarity edges and the two-clock
 VDDA-only power measurement.
+
+To check startup sensitivity, run the paired DC experiment with both divider
+starts. A fixture switch presets the slave storage node at power-up and
+opens before the first clock. The reducer verifies that the actual first
+apertures have opposite polarities. It reports the half-sum and
+half-difference of the two signed means for both the stage output and its
+per-cycle increment across Ci.
+
+    python3 -I sim/modulator-noise/run_chop_probe.py offset-startup --group pair --max-step-ns 0.5 --output pair-startup.json
+
+### Converter-input model using every image of the held spectra
+
+Run the native noise request for both stage outputs in each orientation.
+The Python environment for this reduction needs NumPy and the pinned
+`klayout_tools` package. From the repository root, for the nominal point:
+
+    for state in reference straight crossed; do
+        for stage in 1 2; do
+            python3 -I sim/modulator-noise/run_sampled_images.py --probe \
+                --state "$state" --stage "$stage" --output "q$stage-$state.json" || exit 1
+        done
+    done
+    python3 -I sim/modulator-noise/run_sampled_images.py \
+        --combine q1-reference.json q2-reference.json q1-straight.json q2-straight.json \
+                  q1-crossed.json q2-crossed.json --output ideal-images.json
+
+Each of the six inputs holds a 221-point noise spectrum from 1 Hz to
+100 GHz. The reducer checks the squared device noise densities against the
+total at every frequency and retains their contributions by source group.
+For an in-band frequency `f`, it interpolates power density linearly in
+log frequency. Stationary sources contribute at `f` and at `n·fs ± f` for
+positive integers `n`. Ideally alternating sources contribute at
+`(n + ½)·fs ± f` for nonnegative integers `n`. It integrates these
+one-sided spectra with the DR-009 loop and digital passband weights over
+257 log-spaced points between 1.2207 Hz and 20 kHz. Output is mean-square
+voltage in V² referred to the converter input. Records include the circuit,
+PDK, executed request, spectrum and input file hashes.
+
+The model assumes perfect alternation for the first-stage input, sink,
+source and cascode devices. It assigns equal stationary and shifted power
+to the matched half-duty commutator banks. It treats the other paths as
+stationary, averages the two held orientations and adds the stages. The
+record gives the independent-source sum, the maximum cross term for the
+shared XMB1 bias devices and a covariance interval allowing full
+correlation between the stage contributions. The matched reference uses
+the same frequency interpolation, drawn coefficients and leak pole. The
+loaded clock probe measures the actual aperture duration. Its variation
+in gain within that aperture, charge transferred at edges and noise
+correlation across successive switching events still need clocked
+measurement. The conditional model cannot qualify the converter alone.

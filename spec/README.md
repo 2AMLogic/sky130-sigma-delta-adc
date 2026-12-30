@@ -92,6 +92,8 @@ delta-sigma ADC.
     declaration waits for a pin that grades it
   - [DR-018](decisions/DR-018-comparator-pin-bump.md) — the comparator pin moves to
     `67105a8dd507`; the DR-014 waiver is discharged and the item-3 reports are clean
+  - [Proposed DR-022](decisions/DR-022-first-integrator-chopper.md) evaluates a
+    half-rate first-stage chopper against the DR-009 allocations.
 
 Pinned sibling references live in [`../reuse.lock.json`](../reuse.lock.json).
 

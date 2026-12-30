@@ -1,0 +1,87 @@
+{
+  "experiment": "offset-startup",
+  "group": "pair",
+  "corner": "tt/1.800V/27C",
+  "max_step_ns": 0.5,
+  "pdk": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "engine": "ngspice-47",
+  "clock_Hz": 5120000.0,
+  "shared_bias_uA": 10,
+  "aperture_falling_V": 1.3,
+  "source_sha256": {
+    "design/modulator/modulator.spice": "d07a9014880a3368db1e3cec71579465530a37891d6b74f8905b121683e8b8f2",
+    "design/modulator/modulator_chop.spice": "e178947de5bfd1ae91866350f9c9d002734a20345f92c7202c2887af0c8f7697",
+    "design/ota/ota_fd.spice": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977",
+    "design/modulator/comparator/comparator.spice": "cb1cfac0f055297827874c930c8dac10a332073c96a6b8e5e2ee880180c1c89e",
+    "sim/modulator-tran/modulator_tran_long_ib10u.cir": "f36f38aecf9979b8cc65d22520943b26652ceae02d1d84ad10169f82a40b96a1"
+  },
+  "differential_gate_peak_V": 0.0005,
+  "starts": {
+    "straight": {
+      "body_sha256": [
+        "26c3f79767d1e35cd247b63b045974cbf017fcfd0711117b069e4e97e45bf0db",
+        "5cecc6941f64173f1a57a672e02b4ccbc58d9ff001791102e6d779519179e12a"
+      ],
+      "samples": 32,
+      "first_aperture_positive": true,
+      "across_Ci_increment": {
+        "dc_V": -4.467350631781608e-07,
+        "nyquist_peak_V": 0.0005481221355938155,
+        "20kHz_peak_V": null
+      },
+      "stage1_output": {
+        "dc_V": 0.0002125586012544579,
+        "nyquist_peak_V": 0.0007793294717941637,
+        "20kHz_peak_V": null
+      },
+      "even_in_offset_stage1_output": {
+        "dc_V": 1.549446923008132e-05,
+        "nyquist_peak_V": 7.604519154059752e-09,
+        "20kHz_peak_V": null
+      },
+      "applied_positive_stage1_output": {
+        "dc_V": 0.00022805307048453925,
+        "nyquist_peak_V": 0.0007793370763133178,
+        "20kHz_peak_V": null
+      }
+    },
+    "crossed": {
+      "body_sha256": [
+        "bc670b5d2377d50c93e42de60bff7938262c6e3bc63fb5367a6d61a06d593148",
+        "c5e9ee66959e3565a6ca39f29733094461426e2b00e0cf6e7e4ac59d7fa2350b"
+      ],
+      "samples": 32,
+      "first_aperture_positive": false,
+      "across_Ci_increment": {
+        "dc_V": 1.1668732091164868e-07,
+        "nyquist_peak_V": 0.0005482150239490471,
+        "20kHz_peak_V": null
+      },
+      "stage1_output": {
+        "dc_V": -0.000221617477623796,
+        "nyquist_peak_V": 0.0007792100671307429,
+        "20kHz_peak_V": null
+      },
+      "even_in_offset_stage1_output": {
+        "dc_V": 2.6643192903389245e-06,
+        "nyquist_peak_V": 1.1554725039561529e-10,
+        "20kHz_peak_V": null
+      },
+      "applied_positive_stage1_output": {
+        "dc_V": -0.0002189531583334571,
+        "nyquist_peak_V": 0.0007792101826779933,
+        "20kHz_peak_V": null
+      }
+    }
+  },
+  "signed_mean_components": {
+    "across_Ci_increment": {
+      "independent_of_start_V": -1.6502387113325606e-07,
+      "changes_with_start_V": -2.8171119204490475e-07
+    },
+    "stage1_output": {
+      "independent_of_start_V": -4.529438184669047e-06,
+      "changes_with_start_V": 0.00021708803943912695
+    }
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "method": "Ideal sign commutation of held spectra, point-sampled, DR-009 loop and decimator",
+  "corner_set": "nominal only",
+  "shared_bias_uA": 10,
+  "pdk_sources_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "input_records": {
+    "crossed_stage1": {
+      "file": "probe-i533-alias-q1-crossed.json",
+      "sha256": "921c89d6b3085e5d02697128c289041946636c96d2d0edb2300f901c9a92f7fd"
+    },
+    "reference_stage1": {
+      "file": "probe-i533-alias-q1-reference.json",
+      "sha256": "321af64c666a962355130a66b4505bfb49babce1a1ab58744b51e7868516aae4"
+    },
+    "straight_stage1": {
+      "file": "probe-i533-alias-q1-straight.json",
+      "sha256": "87b2e2c0fb2ee4e8f21e33cf4aea2a238b1d5c5d28e9280e113b4d38c4b533c9"
+    },
+    "crossed_stage2": {
+      "file": "probe-i533-alias-q2-crossed.json",
+      "sha256": "cd9d0b67bb0150f9c737cbd4f0f3b70bb71749cd562b39b92d531db1ecb18ab5"
+    },
+    "reference_stage2": {
+      "file": "probe-i533-alias-q2-reference.json",
+      "sha256": "a345f88fffbba51eda08baa3fe7dc30b53052d01dccaec2c9f2c213a83ee34eb"
+    },
+    "straight_stage2": {
+      "file": "probe-i533-alias-q2-straight.json",
+      "sha256": "14d6d7b9aae7df18387d9110a16a6f19ca11f502f07a6c66319df240a0ef3689"
+    }
+  },
+  "loop": {
+    "k1": 0.4997116457475531,
+    "k2": 0.4997116457475531,
+    "pole_source": "sim/ota-gain/record.json dc_gain_v_per_v",
+    "gain_record_sha256": "9e17d55240ee700721ca364b46d50414f6daeb68dd4c06953f1aaea0eddb1deb",
+    "loop_model_sha256": "191e56b2a1b9f9b86e2dd0c6b04286d42151dcffb2f740faf66e75561c3f58d9",
+    "decimator_model_sha256": "2672e4e2da9af99d889ea76362509a9c8a873ed3b70e8e80912270f9cc014c03",
+    "decimator_coef_sha256": "a792c78fb3579d16505aed79b388db3460150af396794ed63a1707d07ddb85b6"
+  },
+  "reducer_sha256": "c78f91f430b75eca46519688e86152291624da2fb85a5f21f29a524aae51f2d1",
+  "passband_quadrature_points": 257,
+  "corners": {
+    "tt/1.800V/27C": {
+      "flicker": {
+        "reference": {
+          "stage1_V2": 1.1312450955469118e-08,
+          "stage2_V2": 2.6452336657990145e-12,
+          "uncorrelated_sum_V2": 1.1315096189134916e-08,
+          "margin_dB": -18.983222127596626,
+          "xmb1_cross_term_bound_V2": 6.0200609096922975e-22,
+          "all_source_covariance_interval_V2": [
+            1.0969124652096927e-08,
+            1.1661067726172906e-08
+          ]
+        },
+        "candidate": {
+          "stage1_V2": 9.576064998891079e-11,
+          "stage2_V2": 2.645233465551195e-12,
+          "uncorrelated_sum_V2": 9.840588345446199e-11,
+          "margin_dB": 1.6231497282007585,
+          "xmb1_cross_term_bound_V2": 7.89823170275904e-22,
+          "all_source_covariance_interval_V2": [
+            6.657449793428071e-11,
+            1.3023726897464327e-10
+          ]
+        },
+        "allocation_V2": 1.43e-10,
+        "change_dB": -20.606371855797384,
+        "converter_verdict": "unresolved",
+        "three_groups_baseband_V2_if_stationary": 6.0384549486728635e-09,
+        "model_V2_with_30dB_baseband_residual": 1.0444433840313486e-10
+      },
+      "thermal": {
+        "reference": {
+          "stage1_V2": 5.526788691271801e-10,
+          "stage2_V2": 4.314855593455254e-13,
+          "uncorrelated_sum_V2": 5.531103546865256e-10,
+          "margin_dB": -0.8959927512435167,
+          "xmb1_cross_term_bound_V2": 2.9015220627295835e-24,
+          "all_source_covariance_interval_V2": [
+            5.222252158016967e-10,
+            5.839954935713546e-10
+          ]
+        },
+        "candidate": {
+          "stage1_V2": 5.302376373650038e-10,
+          "stage2_V2": 4.314867535800203e-13,
+          "uncorrelated_sum_V2": 5.306691241185839e-10,
+          "margin_dB": -0.7161130606619693,
+          "xmb1_cross_term_bound_V2": 4.069618557043436e-24,
+          "all_source_covariance_interval_V2": [
+            5.004174784263201e-10,
+            5.609207698108477e-10
+          ]
+        },
+        "allocation_V2": 4.5e-10,
+        "change_dB": -0.17987969058154765,
+        "converter_verdict": "unresolved"
+      }
+    }
+  },
+  "limitations": [
+    "Ideal sign reversal of the input/current-source pairs and cascodes.",
+    "Half-duty point sampling of commutator noise. Held spectra omit switching transients.",
+    "The drawn loop coefficients and reference leak pole are common to both designs.",
+    "The covariance interval describes the model. Clocked noise budgets remain unresolved."
+  ]
+}
