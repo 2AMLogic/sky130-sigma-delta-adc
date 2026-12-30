@@ -296,11 +296,12 @@ record cites.
 
 ## Parasitic-annotated STA (T1 item 5, digital; issue #35)
 
-`klt sta` (klt 0.10.0, OpenROAD `26Q3-1510-g6cb3f2b704`) on the committed
-`digital/decimator.def` with an extracted SPEF. `digital/sta_spef_request.json` is
-`digital/sta_request.json` plus `"spef": "decimator.spef"`, so this report and the one
-above differ in parasitics alone: the same ten corners, the same propagated clock, the
-same 195.3125 ns. Report `digital/sta-spef-decimator.report.json`.
+`klt sta` (klt 0.10.0, OpenROAD `26Q3-1510-g6cb3f2b704`) on the #559 DEF
+and SPEF at `c23693e`. The timing and power results with SPEF below describe
+that route. Extraction for the #588 route is pending.
+`digital/sta_spef_request.json` adds `"spef": "decimator.spef"` to
+`digital/sta_request.json`, retaining the same ten corners, propagated clock,
+and 195.3125 ns period. Report `digital/sta-spef-decimator.report.json`.
 
 The SPEF is `klt extract --parasitics --spef` over `digital/decimator.gds`
 (`digital/spef_request.json`; klt 0.10.0 with klayout 0.30.13, the engine klt was tested

@@ -214,6 +214,14 @@ class StaGates(unittest.TestCase):
         self.report["corners"][4]["electrical_checks"]["parasitics_source"] = "none"
         self.refused()
 
+    def test_electrical_coverage_must_be_checked(self):
+        corner = self.report["corners"][0]
+        corner["electrical_checks"]["max_transition"]["coverage"] = "unsupported"
+        del corner["electrical_checks"]["max_capacitance"]
+        problems = rs.sta_problems(self.report, self.sha)
+        for check in ("max_transition", "max_capacitance"):
+            self.assertIn(f"{corner['corner']}: {check} coverage is not checked", problems)
+
 
 class SpefGates(unittest.TestCase):
     def setUp(self):

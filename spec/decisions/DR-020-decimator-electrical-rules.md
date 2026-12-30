@@ -106,9 +106,8 @@ request field changes: `constraints.max_transition_ns` goes from 0.75 to
 decimator (klt 0.10.0, the pinned PDK, OpenROAD `26Q3-1510-g6cb3f2b704`,
 seed 1). Nothing else in the request moved, and no limit was relaxed.
 
-**Why 0.5 ns.** The repair passes read `tt_025C_1v80` only, so the target has
-to come from how much slower a slew is at `ss_n40C_1v60`, which "Not tried"
-below says 0.75 never was. On the #559 layout, with its committed DEF and
+**Why 0.5 ns.** The repair passes read `tt_025C_1v80` only, so the target is
+derived from the slower slew at `ss_n40C_1v60`. On the #559 layout, with its committed DEF and
 SPEF, OpenROAD's `report_check_types -max_slew -verbose` reads `_4583_/X`,
 the design's worst slew at `tt_025C_1v80`, at 0.7381 ns at tt and 1.6033 ns
 at `ss_n40C_1v60`: a ratio of 2.17. Over the 6316 driver pins above 0.3 ns
@@ -122,8 +121,9 @@ can touch.
 **Result.** `repair_design` upsized `_4583_` from `clkbuf_1` to `clkbuf_2`;
 the ten loads on `_1153_` are unchanged. The as-built netlist has 5466 logic
 instances against 5395 and the layout 19 831 against 19 848 (fewer fillers),
-at 43.58 % utilization against 43.02 %. [Pending at the time of the first push of #588's PR: the extracted-SPEF
-STA on this route was still being extracted; its figures replace this note.]
+at 43.58 % utilization against 43.02 %. The #588 route's extracted STA and
+boundary timing are pending. The committed SPEF and timing reports with SPEF
+describe #559.
 The same request on the #559 DEF and SPEF re-reads 11 and 1 at
 `ss_n40C_1v60`, every figure equal to the report that layout committed: the
 negative control. No in-flow sweep figure for the #588 route is quoted here: its post-route
@@ -139,4 +139,5 @@ antenna diode on `clk`, now `ANTENNA_2` (`ANTENNA_1` is a new diode on
 (174.34, 174.08) to (175.72, 174.08). Decision 2 stands. The Lapse
 section's re-route clause also needs the regenerated top and its evidence:
 `adc_top.gds` is recomposed on this route, with its DRC, connectivity, negative
-control and LVS reports. The signoff manifest does not cite them yet.
+control and LVS reports. The manifest's `3.top` entry records the recomposed
+stream's DRC report.

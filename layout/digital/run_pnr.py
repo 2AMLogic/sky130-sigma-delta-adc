@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Digital-partition place-and-route: rtl/netlist/decimator_synth.v -> routed GDS.
 
-    python3 layout/digital/run_pnr.py [--pdk-root ROOT] [--check]
+    python3 layout/digital/run_pnr.py [--pdk-root ROOT] [--check | --resume]
 
 Runs `klt place-and-route` on layout/digital/pnr_request.json against the pinned PDK
 (sim/pdk.json) and copies the routed GDS, DEF, as-built netlist and post-route SDF next
@@ -13,10 +13,12 @@ pnr-decimator.response.json (issue #333): the power block item 11 cites, with th
 producing checkout's absolute paths rewritten to repo-relative. --check never writes
 the response (timing fields make it non-reproducible; the GDS is the byte-for-byte
 receipt).
+--resume asks klt to reuse validated stage checkpoints from an interrupted run.
+All four artifacts must be readable before the runner replaces any committed file.
 Exit 2 = the PDK klt recorded in the report (provenance.pdk.version) is absent or
 differs from the sim/pdk.json pin; 1 = flow failed.
 """
-import argparse, hashlib, json, pathlib, shutil, subprocess, sys
+import argparse, hashlib, json, pathlib, subprocess, sys, tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -34,7 +36,7 @@ def out_source(rep, key):
     """
     if key == "sdf_path":
         return (rep.get("spef_sta") or {}).get(key)
-    return rep[key]
+    return rep.get(key)
 
 
 def scrub_paths(value, root):
@@ -73,13 +75,17 @@ def report_pdk_stamp(rep):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pdk-root")
-    ap.add_argument("--check", action="store_true", help="compare, do not overwrite")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="compare, do not overwrite")
+    mode.add_argument("--resume", action="store_true", help="reuse validated klt stage checkpoints")
     a = ap.parse_args()
     pin = json.load(open(REPO / "sim/pdk.json"))
     cmd = ["klt", "place-and-route", str((HERE / "pnr_request.json").relative_to(REPO)),
            "--pdk", pin["variant"], "--format", "json"]
     if a.pdk_root:
         cmd += ["--pdk-root", a.pdk_root]
+    if a.resume:
+        cmd.append("--resume")
     # cwd = repo root: a containerised openroad only mounts $PWD, and the netlist is under rtl/
     o = subprocess.run(cmd, capture_output=True, text=True, cwd=REPO)
     if o.returncode:
@@ -90,7 +96,7 @@ def main():
     if stamp != pin["sources_stamp"]:
         print(f"REFUSE: report PDK is '{stamp}', pinned '{pin['sources_stamp']}'", file=sys.stderr)
         return 2
-    drift = False
+    artifacts = {}
     for key, name in OUT.items():
         v = out_source(rep, key)
         if not v:
@@ -99,18 +105,32 @@ def main():
             return 1
         src = pathlib.Path(v["path"] if isinstance(v, dict) else v)
         src = src if src.is_absolute() else REPO / src
+        try:
+            artifacts[name] = src.read_bytes()
+        except OSError as exc:
+            print(f"{name}: cannot read klt output: {exc}", file=sys.stderr)
+            return 1
+
+    drift = False
+    for name, data in artifacts.items():
         dst = HERE / name
-        h = hashlib.sha256(src.read_bytes()).hexdigest()
+        h = hashlib.sha256(data).hexdigest()
         have = hashlib.sha256(dst.read_bytes()).hexdigest() if dst.exists() else None
         print(f"{name}: fresh {h}{'' if have is None else ' (committed matches)' if have == h else ' (committed DIFFERS)'}")
-        if a.check:
-            drift |= key == "gds_path" and have != h
-        else:
-            shutil.copyfile(src, dst)
-    if not a.check:
-        (HERE / RESPONSE).write_text(json.dumps(scrub_paths(rep, str(REPO)), indent=1) + "\n")
-        print(f"{RESPONSE}: written (producing checkout's absolute paths removed)")
-    return 3 if drift else 0
+        drift |= name == OUT["gds_path"] and have != h
+    if a.check:
+        return 3 if drift else 0
+
+    response = json.dumps(scrub_paths(rep, str(REPO)), indent=1) + "\n"
+    artifacts[RESPONSE] = response.encode()
+    with tempfile.TemporaryDirectory(dir=HERE, prefix=".pnr-publish-") as staging:
+        directory = pathlib.Path(staging)
+        for name, data in artifacts.items():
+            (directory / name).write_bytes(data)
+        for name in artifacts:
+            (directory / name).replace(HERE / name)
+    print(f"{RESPONSE}: written (producing checkout's absolute paths removed)")
+    return 0
 
 
 if __name__ == "__main__":

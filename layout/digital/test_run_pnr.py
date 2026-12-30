@@ -161,17 +161,30 @@ class PdkPinRefusal(unittest.TestCase):
             self.assertEqual(rc, 0)
             self.assertEqual((here / "decimator.gds").read_bytes(), b"GDS")
 
-    def test_absent_sdf_returns_1_naming_the_request_key(self):
+    def test_absent_sdf_preserves_the_current_route(self):
         """A report that reached the gate but wrote no SDF cannot feed the fv
-        request (issue #162): the runner says so instead of copying three of
-        four artifacts and exiting 0."""
+        request. The runner must preserve the previous complete evidence set."""
         rep = report()
         rep["spef_sta"] = {"spef_path": "a.spef", "sdf_path": None}
-        with fake_flow(rep) as (_, here, err):
+        committed = {name: name.encode() for name in (*RUNNER.OUT.values(), RUNNER.RESPONSE)}
+        with fake_flow(rep, committed=committed) as (_, here, err):
             rc = RUNNER.main()
             self.assertEqual(rc, 1)
             self.assertIn("post_route_sdf", err.getvalue())
-            self.assertFalse((here / "decimator.sdf").exists())
+            self.assertEqual({name: (here / name).read_bytes() for name in committed}, committed)
+
+    def test_missing_sdf_file_preserves_the_current_route(self):
+        committed = {name: name.encode() for name in (*RUNNER.OUT.values(), RUNNER.RESPONSE)}
+        with fake_flow(report(), committed=committed) as (repo, here, err):
+            (repo / "a.sdf").unlink()
+            self.assertEqual(RUNNER.main(), 1)
+            self.assertIn("decimator.sdf: cannot read klt output", err.getvalue())
+            self.assertEqual({name: (here / name).read_bytes() for name in committed}, committed)
+
+    def test_resume_passes_the_option_to_klt(self):
+        with fake_flow(report(), argv=("run_pnr.py", "--resume")):
+            self.assertEqual(RUNNER.main(), 0)
+            self.assertIn("--resume", RUNNER.subprocess.run.call_args.args[0])
 
     def test_failed_flow_returns_1_before_the_gate(self):
         with fake_flow(report(WRONG), returncode=1) as (_, _here, _err):

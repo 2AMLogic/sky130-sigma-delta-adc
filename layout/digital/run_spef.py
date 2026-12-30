@@ -162,10 +162,12 @@ def sta_problems(report: dict, spef_sha: str) -> list[str]:
             problems.append(f"{name}: timing_status {corner.get('timing_status')!r}")
         if (corner.get("power_basis") or {}).get("parasitics") != "spef_annotated":
             problems.append(f"{name}: power_basis is {corner.get('power_basis')}")
+        electrical = corner.get("electrical_checks") or {}
+        if electrical.get("parasitics_source") != "spef":
+            problems.append(f"{name}: electrical checks are not against the SPEF")
         for check in ("max_transition", "max_capacitance"):
-            if (corner.get("electrical_checks") or {}).get("parasitics_source") != "spef":
-                problems.append(f"{name}: electrical checks are not against the SPEF")
-                break
+            if (electrical.get(check) or {}).get("coverage") != "checked":
+                problems.append(f"{name}: {check} coverage is not checked")
     return problems
 
 
