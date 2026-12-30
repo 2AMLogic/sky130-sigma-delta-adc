@@ -1357,7 +1357,7 @@ by the UTC second of the run and replaces nothing; the manifest names the curren
 |---|---|---|---|---|
 | analog | `analog/modulator.gds`, `modulator` | `analog/drc-modulator-20261229T202618Z.report.json` | `clean` | 0, no waiver file |
 | digital | `digital/decimator.gds`, `decimator` | `digital/drc-decimator-20261229T202618Z.report.json` | `clean` | 0, no waiver file |
-| assembled top | `top/adc_top.gds`, `adc_top` | `top/drc-adc_top-20261225T162519Z.report.json` | `clean` | 0, no waiver file |
+| assembled top | `top/adc_top.gds`, `adc_top` | `top/drc-adc_top-20261230T000405Z.report.json` | `clean` | 0, no waiver file |
 
 **The analog partition is clean by geometry, with no waiver** (#511). The comparator pin moved
 from `a0767fa` to `67105a8dd507` ([DR-018](../spec/decisions/DR-018-comparator-pin-bump.md)):
@@ -1550,7 +1550,7 @@ the one gap below 0.4 (the deck's minimum is 0.30).
   0 deck violations (the pin at `67105a8dd507` ended the vendored comparator's 158,
   [DR-018](../spec/decisions/DR-018-comparator-pin-bump.md)), so none lies within 2 um of any
   shape the top draws (`top/drc.report.json`). This is the generator's gate on its own
-  geometry; the assembled top's item-3 report is `top/drc-adc_top-20261225T162519Z.report.json`.
+  geometry; the assembled top's item-3 report is `top/drc-adc_top-20261230T000405Z.report.json`.
 
 #### LVS of the assembled top
 
