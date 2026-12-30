@@ -139,6 +139,12 @@ provisional nominal transient estimate is 0.787 mW including the reference
 sources. The decision record explains which simulation inputs remain to be
 verified. [DR-005 corrigendum 02](../../spec/decisions/DR-005-corrigendum-02.md)
 
+**Assembled noise and supply draw at 10 µA, 45 corners (simulated):** 1/f
+fails at 45/45 (−17.5 to −20.4 dB); thermal + shot is unresolved at 45/45
+(point estimate over its line at 29). VDDA draw alone is 0.660–1.008 mW, over
+the 1 mW of row 13 at `fs`/1.980 V/125 C. The seven-anchor `P_ana` record is
+still owed. [Noise record](../../sim/modulator-noise/record-i539-ib10u.json)
+
 At tt, 1.800 V and 27 °C the simulated input-pair device `gm` is 366.6 µS
 at the assembled 2.5 µA bias and 631.1 µS at the standalone 5 µA point.
 VDDA draw per OTA, including the bias, is 86.2 µA (155 µW) and 172.4 µA

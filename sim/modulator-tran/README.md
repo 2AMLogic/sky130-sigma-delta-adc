@@ -194,7 +194,8 @@ transistor-level side: bitstreams, integrator waveforms, admission gates.
 
 `run_tran.py --long --ibias-total-ua 10` runs the long bench at DR-005
 corrigendum 02's bias under its own `*-ib10u` files. **The seven-anchor set at
-10 µA is owed**: the fleet refused it for capacity.
+10 µA is owed**. A later attempt completed six anchors on the fleet, but the
+seventh (`ss`/1.620 V/125 °C) was not launched in time, so no record was written.
 `record-long-ib10u-tt.json` holds the historical local nominal run. It
 reports `P_ana` of 0.787 mW and an integrator-1 swing of 3.37 Vpp. The original
 request and simulator report are unavailable, so the input attribution is

@@ -28,7 +28,8 @@ All figures are simulated, not measured.
 The 10 µA `P_ana` is a provisional estimate from one local nominal run. The
 executed request and original simulator report are unavailable, so the
 request, netlists and PDK used for that result could not be verified. Row 13
-at 10 µA still needs a bound nominal rerun and the remaining anchors.
+at 10 µA still needs the seven-anchor record; the noise grid's VDDA-only
+reading below already exceeds 1 mW at one corner.
 At 5 µA the seven-anchor range was 0.408–0.587 mW.
 [10 µA transient](../../sim/modulator-tran/record-long-ib10u-tt.json) ·
 [5 µA transient](../../sim/modulator-tran/record-long.json)
@@ -50,19 +51,25 @@ all 45. `int2` passes 9/15 corners at −40 °C, 4/15 at 27 °C and 0/15 at
 
 ## Noise
 
-Nominal corner only (tt/1.800 V/27 °C), with the method and DR-009 lines of
-`sim/modulator-noise`. The 45-corner regrade is **not run**: the fleet did not
-deliver all three grids.
+The full 45-corner DR-002 grid at 10 µA (simulated), with the method and DR-009
+lines of `sim/modulator-noise`.
 
-| Amplifier line, converter input | 5 µA | 10 µA | Line |
-|---|---|---|---|
-| 1/f, both OTAs, 1.2207 Hz–20 kHz | 1.136e-8 V² (−19.0 dB, fail) | 1.133e-8 V² (−19.0 dB, fail) | 1.43e-10 V² |
-| thermal + shot, φ2 switches once | 5.00e-10 V² (−0.46 dB, unresolved) | 5.54e-10 V² (−0.90 dB, unresolved) | 4.5e-10 V² |
+| Amplifier line, converter input | Pass / fail / unresolved | Range over 45 corners | Margin | Line |
+|---|---|---|---|---|
+| 1/f, both OTAs, 1.2207 Hz–20 kHz | 0 / **45** / 0 | 8.10e-9 to 1.56e-8 V² | −17.5 to −20.4 dB | 1.43e-10 V² |
+| thermal + shot, φ2 switches once | 0 / 0 / **45** | 2.45e-10 to 8.64e-10 V² | +2.6 to −2.8 dB | 4.5e-10 V² |
 
-The thermal point estimate is 0.44 dB worse at the higher bias; its fold
-bracket (2.4e-11 to 1.09e-9 V²) still spans the line.
-[10 µA record](../../sim/modulator-noise/record-i539-ib10u-tt.json) ·
+The thermal + shot point estimate is over the line at 29 of 45 corners, but
+the fold bracket (1.3e-11 to 1.70e-9 V² across the grid) leaves every corner
+unresolved. Stage 2 contributes under 0.1 % of stage 1. Per-corner grades,
+stage contributions, margins and fold bounds are in the record.
+[10 µA grid](../../sim/modulator-noise/record-i539-ib10u.json) ·
 [5 µA grid](../../sim/modulator-noise/record-i143.json)
+
+The bench's clocked transient also reads the VDDA draw alone (no reference
+sources): 0.660 mW (`fs`/1.620 V/−40 °C) to **1.008 mW at
+`fs`/1.980 V/125 °C, above the 1 mW of row 13** at that corner. Row 13's
+`P_ana` adds the reference sources, so it is at least this large there.
 
 ## Assembled transient
 
@@ -83,7 +90,8 @@ settling residual is not modelled. Integrator-1 differential swing is
 
 - **`int2` misses 1e-4** under its 1.1 pF load bound. The level is not
   relaxed. The follow-on decision is filed as issue #586.
-- Not yet run at 10 µA, and owed by issue #539: the `int1` 45-corner settling
-  grid, the 45-corner noise regrade and the seven-anchor long transient.
+- Still owed by issue #539: the seven-anchor long transient at 10 µA, with its
+  `P_ana`, swing and model-B results. Six anchors completed on the fleet; the
+  seventh (`ss`/1.620 V/125 °C) was never launched, so no record was written.
 - `sim/modulator-load-check` and `sim/modulator-pex` still drive 5 µA, and the
   OTA DC-gain and comparator benches were not re-examined here.
