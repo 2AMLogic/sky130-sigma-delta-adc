@@ -3,10 +3,10 @@
   "kind": "generic",
   "status": "fail",
   "t1_item": 8,
-  "summary": "T1 item 8 (Characterization report): spec rows 6 evidenced, 8 partial, 0 pending; decimator Fmax/area/power 5/7 evidenced, 2 declared gap",
+  "summary": "T1 item 8 (Characterization report): spec rows 6 evidenced, 8 partial, 0 pending; decimator Fmax/area/power 3/7 evidenced, 2 declared gap",
   "source": "measurements/characterization.md",
   "metrics": {
-    "report_sha256": "sha256:99db2bfe8af856f77bf7dc54f9a0a80fb8600664874b1ae459329715dd05c523",
+    "report_sha256": "sha256:b1adf80583e6ba75c10dc24264f0712f5b00dbfd25fc4c9eeef317a9177405f9",
     "spec_rows": [
       {
         "row": 1,
@@ -144,9 +144,9 @@
           "sim/modulator-pex/report.json",
           "layout/analog/modulator.gds",
           "layout/digital/sta-spef-decimator.report.json",
-          "layout/analog/drc-modulator-20261209T211532Z.report.json",
-          "layout/digital/drc-decimator-20261225T162324Z.report.json",
-          "layout/top/drc-adc_top-20261225T162519Z.report.json"
+          "layout/analog/drc-modulator-20261229T202618Z.report.json",
+          "layout/digital/drc-decimator-20261229T202618Z.report.json",
+          "layout/top/drc-adc_top-20261230T000405Z.report.json"
         ],
         "issues": [
           "35"
@@ -197,23 +197,27 @@
       },
       {
         "quantity": "Fmax at the ten declared corners, parasitic-annotated",
-        "evidenced": true,
+        "evidenced": false,
         "declared_gap": false,
         "evidence": [
           "layout/digital/sta-spef-decimator.report.json"
         ],
         "records": [],
-        "issues": []
+        "issues": [
+          "588"
+        ]
       },
       {
         "quantity": "Power `P_dig` at the ten DR-002 points with a liberty stand-in",
-        "evidenced": true,
+        "evidenced": false,
         "declared_gap": false,
         "evidence": [
           "layout/digital/power/power-decimator.json"
         ],
         "records": [],
-        "issues": []
+        "issues": [
+          "588"
+        ]
       },
       {
         "quantity": "Power at the other 35 DR-002 corners",
@@ -227,15 +231,15 @@
       }
     ],
     "evidence_sha256": {
-      "layout/README.md": "sha256:d0df5e9bdecd0c1148087642a25c5d6da2ccb20d163643e1089dbec1ced6c249",
-      "layout/analog/drc-modulator-20261209T211532Z.report.json": "sha256:28261008602cd1819a114e93c335fe9ac1b132632bd4c1bd85ce8b77e3491c86",
+      "layout/README.md": "sha256:058b81f9acd7c9468a01cf2621063725026df20243fe55329fcda2887896e76b",
+      "layout/analog/drc-modulator-20261229T202618Z.report.json": "sha256:96f1cb42cd4939017e111772d55e33177479065c057cdcc9ea1d9b426d47d4fe",
       "layout/analog/modulator.gds": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6",
-      "layout/digital/decimator.gds": "sha256:8bad7658eafd088e510ca96b8aae1c9537fa89340ae2c9aca934892b11896920",
-      "layout/digital/drc-decimator-20261225T162324Z.report.json": "sha256:9dab576c374a1d4488087e44059419857b5de3200955e7b04308accc94e499be",
+      "layout/digital/decimator.gds": "sha256:4b25ab4eca513fab42cb2eef78d0f6cb16fc7cf2ad338038c5e67d5efd25ce2e",
+      "layout/digital/drc-decimator-20261229T202618Z.report.json": "sha256:2f63840aa7bef72b20c80d81856448098ae6999e13c240333bf5d6cb170e7e71",
       "layout/digital/power/power-decimator.json": "sha256:90c96fc44f9115c61cc7a6d768f109dd0f00f5363ae376e6d9975e49558ab655",
-      "layout/digital/sta-decimator.report.json": "sha256:9a35fa22f3f234df2192930300dcea9811f6109ffaf0db6224fdef8906126214",
+      "layout/digital/sta-decimator.report.json": "sha256:59dad563e8358ca1ae48dcb4e5b81f52708b60266d89fd8147b80eb8381d5a49",
       "layout/digital/sta-spef-decimator.report.json": "sha256:e6dee65695ce5878860a9b7bc0ea73f428dea9667f8facd9f8cc06a7c1b389eb",
-      "layout/top/drc-adc_top-20261225T162519Z.report.json": "sha256:5f117515faf27f4c25a2ff2e9fcc37b3e641c5aaf53a0cf0878859e355b4ccd0",
+      "layout/top/drc-adc_top-20261230T000405Z.report.json": "sha256:f7740a838d726a58fd5162fea8e1806f4fdacd950be0f6452f3faff10920b6f9",
       "rtl/decimator.v": "sha256:2a77b51270910bdee6cfa421af221768bbd1dc0d9ca1afd69580b2f9c69b7376",
       "sim/bmodel/item5-model-run.json": "sha256:85a735f0eebc7997f912f00273ce76096300e9334b4787b6ebb1e62edc0b4646",
       "sim/bmodel/model.py": "sha256:b26724a5b840ea492d69b73101d346c379523c8b3dbd47e4c9dee221e634c75d",
@@ -250,7 +254,8 @@
       "35",
       "148",
       "290",
-      "533"
+      "533",
+      "588"
     ]
   }
 }

@@ -266,8 +266,7 @@ record cites.
 
 - **No SPEF.** Routed-DEF timing with no extracted wire parasitics
   (`spef_path: null`, `power_basis.parasitics: "estimate_only"`). The
-  parasitic-annotated STA below supersedes this report's timing figures; it is
-  kept as the record this geometry was first graded on.
+  parasitic-annotated report below covers the #559 geometry.
 - **Propagated clock.** `clock_mode: "propagated"` — the session issues
   `set_propagated_clock [get_clocks clk]`, so the DEF's own clock tree carries insertion
   delay into both the launch and the capture edge of every check. The

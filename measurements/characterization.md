@@ -250,29 +250,29 @@ library is `sky130_fd_sc_hd`.
 | Quantity | Value | Corner | Evidence | Status |
 |---|---|---|---|---|
 | Cell area (synthesized) | 49 062.05 um^2, 5 390 instances | corner-independent (cell areas) | `verification/decimator/record.json` | evidenced (synthesis) |
-| Placed die / core area | 129 758 um^2 die, 121 877 um^2 core, 43.0 % utilization | corner-independent | `layout/README.md`, `layout/digital/decimator.gds` | evidenced (place-and-route) |
-| Fmax at the ten declared `sky130_fd_sc_hd` liberty corners | 28.22 MHz worst, 115.07 MHz best; every declared corner clears the 5.12 MHz clock | ss/-40C/1.60V binds (setup slack 159.883 ns of the 195.3125 ns period) | `layout/digital/sta-decimator.report.json` | evidenced (STA on the routed DEF; propagated clock, no SPEF) |
+| Placed die / core area | 129 758 um^2 die, 121 877 um^2 core, 43.6 % utilization | corner-independent | `layout/README.md`, `layout/digital/decimator.gds` | evidenced (place-and-route) |
+| Fmax at the ten declared `sky130_fd_sc_hd` liberty corners | 28.26 MHz worst, 115.97 MHz best; every declared corner clears the 5.12 MHz clock | ss/-40C/1.60V binds (setup slack 159.926 ns of the 195.3125 ns period) | `layout/digital/sta-decimator.report.json` | evidenced (STA on the routed DEF; propagated clock, no SPEF) |
 | Fmax at the other 35 DR-002 corners | none | the sf, fs, 1.98 V, 125 C and 27 C points | none | declared-gap per `spec/decisions/DR-008-digital-timing-corners.md`: the pinned PDK ships no liberty file for these points, so no STA run can close it. Not evidenced, and outside the digital partition's corner set per that record; it reopens only if a PDK pin bump brings new liberty files |
-| Fmax at the ten declared corners, parasitic-annotated | 26.39 MHz worst, 106.54 MHz best; every declared corner clears the 5.12 MHz clock | ss/-40C/1.60V binds (setup slack 157.415 ns of the 195.3125 ns period) | `layout/digital/sta-spef-decimator.report.json` | evidenced (SPEF-annotated STA on the routed DEF; propagated clock; the extracted lumped R/C of `layout/digital/decimator.spef`) |
-| Power `P_dig` at the ten DR-002 points with a liberty stand-in | 0.4069-0.7092 mW | ff/125C/1.98V, through `ff_100C_1v95` (0.7092 mW under its own stream) | `layout/digital/power/power-decimator.json` | evidenced (simulated: OpenSTA power on the routed DEF with the extracted SPEF, activity 0.3165-0.3177 from the seven long transistor-level streams; DR-016) |
+| Fmax at the ten declared corners, parasitic-annotated | 26.39 MHz worst, 106.54 MHz best on #559 | ss/-40C/1.60V binds (setup slack 157.415 ns of the 195.3125 ns period) | `layout/digital/sta-spef-decimator.report.json` | pending (#588); the cited SPEF and STA cover the previous route |
+| Power `P_dig` at the ten DR-002 points with a liberty stand-in | 0.4069-0.7092 mW on #559 | ff/125C/1.98V, through `ff_100C_1v95` (0.7092 mW under its own stream) | `layout/digital/power/power-decimator.json` | pending (#588); the cited activity and power reports cover the previous route |
 | Power at the other 35 DR-002 corners | none | the sf, fs, 1.98 V, 125 C and 27 C points | none | declared-gap per `spec/decisions/DR-016-decimator-power-corner-set.md`: power reads the same liberty files timing does, and the pinned PDK ships none for these points, so no klt sta run can report it there. Not evidenced; it reopens with the same pin bump as the Fmax gap |
 
-- **Fmax.** `klt sta` (0.8.0, OpenROAD `26Q3-1510-g6cb3f2b704`) on the committed
+- **Fmax.** `klt sta` (0.10.0, OpenROAD `26Q3-1510-g6cb3f2b704`) on the committed
   routed DEF, one fixed geometry characterized at ten corners in one request
   (`layout/digital/sta_request.json`, `pdk.corners`), clock `clk` at 195.3125 ns
   (fs = 5.12 MHz, spec row 5). Every corner reports
   `timing_status: "constrained"` with non-negative setup and hold slack and zero
-  setup/hold violations; worst setup is 159.883 ns at `ss_n40C_1v60` (Fmax 28.22 MHz), worst hold 0.2699 ns at `ff_n40C_1v95`. The Fmax figures are
+  setup/hold violations; worst setup is 159.926 ns at `ss_n40C_1v60` (Fmax 28.26 MHz), worst hold 0.26954 ns at `ff_n40C_1v95`. The Fmax figures are
   OpenSTA's extrapolated `1/(T - WNS)`, not a bisected search. The clock is
   **propagated** (`clock_mode: "propagated"`, `constraints.propagated_clock: true`),
   so the DEF's own clock tree carries insertion delay into both the launch and the
   capture edge: the per-corner `clock_propagation` block reports worst network
-  latency from 0.3119 ns at `ff_n40C_1v95` to 0.9653 ns at `ss_n40C_1v60`. On the layout before the #559 re-route, the superseded ideal-clock run of that DEF gave worst setup 157.898 ns
+  latency from 0.3133 ns at `ff_n40C_1v95` to 0.9670 ns at `ss_n40C_1v60`. On the layout before the #559 re-route, the superseded ideal-clock run of that DEF gave worst setup 157.898 ns
   (Fmax 26.73 MHz) and worst hold 0.2586 ns — propagation costs setup and earns
   hold, and the verdict is unchanged. There is no SPEF: routed-DEF timing with no
-  extracted wire parasitics, so the insertion delay above is estimated from the
-  DEF's interconnect rather than extracted; the parasitic-annotated report
-  below supersedes this report's timing figures, and both are cited.
+  extracted wire parasitics. The insertion delay above is estimated from the
+  routed DEF. The comparison with extracted timing below uses the #559
+  reports at `c23693e`.
   Every corner reports
   `constraint_completeness: "incomplete"` — 17 unconstrained endpoints
   (`dout[15:0]`, `dout_valid`), because no block-boundary I/O delay budget is
@@ -285,17 +285,17 @@ library is `sky130_fd_sc_hd`.
   max-transition and max-capacitance violations against the library limits
   do not appear in this no-SPEF report: it counts zero of both at all ten corners since the #559 re-route.
 - **Fmax, parasitic-annotated (T1 item 5, #35).**
-  `layout/digital/sta-spef-decimator.report.json` is the request above plus the
-  extracted SPEF (`layout/digital/decimator.spef`, `klt extract --parasitics`
-  over `layout/digital/decimator.gds`): the same DEF, the same ten corners, the
-  same propagated clock. Every corner is `constrained` with zero setup and hold
+  `layout/digital/sta-spef-decimator.report.json` times the #559 DEF with its
+  extracted SPEF (`layout/digital/decimator.spef`), using the same ten corners
+  and propagated clock. Every corner is `constrained` with zero setup and hold
   violations; worst setup is 157.415 ns at `ss_n40C_1v60` (Fmax 26.39 MHz), worst hold 0.28701 ns at `ff_n40C_1v95`, best Fmax 106.54 MHz. Against the
   no-SPEF report the parasitics cost setup 0.688-2.468 ns and 7.0-8.0 % of Fmax
   at every corner and earn hold 0.0159-0.0515 ns; annotation is complete at
   every corner (5307 of 5307 timed nets, no reader warning). Electrical rules against the SPEF are reported, not graded: nine corners read zero of both, and `ss_n40C_1v60` reads 1 net over its max-capacitance limit and 11 max-transition rows on the net it drives (DR-020, proposed). `layout/README.md` has the per-corner table and the
   model's limits.
 - **Power `P_dig` (spec row 13, #35; DR-016).**
-  `layout/digital/power/power-decimator.json`, simulated, with its basis:
+  `layout/digital/power/power-decimator.json` reports simulated power for the
+  #559 route:
   - *Source and record length.* Each of the seven long transistor-level streams
     of `sim/modulator-tran/samples-long/` (source T, 4096 modulator clocks =
     64 output words, one per DR-002 anchor) is the activity vector.
