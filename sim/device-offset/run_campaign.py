@@ -139,7 +139,7 @@ def reduce_run(dut, mode, report, request, inputs, deck_sha):
         if active != set(bench.GROUPS[dut][mode].lower().split()):
             raise ValueError("randomised devices differ from requested attribution group")
     coverage = {f["family"]: f["active"] for f in mc["family_mismatch"]}
-    families = ("mosfet", "resistor", "capacitor") if dut == "ota" else ("mosfet", "resistor")
+    families = {"mosfet", "resistor", "capacitor"}.union(coverage)
     if mode != "off" and coverage.get("mosfet") is not True:
         raise ValueError("MOS mismatch coverage unconfirmed")
     rows = distributions(dut, request, report["corners"])
@@ -153,7 +153,7 @@ def reduce_run(dut, mode, report, request, inputs, deck_sha):
         "populations": rows, "batch": fleet_receipts(env, inputs),
         "klt": report["provenance"]["klt_version"], "engine": env["engine_version"],
         "family_mismatch": mc["family_mismatch"],
-        "not_covered": [f for f in families if mode == "off" or coverage.get(f) is not True],
+        "not_covered": sorted(f for f in families if mode == "off" or coverage.get(f) is not True),
     }
 
 

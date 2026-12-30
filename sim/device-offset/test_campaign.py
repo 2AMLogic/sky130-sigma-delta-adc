@@ -62,6 +62,21 @@ class OffsetTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "sample identity mismatch"):
             campaign.distributions("ota", self.request, self.rows)
 
+    def test_comparator_lists_unverified_and_unreported_families(self):
+        request = prepare.make_request("comparator", "pilot", "a" * 64, [campaign.TT])
+        request["monte_carlo"]["n"] = len(self.rows)
+        for row in self.rows:
+            edge = row["measurements"][0]
+            row["measurements"] = [dict(edge, name=name) for name in ("neg_edge", "pos_edge")]
+        families = [{"family": "mosfet", "active": True}, {"family": "capacitor", "active": None}]
+        env = {"netlist_sha256": "deck", "engine_version": "47",
+               "monte_carlo": dict(request["monte_carlo"], family_mismatch=families)}
+        report = {"environment": env, "provenance": {"klt_version": "0.10.14"},
+                  "corners": self.rows, "status": "pass"}
+        with patch.object(campaign, "fleet_receipts", return_value=[]):
+            record = campaign.reduce_run("comparator", "pilot", report, request, {}, "deck")
+        self.assertCountEqual(record["not_covered"], ["capacitor", "resistor"])
+
     def test_prepared_inputs(self):
         for dut in prepare.DUT:
             self.assertIn("sky130_fd_pr__", prepare.circuit(dut))
