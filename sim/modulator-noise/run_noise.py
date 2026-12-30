@@ -676,7 +676,12 @@ def main():
     ap.add_argument("--variant", choices=VARIANTS, action="append",
                     help="run only this variant (repeatable); the others are read from "
                          ".partials/, verified against the request, circuit and PDK")
+    ap.add_argument("--from-partials", action="store_true",
+                    help="simulate nothing: read all three variants from .partials/, verified "
+                         "as for --variant")
     a = ap.parse_args()
+    if a.from_partials and (a.variant or a.probe):
+        ap.error("--from-partials excludes --variant and --probe")
     if a.regrade:
         rec = regrade_record(pathlib.Path(a.regrade), HERE / a.record_name)
         print(json.dumps(rec["summary"], indent=2))
@@ -689,7 +694,7 @@ def main():
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="modulator-noise-"))
     ibias_a = mk.IBIAS_NEW_A if a.ibias_total_ua == 10.0 else mk.IBIAS_A
     x = mk.bias_suffix(ibias_a)
-    loaded = run_variants(a.variant or VARIANTS, x, a.probe, tmp, a.hosts, pin=pin, pdk_root=root)
+    loaded = run_variants(() if a.from_partials else a.variant or VARIANTS, x, a.probe, tmp, a.hosts, pin=pin, pdk_root=root)
     if loaded is None:
         return 1
     results, circuit = loaded

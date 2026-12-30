@@ -34,10 +34,11 @@ committed cell (`6857c4ca`), simulated:
 
 | Stage | 45-corner grid | Worst `err_phase` | Nominal tt/1.800 V/27 C |
 |---|---|---|---|
-| `int1` (0.1 pF) | **not run yet** | — | 2.88e-6 |
+| `int1` (0.1 pF) | **45/45** | 5.17e-5 at `ss`/1.620 V/-40 C | 2.88e-6 |
 | `int2` (1.1 pF bound) | **13/45** | 1.43e-3 at `fs`/1.620 V/125 C | 1.05e-4 (misses 1e-4) |
 
 The `int2` remedy is open (issue #586).
+[`int1` record](../../sim/integrator-settling/record-i539-5uA-int1-6857c4ca.json) ·
 [`int2` record](../../sim/integrator-settling/record-i539-5uA-int2-6857c4ca.json) ·
 [nominal probe](../../sim/integrator-settling/probe-i539-5uA-tt-6857c4ca.json) ·
 [corrigendum 02](../../spec/decisions/DR-005-corrigendum-02.md)

@@ -21,8 +21,8 @@ with this sizing. [Bias screen](../../sim/integrator-noise/screen-i143.json) ·
 the assembled block runs each OTA at 5 µA**; the 2.5 µA results above are the
 previous operating point. Devices are unchanged. Loaded into the integrator
 cell at 5 µA, the second stage passes 13/45 corners under its load bound
-(worst 1.43e-3); the first stage passes at the nominal corner (2.88e-6) and
-its 45-corner grid is not run yet. The provisional nominal `P_ana` estimate
+(worst 1.43e-3); the first stage passes 45/45 (worst 5.17e-5,
+[record](../../sim/integrator-settling/record-i539-5uA-int1-6857c4ca.json)). The provisional nominal `P_ana` estimate
 is 0.787 mW.
 
 `sky130-opamp` numbers are sanity bounds only (DR-003).

@@ -37,14 +37,14 @@ At 5 µA the seven-anchor range was 0.408–0.587 mW.
 
 | Stage (load per side) | 45-corner grid at 5 µA per OTA | Worst `err_phase` | Nominal tt/1.800 V/27 °C |
 |---|---|---|---|
-| `int1` (0.1 pF) | **not run** | — | 2.88e-6 (passes) |
+| `int1` (0.1 pF) | **45/45** | 5.17e-5 at `ss`/1.620 V/−40 °C | 2.88e-6 (passes) |
 | `int2` (1.1 pF bound) | **13/45**, 32 miss | 1.43e-3 at `fs`/1.620 V/125 °C | 0.000105 (misses) |
 
-The `int1` grid was refused by the shared batch fleet's capacity limits on
-every submit, so **first-stage settling at 10 µA is established at the
-nominal corner only**. Historical 45/45 results at 5 µA per OTA were taken on
-an earlier cell and do not stand in for it. `int2` passes 9/15 corners at
-−40 °C, 4/15 at 27 °C and 0/15 at 125 °C.
+`int1` meets the level at every corner, with both reference gates satisfied at
+all 45. `int2` passes 9/15 corners at −40 °C, 4/15 at 27 °C and 0/15 at
+125 °C. The two grids are separate single-stage records on the same cell
+(`6857c4ca`); each names the other stage as missing and so reads `pass: false`.
+[`int1` grid](../../sim/integrator-settling/record-i539-5uA-int1-6857c4ca.json) ·
 [`int2` grid](../../sim/integrator-settling/record-i539-5uA-int2-6857c4ca.json) ·
 [nominal probe, both stages](../../sim/integrator-settling/probe-i539-5uA-tt-6857c4ca.json)
 
