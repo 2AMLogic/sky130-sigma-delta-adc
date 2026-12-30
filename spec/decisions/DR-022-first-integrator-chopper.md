@@ -61,6 +61,8 @@ A second experiment repeats the signed stimulus from opposite initial divider po
 
 [Input pair starts](../../sim/modulator-noise/probe-i533-startup-pair-tt.json) · [NMOS sink starts](../../sim/modulator-noise/probe-i533-startup-sinks-tt.json) · [PMOS source starts](../../sim/modulator-noise/probe-i533-startup-sources-tt.json)
 
+For a continuous 20 kHz differential gate tone, the coherent 256-clock comparison gave across-Ci increment reductions of 100.25 dB, 82.36 dB and 85.73 dB for the input pair, sinks and PMOS sources, respectively. The clocked peak increments were 4.96, 27.41 and 31.67 nV. The matched fixed-polarity values were 511.19, 359.76 and 612.36 µV. Nanovolt differences are sensitive to integration accuracy. This driven-frequency check uses nulled DAC levels and admits only traces with alternating aperture polarities. [Input pair](../../sim/modulator-noise/probe-i533-20k-pair.json) · [NMOS sinks](../../sim/modulator-noise/probe-i533-20k-sinks.json) · [PMOS sources](../../sim/modulator-noise/probe-i533-20k-sources.json)
+
 In a separate check, a one-clock gate pulse in each orientation gives two sampled increment responses. Their half-sum estimates the baseband transfer for piecewise-constant inputs. With 32 taps, minimum attenuation across 257 frequencies was 62.77 dB for the input pair and 69.39 dB for the PMOS sources. Truncating to 16 taps gave 78.77 and 69.12 dB. The NMOS sink test rejected a trace with two successive identical chop polarities. These results expose both tail sensitivity and a clock failure. [Input pair](../../sim/modulator-noise/probe-i533-impulse-pair-tt.json) · [PMOS sources](../../sim/modulator-noise/probe-i533-impulse-sources-tt.json)
 
 ### Driven divider failure
