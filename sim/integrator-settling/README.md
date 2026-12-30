@@ -231,8 +231,8 @@ and 4.29e-7 / 1.43e-6 / 3.08e-6 (`ss` / `fs` / `sf`) at 1.980 V/-40 C. Against
 the 0.485-0.777 the as-built cell shows at 1.620 V/-40 C that is five to six
 orders of magnitude, and it is 30x to 300x below the 1e-4 criterion -- so the
 OTA closes this phase at every one of these corners and the whole failure was
-the switch conduction. Bench: `run_variants.py`, results in
-`variants-i92.json` (`ideal_*` rows; simulated, one corner each, run locally).
+the switch conduction. The bench at `c7eab8d` produced the `ideal_*` rows in
+[`variants-i92.json`](variants-i92.json), each simulated locally at one corner.
 
 **Fix, and why it is shaped the way it is:** see
 `design/integrator/SIZING.md` -> "Why the `vcm` switches need a PMOS half".
@@ -481,20 +481,18 @@ top-level README's Reproduce section).
     python3 -I sim/integrator-settling/run_settling.py --variant int2 --record  # one variant
     python3 -I sim/integrator-settling/run_diag.py                  # 1 corner + node probes, local
     python3 -I sim/integrator-settling/run_diag.py --write          # ... and save diag-i92.json
-    python3 -I sim/integrator-settling/run_variants.py              # 10 single-corner variants, local
-    python3 -I sim/integrator-settling/run_variants.py --write      # ... and save variants-i92.json
 
-`run_variants.py` is the switch-isolation cross-check behind "Mechanism at
-1.620 V" and behind the PMOS-half size bounds in
-`design/integrator/SIZING.md`. It runs the same deck, stimulus and timing as
-`run_diag.py` -- so its `err_phase` is comparable to that bench and to
-`record.json` -- against four netlists: the baseline cell with its twelve `vcm`
-switches replaced by **ideal 1 ohm switches** (`ideal`), the baseline unchanged
-(`no_pmos_std`), the baseline with those twelve moved to `nfet_01v8_lvt` and
-still no PMOS half (`no_pmos_lvt`), and the working-tree cell (`fixed`). The
-three baseline variants are transformed out of `--baseline-rev`, so they stay
-reproducible after the fix lands. One corner per row, local, simulated; results
-in `variants-i92.json`. It refuses to overwrite (append-only; use `--out`).
+At commit `c7eab8d`, the retired `run_variants.py` produced
+[`variants-i92.json`](variants-i92.json), the switch-isolation cross-check behind
+"Mechanism at 1.620 V" and the PMOS-half size bounds in
+`design/integrator/SIZING.md`. Each of its 10 rows is a local, single-corner simulation.
+The study used the same deck, stimulus and timing as `run_diag.py`, so its
+`err_phase` is comparable to that bench and to `record.json`. Three variants
+used the baseline netlist from `ffbbb3b`. The `ideal` variant replaced its
+twelve `vcm` switches with **ideal 1 ohm switches**, `no_pmos_std` used the
+baseline as built, and `no_pmos_lvt` moved those twelve switches to
+`nfet_01v8_lvt` with no PMOS halves. The `fixed` row used the integrator
+netlist at `c7eab8d`.
 
 The switch-level inputs to the same argument -- on-state Ron and off-state
 leakage per device -- are a separate bench, `sim/switch-probe/`.

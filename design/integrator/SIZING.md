@@ -416,9 +416,10 @@ to buy it. That is why W 4 is the floor and not a starting point -- another
 halving would reopen 1.620 V.
 
 Two reference points bound how small the halves can be, both single-corner
-probes at `sf`/1.800 V/125 C (bench: `sim/integrator-settling/run_variants.py`,
-results in `variants-i92.json`): ideal 1 ohm switches give 3.43e-7, and the
-cell with no PMOS halves at all gives 4.45e-6 as plain `nfet_01v8` or 3.15e-5
+probes at `sf`/1.800 V/125 C. The bench at `c7eab8d` produced the results in
+[`variants-i92.json`](../../sim/integrator-settling/variants-i92.json).
+Ideal 1 ohm switches give 3.43e-7, and the cell with no PMOS halves at all
+gives 4.45e-6 as plain `nfet_01v8` or 3.15e-5
 with the low-Vth NMOS. That last pair is worth noting -- **the low-Vth NMOS
 swap costs margin at 125 C** (7x here) even though it is what rescues `ss` and
 `fs` at 1.620 V/-40 C, so it is not a free change, just a worthwhile one. The

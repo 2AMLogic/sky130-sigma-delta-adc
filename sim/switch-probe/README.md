@@ -6,10 +6,10 @@ models). Not measured, not a record, not a performance claim.
 
 This bench exists so the switch-level numbers in
 `design/integrator/SIZING.md` have a committed testbench instead of resting on
-prose. It says nothing about settling: the cell-level consequence of these
-numbers is `sim/integrator-settling/` (`run_diag.py` for the mechanism,
-`run_variants.py` for the switch-isolation cross-check and the PMOS-half size
-bounds) and, for the input sampling phase, `sim/integrator-ci/record-i106.json`.
+prose. For cell-level settling, `sim/integrator-settling/run_diag.py` probes
+the mechanism. The bench at `c7eab8d` produced the switch-isolation cross-check
+and PMOS-half size bounds in [`variants-i92.json`](../integrator-settling/variants-i92.json).
+For the input sampling phase, see `sim/integrator-ci/record-i106.json`.
 
 There are three point sets, each with its own result file, selected with `--set`:
 

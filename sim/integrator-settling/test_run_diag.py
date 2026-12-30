@@ -1,34 +1,21 @@
-"""Tests for the two issue #92 probe runners' shared deck run. Run:
+"""Tests for the issue #92 diagnostic probe. Run with
 python3 -I -m unittest discover -s sim/integrator-settling -p 'test_*.py'
 
-No ngspice, no PDK, no git: `subprocess.run` is patched to hand back a canned
-ngspice log, and `fill_deck` fills the committed diag_1v62.cir.tmpl with a
-fake PDK library path. What is pinned is run_deck's own contract (issue #417)
--- the one definition `run_diag.run` and `run_variants.run` now share: the
-files it writes, the command it runs, the scalars it returns for a plain
-`print` name and an `m_`-prefixed `.meas` result alike, and the REFUSE exit
-when ngspice fails or a figure of merit is missing -- plus what each runner
-keeps of the result.
+The tests fill the committed diag_1v62.cir.tmpl with a fake PDK library path
+and mock ngspice output. They check the deck and command, plain `print` and
+`m_`-prefixed `.meas` scalars, the REFUSE exit on failure, and the switch
+models and probe values returned by `run_diag.run`.
 """
 import contextlib
 import io
 import pathlib
 import subprocess
-import sys
 import tempfile
 import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-HERE = pathlib.Path(__file__).resolve().parent
-# `sim/` is not on sys.path under `python3 -I`: isolated mode drops CWD and
-# PYTHONPATH, and `discover -s sim/integrator-settling` puts only the bench
-# directory there. Both runners insert it themselves, too late for `import
-# run_diag` below.
-sys.path.insert(0, str(HERE.parent))
-
-import run_diag                                                         # noqa: E402
-import run_variants                                                     # noqa: E402
+import run_diag
 
 # The port order klt netlist declared before issue #92 regrouped it; any
 # order with the expected port set fills the deck.
@@ -40,7 +27,6 @@ NETLIST = (b".subckt integrator voutp voutn vinp vinn vrefp vrefn vcm ibias "
 FOM = {"vod_pre": "5.000000e-01", "vod_end": "1.400000e+00", "step_dv": "9.000000e-01",
        "vod_phase": "1.399987e+00", "err_phase": "1.428571e-05",
        "step_err_vs_ideal": "0.000000e+00", "end_ripple_rel": "-2.000000e-06"}
-FOM_NAMES = tuple(FOM)
 MEAS = "m_vth_sti_edge = 4.500000e-01"
 
 
@@ -125,8 +111,7 @@ class RunDeck(unittest.TestCase):
                          "REFUSE: no '.subckt integrator' line in the netlist")
 
 
-class RunnersOverRunDeck(unittest.TestCase):
-    """What each runner keeps of run_deck's result."""
+class RunDiag(unittest.TestCase):
 
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="test-run-deck-"))
@@ -135,17 +120,6 @@ class RunnersOverRunDeck(unittest.TestCase):
     def patch_run(self, log_text):
         return mock.patch.object(subprocess, "run", return_value=SimpleNamespace(
             returncode=0, stdout=log_text, stderr=""))
-
-    def test_run_variants_keeps_only_the_figures_of_merit_and_the_minimal_probes(self):
-        with self.patch_run(log()):
-            vals = run_variants.run("k", NETLIST, "fs", -40, 1.62, self.ng, self.pdk_lib, self.tmp)
-
-        self.assertEqual(tuple(vals), FOM_NAMES)
-        self.assertNotIn("vth_sti_edge", vals)
-        deck = (self.tmp / "deck-k.cir").read_text()
-        self.assertIn("save v(vod) v(voutp) v(voutn)", deck)
-        self.assertIn("meas tran vod_phase", deck)
-        self.assertNotIn("[id]", deck, "the device probes stay with run_diag")
 
     def test_run_diag_stamps_the_switch_models_and_every_scalar(self):
         with self.patch_run(log()):
