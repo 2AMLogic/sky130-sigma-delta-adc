@@ -778,6 +778,8 @@ def main():
                        stamp, pin, saved["environment"], window_s,
                        saved.get("provenance"), identity=submitted)
     rec["measurement_rollup"] = saved.get("measurement_rollup", [])
+    if "submit_override" in saved["environment"]:
+        rec["submit_override"] = saved["environment"]["submit_override"]
     with out.open("x") as f:
         f.write(json.dumps(rec, indent=2) + "\n")
     print(f"wrote {out.name} and {sdir.name}/: pass={rec['pass']} "

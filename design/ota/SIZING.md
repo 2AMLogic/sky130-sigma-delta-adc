@@ -21,8 +21,8 @@ with this sizing. [Bias screen](../../sim/integrator-noise/screen-i143.json) ·
 the assembled block runs each OTA at 5 µA**; the 2.5 µA results above are the
 previous operating point. Devices are unchanged. Loaded into the integrator
 cell at 5 µA, the second stage passes 13/45 corners under its load bound
-(worst 1.43e-3); the first stage passes at the nominal corner (2.88e-6) and
-its 45-corner grid is not run yet. The provisional nominal `P_ana` estimate
+(worst 1.43e-3); the first stage passes 45/45 (worst 5.17e-5,
+[record](../../sim/integrator-settling/record-i539-5uA-int1-6857c4ca.json)). The provisional nominal `P_ana` estimate
 is 0.787 mW.
 
 `sky130-opamp` numbers are sanity bounds only (DR-003).
@@ -138,6 +138,12 @@ The assembled bias is now 5 µA per OTA (DR-005 corrigendum 02). The
 provisional nominal transient estimate is 0.787 mW including the reference
 sources. The decision record explains which simulation inputs remain to be
 verified. [DR-005 corrigendum 02](../../spec/decisions/DR-005-corrigendum-02.md)
+
+**Assembled noise and supply draw at 10 µA, 45 corners (simulated):** 1/f
+fails at 45/45 (−17.5 to −20.4 dB); thermal + shot is unresolved at 45/45
+(point estimate over its line at 29). VDDA draw alone is 0.660–1.008 mW, over
+the 1 mW of row 13 at `fs`/1.980 V/125 C. The seven-anchor `P_ana` record is
+still owed. [Noise record](../../sim/modulator-noise/record-i539-ib10u.json)
 
 At tt, 1.800 V and 27 °C the simulated input-pair device `gm` is 366.6 µS
 at the assembled 2.5 µA bias and 631.1 µS at the standalone 5 µA point.

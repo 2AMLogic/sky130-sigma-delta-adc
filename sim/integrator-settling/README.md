@@ -348,11 +348,21 @@ misses DR-005's 1e-4 target at every corner for both tested loads.
 
 DR-005 corrigendum 02 makes 5 µA per OTA the assembled bias.
 `record-i539-5uA-int2-6857c4ca.json` holds the `int2` grid (13/45, worst
-1.43e-3 at `fs`/1.620 V/125 C; batch fleet, simulated). It names `int1` in
-`missing_stages`: that grid was refused for fleet capacity and is still owed.
+1.43e-3 at `fs`/1.620 V/125 C; batch fleet, simulated).
+`record-i539-5uA-int1-6857c4ca.json` holds the `int1` grid (45/45, worst
+5.17e-5 at `ss`/1.620 V/-40 C, both reference gates met everywhere; batch
+fleet, simulated). Each is a one-stage record written from a completed
+`.partials/` grid with `--record --record-stage <stage>`: it names the other
+stage in `missing_stages` and is never a pass.
 `probe-i539-5uA-tt-6857c4ca.json` has both stages at tt/1.800 V/27 C (`int1`
-2.88e-6, `int2` 1.05e-4). A one-stage record is written from a completed
-`.partials/` grid with `--record --record-stage int2`, and is never a pass.
+2.88e-6, `int2` 1.05e-4).
+
+When the fleet's admission takes longer than klt's 900 s launch timeout
+(`batch_launch_unknown`), set `SIM_LAUNCH_TIMEOUT_S=3600`. Every runner that
+submits through `settling_common.run_klt` then adds `batch.launch_timeout_s`
+to a temporary copy of the request; the committed request is unchanged, and
+the settling, noise and transient records carry a `submit_override` block
+naming both request hashes.
 
 ## B-model comparison at permitted input amplitudes
 

@@ -178,9 +178,11 @@ corrigendum 02). `--variant q1|q2|clk` runs one variant and keeps it in
 Every variant must supply the requested corners and match its deck hash and
 the common included-netlist and PDK identities. The same checks apply to
 cached variants. `--probe --record` writes a nominal-only record.
-`record-i539-ib10u-tt.json` is tt/1.800 V/27 C only, run locally: 1/f
-−19.0 dB (fail), thermal + shot −0.90 dB (unresolved). **The 45-corner grid at
-10 µA is owed.**
+`record-i539-ib10u.json` is the 45-corner grid (batch fleet, simulated): 1/f
+fails at 45/45, thermal + shot is unresolved at 45/45. It was written with
+`--ibias-total-ua 10 --from-partials --record`, which simulates nothing and
+reads all three variants from `.partials/` under the same identity checks.
+`record-i539-ib10u-tt.json` is the earlier local tt/1.800 V/27 C run.
 
 ## Record
 

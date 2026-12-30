@@ -34,10 +34,17 @@ committed cell (`6857c4ca`), simulated:
 
 | Stage | 45-corner grid | Worst `err_phase` | Nominal tt/1.800 V/27 C |
 |---|---|---|---|
-| `int1` (0.1 pF) | **not run yet** | — | 2.88e-6 |
+| `int1` (0.1 pF) | **45/45** | 5.17e-5 at `ss`/1.620 V/-40 C | 2.88e-6 |
 | `int2` (1.1 pF bound) | **13/45** | 1.43e-3 at `fs`/1.620 V/125 C | 1.05e-4 (misses 1e-4) |
 
+**Assembled noise and supply draw at 10 µA, 45 corners (simulated):** 1/f
+fails at 45/45 (−17.5 to −20.4 dB); thermal + shot is unresolved at 45/45
+(point estimate over its line at 29). VDDA draw alone is 0.660–1.008 mW, over
+the 1 mW of row 13 at `fs`/1.980 V/125 C. The seven-anchor `P_ana` record is
+still owed. [Noise record](../../sim/modulator-noise/record-i539-ib10u.json)
+
 The `int2` remedy is open (issue #586).
+[`int1` record](../../sim/integrator-settling/record-i539-5uA-int1-6857c4ca.json) ·
 [`int2` record](../../sim/integrator-settling/record-i539-5uA-int2-6857c4ca.json) ·
 [nominal probe](../../sim/integrator-settling/probe-i539-5uA-tt-6857c4ca.json) ·
 [corrigendum 02](../../spec/decisions/DR-005-corrigendum-02.md)
