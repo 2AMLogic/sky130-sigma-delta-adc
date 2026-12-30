@@ -8,6 +8,21 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-30
+
+- **PR #595**: sim: seven-anchor 10 uA transient, power and model-B cross-check (#539)
+- **PR #594**: sim: 10 µA shared bias — int1 settling 45/45 and 45-corner noise (part of #539)
+- **Issue #539** (closed): Complete the seven-anchor transient and power regrade at 10 µA shared bias
+
+### 2026-12-29
+
+- **PR #590**: chore(loom): resync installed Loom to v0.20.203
+- **PR #587**: feat(sim): 10 µA shared OTA bias — DR-005 corrigendum 02, int2 45-corner regrade, nominal power/noise/transient (part of #539)
+- **PR #585**: chore(loom): resync installed Loom to v0.20.200
+- **PR #572**: State the decimator din minimum delay per corner group (DR-021)
+- **PR #583**: chore(loom): resync installed Loom to v0.20.199
+- **Issue #562** (closed): Decimator din hold is negative at the two slow 1.60 V corners under the DR-019 boundary budget
+
 ### 2026-12-28
 
 - **PR #582**: chore(loom): resync installed Loom to v0.20.196
@@ -500,32 +515,3 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 - **PR #23**: docs(spec): grade decimation stopband (row 9): 90 dB in alias bands, 75 dB floor elsewhere, DR-006
 - **Issue #18** (closed): Spec owner: confirm row 9 stopband reading (alias bands vs every frequency fout-BW..fs/2)
 - **PR #72**: Bump Repo Skills 0.24.7 -> 0.25.1
-
-### 2026-10-28
-
-- **PR #68**: feat(measurements): characterization report with item-8 envelope and CI re-check
-- **Issue #67** (closed): T1 item 8 (characterization report): per-row characterization report with decimator Fmax/area/power and a klt signoff --attest 8 envelope
-
-### 2026-10-27
-
-- **PR #65**: feat(layout): reproducible routed GDS and item-2 envelope for the decimator
-- **Issue #30** (closed): T1 item 2 (layout, digital partition): place-and-route of the decimator on VDDD/VSSD, committed routed GDS
-- **PR #63**: refactor: share klt sim runner and request builder across settling benches
-- **Issue #57** (closed): Consolidate duplicated klt-sim runner logic in sim/*-settling
-- **PR #59**: feat(design): add clkgen, vendored comparator and top-level modulator schematic
-- **Issue #41** (closed): T1 item 1 (analog 3/4): clock phases, pinned comparator import, top-level modulator schematic
-- **PR #46**: feat: attest digital T1 item 1 with committed synthesized decimator netlist
-- **Issue #28** (closed): T1 item 1 (design sources, digital partition): commit the decimator gate-level netlist and attest the RTL + netlist inventory
-- **PR #58**: feat(design): linear resistive CMFB sense and doubled tail/branch currents close OTA step settling at 45 corners
-- **Issue #51** (closed): OTA: CMFB sense and branch currents fail the 45-corner step-settling record
-- **PR #56**: feat(sim): add integrator+ota_fd settling bench and 45-corner runner
-- **PR #52**: feat(sim): OTA step-settling bench with failing 45-corner record
-- **PR #47**: feat: attest T1 item 9 testbench inventory with klt signoff --attest
-- **PR #54**: feat(design): add fully-differential SC integrator with 1-bit feedback DAC
-- **Issue #48** (closed): Follow-on from PR #45: OTA slew-rate risk (~10 V/us vs 0.45 V per-side worst-case step)
-- **Issue #36** (closed): T1 item 9 (testbenches shipped): testbench inventory over the smoke, model B, decimator and modulator benches, attested with klt signoff --attest 9
-- **Issue #40** (closed): T1 item 1 (analog 2/4): SC integrator and 1-bit feedback DAC, schematic and netlist
-- **PR #45**: feat(design): add fully-differential folded-cascode OTA with CMFB
-- **PR #44**: feat: attest T1 item 10 repo hygiene with klt 0.8.0 and refresh README
-- **Issue #38** (closed): T1 item 1 (analog 1/4): fully-differential OTA with CMFB, schematic and netlist
-- **Issue #37** (closed): T1 item 10 (repo hygiene): README status and full reproduction, hygiene inventory attested with klt signoff --attest 10
