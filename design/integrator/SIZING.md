@@ -40,8 +40,12 @@ committed cell (`6857c4ca`), simulated:
 **Assembled noise and supply draw at 10 µA, 45 corners (simulated):** 1/f
 fails at 45/45 (−17.5 to −20.4 dB); thermal + shot is unresolved at 45/45
 (point estimate over its line at 29). VDDA draw alone is 0.660–1.008 mW, over
-the 1 mW of row 13 at `fs`/1.980 V/125 C. The seven-anchor `P_ana` record is
-still owed. [Noise record](../../sim/modulator-noise/record-i539-ib10u.json)
+the 1 mW of row 13 at `fs`/1.980 V/125 C. The seven-anchor transient `P_ana`
+is 0.680–0.936 mW (worst `ff`/1.980 V/125 C); all 7 anchors fail the row 11
+swing limit and none is cross-checked against model B.
+[Noise record](../../sim/modulator-noise/record-i539-ib10u.json) ·
+[transient record](../../sim/modulator-tran/record-long-ib10u.json) ·
+[cross-check](../../sim/bmodel/xcheck-record-long-ib10u.json)
 
 The `int2` remedy is open (issue #586).
 [`int1` record](../../sim/integrator-settling/record-i539-5uA-int1-6857c4ca.json) ·
