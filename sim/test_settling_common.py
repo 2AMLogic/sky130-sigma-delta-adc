@@ -84,6 +84,27 @@ def unresolved_request_pins(bench, record):
             if digest not in committed]
 
 
+class LaunchTimeoutOverride(unittest.TestCase):
+    def test_copy_differs_only_in_launch_timeout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            parent = pathlib.Path(tmp) / "request_x.json"
+            parent.write_text(json.dumps({"netlist": "x.cir", "batch": {"capacity_wait_s": 600}}))
+            before = parent.read_bytes()
+            path, record = sc.with_launch_timeout(parent, "3600")
+            req = json.loads(path.read_text())
+            self.assertEqual(path.parent, parent.parent, "relative netlist paths must still resolve")
+            self.assertEqual(req["batch"].pop("launch_timeout_s"), 3600)
+            self.assertEqual(req, json.loads(before))
+            self.assertEqual(parent.read_bytes(), before)
+            self.assertEqual(record["parent_request_sha256"], sc.sha256(parent))
+            self.assertEqual(record["submitted_request_sha256"], sc.sha256(path))
+
+    def test_out_of_range_is_refused(self):
+        for bad in ("0", "-1", "86401", "nan"):
+            with self.assertRaises(ValueError):
+                sc.with_launch_timeout(__file__, bad)
+
+
 class MeasurementsPresent(unittest.TestCase):
     def test_dead_fleet_job_is_refused(self):
         """45 entries, every err_phase null: the count gate alone would pass."""

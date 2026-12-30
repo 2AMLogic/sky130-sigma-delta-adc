@@ -772,6 +772,8 @@ def main():
         "request_sha256": {v: results[v]["key"]["request_sha256"] for v in VARIANTS},
         "deck_sha256": {v: results[v]["key"]["deck_sha256"] for v in VARIANTS},
         "summary": summary,
+        **({"submit_override": o} if (o := {v: e for v in VARIANTS if (e := reps[v].get(
+            "environment", {}).get("submit_override"))}) else {}),
         "corners": rows,
         "pass": all(not summary[k] for k in ("flicker_fail_corners", "flicker_unresolved_corners",
                                               "thermal_fail_corners", "thermal_unresolved_corners")),

@@ -49,6 +49,7 @@ def report_fields(rep):
         "netlist_sha256": env.get("netlist_sha256"),
         "netlist_closure": env.get("netlist_closure"),
         "corner_identities": identities,
+        **({"submit_override": env["submit_override"]} if "submit_override" in env else {}),
     }
 
 

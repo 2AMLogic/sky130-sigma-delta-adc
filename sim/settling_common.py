@@ -57,7 +57,7 @@ are toolchain, not bench content, and the local single-corner probe runners
 (`integrator-settling/run_diag.py`, `integrator-settling/run_variants.py`,
 `switch-probe/run_probe.py`, `integrator-ci/run_ci.py`) each need them.
 """
-import hashlib, json, math, pathlib, re, shutil, subprocess, sys, tempfile
+import hashlib, json, math, os, pathlib, re, shutil, subprocess, sys, tempfile
 from itertools import product
 
 # DR-002 full grid: 5 process x 3 T x 3 Vdda.
@@ -91,6 +91,30 @@ KEYS = ("vod_pre", "vod_end", "step_dv", "vod_phase", "err_phase", "t_1e4", "t_1
 # the step on `batch_no_capacity`: the spot quota is shared, so a burst is
 # refused routinely. Host rule; overrides the request's `batch.capacity_wait_s`.
 CAPACITY_WAIT_S = 600
+
+# Opt-in `batch.launch_timeout_s` (klt's default: 900 s) for a fleet whose
+# admission takes longer than that. klt takes it from the request only, so it
+# goes into a sibling copy: the committed request and its sha256 are unchanged.
+LAUNCH_TIMEOUT_ENV = "SIM_LAUNCH_TIMEOUT_S"
+
+
+def with_launch_timeout(request_path, seconds):
+    """(path, override record) for a copy of `request_path` whose only change
+    is batch.launch_timeout_s. The caller deletes the copy."""
+    request_path = pathlib.Path(request_path)
+    seconds = float(seconds)
+    if not 0 < seconds <= 86400:
+        raise ValueError(f"{LAUNCH_TIMEOUT_ENV} must be in (0, 86400], got {seconds}")
+    req = json.loads(request_path.read_text())
+    req.setdefault("batch", {})["launch_timeout_s"] = seconds
+    with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=request_path.parent,
+            prefix="probe_request_launch-", suffix=".json", delete=False) as f:
+        json.dump(req, f, indent=2)
+    path = pathlib.Path(f.name)
+    return path, {"batch.launch_timeout_s": seconds,
+                  "parent_request_sha256": sha256(request_path),
+                  "submitted_request_sha256": sha256(path)}
 
 
 def db(a):
@@ -484,6 +508,7 @@ def run_klt(request_path, probe, tmpdir, tag, probe_path, *,
     request_path = pathlib.Path(request_path)
     outdir = pathlib.Path(outdir) if outdir else pathlib.Path(tmpdir) / f"out-{tag}"
     report_out = pathlib.Path(tmpdir) / f"report-{tag}.json"
+    launch_copy = override = None
     cmd = ["klt", "sim", str(request_path), "--format", "json",
            "-o", str(outdir), "--report-out", str(report_out)]
     if probe:
@@ -501,6 +526,9 @@ def run_klt(request_path, probe, tmpdir, tag, probe_path, *,
         cmd[2] = str(probe_path)
         cmd += ["--backend", "local"]
     else:
+        if os.environ.get(LAUNCH_TIMEOUT_ENV):
+            launch_copy, override = with_launch_timeout(request_path, os.environ[LAUNCH_TIMEOUT_ENV])
+            cmd[2] = str(launch_copy)
         cmd += ["--wait-for-capacity", str(capacity_wait_s)]
         if resume:
             cmd += ["--resume"]
@@ -513,6 +541,8 @@ def run_klt(request_path, probe, tmpdir, tag, probe_path, *,
     finally:
         if probe:
             probe_path.unlink()
+        if launch_copy is not None:
+            launch_copy.unlink()
     receipt = _find_receipt(outdir)
     if artifacts_dir:
         artifacts_dir = pathlib.Path(artifacts_dir)
@@ -532,6 +562,8 @@ def run_klt(request_path, probe, tmpdir, tag, probe_path, *,
         return None
     if receipt is not None:
         rep.setdefault("batch_receipt", receipt)
+    if override is not None:
+        rep.setdefault("environment", {})["submit_override"] = override
     corners = {}
     for c in rep["corners"]:
         m = {x["name"]: x.get("value") for x in c["measurements"]}
