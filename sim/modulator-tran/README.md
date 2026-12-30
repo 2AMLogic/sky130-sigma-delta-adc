@@ -193,16 +193,24 @@ transistor-level side: bitstreams, integrator waveforms, admission gates.
 ## The 10 µA bias (issue #539)
 
 `run_tran.py --long --ibias-total-ua 10` runs the long bench at DR-005
-corrigendum 02's bias under its own `*-ib10u` files. **The seven-anchor set at
-10 µA is owed**. A later attempt completed six anchors on the fleet, but the
-seventh (`ss`/1.620 V/125 °C) was not launched in time, so no record was written.
-`record-long-ib10u-tt.json` holds the historical local nominal run. It
-reports `P_ana` of 0.787 mW and an integrator-1 swing of 3.37 Vpp. The original
-request and simulator report are unavailable, so the input attribution is
-provisional (see `identity_note` in the record). The cross-check of those samples
-is `sim/bmodel/xcheck-record-long-ib10u-tt.json` (`xcheck.py --long
---t-suffix=-ib10u-tt`): T 79.35 dB, model B seed 1 75.69 dB, indeterminate
-(4096 clocks, 4-term Blackman-Harris, 1250 Hz bins, noise bins 5..7).
+corrigendum 02's bias under its own `*-ib10u` files. All results are simulated.
+The seven-anchor record is `record-long-ib10u.json` with `samples-long-ib10u/`
+(4096 clocks, VCLK swept with VDDA, one fleet job per anchor). All seven
+anchors completed and 0/7 pass: integrator differential swing is 3.04–3.57 and
+2.00–2.39 Vpp against 1.39 (row 11). `P_ana` is 0.680–0.936 mW, worst
+`ff`/1.980 V/125 °C, against 1 mW (row 13; 0.408–0.587 mW at 5 µA). The noise
+bench's VDDA-only 1.008 mW at `fs`/1.980 V/125 °C is outside the anchor set.
+
+The cross-check is `sim/bmodel/xcheck-record-long-ib10u.json` (`xcheck.py --all
+--long --t-suffix=-ib10u`, B sides in `xcheck-sides-long-ib10u/`): three
+anchors fail robustly (both `ss`, `ff`/−40 °C), four are indeterminate, none is
+cross-checked. Per-anchor values and the limits of the B parameters are in
+[DR-005 corrigendum 02](../../spec/decisions/DR-005-corrigendum-02.md).
+
+The run was submitted with `SIM_LAUNCH_TIMEOUT_S=3600` (recorded as
+`submit_override`) and finished with `--resume`. `record-long-ib10u-tt.json` is
+the earlier local nominal run, kept as **provisional** history (see its
+`identity_note`); its `P_ana` matches the nominal anchor of the new record.
 
 Run and record a new nominal simulation with
 `run_tran.py --long --ibias-total-ua 10 --probe --record --record-name record-long-ib10u-tt-rerun.json`.

@@ -20,18 +20,26 @@ value in the benches.
 
 All figures are simulated, not measured.
 
-| Quantity, tt / 1.800 V / 27 °C | 5 µA (corrigendum 01) | 10 µA (this) | Row 13 limit |
-|---|---|---|---|
-| `P_ana`, 4096-clock transient, VDDA + references | 0.478 mW | 0.787 mW (provisional) | 1 mW |
-| VDDA draw, noise bench clocked transient | 0.458 mW | 0.768 mW | — |
+`P_ana` (VDDA plus both reference sources), 4096-clock transistor-level
+transient, seven DR-002 anchors with VCLK swept with VDDA. Row 13 limit: 1 mW.
 
-The 10 µA `P_ana` is a provisional estimate from one local nominal run. The
-executed request and original simulator report are unavailable, so the
-request, netlists and PDK used for that result could not be verified. Row 13
-at 10 µA still needs the seven-anchor record; the noise grid's VDDA-only
-reading below already exceeds 1 mW at one corner.
-At 5 µA the seven-anchor range was 0.408–0.587 mW.
-[10 µA transient](../../sim/modulator-tran/record-long-ib10u-tt.json) ·
+| Anchor | 5 µA shared (corrigendum 01) | 10 µA shared (this) |
+|---|---|---|
+| tt / 1.800 V / 27 °C | 0.478 mW | 0.787 mW |
+| ss / 1.620 V / −40 °C | 0.408 mW | 0.680 mW |
+| ss / 1.620 V / 125 °C | 0.418 mW | 0.702 mW |
+| ff / 1.980 V / −40 °C | 0.542 mW | 0.876 mW |
+| ff / 1.980 V / 125 °C | 0.587 mW | **0.936 mW** (worst) |
+| sf / 1.800 V / 27 °C | 0.477 mW | 0.786 mW |
+| fs / 1.800 V / 27 °C | 0.483 mW | 0.795 mW |
+
+All seven anchors are within row 13 at 10 µA (range 0.680–0.936 mW). This is
+seven-anchor coverage, not the 45-corner grid. The noise bench, which does
+cover the grid, reads a VDDA-only draw of **1.008 mW at
+`fs`/1.980 V/125 °C, above 1 mW**; that corner is not an anchor, so the
+transient does not check it, and row 13 is not shown to hold over the full grid.
+The nominal anchor reproduces the earlier provisional 0.787 mW local run.
+[10 µA transient](../../sim/modulator-tran/record-long-ib10u.json) ·
 [5 µA transient](../../sim/modulator-tran/record-long.json)
 
 ## Settling
@@ -73,25 +81,45 @@ sources): 0.660 mW (`fs`/1.620 V/−40 °C) to **1.008 mW at
 
 ## Assembled transient
 
-At tt, 4096 clocks, −6 dBFS at 15 kHz, 4-term Blackman-Harris, 1250 Hz bins
-(signal bins 8–16, noise bins 5–7), the transistor-level in-band SNDR is
-79.35 dB at 10 µA against 82.77 dB at 5 µA. Model B's seed-1 value is
-75.69 dB in both. Over seeds 1–20 the 3 dB cross-check stays
-**indeterminate** (12/20 within the gate; 11/20 before), and the integrator-2
-span leg still fails (15.6 % against 10 %). Three noise bins make this a
-coarse estimate, so the 3.4 dB difference between the two biases is not
-established as a bias effect. Model B's side uses the committed tt corner
-parameters, extracted at 5 µA per OTA on an earlier cell; its second-stage
-settling residual is not modelled. Integrator-1 differential swing is
-3.37 V peak-to-peak (3.45 V before): row 11 still fails.
-[Cross-check](../../sim/bmodel/xcheck-record-long-ib10u-tt.json)
+Seven anchors, 4096 clocks (0.8 ms window), −6 dBFS at 15 kHz. In-band SNDR
+uses a 4-term Blackman-Harris window, 1250 Hz bins, signal bins 8–16 and noise
+bins 5–7. T is the transistor-level transient (no device noise); B is model B
+at seed 1 on the same input. The verdict is DR-001's 3 dB gate over B seeds
+1–20.
+
+| Anchor | T (dB) | B seed 1 (dB) | SNDR verdict | Span difference int1 / int2 (limit 10 %) | Swing int1 / int2 (Vpp diff.) |
+|---|---|---|---|---|---|
+| tt / 1.800 V / 27 °C | 79.35 | 75.69 | indeterminate | 7.4 / **15.6** % | 3.37 / 2.28 |
+| ss / 1.620 V / −40 °C | 60.09 | 75.85 | **robust fail** | **21.3 / 19.8** % | 3.15 / 2.17 |
+| ss / 1.620 V / 125 °C | 58.59 | 75.26 | **robust fail** | **24.7 / 23.8** % | 3.04 / 2.00 |
+| ff / 1.980 V / −40 °C | 107.12 | 76.73 | **robust fail** | 2.0 / 7.4 % | 3.57 / 2.39 |
+| ff / 1.980 V / 125 °C | 82.90 | 75.34 | indeterminate | 6.7 / **12.8** % | 3.48 / 2.30 |
+| sf / 1.800 V / 27 °C | 79.42 | 77.00 | indeterminate | 5.2 / 7.9 % | 3.46 / 2.37 |
+| fs / 1.800 V / 27 °C | 78.05 | 75.12 | indeterminate | 1.6 / 0.5 % | 3.34 / 2.25 |
+
+- **No anchor is cross-checked**: three robust fails, four indeterminate.
+- Both `ss` anchors read about 59–60 dB at transistor level, below the 80 dB
+  target and the 70 dB fallback. The 5 µA record also read low there
+  (60.9 and 65.8 dB). The cause is not identified by this run.
+- Three noise bins make these coarse estimates. The 107 dB at
+  `ff`/−40 °C is not a resolution claim.
+- **Row 11 fails at all seven anchors** on integrator differential swing
+  (limit 1.39 Vpp), so every anchor grades `fail`.
+- **B parameter applicability.** The committed corner parameters predate this
+  characterization: OTA gain, integrator settling (`record-i92.json`, an
+  earlier cell and bias), charge injection, noise and comparator values were
+  not re-extracted at 10 µA, and second-stage settling residual is not
+  modelled. A disagreement here therefore does not isolate the model from its
+  parameters, and no B number is validated at 10 µA.
+
+[T record](../../sim/modulator-tran/record-long-ib10u.json) ·
+[cross-check](../../sim/bmodel/xcheck-record-long-ib10u.json)
 
 ## Open
 
 - **`int2` misses 1e-4** under its 1.1 pF load bound. The level is not
   relaxed. The follow-on decision is filed as issue #586.
-- Still owed by issue #539: the seven-anchor long transient at 10 µA, with its
-  `P_ana`, swing and model-B results. Six anchors completed on the fleet; the
-  seventh (`ss`/1.620 V/125 °C) was never launched, so no record was written.
+- The model-B cross-check does not pass at any anchor, and the `ss` SNDR
+  shortfall is unexplained.
 - `sim/modulator-load-check` and `sim/modulator-pex` still drive 5 µA, and the
   OTA DC-gain and comparator benches were not re-examined here.
