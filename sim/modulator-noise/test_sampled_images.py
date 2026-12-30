@@ -32,6 +32,12 @@ class ImageSum(unittest.TestCase):
         self.assertGreater(np.sum(direct), 0)
         self.assertEqual(np.sum(ordinary) + np.sum(alternating), 0.0)
 
+    def test_spectrum_with_missing_interior_bins_is_rejected(self):
+        incomplete = {"variables": [{"name": "frequency"}, {"name": "onoise_spectrum"}],
+                      "points": [[sim.F_LO, 1e-9], [sim.F_HI, 1e-12]]}
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            sim.collect_spectra(incomplete)
+
     def test_shared_and_switch_sources_keep_separate_identities(self):
         for group, cell in [("pair", "xi1.xota.xm1"), ("sinks", "xi1.xota.xmn2"),
                             ("sources", "xi1.xota.xmp2"), ("cascodes", "xi1.xota.xmpc1"),

@@ -289,10 +289,14 @@ def main():
     ap.add_argument("--group", choices=GROUPS)
     ap.add_argument("--pdk-root")
     ap.add_argument("--max-step-ns", type=float, choices=(0.25, 0.5), default=0.25)
+    ap.add_argument("--polarity", choices=("both", "clocked", "fixed"), default="both",
+                    help="select a signed pair for an offset or band-edge comparison")
     ap.add_argument("--output", type=Path, required=True)
     a = ap.parse_args()
     if (a.group is None) != (a.experiment == "signal"):
         ap.error("--group selects a device pair for a perturbation probe")
+    if a.polarity != "both" and a.experiment not in ("offset", "band-edge"):
+        ap.error("--polarity selects the signed runs of offset or band-edge")
     if a.output.exists():
         ap.error(f"record already exists: {a.output}")
     pin = json.loads((REPO / "sim/pdk.json").read_text())
@@ -317,10 +321,14 @@ def main():
         else:
             result["differential_gate_peak_V"] = OFFSET
             for name, frozen in (("chopped", False), ("fixed_polarity", True)):
-                result[name] = signed_response(tmp, sources, lib, a, frozen=frozen)
-            key = "dc_V" if a.experiment == "offset" else "20kHz_peak_V"
-            active, fixed = (result[k]["across_Ci_increment"][key] for k in ("chopped", "fixed_polarity"))
-            result["increment_suppression_dB"] = 20 * np.log10(abs(fixed / active)) if fixed and active else None
+                if a.polarity == "both" or (a.polarity == "fixed") == frozen:
+                    result[name] = signed_response(tmp, sources, lib, a, frozen=frozen)
+            if a.polarity == "both":
+                key = "dc_V" if a.experiment == "offset" else "20kHz_peak_V"
+                active, fixed = (result[k]["across_Ci_increment"][key] for k in ("chopped", "fixed_polarity"))
+                result["increment_suppression_dB"] = 20 * np.log10(abs(fixed / active)) if fixed and active else None
+            else:
+                result["polarity_subset"] = a.polarity
     with a.output.open("x") as f:
         json.dump(result, f, indent=2, allow_nan=False)
         f.write("\n")

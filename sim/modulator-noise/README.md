@@ -397,3 +397,10 @@ comparison indicates sensitivity to tail truncation. A continuous gate
 tone at 20 kHz is a separate check on the held-input approximation.
 
     python3 -I sim/modulator-noise/run_chop_probe.py impulse --group pair --max-step-ns 0.5 --output impulse-pair.json
+
+For a longer `band-edge` pair, `--polarity clocked` and `--polarity fixed`
+let the two signed comparisons finish and be retained independently. Each
+uses both signs and the same aperture checks. Compare their 20 kHz
+increment amplitudes only for the same gate stimulus, time step and
+operating point. A record for one polarity alone carries no suppression
+ratio.

@@ -24,8 +24,11 @@ def main():
     ap.add_argument("--pdk-root")
     ap.add_argument("--record", action="store_true", help="overwrite record.json")
     ap.add_argument("--chop-state", choices=("straight", "crossed"), help="exercise the #533 first-stage OTA in phi2")
+    ap.add_argument("--record-name", help="append a named candidate operating-point record")
     a = ap.parse_args()
-    out = HERE / (f"probe-i533-{a.chop_state}.json" if a.chop_state else "record.json")
+    if a.record_name and not (a.chop_state and a.record):
+        ap.error("--record-name needs --chop-state and --record")
+    out = HERE / (a.record_name or (f"probe-i533-{a.chop_state}.json" if a.chop_state else "record.json"))
     if a.chop_state and a.record and out.exists():
         ap.error(f"candidate record already exists: {out}")
     pin = json.load(open(REPO / "sim/pdk.json"))

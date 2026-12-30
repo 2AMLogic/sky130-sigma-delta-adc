@@ -17,11 +17,11 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import loop_model as lm
-from make_request import F_HI, F_LO
+from make_request import F_HI, F_LO, PTS_PER_DECADE
 import run_held_noise as held
 import run_noise as bench
 from chop_fixture import CHOP_MODULATOR, GROUPS, run_staged_case
-from settling_common import sha256
+from settling_common import grid_corner_keys, sha256
 
 
 def source_group(name):
@@ -41,15 +41,16 @@ def source_group(name):
 
 
 def collect_spectra(waveform):
-    from klayout_tools.sim_noise_leaves import classify_leaves
-
     names = [v["name"] for v in waveform["variables"]]
     data = np.asarray(waveform["points"], dtype=float).T
     freq, total = data[names.index("frequency")], data[names.index("onoise_spectrum")]**2
-    if (not np.isfinite(freq).all() or not np.isfinite(total).all() or not np.all(np.diff(freq) > 0)
-            or not np.isclose(freq[0], F_LO) or not np.isclose(freq[-1], F_HI)
-            or not np.all(total > 0)):
+    bins = 1 + round(PTS_PER_DECADE * math.log10(F_HI / F_LO))
+    expected = np.geomspace(F_LO, F_HI, bins)
+    if (freq.shape != expected.shape or not np.allclose(freq, expected, rtol=1e-6, atol=0)
+            or not np.isfinite(total).all() or not np.all(total > 0)):
         raise ValueError("incomplete or nonfinite native noise spectrum")
+    from klayout_tools.sim_noise_leaves import classify_leaves
+
     spectra = {}
     for leaf in classify_leaves(names):
         power = data[leaf.index]**2
@@ -141,6 +142,10 @@ def combine(files):
     if set(runs) != expected:
         raise ValueError("six spectra for both stages and all three circuits are required")
     base = runs["reference", 1]
+    expected_ids = {"nominal only": {"tt/1.800V/27C"},
+                    "DR-002 45-corner grid": {f"{p}/{v:.3f}V/{t:g}C" for p, v, t in grid_corner_keys()}}
+    if set(base["corners"]) != expected_ids.get(base["corner_set"]):
+        raise ValueError("corner identities differ from the stated coverage")
     for (state, _), rec in runs.items():
         fields = ("pdk_sources_stamp", "gain_record_sha256", "Cs_over_Ci", "shared_bias_uA", "corner_set", "method")
         paths = dict(bench.NETLISTS)
