@@ -330,7 +330,7 @@
       },
       {
         "file": "layout/digital/sta-spef-decimator.report.json",
-        "content_hash": "sha256:4a1882a2613eb8992d664423c6e93930394be88a60e8f2b18521ee93a53974ca"
+        "content_hash": "sha256:8214f81dc72c39e538d7dcd56932d277501b684c41eb3b4f7b03b00931546a58"
       }
     ],
     "6.digital": {
@@ -349,12 +349,6 @@
       "file": "sim/modulator-pex/report.json",
       "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6"
     },
-    "7.digital": [
-      {
-        "file": "verification/decimator/fv-sdf-decimator.report.json",
-        "content_hash": "sha256:9da10efe88927095db18f555a6e73d0a7600d7a946330f6a50c021d7852ab3b7"
-      }
-    ],
     "8.analog": {
       "file": "attestation/item8-envelope.json"
     },
@@ -387,10 +381,6 @@
       {
         "file": "layout/digital/lvs-decimator.report.json",
         "content_hash": "sha256:4b25ab4eca513fab42cb2eef78d0f6cb16fc7cf2ad338038c5e67d5efd25ce2e"
-      },
-      {
-        "file": "layout/digital/pnr-decimator.response.json",
-        "content_hash": "sha256:313697e35499e6b9dd5ab4cff0a31e4416b3e21d8d2467369108441d85857b54"
       }
     ]
   },
