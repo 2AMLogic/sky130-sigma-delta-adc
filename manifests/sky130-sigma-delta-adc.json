@@ -381,6 +381,10 @@
       {
         "file": "layout/digital/lvs-decimator.report.json",
         "content_hash": "sha256:4b25ab4eca513fab42cb2eef78d0f6cb16fc7cf2ad338038c5e67d5efd25ce2e"
+      },
+      {
+        "file": "layout/digital/pnr-decimator.power-recovery.json",
+        "content_hash": "sha256:4b25ab4eca513fab42cb2eef78d0f6cb16fc7cf2ad338038c5e67d5efd25ce2e"
       }
     ]
   },

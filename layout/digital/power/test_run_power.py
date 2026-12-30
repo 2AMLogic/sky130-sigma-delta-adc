@@ -251,6 +251,12 @@ class Prose(unittest.TestCase):
         vectors = self.power["vectors"]
         matrix = [v for row in self.power["matrix_mw"].values() for v in row.values()]
         self.assertTrue(f"{min(matrix):.4f}-{max(matrix):.4f} mW" in text, "P_dig range")
+        row13 = next(line for line in (REPO / "measurements/characterization.md").read_text().splitlines()
+                     if line.startswith("| 13 |"))
+        self.assertIn(f"{min(matrix):.4f}-{max(matrix):.4f} mW", row13)
+        own = self.power["matrix_mw"]["ss_n40C_1v60"]["ss-1.620V-m40C"]
+        self.assertIn(f"own vector is {own:.4f} mW", row13)
+        self.assertIn("DR-016-corrigendum-02.md", row13)
         self.assertTrue(f"{min(v['activity'] for v in vectors):.4f}-{max(v['activity'] for v in vectors):.4f}"
                         in text, "activity range")
         self.assertTrue(f"{min(v['duty'] for v in vectors):.4f}-{max(v['duty'] for v in vectors):.4f}"

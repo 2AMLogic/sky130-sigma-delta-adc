@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "evidence_method": "recovered_route_power_audit",
+  "status": "ok",
+  "stage_reached": "route",
+  "hdl_toplevel": "decimator",
+  "route_receipt": {
+    "file": "pnr-decimator.route-sweep.json",
+    "sha256": "122b3331701913d4e64c383f472256208e787e73a59133c7b4256056d3609b1d"
+  },
+  "route_openroad_version": "26Q3-1510-g6cb3f2b704",
+  "content_sha256": {
+    "pnr_request.json": "9b6f00a2ea375a5d4791696826d4ac2629391a5b6d316781915e5c13542fe634",
+    "decimator.def": "8214f81dc72c39e538d7dcd56932d277501b684c41eb3b4f7b03b00931546a58",
+    "decimator.gds": "4b25ab4eca513fab42cb2eef78d0f6cb16fc7cf2ad338038c5e67d5efd25ce2e",
+    "decimator_pnr.v": "d2c14cdddb1c12ca70d5a2e033831c34c846182713aa7ef0c9191d28809a8bc6"
+  },
+  "def_merge": {
+    "status": "ok",
+    "gds_sha256": "4b25ab4eca513fab42cb2eef78d0f6cb16fc7cf2ad338038c5e67d5efd25ce2e",
+    "def_content_hash": "sha256:8214f81dc72c39e538d7dcd56932d277501b684c41eb3b4f7b03b00931546a58"
+  },
+  "power": {
+    "preset": "sky130hd",
+    "pdn": true,
+    "power_net": "VDDD",
+    "ground_net": "VSSD",
+    "tapcell_master": "sky130_fd_sc_hd__tapvpwrvgnd_1",
+    "straps": [
+      {
+        "layer": "met1"
+      },
+      {
+        "layer": "met4"
+      },
+      {
+        "layer": "met5"
+      }
+    ],
+    "placed": {
+      "evidence": "def",
+      "def_path": "layout/digital/decimator.def",
+      "unavailable_reason": null,
+      "status": "complete",
+      "missing": [],
+      "components": 19831,
+      "tapcells": 1625,
+      "endcaps": 0,
+      "fillers": 12740,
+      "special_nets": [
+        {
+          "name": "VDDD",
+          "use": "POWER",
+          "followpin_segments": 64,
+          "stripe_segments": 2472,
+          "other_segments": 1536,
+          "stripe_layers": [
+            "met5",
+            "met4",
+            "met3",
+            "met2",
+            "met1"
+          ],
+          "vias": 2448
+        },
+        {
+          "name": "VSSD",
+          "use": "GROUND",
+          "followpin_segments": 65,
+          "stripe_segments": 2730,
+          "other_segments": 1690,
+          "stripe_layers": [
+            "met5",
+            "met4",
+            "met3",
+            "met2",
+            "met1"
+          ],
+          "vias": 2704
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.13",
+    "pdk": {
+      "name": "sky130A",
+      "source": "--pdk-root flag",
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "install": {
+        "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+        "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "via": "artifact-broker",
+        "synced": "2026-11-23T07:17:36Z"
+      },
+      "store_layout": "manager_family"
+    },
+    "deck": null,
+    "input": {
+      "content_hash": "sha256:4b25ab4eca513fab42cb2eef78d0f6cb16fc7cf2ad338038c5e67d5efd25ce2e",
+      "role": "layout"
+    }
+  }
+}

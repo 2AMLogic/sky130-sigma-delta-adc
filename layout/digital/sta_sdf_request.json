@@ -1,0 +1,19 @@
+{
+  "schema": "klt.sta.request/1",
+  "def": "decimator.def",
+  "hdl_toplevel": "decimator",
+  "geometry_source": "routed",
+  "spef": "decimator.spef",
+  "pdk": {
+    "cell_library": "sky130_fd_sc_hd",
+    "corners": [
+      "tt_025C_1v80"
+    ]
+  },
+  "constraints": {
+    "clock_port": "clk",
+    "clock_period_ns": 195.3125,
+    "propagated_clock": true
+  },
+  "sdf": true
+}

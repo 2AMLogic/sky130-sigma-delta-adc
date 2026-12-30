@@ -205,6 +205,7 @@ def timing_deltas(baseline: dict, spef: dict) -> list[dict]:
             "setup_delta_ns": round(corner["worst_slack_ns"] - old["worst_slack_ns"], 6),
             "hold_delta_ns": round(corner["worst_hold_slack_ns"] - old["worst_hold_slack_ns"], 6),
             "fmax_delta_mhz": round(corner["fmax_mhz"] - old["fmax_mhz"], 4),
+            "fmax_loss_pct": 100 * (old["fmax_mhz"] - corner["fmax_mhz"]) / old["fmax_mhz"],
             "power_delta_pct": round(100 * (corner["estimated_power_mw"] / old["estimated_power_mw"] - 1), 3),
             "clock_latency_ns": corner["clock_propagation"]["max_network_latency_ns"],
         })

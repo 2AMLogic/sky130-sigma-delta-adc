@@ -37,7 +37,9 @@ rows, not a count klt reported.
    request's liberty corner, so the SDF (T1 item 7) and the in-flow power block
    (cited by item 11) are still produced at `tt_025C_1v80`.
 2. **Accept the remainder**, on the net `_1153_`, at `ss_n40C_1v60` only, as read
-   by the extracted-SPEF STA (`layout/digital/sta-spef-decimator.report.json`):
+   by the extracted-SPEF STA (`layout/digital/sta-spef-decimator.report.json`
+   at `c23693e3c80d04ca45c8587f9ac1dd3f5af26f15`). This was the #559
+   disposition, superseded by the successful #588 repair below:
 
 | Item | Value | Limit |
 |---|---|---|
@@ -48,7 +50,7 @@ rows, not a count klt reported.
 The 11 max-transition rows are the driver and its ten loads.
 
 **A second report reads more, and this accept does not cover it.** The P&R run's
-in-flow corner sweep (`layout/digital/pnr-decimator.response.json`) times the
+in-flow corner sweep (`layout/digital/pnr-decimator.response.json` at `c23693e`) times the
 same layout with `estimate_parasitics -global_routing`, not with extracted
 parasitics. Against the library limits it counts:
 
@@ -63,7 +65,7 @@ response records counts only, and its per-corner limit report is not committed,
 so the rows behind 20 / 2 are not identified. They are not shown to be on
 `_1153_`, and the difference from 11 / 1 is not explained net by net.
 
-**Effect.** Past its limits a cell's delay and slew are extrapolated from the
+**Effect on #559.** Past its limits a cell's delay and slew are extrapolated from the
 library tables, so the delays through this net are less certain than the rest at
 that one corner. It is a data net, not a clock. The corner's worst setup slack
 is 157.415 ns and its worst hold slack 0.942 ns, both far larger than the
@@ -75,9 +77,10 @@ interconnect** R and C only (`layout/digital/spef-decimator.report.json.gz`:
 `parasitic_corner: "nominal"`, by default rather than by request); the in-flow
 sweep is nominal too (`interconnect_corner: "nom"`). The ten corners vary the
 liberty, not the wires, and **no high-R or high-C interconnect leg has been
-run**. The margin of this accept is small against that: `_1153_` has 39.6 fF of
-total capacitance in the SPEF, so an illustrative 10 % rise is about 4 fF, the
-size of the present max-capacitance excess, and would roughly double it. Other
+run**. The margin of the historical #559 accept was small against that: `_1153_`
+had 39.6 fF of total capacitance in the #559 SPEF, so an illustrative 10 % rise
+is about 4 fF, the size of its historical max-capacitance excess, and would
+roughly double it. Other
 nets near a limit might also cross it. The counts 1 and 11, and the setup and
 hold figures above, are therefore nominal-interconnect results, not bounds. The
 `sky130` deck in klt accepts only `nominal` (read from 0.10.12.dev16;
@@ -92,11 +95,12 @@ In the re-routed `decimator_pnr.v` the port `clk` still has one logic load,
 
 ## Not tried
 
-0.75 ns is the one value tried. It is half the roughly 1.50 ns input limit at
+When #559 was committed, 0.75 ns was the one value tried. It is half the roughly 1.50 ns input limit at
 `ss_n40C_1v60`, but it is not derived from a measured `tt`-to-`ss` slew ratio,
-and it is not shown to be the loosest or the best value: decision 1 accepts the
-result it gave, not the number as optimal. Also not tried: A and B together, a different `max_transition_ns`, and
-`constraints.max_capacitance_pf`. Each trial takes over an hour.
+and it was not shown to be the loosest or the best value: decision 1 accepted the
+result it gave. A and B together and `constraints.max_capacitance_pf` remain
+untried. A different `max_transition_ns` is now tested below. Each full trial
+takes over an hour.
 
 ## Repair (issue #588)
 
@@ -106,17 +110,22 @@ request field changes: `constraints.max_transition_ns` goes from 0.75 to
 decimator (klt 0.10.0, the pinned PDK, OpenROAD `26Q3-1510-g6cb3f2b704`,
 seed 1). Nothing else in the request moved, and no limit was relaxed.
 
-**Why 0.5 ns.** The repair passes read `tt_025C_1v80` only, so the target is
-derived from the slower slew at `ss_n40C_1v60`. On the #559 layout, with its committed DEF and
-SPEF, OpenROAD's `report_check_types -max_slew -verbose` reads `_4583_/X`,
-the design's worst slew at `tt_025C_1v80`, at 0.7381 ns at tt and 1.6033 ns
-at `ss_n40C_1v60`: a ratio of 2.17. Over the 6316 driver pins above 0.3 ns
-at tt the ratio runs 1.41 to 2.32 (median 1.96). The input limit at
-`ss_n40C_1v60` is 1.5 ns, so a tt target of 1.5 / 2.32 = 0.647 ns would meet
-it with no margin at the worst ratio; 0.5 ns leaves 23 %. At tt, 48 driver
-pins read between 0.5 and 0.75 ns (36 in 0.5–0.6, 11 in 0.6–0.7 and
-`_4583_/X` at 0.7381), which is roughly how many nets the tighter target
-can touch.
+**Why 0.5 ns.** The repair passes use the TT library. To estimate a target,
+`python3 layout/digital/run_slew_baseline.py` times the immutable #559 DEF and
+SPEF at `tt_025C_1v80` and `ss_n40C_1v60`, with propagated `clk` at 195.3125 ns.
+The [baseline report](../../layout/digital/slew-baseline.report.json) retains the
+qualifying pairs, measured using OpenROAD `26Q4-5157-gb9ea992711` and the pinned
+PDK. It pairs max rise and max fall slew separately by the same connected cell
+output pin, net and transition across the two corners. There are 5,302 connected
+drivers and 10,604 paired observations. Of these, 276 observations on 266
+unique drivers exceed 0.3 ns at TT. Their SS/TT ratios span 1.435–2.315
+(median 2.077), including `_4583_/X` on `_1153_` (rise, 0.738134 ns at TT and
+1.603265 ns at SS, ratio 2.172). The input limit at `ss_n40C_1v60` is 1.5 ns.
+Using the largest measured ratio gives a TT target of approximately 0.648 ns;
+0.5 ns leaves about 23 % margin relative to that estimate. At TT, 42
+observations on 41 distinct nets exceed 0.5 ns, all below 0.75 ns. These are
+post-route measurements on #559, so this population indicates the scale of the
+repair, while the actual result is established by the extracted STA below.
 
 **Result.** `repair_design` upsized `_4583_` from `clkbuf_1` to `clkbuf_2`;
 the ten loads on `_1153_` are unchanged. The as-built netlist has 5466 logic
@@ -126,16 +135,21 @@ at 43.58 % utilization against 43.02 %. The #588 route's extracted-SPEF STA
 zero max-capacitance violations at all ten corners, coverage `checked`, with
 worst setup 157.690 ns at `ss_n40C_1v60` and worst hold 0.28897 ns at
 `ff_n40C_1v95`. The boundary STA is re-run too (DR-019, DR-021).
-The same request on the #559 DEF and SPEF re-reads 11 and 1 at
-`ss_n40C_1v60`, every figure equal to the report that layout committed: the
-negative control. A pinned re-run reproduced the #588 DEF, GDS and netlist
+The same request on the #559 DEF and SPEF, using the newer OpenROAD engine
+above, re-reads 11 slew rows and 1 capacitance net at `ss_n40C_1v60`; the other
+nine corners and all register setup/hold checks read zero, matching the
+historical violation counts. The baseline report retains the negative control. A pinned re-run reproduced the #588 DEF, GDS and netlist
 byte for byte. Its
 [`pnr-decimator.route-sweep.json`](../../layout/digital/pnr-decimator.route-sweep.json)
 records zero slew and capacitance violations against the library limits at
 all sixteen P&R corners using the router's parasitic estimates. The counts
 come from `stage_entry.corners` in the route checkpoint
 `layout/digital/.klt/place-and-route/decimator_route.commit.json`. The
-committed P&R response still covers #559.
+full P&R response still covers #559. Item 11 on #588 instead cites the
+recovered power receipt: klt's DEF-to-GDS merge reproduces the current GDS
+byte for byte and its P&R power audit measures the actual PDN in that same DEF.
+The SDF is exported directly from the current extracted SPEF by the separate
+`sta_sdf_request.json` at `tt_025C_1v80`.
 
 The extraction-corner gap above is unchanged: nominal interconnect only.
 

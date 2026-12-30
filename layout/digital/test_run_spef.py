@@ -133,6 +133,7 @@ class CommittedEvidence(unittest.TestCase):
         self.assertEqual((row["setup_delta_ns"], row["hold_delta_ns"], row["fmax_delta_mhz"],
                           row["power_delta_pct"], row["clock_latency_ns"]),
                          (-0.5, 0.05, -10.0, 10.0, 0.7))
+        self.assertEqual(row["fmax_loss_pct"], 10.0)
 
 
 class ExtractGates(unittest.TestCase):
@@ -289,8 +290,8 @@ class Prose(unittest.TestCase):
         self.quoted(f"{min(r['hold_delta_ns'] for r in rows):.4f}–{max(r['hold_delta_ns'] for r in rows):.4f} ns")
         latencies = [r["clock_latency_ns"] for r in rows]
         self.quoted(f"{min(latencies):.3f}–{max(latencies):.3f} ns")
-        fmax_drop = [-100 * r["fmax_delta_mhz"] / r["fmax_mhz"] for r in rows]
-        self.quoted(f"{min(fmax_drop):.1f}–{max(fmax_drop):.1f} %")
+        fmax_drop = [r["fmax_loss_pct"] for r in rows]
+        self.quoted(f"{min(fmax_drop):.2f}–{max(fmax_drop):.2f} %")
         margin = min(r["fmax_mhz"] for r in rows) / 5.12
         self.assertEqual(round(margin, 1), 5.2)
         self.quoted(f"{margin:.1f}x frequency margin")
@@ -348,6 +349,8 @@ class CharacterizationProse(unittest.TestCase):
                        f"{-max(r['setup_delta_ns'] for r in rows):.3f}-{-(min(r['setup_delta_ns'] for r in rows)):.3f} ns",
                        f"{min(r['hold_delta_ns'] for r in rows):.4f}-{max(r['hold_delta_ns'] for r in rows):.4f} ns"):
             self.assertTrue(quoted in text, quoted)
+        loss = [r["fmax_loss_pct"] for r in rows]
+        self.assertIn(f"{min(loss):.2f}-{max(loss):.2f} % of Fmax", text)
         annotation = sta["corners"][0]["spef_annotation"]
         self.assertTrue(f"{annotation['design_nets_annotated']} of {annotation['design_nets_total']} timed nets"
                         in text)

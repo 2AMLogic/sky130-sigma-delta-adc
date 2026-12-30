@@ -11,7 +11,7 @@ and wins over this file. Tracking issue: #3 (its hand-kept checklist is stale).
 ## Where it stands
 
 `klt signoff` (pinned klt 0.10.0) grades 22 rows, 11 items by two partitions:
-**14 met, 1 not applicable, 7 unmet.**
+**15 met, 1 not applicable, 6 unmet.**
 
 | T1 item | Analog (modulator) | Digital (decimator) |
 |---|---|---|
@@ -21,11 +21,11 @@ and wins over this file. Tracking issue: #3 (its hand-kept checklist is stale).
 | 4 LVS clean | met: `layout/analog/lvs-modulator.report.json` (#32) | met: `layout/digital/lvs-decimator.report.json` (#82) |
 | 5 Corner verification | unmet (`check_failed`): envelope fails row 11 (integrator swing, #148) | met at ten liberty corners (#132; parasitic-annotated in #35); 35 DR-002 points uncovered, #131 |
 | 6 Monte Carlo | unmet: #34 | not applicable, hash-bound statement (#134) |
-| 7 Post-layout | unmet: #35 | unmet (`no_evidence`): the SDF-annotated re-simulation (#162) covers the #559 netlist, so its citation is withdrawn until it is re-run (#588) |
+| 7 Post-layout | unmet: #35 | unmet (`no_evidence`): #588 SDF export is current; the passing gate-level report is pending (#588) |
 | 8 Characterization report | unmet (`check_failed`): rows still `partial`/`pending` in `measurements/characterization.md` | same envelope |
 | 9 Testbenches shipped | met | met |
 | 10 Repo hygiene | met | met |
-| 11 Power delivery | met: `layout/analog/erc-modulator.report.json` with the LVS report (#39) | unmet (`lvs_supply_unproven`): ERC and LVS are refreshed, but the P&R response covers the #559 route, so its citation is withdrawn until it is re-run (#588) |
+| 11 Power delivery | met: `layout/analog/erc-modulator.report.json` with the LVS report (#39) | met: #588 ERC, LVS, and recovered P&R power audit on the reproduced route (#333, #588) |
 
 Evidence on `main` that does not yet move a row:
 
@@ -69,8 +69,10 @@ Evidence on `main` that does not yet move a row:
 - **Decimator electrical rules** (#559, #588): the route carries a 0.5 ns max-transition
   constraint, derived from the measured tt-to-ss slew ratio. The parasitic-annotated STA
   of this route reports no max-transition or max-capacitance violation at the ten declared
-  corners. The power records are re-run on this route. The post-route SDF, P&R response and
-  SDF-annotated re-simulation still describe the #559 route
+  corners. The power records, standalone SDF export, and recovered P&R power
+  audit cover the #588 route. The complete SDF-annotated gate-level result is
+  pending; the full in-flow P&R response remains historical at #559. Boundary hold closure remains provisional under
+  DR-021 (#562)
   ([DR-020](spec/decisions/DR-020-decimator-electrical-rules.md), proposed).
 - **Item 8**: turns `met` only when rows 1 to 3, 5 and 11 to 14 of
   `measurements/characterization.md` leave `partial`/`pending` (#34, #35).

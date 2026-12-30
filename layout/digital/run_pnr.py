@@ -9,8 +9,9 @@ to the request.
 --check leaves the committed files alone and exits 3 if the fresh GDS differs from the
 committed one (raw bytes), else 0. The flow takes tens of minutes (detailed routing).
 A non-check run also commits the klt response envelope itself as
-pnr-decimator.response.json (issue #333): the power block item 11 cites, with the
-producing checkout's absolute paths rewritten to repo-relative. --check never writes
+pnr-decimator.response.json (issue #333), with the producing checkout's absolute
+paths rewritten to repo-relative. For an interrupted post-route stage,
+recover_pnr_power.py can recover item-11 power evidence from a hash-bound route. --check never writes
 the response (timing fields make it non-reproducible; the GDS is the byte-for-byte
 receipt).
 --resume asks klt to reuse validated stage checkpoints from an interrupted run.
@@ -29,6 +30,9 @@ RESPONSE = "pnr-decimator.response.json"
 
 def out_source(rep, key):
     """The fresh artifact path a report key names, or None when klt wrote none.
+
+    An absent or renamed key returns None so main fails with the missing
+    artifact diagnostic before publishing any output.
 
     `sdf_path` is the one nested oddity: `post_route_sdf` writes it inside the
     `spef_sta` block (klt #948/#1002), not at the top level the other three
