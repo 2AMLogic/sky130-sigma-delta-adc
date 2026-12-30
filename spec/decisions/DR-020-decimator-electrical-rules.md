@@ -126,9 +126,14 @@ boundary timing are pending. The committed SPEF and timing reports with SPEF
 describe #559.
 The same request on the #559 DEF and SPEF re-reads 11 and 1 at
 `ss_n40C_1v60`, every figure equal to the report that layout committed: the
-negative control. No in-flow sweep figure for the #588 route is quoted here: its post-route
-pass did not finish, and the committed `pnr-decimator.response.json` is still
-the #559 run's.
+negative control. A pinned re-run reproduced the #588 DEF, GDS and netlist
+byte for byte. Its
+[`pnr-decimator.route-sweep.json`](../../layout/digital/pnr-decimator.route-sweep.json)
+records zero slew and capacitance violations against the library limits at
+all sixteen P&R corners using the router's parasitic estimates. The counts
+come from `stage_entry.corners` in the route checkpoint
+`layout/digital/.klt/place-and-route/decimator_route.commit.json`. The
+committed P&R response still covers #559.
 
 The extraction-corner gap above is unchanged: nominal interconnect only.
 

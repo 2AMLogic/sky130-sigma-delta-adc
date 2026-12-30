@@ -41,10 +41,10 @@ Recorded choices (`pnr_request.json`):
 - **Clock**: `clk`, 195.3125 ns (fs = 5.12 MHz, spec row 5). Timing is graded by the STA below.
 
 Reproducibility: the committed layout is the #588 route (klt 0.10.0, same pinned PDK,
-OpenROAD `26Q3-1510-g6cb3f2b704` container, seed 1). It has no reproduction receipt: the
-#559 route's byte-for-byte second run, and the three runs behind the route before it
-(#342), are receipts for those layouts, not this one, and `run_pnr.py --check` was not
-run on this layout (it is a full re-run, see below). The `generator` in
+OpenROAD `26Q3-1510-g6cb3f2b704`, seed 1). A second run reproduced the GDS,
+DEF and as-built netlist byte for byte. `digital/pnr-decimator.route-sweep.json`
+records their hashes and the second run's sixteen-corner electrical sweep
+before SPEF. The post-route pass is pending. The `generator` in
 `design/attest/item2-digital-envelope.json` names
 the command that regenerates the GDS; it does not record that the command was run.
 The flow is not in CI; CI checks the envelope and the graded verdict.

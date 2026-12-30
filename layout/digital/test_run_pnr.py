@@ -29,6 +29,7 @@ What is pinned here:
   the advertised contract and the implementation cannot drift apart again.
 """
 import contextlib
+import hashlib
 import io
 import json
 import pathlib
@@ -60,6 +61,25 @@ COMMITTED = {
     "drc-decimator.report.json": None,       # provenance.pdk is null
     "pnr_request.json": None,                # the request, echoed: no provenance at all
 }
+
+
+class RouteSweep(unittest.TestCase):
+    def test_sweep_binds_to_the_current_route_and_checks_every_corner(self):
+        sweep = json.loads((HERE / "pnr-decimator.route-sweep.json").read_text())
+        self.assertEqual(sweep["pdk_sources_stamp"], STAMP)
+        self.assertEqual(sweep["klt_version"], (REPO / ".github/klt-version").read_text().strip())
+        for name in ("pnr_request.json", "decimator.def", "decimator.gds", "decimator_pnr.v"):
+            digest = hashlib.sha256((HERE / name).read_bytes()).hexdigest()
+            self.assertEqual(sweep["content_sha256"][name], digest)
+        self.assertEqual(len(sweep["corners"]), 16)
+        self.assertEqual(len({corner["name"] for corner in sweep["corners"]}), 16)
+        for corner in sweep["corners"]:
+            with self.subTest(corner=corner["name"]):
+                self.assertEqual(corner["timing_status"], "constrained")
+                self.assertEqual(corner["max_transition_violation_count_vs_library"], 0)
+                self.assertEqual(corner["max_capacitance_violation_count_vs_library"], 0)
+                self.assertGreaterEqual(corner["setup_slack_ns"], 0)
+                self.assertGreaterEqual(corner["hold_slack_ns"], 0)
 
 
 def report(stamp=STAMP, *, provenance=True, pdk=True, artifacts=("a.gds", "a.def", "a.v")):
