@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """OTA operating-point smoke runner (smoke check, not a performance claim). See README.md."""
-import argparse, json, pathlib, re, subprocess, sys, tempfile
+import argparse, hashlib, json, pathlib, re, subprocess, sys, tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
+from chop_fixture import BASE_OTA, CHOP_OTA, held_ota
 from settling_common import ngspice_version, require_pinned_pdk, sha256
 
 VCM = 0.9
@@ -22,14 +23,20 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pdk-root")
     ap.add_argument("--record", action="store_true", help="overwrite record.json")
+    ap.add_argument("--chop-state", choices=("straight", "crossed"), help="exercise the #533 first-stage OTA in phi2")
     a = ap.parse_args()
+    out = HERE / (f"probe-i533-{a.chop_state}.json" if a.chop_state else "record.json")
+    if a.chop_state and a.record and out.exists():
+        ap.error(f"candidate record already exists: {out}")
     pin = json.load(open(REPO / "sim/pdk.json"))
     root, stamp = require_pinned_pdk(pin, a.pdk_root)
     ng = root / "libs.tech/ngspice"
     lib = ng / "sky130.lib.spice"
-    netlist = REPO / "design/ota/ota_fd.spice"
-    deck = ((HERE / "ota_fd_op.cir").read_text()
-            .replace("{{PDK_LIB}}", f'"{lib}"').replace("{{NETLIST}}", f'"{netlist}"'))
+    netlist = REPO / (CHOP_OTA if a.chop_state else BASE_OTA)
+    template = (HERE / "ota_fd_op.cir").read_text()
+    if a.chop_state:
+        template = held_ota(template, a.chop_state).replace(".endc", "print v(xota.pos) v(xota.neg)\n.endc")
+    deck = template.replace("{{PDK_LIB}}", f'"{lib}"').replace("{{NETLIST}}", f'"{netlist}"')
     with tempfile.TemporaryDirectory() as td:
         d = pathlib.Path(td) / "deck.cir"
         d.write_text(deck)
@@ -55,6 +62,13 @@ def main():
         "all_23_transistors_saturated": all(m > 0 for m in margins.values()),
         "ivdda_within_sanity_band": IVDD_BAND[0] <= ivdd <= IVDD_BAND[1],
     }
+    if a.chop_state:
+        pos, neg = vals.get("v(xota.pos)"), vals.get("v(xota.neg)")
+        if pos is None or neg is None:
+            print("REFUSE: missing chopper voltage", file=sys.stderr)
+            return 1
+        sign = 1 if a.chop_state == "straight" else -1
+        checks["requested_chop_polarity"] = sign * (pos - neg) > 0.8 * 1.8
     ok = all(checks.values())
     ver = ngspice_version(log)
     rec = {
@@ -80,9 +94,15 @@ def main():
         "checks": checks,
         "pass": ok,
     }
+    if a.chop_state:
+        rec["conditions"]["chop_state"] = a.chop_state
+        rec["nodes_V"].update({"xota.pos": pos, "xota.neg": neg})
+        rec["deck_sha256"] = hashlib.sha256(template.encode()).hexdigest()
+        rec["fixture"] = "First-stage OTA in held phi2, saturation of the 23 continuously biased OTA devices"
     print(json.dumps({k: rec[k] for k in ("output_cm_V", "ivdda_uA", "checks", "pass")}, indent=2))
     if a.record:
-        (HERE / "record.json").write_text(json.dumps(rec, indent=2) + "\n")
+        with out.open("x" if a.chop_state else "w") as f:
+            f.write(json.dumps(rec, indent=2) + "\n")
     return 0 if ok else 1
 
 

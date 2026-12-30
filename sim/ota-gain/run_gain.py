@@ -10,6 +10,7 @@ import argparse, json, pathlib, sys, tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
+from chop_fixture import run_held_scalar
 from settling_common import (db, grid_complete, klt_version, measurements_present,  # noqa: E402
                              refuse_existing_output, require_pinned_stamp, run_klt, sha256, shas)
 
@@ -86,6 +87,7 @@ def summarize(rows):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pdk-root")
+    ap.add_argument("--chop-state", choices=("straight", "crossed"), help="use the held first-stage chopper")
     ap.add_argument("--probe", action="store_true", help="one tt/27C/1.8V corner, local, no record")
     ap.add_argument("--record", action="store_true",
                     help="write record.json (refuses to overwrite: records are append-only)")
@@ -102,6 +104,8 @@ def main():
                          "Sharding is a submission choice: it does not change the "
                          "request file or its sha256.")
     a = ap.parse_args()
+    if a.chop_state:
+        return run_held_scalar(HERE, a, "record.json", "dc_gain_db", derive)
     pin = json.load(open(REPO / "sim/pdk.json"))
     root, stamp = require_pinned_stamp(pin, a.pdk_root)
     out = HERE / a.record_name

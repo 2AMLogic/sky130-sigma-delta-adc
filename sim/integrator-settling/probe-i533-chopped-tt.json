@@ -1,0 +1,213 @@
+{
+  "fixture": "First-stage integrator_chop settling (issue #533), both switch orientations",
+  "result_kind": "simulated (ngspice, transistor-level integrator_chop including OTA and divider)",
+  "conditions": {
+    "ibias_uA": 5,
+    "vcm_V": 0.9,
+    "vrefp_V": 1.5,
+    "vrefn_V": 0.3,
+    "vin_diff_V": 0.6,
+    "dn": 1,
+    "phase_ns": 97.66,
+    "sample_after_phi2_midedge_ns": 97.66,
+    "reset": "bench-only ideal 1 ohm switches across Ci until 31 ns (cell has none)",
+    "clocks": "behavioural rail-to-rail on Vdda, 200 ps edges, no non-overlap generator",
+    "loads_per_side": {
+      "chop_pos": "0.1 pF",
+      "chop_neg": "0.1 pF"
+    },
+    "corner_set": "nominal probe only, tt/1.800V/27C",
+    "polarity_gate": "commanded TG control differential >= 0.8 V/V throughout phi2"
+  },
+  "pass_criterion": "err_phase <= 1e-4 (residual error at 97.66 ns after the phi2 edge, relative to the settled differential step) at every corner, plus the two reference-validity gates",
+  "pdk_sources_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "pdk_pin": {
+    "file": "sim/pdk.json",
+    "open_pdks_revision": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+  },
+  "klt": "0.10.0",
+  "integrator_netlist_sha256": "7b1bb88e0a9a3dc5a46f5acc4d3216c3340b86a37a3159789a099bf7c2043b3c",
+  "variants": {
+    "chop_pos": {
+      "summary": {
+        "corner_count": 1,
+        "pass": 1,
+        "fail": 0,
+        "worst_err_phase": [
+          4.563017e-05,
+          "tt/1.800V/27C"
+        ],
+        "err_phase_misses": []
+      },
+      "corners": {
+        "tt/1.800V/27C": {
+          "status": "pass",
+          "vod_pre": 5.626111e-11,
+          "vod_end": 0.896816,
+          "step_dv": 0.896816,
+          "vod_phase": 0.8967751,
+          "err_phase": 4.563017e-05,
+          "t_1e4": 5.971825e-08,
+          "t_1e3": 4.731825e-08,
+          "t_1e2": 3.871825e-08,
+          "slope_pk": 569696100.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 2.190558e-06,
+          "step_err_vs_ideal": 0.003537782,
+          "chop_polarity": 0.9940514,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        }
+      },
+      "pass": true,
+      "ngspice": "47",
+      "engine_host": "local",
+      "remote": null,
+      "provenance": {
+        "klt_version": "0.10.0",
+        "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+        "klt_reinstall_spec": "klayout-tools==0.10.0",
+        "klayout_version": "0.30.14",
+        "pdk": {
+          "name": "sky130A",
+          "source": "--pdk-root flag",
+          "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+          "install": {
+            "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+            "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+            "via": "artifact-broker",
+            "synced": "2026-11-23T07:17:36Z"
+          },
+          "store_layout": "manager_family"
+        },
+        "deck": {
+          "name": "sky130.lib.spice",
+          "content_hash": "sha256:17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
+          "released": false
+        },
+        "input": {
+          "content_hash": "sha256:e45c2df5150d05fa52f7bd4464d93c705a96586fb2022c745acc7d65b8ec1aa5",
+          "role": "netlist"
+        }
+      },
+      "netlist_sha256": "e45c2df5150d05fa52f7bd4464d93c705a96586fb2022c745acc7d65b8ec1aa5",
+      "netlist_closure": [
+        {
+          "path": "sim/.integrator-settling-vtjvx5pf/integrator_settling_chop_pos.cir",
+          "scope": "repo",
+          "sha256": "e45c2df5150d05fa52f7bd4464d93c705a96586fb2022c745acc7d65b8ec1aa5"
+        },
+        {
+          "path": "design/integrator/integrator_chop.spice",
+          "scope": "repo",
+          "sha256": "7b1bb88e0a9a3dc5a46f5acc4d3216c3340b86a37a3159789a099bf7c2043b3c"
+        }
+      ],
+      "corner_identities": [
+        [
+          "tt/1.800V/27C",
+          "tt",
+          1.8,
+          27
+        ]
+      ],
+      "deck_sha256": "e45c2df5150d05fa52f7bd4464d93c705a96586fb2022c745acc7d65b8ec1aa5",
+      "integrator_netlist_sha256": "7b1bb88e0a9a3dc5a46f5acc4d3216c3340b86a37a3159789a099bf7c2043b3c",
+      "pdk_sources_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "grid_request_sha256": "b454871672f3da41dea37d06194af3aae3c8608af3c348185081f84e7440a487"
+    },
+    "chop_neg": {
+      "summary": {
+        "corner_count": 1,
+        "pass": 1,
+        "fail": 0,
+        "worst_err_phase": [
+          7.860411e-06,
+          "tt/1.800V/27C"
+        ],
+        "err_phase_misses": []
+      },
+      "corners": {
+        "tt/1.800V/27C": {
+          "status": "pass",
+          "vod_pre": -1.07437e-11,
+          "vod_end": 0.8967841,
+          "step_dv": 0.8967841,
+          "vod_phase": 0.896777,
+          "err_phase": 7.860411e-06,
+          "t_1e4": 5.663191e-08,
+          "t_1e3": 4.713191e-08,
+          "t_1e2": 3.863191e-08,
+          "slope_pk": 435789700.0,
+          "t_slew": 0.0,
+          "slew_frac": 0.0,
+          "end_ripple_rel": 4.034972e-07,
+          "step_err_vs_ideal": 0.00357324,
+          "chop_polarity": 0.993689,
+          "diagnostics": [
+            "dc_homotopy_recovery"
+          ]
+        }
+      },
+      "pass": true,
+      "ngspice": "47",
+      "engine_host": "local",
+      "remote": null,
+      "provenance": {
+        "klt_version": "0.10.0",
+        "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+        "klt_reinstall_spec": "klayout-tools==0.10.0",
+        "klayout_version": "0.30.14",
+        "pdk": {
+          "name": "sky130A",
+          "source": "--pdk-root flag",
+          "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+          "install": {
+            "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+            "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+            "via": "artifact-broker",
+            "synced": "2026-11-23T07:17:36Z"
+          },
+          "store_layout": "manager_family"
+        },
+        "deck": {
+          "name": "sky130.lib.spice",
+          "content_hash": "sha256:17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
+          "released": false
+        },
+        "input": {
+          "content_hash": "sha256:83685c8ec1d01e13183de4001adf67587aa7a0cb116c5ff10a59e70824604736",
+          "role": "netlist"
+        }
+      },
+      "netlist_sha256": "83685c8ec1d01e13183de4001adf67587aa7a0cb116c5ff10a59e70824604736",
+      "netlist_closure": [
+        {
+          "path": "sim/.integrator-settling-vtjvx5pf/integrator_settling_chop_neg.cir",
+          "scope": "repo",
+          "sha256": "83685c8ec1d01e13183de4001adf67587aa7a0cb116c5ff10a59e70824604736"
+        },
+        {
+          "path": "design/integrator/integrator_chop.spice",
+          "scope": "repo",
+          "sha256": "7b1bb88e0a9a3dc5a46f5acc4d3216c3340b86a37a3159789a099bf7c2043b3c"
+        }
+      ],
+      "corner_identities": [
+        [
+          "tt/1.800V/27C",
+          "tt",
+          1.8,
+          27
+        ]
+      ],
+      "deck_sha256": "83685c8ec1d01e13183de4001adf67587aa7a0cb116c5ff10a59e70824604736",
+      "integrator_netlist_sha256": "7b1bb88e0a9a3dc5a46f5acc4d3216c3340b86a37a3159789a099bf7c2043b3c",
+      "pdk_sources_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "grid_request_sha256": "cf62c18744c182cf29e3d3445758261b6b1843d1b03c8e64dd48887563f3fb0b"
+    }
+  },
+  "pass": true
+}

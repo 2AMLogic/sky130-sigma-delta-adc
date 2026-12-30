@@ -1,0 +1,196 @@
+{
+  "bench": "comparator-decision",
+  "variant": "trip",
+  "probe": true,
+  "monte_carlo": null,
+  "bias_uA": 10,
+  "reference_request_sha256": "6db08497124082cc132ed783a6c73743c1d266a87caf5723f6b1a5269fe8f74d",
+  "reference": {
+    "pdk": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+    "engine": "47",
+    "provenance": {
+      "klt_version": "0.10.0",
+      "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+      "klt_reinstall_spec": "klayout-tools==0.10.0",
+      "klayout_version": "0.30.14",
+      "pdk": {
+        "name": "sky130A",
+        "source": "--pdk-root flag",
+        "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "install": {
+          "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+          "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+          "via": "artifact-broker",
+          "synced": "2026-11-23T07:17:36Z"
+        },
+        "store_layout": "manager_family"
+      },
+      "deck": {
+        "name": "sky130.lib.spice",
+        "content_hash": "sha256:17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
+        "released": false
+      },
+      "input": {
+        "content_hash": "sha256:0fcc3c9dbfa720512633ec68e86c19ebe48d5f250ceb58cd7f8ea6c943891821",
+        "role": "netlist"
+      }
+    },
+    "netlist_closure": [
+      {
+        "path": "sim/.clocked-comparison-rdkqm2cg/comparator_decision_trip.cir",
+        "scope": "repo",
+        "sha256": "0fcc3c9dbfa720512633ec68e86c19ebe48d5f250ceb58cd7f8ea6c943891821"
+      },
+      {
+        "path": "design/ota/ota_fd.spice",
+        "scope": "repo",
+        "sha256": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977"
+      },
+      {
+        "path": "design/modulator/comparator/comparator.spice",
+        "scope": "repo",
+        "sha256": "cb1cfac0f055297827874c930c8dac10a332073c96a6b8e5e2ee880180c1c89e"
+      },
+      {
+        "path": "design/modulator/modulator.spice",
+        "scope": "repo",
+        "sha256": "d07a9014880a3368db1e3cec71579465530a37891d6b74f8905b121683e8b8f2"
+      }
+    ],
+    "model_netlists": {
+      "design/modulator/modulator.spice": "d07a9014880a3368db1e3cec71579465530a37891d6b74f8905b121683e8b8f2",
+      "design/ota/ota_fd.spice": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977",
+      "design/modulator/comparator/comparator.spice": "cb1cfac0f055297827874c930c8dac10a332073c96a6b8e5e2ee880180c1c89e"
+    },
+    "deck_sha256": "0fcc3c9dbfa720512633ec68e86c19ebe48d5f250ceb58cd7f8ea6c943891821",
+    "parent_request_sha256": "6db08497124082cc132ed783a6c73743c1d266a87caf5723f6b1a5269fe8f74d",
+    "executed_request_sha256": "9549ed160aa067ca01fcb05aae8e65e79d0ee8a5c3c18cb9e5cf043638e3f5d6",
+    "native_status": "pass",
+    "corners": {
+      "tt/1.800V/27C": {
+        "status": "pass",
+        "flip_up": 1.0,
+        "flip_dn": 1.0,
+        "tflip_up": 1.574868261334e-06,
+        "tflip_dn": 3.723440487631e-06,
+        "k_up": 8.0,
+        "k_dn": 19.0,
+        "t_up": 1.5726e-06,
+        "t_dn": 3.7210375e-06,
+        "v_trip_up": 0.0003359956251131,
+        "v_prev_up": -0.000168121407059,
+        "step_up": 0.0005041170321723,
+        "tphi1_up": 1.573500185623e-06,
+        "tdec_up": 1.368075710505e-09,
+        "v_trip_dn": -0.000126955045777,
+        "v_prev_dn": 0.0003625657997571,
+        "step_dn": -0.000489520845534,
+        "tphi1_dn": 3.721937684553e-06,
+        "tdec_dn": 1.502803077235e-09,
+        "span_up": 0.004025361316666,
+        "span_dn": -0.00440688009391,
+        "vos_V": -0.000104520289668,
+        "hyst_V": 0.0004629506708902,
+        "phi1_width": 9.762614121554e-08,
+        "diagnostics": [
+          "singular_matrix",
+          "nonconvergence"
+        ]
+      }
+    }
+  },
+  "candidate": {
+    "pdk": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+    "engine": "47",
+    "provenance": {
+      "klt_version": "0.10.0",
+      "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+      "klt_reinstall_spec": "klayout-tools==0.10.0",
+      "klayout_version": "0.30.14",
+      "pdk": {
+        "name": "sky130A",
+        "source": "--pdk-root flag",
+        "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "install": {
+          "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+          "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+          "via": "artifact-broker",
+          "synced": "2026-11-23T07:17:36Z"
+        },
+        "store_layout": "manager_family"
+      },
+      "deck": {
+        "name": "sky130.lib.spice",
+        "content_hash": "sha256:17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
+        "released": false
+      },
+      "input": {
+        "content_hash": "sha256:63b1dfc8edbf917ce40d68c117cc42e039148db429ee573c619a3ab8c0ce1daa",
+        "role": "netlist"
+      }
+    },
+    "netlist_closure": [
+      {
+        "path": "sim/.clocked-comparison-hl1o_l7q/comparator_decision_trip.cir",
+        "scope": "repo",
+        "sha256": "63b1dfc8edbf917ce40d68c117cc42e039148db429ee573c619a3ab8c0ce1daa"
+      },
+      {
+        "path": "design/ota/ota_fd.spice",
+        "scope": "repo",
+        "sha256": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977"
+      },
+      {
+        "path": "design/modulator/comparator/comparator.spice",
+        "scope": "repo",
+        "sha256": "cb1cfac0f055297827874c930c8dac10a332073c96a6b8e5e2ee880180c1c89e"
+      },
+      {
+        "path": "design/modulator/modulator_chop.spice",
+        "scope": "repo",
+        "sha256": "e178947de5bfd1ae91866350f9c9d002734a20345f92c7202c2887af0c8f7697"
+      }
+    ],
+    "model_netlists": {
+      "design/modulator/modulator_chop.spice": "e178947de5bfd1ae91866350f9c9d002734a20345f92c7202c2887af0c8f7697",
+      "design/ota/ota_fd.spice": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977",
+      "design/modulator/comparator/comparator.spice": "cb1cfac0f055297827874c930c8dac10a332073c96a6b8e5e2ee880180c1c89e"
+    },
+    "deck_sha256": "63b1dfc8edbf917ce40d68c117cc42e039148db429ee573c619a3ab8c0ce1daa",
+    "parent_request_sha256": "6db08497124082cc132ed783a6c73743c1d266a87caf5723f6b1a5269fe8f74d",
+    "executed_request_sha256": "9549ed160aa067ca01fcb05aae8e65e79d0ee8a5c3c18cb9e5cf043638e3f5d6",
+    "native_status": "pass",
+    "corners": {
+      "tt/1.800V/27C": {
+        "status": "pass",
+        "flip_up": 1.0,
+        "flip_dn": 1.0,
+        "tflip_up": 1.574885947095e-06,
+        "tflip_dn": 3.723317084702e-06,
+        "k_up": 8.0,
+        "k_dn": 19.0,
+        "t_up": 1.5726e-06,
+        "t_dn": 3.7210375e-06,
+        "v_trip_up": 0.0002425235874356,
+        "v_prev_up": -0.000249611615646,
+        "step_up": 0.0004921352030811,
+        "tphi1_up": 1.573500718654e-06,
+        "tdec_up": 1.385228441286e-09,
+        "v_trip_dn": -0.000352927561756,
+        "v_prev_dn": 0.00014822637697,
+        "step_dn": -0.000501153938726,
+        "tphi1_dn": 3.721938259192e-06,
+        "tdec_dn": 1.378825510188e-09,
+        "span_up": 0.003930999321688,
+        "span_dn": -0.00451367948156,
+        "vos_V": 5.520198716003e-05,
+        "hyst_V": 0.0005954511491913,
+        "phi1_width": 9.763229564303e-08,
+        "diagnostics": [
+          "singular_matrix",
+          "nonconvergence"
+        ]
+      }
+    }
+  }
+}

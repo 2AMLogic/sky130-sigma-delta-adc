@@ -18,11 +18,13 @@ import math
 import pathlib
 import sys
 import tempfile
+from types import SimpleNamespace
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
 import settling_common as sc  # noqa: E402
+from chop_fixture import CHOP_MODULATOR, chopped_modulator  # noqa: E402
 from settling_common import klt_version, require_pinned_stamp, run_klt, sha256  # noqa: E402
 
 sys.path.insert(0, str(HERE))
@@ -67,14 +69,18 @@ NETLISTS = {
 }
 
 
+def netlists():
+    return {**NETLISTS, "modulator_netlist_sha256": getattr(B, "MODULATOR", NETLISTS["modulator_netlist_sha256"])}
+
+
 def shas():
     """What a result is bound to: request, deck and the included netlists."""
     return {**sc.shas(HERE / B.REQUEST, HERE / B.DECK),
-            **{k: sha256(REPO / v) for k, v in NETLISTS.items()}}
+            **{k: sha256(REPO / v) for k, v in netlists().items()}}
 
 
 def identity_problems(rep, pin, submitted):
-    return sc.report_identity_problems(rep, {v: submitted[k] for k, v in NETLISTS.items()},
+    return sc.report_identity_problems(rep, {v: submitted[k] for k, v in netlists().items()},
                                        pin, deck_sha256=submitted["deck_sha256"])
 
 
@@ -196,6 +202,29 @@ def power_routes_agree(corners, window_s, tol=POWER_ROUTE_TOL):
 
 
 # ------------------------------------------------------------- extraction --
+def chop_transitions(measurements):
+    """Require one polarity enable in every recorded phi1 interval, alternating."""
+    def rises(name):
+        result = measurements.get(name, {}).get("crossings") or {}
+        return [] if result.get("truncated") else result.get("times") or []
+
+    clock = rises("phi1_edges")
+    pos, neg = rises("chop_pos_edges"), rises("chop_neg_edges")
+    events = sorted([(t, "pos") for t in pos] + [(t, "neg") for t in neg])
+    valid = len(clock) == len(events) == B.N_REC and len(pos) == len(neg) == B.N_REC // 2
+    delays = []
+    if valid:
+        end = clock[1:] + [clock[-1] + B.TPER]
+        for i, ((t, phase), start, stop) in enumerate(zip(events, clock, end)):
+            if not start <= t < stop or (i and phase == events[i-1][1]):
+                valid = False
+                break
+            delays.append(t - start)
+    return {"positive_rises": len(pos), "negative_rises": len(neg),
+            "alternates_each_clock": valid,
+            "delay_after_phi1_rise_s": [min(delays), max(delays)] if valid else None}
+
+
 def extract(rep, rec_clocks=None):
     """(summary corners, per-clock samples) from a klt sim report."""
     rec_clocks = mk.REC_CLOCKS if rec_clocks is None else rec_clocks
@@ -219,6 +248,8 @@ def extract(rep, rec_clocks=None):
         entry["bs_edge_times_s"] = bs_times.get("times")
         entry["bs_edge_kinds"] = bs_times.get("edges")
         entry["bs_edges_truncated"] = bs_times.get("truncated")
+        if getattr(B, "MODULATOR", None) == CHOP_MODULATOR:
+            entry["chop_clock"] = chop_transitions(m)
         corners[cid] = entry
         samples[cid] = per_clock(m, cid, c, rec_clocks)
     return corners, samples
@@ -541,6 +572,10 @@ def record_gates(corners, samples, measurements, window_s):
             print(f"REFUSE: {cid}: samples do not belong to this corner or record length",
                   file=sys.stderr)
             return False
+    if getattr(B, "MODULATOR", None) == CHOP_MODULATOR:
+        if not all(c.get("chop_clock", {}).get("alternates_each_clock") for c in corners.values()):
+            print("REFUSE: first-stage chopper did not alternate once per recorded clock", file=sys.stderr)
+            return False
     return (limits_match(measurements, source="report")
             and scalars_present(corners) and grades_match(corners)
             and samples_present(samples, n_rec=B.N_REC)
@@ -589,6 +624,8 @@ def run_nominal(pin, pdk_root, submitted, out=None, sdir=None):
     except ValueError as e:
         print(f"REFUSE: {e}", file=sys.stderr)
         return 1
+    if timeout := getattr(B, "PROBE_TIMEOUT_S", None):
+        request["options"]["timeout_s"] = timeout
     if not limits_match(request["measurements"], source="nominal request"):
         return 1
     probe_text = json.dumps(request)
@@ -663,6 +700,9 @@ def main():
     global B
     ap = argparse.ArgumentParser()
     ap.add_argument("--pdk-root")
+    ap.add_argument("--probe-timeout-s", type=int, help="wall-clock allowance for a local candidate probe")
+    ap.add_argument("--chopped-int1", action="store_true",
+                    help="run the #533 assembled first-stage candidate, at 10 uA shared bias")
     ap.add_argument("--probe", action="store_true",
                     help="one tt/27C/1.8V corner, run locally; add --long --record to save it")
     ap.add_argument("--long", action="store_true",
@@ -681,18 +721,62 @@ def main():
                     help="record file name override (default: the bench's "
                          "own -- record.json, or record-long.json with --long)")
     ap.add_argument("--ibias-total-ua", type=int, choices=(mk.IBIAS_UA, mk.IBIAS_NEW_UA),
-                    default=mk.IBIAS_UA,
+                    default=None,
                     help="shared bias current; %d (DR-005 corrigendum 02) requires --long "
                          "and uses its own request, samples and record" % mk.IBIAS_NEW_UA)
     a = ap.parse_args()
+    if a.probe_timeout_s is not None and not (a.chopped_int1 and a.probe and a.probe_timeout_s > 0):
+        ap.error("--probe-timeout-s needs a local --chopped-int1 --probe and a positive duration")
+    if a.chopped_int1 and a.ibias_total_ua not in (None, mk.IBIAS_NEW_UA):
+        ap.error("--chopped-int1 uses the 10 uA shared operating point")
+    if a.ibias_total_ua is None:
+        a.ibias_total_ua = mk.IBIAS_NEW_UA if a.chopped_int1 else mk.IBIAS_UA
     B = mk.LONG if a.long else mk
-    if a.ibias_total_ua != mk.IBIAS_UA:
+    if not a.chopped_int1 and a.ibias_total_ua != mk.IBIAS_UA:
         if not a.long:
             ap.error("--ibias-total-ua other than %d requires --long" % mk.IBIAS_UA)
         B = mk.LONG_IB10
-    if a.probe and a.record and not a.long:
-        ap.error("--probe --record requires --long")
+    if a.probe and a.record and not (a.long or a.chopped_int1):
+        ap.error("--probe --record requires --long or --chopped-int1")
 
+    if a.chopped_int1:
+        # Put generated inputs beside the ordinary bench for the same relative
+        # design includes. Concurrent probes have separate files and identities.
+        with tempfile.TemporaryDirectory(dir=HERE.parent, prefix=".modulator-tran-") as tmp:
+            B = chopped_bench(pathlib.Path(tmp), a.long)
+            B.PROBE_TIMEOUT_S = a.probe_timeout_s
+            return run(a)
+    return run(a)
+
+
+def chopped_bench(directory, long):
+    bench = mk.LONG_IB10 if long else mk
+    config = {key: getattr(bench, key) for key in vars(mk.LONG)}
+    label = "long" if long else "short"
+    tag = f"{label}-chopped-ib10u"
+    deck = chopped_modulator(mk.build_deck(long=long, ibias_ua=mk.IBIAS_NEW_UA))
+    original = NETLISTS["modulator_netlist_sha256"]
+    deck_path = directory / f"modulator_tran_{tag}.cir"
+    deck_path.write_text(deck)
+    request = json.loads((HERE / bench.REQUEST).read_text())
+    request["netlist"] = deck_path.name
+    start, _, stop, _ = mk.window(bench.N_REC)
+    for phase in ("pos", "neg"):
+        node = f"v(xmod.xi1.xota.{phase})"
+        request["options"]["save_vectors"].append(node)
+        request["measurements"].append(mk.crossings(f"chop_{phase}_edges", f"{node}-0.5*v(vdda)", "rise",
+                                                    t_rec_from=start, t_rec1=stop))
+    request_path = directory / f"request_{tag}.json"
+    request_path.write_text(json.dumps(request, indent=2) + "\n")
+    config.update(DECK=deck_path, REQUEST=request_path, TAG=f"anchors-{tag}",
+                  RECORD_NAME=f"record-{tag}.json", SAMPLES_DIR=f"samples-{tag}",
+                  MODULATOR=CHOP_MODULATOR, IBIAS_UA=mk.IBIAS_NEW_UA,
+                  RECORD_FIXTURE=f"{bench.RECORD_FIXTURE.replace(original, CHOP_MODULATOR)} "
+                                 "First-stage chopper candidate (#533), 10 uA shared.")
+    return SimpleNamespace(**config)
+
+
+def run(a):
     pin = json.loads((REPO / "sim/pdk.json").read_text())
     root, stamp = require_pinned_stamp(pin, a.pdk_root)
     submitted = shas()

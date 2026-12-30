@@ -1,0 +1,303 @@
+{
+  "quantity": "held phi2 noise across Ci, before aperture sampling",
+  "state": "crossed",
+  "stage": 1,
+  "shared_bias_uA": 10,
+  "pdk": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "corner_set": "nominal only",
+  "provenance": {
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.14",
+    "pdk": {
+      "name": "sky130A",
+      "source": "--pdk-root flag",
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "install": {
+        "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+        "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "via": "artifact-broker",
+        "synced": "2026-11-23T07:17:36Z"
+      },
+      "store_layout": "manager_family"
+    },
+    "deck": {
+      "name": "sky130.lib.spice",
+      "content_hash": "sha256:17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
+      "released": false
+    },
+    "input": {
+      "content_hash": "sha256:5f4dac70bce951b632ecbea648b8797a7014be033d14f4c77e2ebb2efd10eca4",
+      "role": "netlist"
+    }
+  },
+  "engine": "47",
+  "netlists": {
+    "design/modulator/modulator_chop.spice": "e178947de5bfd1ae91866350f9c9d002734a20345f92c7202c2887af0c8f7697",
+    "design/ota/ota_fd.spice": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977",
+    "design/modulator/comparator/comparator.spice": "cb1cfac0f055297827874c930c8dac10a332073c96a6b8e5e2ee880180c1c89e"
+  },
+  "deck_sha256": "5f4dac70bce951b632ecbea648b8797a7014be033d14f4c77e2ebb2efd10eca4",
+  "grid_request_sha256": "e6b03642c22c979945569b5b1352570ee9392daeb2d3831061e971f82d80f9b0",
+  "executed_request_sha256": "8193e635a9807b57086df75819cd457d28e984802b610a9c81f369b1584869d4",
+  "baseline_sha256": "45836ccf31698313398a5eaf2214b44ed5bf34b9e5ca284d0ffab3bc534226e6",
+  "corners": {
+    "tt/1.800V/27C": {
+      "held_Ci_V2": {
+        "fl_grade": 1.5116577629665899e-09,
+        "fl_fold": 2.307987289634669e-09,
+        "th_bb": 4.8393949985987634e-12,
+        "th_fold": 1.6364905314562064e-08,
+        "nz_tot": 2.2934457157417095e-08
+      },
+      "baseline_Ci_V2": {
+        "fl_grade": 2.7974926539942137e-09,
+        "fl_fold": 4.08700105813345e-09,
+        "th_bb": 5.939685984942387e-12,
+        "th_fold": 1.6943369604516347e-08,
+        "nz_tot": 2.8623730089104894e-08
+      },
+      "change_dB": {
+        "fl_grade": -2.673154760979788,
+        "fl_fold": -2.4817133737338586,
+        "th_bb": -0.8897241430375752,
+        "th_fold": -0.15086287817395214,
+        "nz_tot": -0.9623776286812433
+      },
+      "leaves": {
+        "fl_grade": {
+          "listed_V2": 1.5116577629665895e-09,
+          "by_group_V2": {
+            "ota1": 1.5116577629662189e-09,
+            "ota2": 3.705374064087812e-22,
+            "int1_switches": 1.3011580796230505e-30,
+            "other": 2.4689296663111317e-31,
+            "clkgen": 3.1901741850005696e-36
+          },
+          "shared_bias_leaves_V2": {
+            "m.xmod.xi1.xota.xmb1.msky130_fd_pr__nfet_01v8.1overf": 3.7053740640878095e-22,
+            "m.xmod.xi2.xota.xmb1.msky130_fd_pr__nfet_01v8.1overf": 3.7053740640878095e-22
+          },
+          "smallest_listed_leaf_V2": 6.5500816384044e-45,
+          "leaf_count": 120,
+          "loudest": [
+            {
+              "name": "m.xmod.xi1.xota.xmn2.msky130_fd_pr__nfet_01v8.1overf",
+              "var_V2": 4.1134719692151114e-10,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmn1.msky130_fd_pr__nfet_01v8.1overf",
+              "var_V2": 4.113471901961543e-10,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xm1.msky130_fd_pr__nfet_01v8.1overf",
+              "var_V2": 2.9995483416180927e-10,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xm2.msky130_fd_pr__nfet_01v8.1overf",
+              "var_V2": 2.9995476890487194e-10,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmp2.msky130_fd_pr__pfet_01v8.1overf",
+              "var_V2": 4.3633191907511666e-11,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmp1.msky130_fd_pr__pfet_01v8.1overf",
+              "var_V2": 4.363318683398627e-11,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmnc2.msky130_fd_pr__nfet_01v8.1overf",
+              "var_V2": 7.937518009067259e-13,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmnc1.msky130_fd_pr__nfet_01v8.1overf",
+              "var_V2": 7.93751788006092e-13,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmpc1.msky130_fd_pr__pfet_01v8.1overf",
+              "var_V2": 9.994483804791584e-14,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmpc2.msky130_fd_pr__pfet_01v8.1overf",
+              "var_V2": 9.99447139964637e-14,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmcs.msky130_fd_pr__nfet_01v8.1overf",
+              "var_V2": 3.834119059988386e-19,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmcr.msky130_fd_pr__nfet_01v8.1overf",
+              "var_V2": 3.8298786909215183e-19,
+              "mechanism": "flicker"
+            }
+          ]
+        },
+        "fl_fold": {
+          "listed_V2": 2.3079872896346688e-09,
+          "by_group_V2": {
+            "ota1": 2.3079872896277536e-09,
+            "int1_switches": 6.6822391382497165e-21,
+            "other": 2.3047289798245125e-22,
+            "ota2": 1.9884862653341233e-24,
+            "int2_switches": 4.708106836577119e-25,
+            "comparator": 3.5211210271594258e-28,
+            "clkgen": 5.9131903907615776e-37
+          },
+          "shared_bias_leaves_V2": {
+            "m.xmod.xi1.xota.xmb1.msky130_fd_pr__nfet_01v8.1overf": 5.646744233074008e-27,
+            "m.xmod.xi2.xota.xmb1.msky130_fd_pr__nfet_01v8.1overf": 5.646744233074008e-27
+          },
+          "smallest_listed_leaf_V2": 3.1333873893504597e-41,
+          "leaf_count": 120,
+          "loudest": [
+            {
+              "name": "m.xmod.xi1.xota.xmn2.msky130_fd_pr__nfet_01v8.1overf",
+              "var_V2": 6.607404862259516e-10,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmn1.msky130_fd_pr__nfet_01v8.1overf",
+              "var_V2": 6.607404858708226e-10,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xm2.msky130_fd_pr__nfet_01v8.1overf",
+              "var_V2": 4.784864157734444e-10,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xm1.msky130_fd_pr__nfet_01v8.1overf",
+              "var_V2": 4.784864148517729e-10,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmp2.msky130_fd_pr__pfet_01v8.1overf",
+              "var_V2": 1.2035015898779257e-11,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmp1.msky130_fd_pr__pfet_01v8.1overf",
+              "var_V2": 1.2035015896845986e-11,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmnc1.msky130_fd_pr__nfet_01v8.1overf",
+              "var_V2": 2.6376467469501684e-12,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmnc2.msky130_fd_pr__nfet_01v8.1overf",
+              "var_V2": 2.637646652522827e-12,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmpc1.msky130_fd_pr__pfet_01v8.1overf",
+              "var_V2": 9.408085660990791e-14,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmpc2.msky130_fd_pr__pfet_01v8.1overf",
+              "var_V2": 9.40808540542941e-14,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xmrb_n_n.msky130_fd_pr__nfet_01v8.1overf",
+              "var_V2": 2.5394856672167722e-21,
+              "mechanism": "flicker"
+            },
+            {
+              "name": "m.xmod.xi1.xmra_p_n.msky130_fd_pr__nfet_01v8.1overf",
+              "var_V2": 2.5382589526379248e-21,
+              "mechanism": "flicker"
+            }
+          ]
+        },
+        "th_fold": {
+          "listed_V2": 1.6364654244921122e-08,
+          "by_group_V2": {
+            "ota1": 1.5728127054417136e-08,
+            "int1_switches": 6.364970985507963e-10,
+            "int2_switches": 3.0091953190393034e-14
+          },
+          "shared_bias_leaves_V2": {},
+          "smallest_listed_leaf_V2": 3.991022156985398e-15,
+          "leaf_count": 160,
+          "loudest": [
+            {
+              "name": "m.xmod.xi1.xota.xm2.msky130_fd_pr__nfet_01v8.id",
+              "var_V2": 2.84493895553322e-09,
+              "mechanism": "thermal"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xm1.msky130_fd_pr__nfet_01v8.id",
+              "var_V2": 2.8449389181247506e-09,
+              "mechanism": "thermal"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmn1.msky130_fd_pr__nfet_01v8.id",
+              "var_V2": 2.396833158359335e-09,
+              "mechanism": "thermal"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmn2.msky130_fd_pr__nfet_01v8.id",
+              "var_V2": 2.396833151847754e-09,
+              "mechanism": "thermal"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmp1.msky130_fd_pr__pfet_01v8.id",
+              "var_V2": 1.8724339871256947e-09,
+              "mechanism": "thermal"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmp2.msky130_fd_pr__pfet_01v8.id",
+              "var_V2": 1.8724339824093127e-09,
+              "mechanism": "thermal"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xi3n.msky130_fd_pr__nfet_01v8_lvt.id",
+              "var_V2": 4.061375725486605e-10,
+              "mechanism": "thermal"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xi2n.msky130_fd_pr__nfet_01v8_lvt.id",
+              "var_V2": 4.0613746288617e-10,
+              "mechanism": "thermal"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xi3p.msky130_fd_pr__pfet_01v8_lvt.id",
+              "var_V2": 1.5927280764995573e-10,
+              "mechanism": "thermal"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xi2p.msky130_fd_pr__pfet_01v8_lvt.id",
+              "var_V2": 1.5927276465431504e-10,
+              "mechanism": "thermal"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmpc1.msky130_fd_pr__pfet_01v8.id",
+              "var_V2": 1.1038811121861335e-10,
+              "mechanism": "thermal"
+            },
+            {
+              "name": "m.xmod.xi1.xota.xmpc2.msky130_fd_pr__pfet_01v8.id",
+              "var_V2": 1.1038809574272171e-10,
+              "mechanism": "thermal"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

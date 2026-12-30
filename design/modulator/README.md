@@ -72,3 +72,13 @@ standalone netlist never reaches any deck that includes this file.
 that the hierarchy loads with no unresolved subcircuit, that the phases do not
 overlap at `tt`, and that `bs` toggles. It is not an SNDR, settling or noise
 result.
+
+### Candidate with first-stage chopping
+
+Select `modulator_chop` for the #533 experiment. Include
+`modulator_chop.spice`, `../ota/ota_fd.spice` and `comparator/comparator.spice`.
+The candidate exposes the production modulator pin order. Its compiled
+hierarchy contains `integrator_chop`, `ota_chop` and `chop_clock` at stage
+one, plus the original `integrator` used at stage two. The clocked and
+held-noise fixtures bind these files by SHA-256.
+[Design decision](../../spec/decisions/DR-022-first-integrator-chopper.md)

@@ -1,0 +1,113 @@
+{
+  "bench": "integrator-ci",
+  "variant": "pre_v0",
+  "probe": true,
+  "monte_carlo": null,
+  "bias_uA": 5,
+  "reference_request_sha256": "7e8031f32dc6d0189f9ed25cbbdd1ad3bf2a112c6bd26be5685f6e65539dfb7c",
+  "archived_control": {
+    "pdk": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+    "engine": "47",
+    "provenance": {
+      "klt_version": "0.10.0",
+      "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+      "klt_reinstall_spec": "klayout-tools==0.10.0",
+      "klayout_version": "0.30.14",
+      "pdk": {
+        "name": "sky130A",
+        "source": "--pdk-root flag",
+        "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "install": {
+          "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+          "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+          "via": "artifact-broker",
+          "synced": "2026-11-23T07:17:36Z"
+        },
+        "store_layout": "manager_family"
+      },
+      "deck": {
+        "name": "sky130.lib.spice",
+        "content_hash": "sha256:17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
+        "released": false
+      },
+      "input": {
+        "content_hash": "sha256:9f071b13cfe5d3239d0441df0fa719c9d60720984c66864ce0498b5a83cee5a8",
+        "role": "netlist"
+      }
+    },
+    "netlist_closure": [
+      {
+        "path": "sim/.clocked-comparison-qnj2323d/integrator_ci_pre_v0.cir",
+        "scope": "repo",
+        "sha256": "9f071b13cfe5d3239d0441df0fa719c9d60720984c66864ce0498b5a83cee5a8"
+      },
+      {
+        "path": "design/ota/ota_fd.spice",
+        "scope": "repo",
+        "sha256": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977"
+      },
+      {
+        "path": "sim/.clocked-comparison-qnj2323d/integrator_pre_i92.spice",
+        "scope": "repo",
+        "sha256": "7ac9c5959359c592977e14242467019ba50d27ace7f4f776f202635bcc2d50c8"
+      }
+    ],
+    "model_netlists": {
+      "design/ota/ota_fd.spice": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977"
+    },
+    "deck_sha256": "9f071b13cfe5d3239d0441df0fa719c9d60720984c66864ce0498b5a83cee5a8",
+    "parent_request_sha256": "7e8031f32dc6d0189f9ed25cbbdd1ad3bf2a112c6bd26be5685f6e65539dfb7c",
+    "executed_request_sha256": "2c6a46d19fb630a45f15ac3331d600e3bc3c69b8be78fe74252359d4d2754f2b",
+    "native_status": "pass",
+    "corners": {
+      "tt/1.800V/27C": {
+        "status": "pass",
+        "w_rst": 0.006321612,
+        "vod_rst": 1.343461e-11,
+        "voc_rst": 0.8997845,
+        "w_d3": 0.007902015,
+        "vod_d3": -1.72303e-09,
+        "voc_d3": 0.8999174,
+        "w_c0": 0.007902015,
+        "vod_c0": -4.27776e-11,
+        "voc_c0": 0.8997845,
+        "w_c1": 0.007902015,
+        "vod_c1": -8.15658e-10,
+        "voc_c1": 0.8998277,
+        "w_c2": 0.007902015,
+        "vod_c2": -1.22361e-09,
+        "voc_c2": 0.8998298,
+        "w_c3": 0.007902015,
+        "vod_c3": -1.82795e-09,
+        "voc_c3": 0.8998312,
+        "w_c4": 0.007902015,
+        "vod_c4": -2.20429e-09,
+        "voc_c4": 0.8998322,
+        "w_c5": 0.007902015,
+        "vod_c5": -2.63113e-09,
+        "voc_c5": 0.8998327,
+        "dvod_c1": -7.7288e-10,
+        "dvoc_c1": 4.321445e-05,
+        "dvod_c2": -4.07957e-10,
+        "dvoc_c2": 2.014814e-06,
+        "dvod_c3": -6.04338e-10,
+        "dvoc_c3": 1.446828e-06,
+        "dvod_c4": -3.76337e-10,
+        "dvoc_c4": 9.681902e-07,
+        "dvod_c5": -4.26837e-10,
+        "dvoc_c5": 5.503351e-07,
+        "dvod_mean": -4.69171e-10,
+        "dvoc_mean": 9.88451e-07,
+        "dvod_2clk": -4.01587e-10,
+        "drift_hold": -1.0492e-10,
+        "dvod_leak": -7.31865e-10,
+        "dvoc_leak": -0.000601261,
+        "voc_swing": 0.1348859,
+        "diagnostics": [
+          "singular_matrix",
+          "nonconvergence"
+        ]
+      }
+    }
+  }
+}

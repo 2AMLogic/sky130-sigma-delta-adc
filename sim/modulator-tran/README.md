@@ -387,3 +387,15 @@ Every corner therefore reports `status: "fail"` and `record.json` has
   of magnitude below the row 13 power record, and a ~ms droop time constant
   against a 195 ns clock. The direction is what matters: leakage only reduces
   integrator swing, so it cannot manufacture the row 11 railing.
+
+### First-stage chopper (#533)
+
+Use `--chopped-int1` to select the assembled candidate with 10 µA shared.
+The short and long runs use their existing input tones, timing, numerical
+checks, seven anchors and power/swing limits. Each stages its own deck and
+request, verifies the new modulator hash, and writes a separate record and
+sample directory. The local probe covers tt/1.800 V/27 °C.
+
+    python3 -I sim/modulator-tran/run_tran.py --chopped-int1 --probe --record
+    python3 -I sim/modulator-tran/run_tran.py --chopped-int1 --long --probe --record
+    python3 -I sim/modulator-tran/run_tran.py --chopped-int1 --long --record

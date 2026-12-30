@@ -1,0 +1,73 @@
+{
+  "fixture": "ota-swing with the first-stage chopper in held phi2",
+  "corner_set": "tt/1.800V/27C only",
+  "state": "straight",
+  "ibias_uA": 5,
+  "pdk_sources_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "provenance": {
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.14",
+    "pdk": {
+      "name": "sky130A",
+      "source": "--pdk-root flag",
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "install": {
+        "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+        "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "via": "artifact-broker",
+        "synced": "2026-11-23T07:17:36Z"
+      },
+      "store_layout": "manager_family"
+    },
+    "deck": {
+      "name": "sky130.lib.spice",
+      "content_hash": "sha256:17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
+      "released": false
+    },
+    "input": {
+      "content_hash": "sha256:c1864563d51b72736d9e013335b068824c9874701ff4171003414131492c1c0f",
+      "role": "netlist"
+    }
+  },
+  "engine": "47",
+  "ota_netlist_sha256": "498c1c5d540c11a5ae8c795916f04098f034c4ed40b401d1c7305c6d43c47380",
+  "grid_request_sha256": "a40b941e51286830f0870345e63b84724d0f288e452c6fa953f5f96bbf11fc8e",
+  "deck_sha256": "c1864563d51b72736d9e013335b068824c9874701ff4171003414131492c1c0f",
+  "executed_request_sha256": "c2b0a95a0c12c8dda665a22f2c5fc7b6e8140ffde41263bdf03fc6559a8514aa",
+  "pass": false,
+  "pass_criterion": "small-signal reference within 0.5 dB of ota-gain",
+  "disposition": "compression record refused",
+  "gain_crosscheck": {
+    "a": {
+      "tt/1.800V/27C": {
+        "ota_gain_record_db": 58.618812511754015,
+        "this_bench_small_signal_db": 58.04333321056447,
+        "delta_db": -0.5754793011895458
+      }
+    },
+    "b": {
+      "tt/1.800V/27C": {
+        "ota_gain_record_db": 58.618812511754015,
+        "this_bench_small_signal_db": 58.19036696991412,
+        "delta_db": -0.42844554183989203
+      }
+    }
+  },
+  "direct_small_signal": {
+    "tt/1.800V/27C": {
+      "a": {
+        "output_delta_V": 0.19949643802274,
+        "input_delta_V": 0.0002339902236295,
+        "direct_secant_gain_dB": 58.61474866695575
+      },
+      "b": {
+        "output_delta_V": 0.19960422093297,
+        "input_delta_V": 0.0002341169251803,
+        "direct_secant_gain_dB": 58.61473818544642
+      }
+    }
+  },
+  "gain_record_sha256": "1d6dfa8c52ab01995ce06507153db9c48661ded489b23dca8ad53a6b2796ca69"
+}

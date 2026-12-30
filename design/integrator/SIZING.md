@@ -778,3 +778,15 @@ integrate phase are all measured over the DR-002 full grid in
 `sim/integrator-settling/record.json` (as built) and `record-i92.json` (this
 cell), 45 corners per load variant, simulated on the batch fleet. The 1.620 V
 mechanism is in `diag-i92.json`.
+
+## First-stage chopper candidate (#533)
+
+The `integrator_chop` variant uses the same two sampling networks, feedback
+capacitors and external pins as `integrator`. Its OTA uses the existing φ1
+and φ2 signals and their local complements. Stage two in `modulator_chop`
+uses the original `integrator` and `ota_fd`. The 5 µA, 0.1 pF nominal step
+settled to 4.56 × 10⁻⁵ or 7.86 × 10⁻⁶ in 97.66 ns, depending on the held
+orientation. The reference residual was 2.88 × 10⁻⁶. In the assembled
+40-clock power window the candidate added 15.45 µW. The clock timing,
+source sizes, full-grid qualification status and affected layout hierarchy
+are documented together. [Decision record](../../spec/decisions/DR-022-first-integrator-chopper.md)

@@ -587,3 +587,16 @@ it can only be caught by an electrical test, and here it showed up as the
 summing node sitting at -0.48 V in a diagnosis run. Filed as
 klayout-tools#5473 (a narrower follow-up to its closed #4524, whose `--check`
 diagnostic is what identified it).
+
+### First-stage chopper (#533)
+
+    python3 -I sim/integrator-settling/run_settling.py --chopped-int1 --probe both --record --record-name probe-chop-tt.json
+    python3 -I sim/integrator-settling/run_settling.py --chopped-int1 --hosts 5 --record --record-name record-chop-grid.json
+
+These cases use the same 5 µA single-OTA bias, 0.1 pF per-side load,
+0.9 V differential step, settling instant and end-reference checks as
+`int1`. A bench-only switch preloads each latch storage node while the Ci
+reset is closed. The preset opens at 8 ns, the reset at 31 ns and φ2 rises
+at 35 ns. The gate differential must maintain at least 0.8 of the actual
+rail throughout φ2. `chop_pos` and `chop_neg` select opposite orientations.
+The new standalone integrator netlist includes both OTA and divider.

@@ -31,6 +31,7 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
+from chop_fixture import BASE_OTA, held_output, simulate_held
 import settling_common as sc  # noqa: E402
 from settling_common import (anchor_key, corner_key, db, klt_version,  # noqa: E402
                              require_pinned_stamp, run_klt, sha256)
@@ -227,7 +228,7 @@ def _nearest(amps, x):
     return min(amps, key=lambda a: abs(a - x))
 
 
-def gain_xcheck(corners, derived):
+def gain_xcheck(corners, derived, record_path=None):
     """Comparison against sim/ota-gain's 45-corner record, per anchor.
 
     One row per expected (cell, corner): a swing corner the reference record
@@ -237,7 +238,7 @@ def gain_xcheck(corners, derived):
     the reference record itself could not be read.
     """
     try:
-        rec = json.loads(GAIN_RECORD.read_text())
+        rec = json.loads((record_path or GAIN_RECORD).read_text())
     except (OSError, ValueError):
         return {}
     out = {}
@@ -540,9 +541,105 @@ def build_record(results, derived, xcheck, stamp, pin, rep_env,
 
 
 # ------------------------------------------------------------------- main --
+def small_signal_probes(request, body):
+    """Read the actual differential OTA input at both 0.2 Vpp segment endpoints."""
+    for cell in mk.CELLS:
+        node = f"vid{cell}"
+        body += f"B{node} {node} 0 V='v(sump{cell},sumn{cell})'\n"
+        request["options"]["save_vectors"].append(f"v({node})")
+        for idx, seg in enumerate(mk.SEGMENTS):
+            if seg["amp_vpp"] == mk.SMALL_REF_VPP:
+                pol = "u" if seg["direction"] > 0 else "d"
+                out = mk.seg_name(cell, idx, pol, "vod")
+                vid = mk.seg_name(cell, idx, pol, "vid")
+                original = next(m["spice"] for m in request["measurements"] if m["name"] == out)
+                card = original.replace(out, vid).replace(f"v(vod{cell})", f"v({node})")
+                request["measurements"].append({"name": vid, "unit": "V", "spice": card})
+    return body
+
+
+def observed_small_signal(raw):
+    result = {}
+    for cid, row in raw.items():
+        result[cid] = {}
+        for cell in mk.CELLS:
+            ends = []
+            for idx, seg in enumerate(mk.SEGMENTS):
+                if seg["amp_vpp"] == mk.SMALL_REF_VPP:
+                    pol = "u" if seg["direction"] > 0 else "d"
+                    ends.append([row[mk.seg_name(cell, idx, pol, name)] for name in ("vod", "vid")])
+            (out1, in1), (out2, in2) = ends
+            gain = (out1 - out2) / (in1 - in2)
+            result[cid][cell] = {"output_delta_V": out1 - out2, "input_delta_V": in1 - in2,
+                                 "direct_secant_gain_dB": db(abs(gain))}
+    return result
+
+
+def run_chopped(a):
+    out = held_output(HERE, a)
+    if sc.refuse_existing_output(a.record, out):
+        return 2
+    prefix = "probe" if a.probe else "record"
+    gain_path = a.gain_record or GAIN_RECORD.with_name(f"{prefix}-i533-{a.chop_state}.json")
+    try:
+        gain = json.loads(gain_path.read_text())
+    except OSError as exc:
+        print(f"REFUSE: the same-state ota-gain result is required: {exc}", file=sys.stderr)
+        return 1
+    try:
+        rep, raw, rec = simulate_held(HERE, a, instrument=small_signal_probes)
+    except ValueError as exc:
+        print(f"REFUSE: {exc}", file=sys.stderr)
+        return 1
+    for key in ("state", "ibias_uA", "ota_netlist_sha256", "pdk_sources_stamp"):
+        if gain.get(key) != rec[key] or gain.get("pass") is not True:
+            print("REFUSE: invalid or unmatched held-state gain reference", file=sys.stderr)
+            return 1
+    corners = extract(rep)
+    if not segments_present(corners) or not segments_settled(corners):
+        return 1
+    derived = {cid: {cell: derive_cell(c["segments"], cell) for cell in sorted(mk.CELLS)}
+               for cid, c in corners.items()}
+    xcheck = gain_xcheck(corners, derived, gain_path)
+    observed = observed_small_signal(raw)
+    if not gain_reference_matches(xcheck):
+        if a.record:
+            # Preserve the failed comparison for diagnosis. The compression
+            # record stays unwritten, as in the original bench.
+            diag = out.with_name(f"diagnostic-{out.name}")
+            rec.update(pass_criterion="small-signal reference within 0.5 dB of ota-gain",
+                       disposition="compression record refused", gain_crosscheck=xcheck,
+                       direct_small_signal=observed, gain_record_sha256=sc.sha256(gain_path))
+            rec["pass"] = False
+            with diag.open("x") as f:
+                json.dump(rec, f, indent=2, allow_nan=False)
+                f.write("\n")
+        return 1
+    base_path = HERE / "record.json"
+    base = json.loads(base_path.read_text())
+    if base["ota_netlist_sha256"] != sc.sha256(REPO / BASE_OTA):
+        raise ValueError("reference swing record and original OTA do not match")
+    for cid, cells in derived.items():
+        for cell, data in cells.items():
+            old = base["corners"][cid][cell]
+            data["baseline"] = {"compression": old["compression"], "small_signal_gain_db": old["small_signal_gain_db"]}
+    rec.update(corners=derived, direct_small_signal=observed, gain_crosscheck=xcheck, gain_record_sha256=sc.sha256(gain_path),
+               baseline_record_sha256=sc.sha256(base_path))
+    if a.record:
+        with out.open("x") as f:
+            json.dump(rec, f, indent=2, allow_nan=False)
+            f.write("\n")
+    for cid, cells in derived.items():
+        for cell, data in cells.items():
+            print(cid, cell, data["compression"])
+    return 0 if rec["pass"] else 1
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pdk-root")
+    ap.add_argument("--chop-state", choices=("straight", "crossed"), help="exercise ota_chop in held phi2")
+    ap.add_argument("--gain-record", type=pathlib.Path, help="same-state AC gain reference for --chop-state")
     ap.add_argument("--probe", action="store_true",
                     help="one tt/27C/1.8V corner, run locally, no record")
     ap.add_argument("--resume", action="store_true",
@@ -551,6 +648,10 @@ def main():
                     help="write record.json (refuses to overwrite: records are append-only)")
     ap.add_argument("--record-name", default="record.json")
     a = ap.parse_args()
+    if a.chop_state:
+        return run_chopped(a)
+    if a.gain_record:
+        ap.error("--gain-record needs --chop-state")
     pin = json.load(open(REPO / "sim/pdk.json"))
     root, stamp = require_pinned_stamp(pin, a.pdk_root)
     out = HERE / a.record_name

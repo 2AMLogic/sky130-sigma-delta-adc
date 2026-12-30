@@ -258,3 +258,16 @@ and parasitics (including the resistor and capacitor parasitics of `Rcm`,
 `Cff`, `Rz`, `Ccm`). The step-settling bench uses ideal switches, ideal
 Cs/Ci and a fixed 35 fF summing-node parasitic; it does not include the
 larger `M1`/`M2` gate capacitance or a behavioural-model cross-check.
+
+## First-stage chopper candidate (#533)
+
+`ota_chop` uses a 48/0.5 µm input pair and complementary low-threshold
+4/0.15 µm NMOS and 8/0.35 µm PMOS switches at the inputs and output drains.
+The input-pair gate area grows by 32 µm² across the two devices. At 0.9 V
+the selected switch measured 548 Ω at nominal in the #129 DC test. The
+additional 10.8 × 10.8 µm MIM capacitor delays commutation into φ1 to
+preserve the stored differential charge. Its discharge leg takes its gate
+bias from the shared mirror. The held nominal operating point draws
+173.83 µA from VDDA versus 172.39 µA in the reference OTA. The assembled
+40-clock power comparison, including the references, was 0.80117 mW versus
+0.78572 mW. [Technique and budget evidence](../../spec/decisions/DR-022-first-integrator-chopper.md)

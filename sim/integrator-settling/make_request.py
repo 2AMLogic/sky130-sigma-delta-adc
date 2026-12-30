@@ -33,15 +33,40 @@ MEASUREMENTS = settling_measurements(
     ideal_dv=IDEAL_DV, err_max=ERR_MAX, ripple_max=RIPPLE_MAX, ideal_tol=IDEAL_TOL)
 
 
-def write_inputs(directory, ibias_ua):
+CHOP_PHASES = ("chop_pos", "chop_neg")
+CHOP_NETLIST = "design/integrator/integrator_chop.spice"
+
+
+def write_inputs(directory, ibias_ua, *, chopped_int1=False):
     """Render both stage fixtures at the nominal current into one OTA."""
     bias = format(Decimal(str(ibias_ua)).normalize(), "f")
     tmpl = (HERE / "integrator_settling.cir.tmpl").read_text().replace("@IBIAS_UA@", bias)
-    for v, d in VARIANTS.items():
+    for v in CHOP_PHASES if chopped_int1 else VARIANTS:
+        d = VARIANTS["int1" if chopped_int1 else v]
         deck = f"integrator_settling_{v}.cir"
-        (directory / deck).write_text(tmpl.replace("@VARIANT@", v).replace("@LOAD@", d["load"])
-                                     .replace("@LOADNOTE@", d["note"]))
-        req = request(deck, MEASUREMENTS, T_END, timeout_s=60, poll_timeout_s=7200)
+        body = tmpl.replace("@VARIANT@", v).replace("@LOAD@", d["load"]).replace("@LOADNOTE@", d["note"])
+        measurements = list(MEASUREMENTS)
+        if chopped_int1:
+            body = body.replace("design/integrator/integrator.spice", CHOP_NETLIST)
+            body = body.replace('* with design/ota/ota_fd.spice.', '* with its embedded ota_chop and chop_clock.')
+            body = body.replace('.include "../../design/ota/ota_fd.spice"\n', '')
+            body = body.replace("voutn integrator\n", "voutn integrator_chop\n")
+            # Preload the two latch storage nodes while the bench shorts Ci.
+            # Release at 8 ns, ahead of reset release (31 ns) and phi2 (35 ns).
+            # ngspice may converge to either state with a nodeset alone.
+            positive = v == "chop_pos"
+            hi, lo = ("pos", "neg") if positive else ("neg", "pos")
+            rail = "vdda" if positive else "0"
+            body += ("Vpre pre 0 PWL(0 1 7.9n 1 8.1n 0)\n"
+                     f"Spre_m xint.xota.xch.mh {rail} pre 0 swr\n"
+                     f"Spre_s xint.xota.xch.sh {rail} pre 0 swr\n")
+            measurements.append({
+                "name": "chop_polarity", "limits": {"min": 0.8},
+                "expr": (f"vecmin(v(xint.xota.{hi},xint.xota.{lo})/v(vdda)"
+                         f"*(time ge {T_STEP:g})+2*(time lt {T_STEP:g}))"),
+            })
+        (directory / deck).write_text(body)
+        req = request(deck, measurements, T_END, timeout_s=300 if chopped_int1 else 60, poll_timeout_s=7200)
         (directory / f"request_{v}.json").write_text(json.dumps(req, indent=2) + "\n")
 
 

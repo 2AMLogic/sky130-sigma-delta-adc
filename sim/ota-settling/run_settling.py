@@ -10,6 +10,7 @@ import argparse, json, pathlib, sys, tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
+from chop_fixture import run_held_scalar
 from settling_common import (grid_complete, klt_version, refuse_existing_output,  # noqa: E402
                              require_pinned_stamp, run_klt, sha256, shas, summarize)
 
@@ -17,12 +18,16 @@ from settling_common import (grid_complete, klt_version, refuse_existing_output,
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pdk-root")
+    ap.add_argument("--hosts", type=int, help="shard a fleet submission across N hosts")
+    ap.add_argument("--chop-state", choices=("straight", "crossed"), help="use the held first-stage chopper")
     ap.add_argument("--probe", action="store_true", help="one tt/27C/1.8V corner, local, no record")
     ap.add_argument("--record", action="store_true",
                     help="write record.json (refuses to overwrite: records are append-only)")
     ap.add_argument("--record-name", default="record.json",
                     help="record file name, for a re-run after a sizing change (new file)")
     a = ap.parse_args()
+    if a.chop_state:
+        return run_held_scalar(HERE, a, "record-i51-rcm2M-cff100f.json", "err_phase")
     pin = json.load(open(REPO / "sim/pdk.json"))
     root, stamp = require_pinned_stamp(pin, a.pdk_root)
     req = json.load(open(HERE / "request.json"))
@@ -30,7 +35,8 @@ def main():
     if refuse_existing_output(a.record, out):
         return 2
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="ota-settling-"))
-    res = run_klt(HERE / "request.json", a.probe, tmp, "ota", HERE / "probe_request.json")
+    res = run_klt(HERE / "request.json", a.probe, tmp, "ota", HERE / "probe_request.json",
+                  hosts=None if a.probe else a.hosts)
     if res is None:
         return 1
     rep, corners = res

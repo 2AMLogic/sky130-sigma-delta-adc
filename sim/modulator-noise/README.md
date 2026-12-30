@@ -264,3 +264,49 @@ reads all three variants from `.partials/` under the same identity checks.
   differential output.
 - Reference and bias noise at the boundary (DR-005: ideal and noiseless),
   clock jitter, and layout parasitics are not in these numbers.
+
+## First-stage chopper experiment (#533)
+
+The candidate top level is `design/modulator/modulator_chop.spice`. It
+selects the chopper at `xi1` and uses the production integrator at `xi2`.
+The following commands take one nominal point with the pinned PDK. The
+clocked probe uses NumPy and ngspice. Output files are append-only.
+
+    python3 -I sim/modulator-noise/run_chop_probe.py signal --output signal.json
+    python3 -I sim/modulator-noise/run_chop_probe.py offset --group pair --output pair-dc.json
+    python3 -I sim/modulator-noise/run_chop_probe.py band-edge --group pair --output pair-20k.json
+    python3 -I sim/modulator-noise/run_held_noise.py --probe --state straight --output held-straight.json
+    python3 -I sim/modulator-noise/run_held_noise.py --probe --state crossed --output held-crossed.json
+
+Repeat the two group experiments for `sinks` and `sources`. A matched pair
+of gate sources perturbs XM1/XM2, XMN1/XMN2 or XMP1/XMP2 by a differential
+±0.5 mV. Both signs start from the same divider polarity. The test repeats
+with the same switch geometries held straight. The DC stimulus starts after
+eight clocks. The band-edge stimulus is a 20 kHz sine. Sixteen more clocks
+elapse before reduction. The DC window contains 32 cycles and the coherent
+sine window contains 256. The original sink DC probe used a 0.5 ns maximum
+step (`--max-step-ns 0.5`), the pair and source probes 0.25 ns.
+
+The real clkgen, comparator, both integrators and actual phase loads operate
+in every trace. Both references and the signal are set to VCM for the
+offset experiments, so a different comparator decision cannot inject a
+different DAC step into the ± subtraction. For each falling φ2 crossing of
+1.3 V, the reducer interpolates the differential output and differential
+voltage across Ci. It verifies alternate switch orientations, subtracts the
+two signed runs and divides by two. The DC, Nyquist and coherent 20 kHz
+components of the resulting increments and held output are reported in
+volts. The full-reference signal experiment uses the original 15 kHz
+transient deck and integrates VDDA plus reference power over complete
+clock periods. It also fits the input coefficient, DAC coefficient and
+state retention using the measured φ1e sampling times.
+
+The held-state runs use the original `q1` or `q2` request and its numerical
+closure checks. A 1 TH inductor presets the slave storage bit at DC,
+following the existing Ci operating-point fixture. The output reports
+mechanism power in V² across the selected stage's Ci and its ratio to the
+same stage and corner of the #539 record. Omit `--probe` for the 45-corner
+fleet request, add `--hosts N` to shard it, and use `--stage 2` to select
+the second output. Store separate records for both orientations. The
+clocked transfer, aliasing near half-integer clock harmonics and shared
+bias correlation still have to be applied for a converter-input grade.
+[Decision and simulated results](../../spec/decisions/DR-022-first-integrator-chopper.md)
