@@ -44,6 +44,14 @@ def simulate(args, variant_dir, request, name):
     rep, raw, rec = run_staged_case(variant_dir, args, tag, request, body, paths, extra_files=archived)
     rec["native_status"] = rep["status"]
     rec["corners"] = raw
+    if args.mc:
+        # Keep the same offset regression and sampling uncertainty as the
+        # original pre/post mismatch comparison.
+        sys.path.insert(0, str(variant_dir))
+        from run_ci import mc_stats, trim_mc_samples
+        rec["monte_carlo_environment"] = rep["environment"]["monte_carlo"]
+        rec["per_base_point"] = mc_stats(raw)
+        rec["corners"] = trim_mc_samples(raw)
     return rec
 
 

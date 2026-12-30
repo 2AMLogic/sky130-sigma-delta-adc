@@ -310,3 +310,21 @@ the second output. Store separate records for both orientations. The
 clocked transfer, aliasing near half-integer clock harmonics and shared
 bias correlation still have to be applied for a converter-input grade.
 [Decision and simulated results](../../spec/decisions/DR-022-first-integrator-chopper.md)
+
+For the first folding image, `first-image --group pair` drives a 2.56 MHz
+gate tone. Two input phases a quarter period apart each run at both signs.
+Their signed mean increments give the two quadratures of the transfer to
+DC. The norm is reported in volts across Ci per volt of differential gate
+drive. The same experiment accepts `sinks` and `sources`. These runs use
+the nulled references and 32-clock averaging window of the offset probe.
+
+For a narrow spectrum, pass `--image 1` to `run_held_noise.py`. This uses
+81 linear frequency points across 2.54–2.58 MHz. Each mechanism is
+integrated separately from the lower edge to 1.2207 Hz below the centre
+and from 1.2207 Hz above the centre to the upper edge. The record retains
+both sidebands, the total, and power in the listed contributors. Integer
+`N` selects the same two sidebands about `N × fs/2`. A `reference` state
+selects the original assembled circuit for a matched comparison. The
+source power across Ci and the transfer from a gate disturbance to DC
+have different references. Combining them for a noise grade also requires
+the noise generators' transfers and the other images.

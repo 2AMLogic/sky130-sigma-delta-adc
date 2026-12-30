@@ -193,6 +193,30 @@ class RecordGates(unittest.TestCase):
         self.assertFalse(rec["pass"])
 
 
+class ChopperClock(unittest.TestCase):
+    def measure(self, positive, negative, truncated=False):
+        def edges(times, cut=False):
+            return {"crossings": {"times": times, "truncated": cut}}
+        m = {"phi1_edges": edges([0, 1, 2, 3]), "chop_pos_edges": edges(positive, truncated),
+             "chop_neg_edges": edges(negative)}
+        with mock.patch.object(RUNNER.B, "N_REC", 4), mock.patch.object(RUNNER.B, "TPER", 1):
+            return RUNNER.chop_transitions(m)
+
+    def test_each_polarity_can_start_the_window(self):
+        for p, n in [([0.25, 2.25], [1.25, 3.25]), ([1.25, 3.25], [0.25, 2.25])]:
+            result = self.measure(p, n)
+            self.assertTrue(result["alternates_each_clock"])
+            self.assertEqual(result["delay_after_phi1_rise_s"], [0.25, 0.25])
+
+    def test_missed_repeated_mistimed_and_truncated_edges_refuse(self):
+        for p, n, cut in [([0.2], [1.2, 3.2], False), ([0.2, 1.2], [2.2, 3.2], False),
+                          ([0.2, 2.2], [0.8, 3.2], False), ([0.2, 2.2], [1.2, 3.2], True)]:
+            with self.subTest(p=p, n=n, cut=cut):
+                result = self.measure(p, n, cut)
+                self.assertFalse(result["alternates_each_clock"])
+                self.assertIsNone(result["delay_after_phi1_rise_s"])
+
+
 class PerClockReduction(unittest.TestCase):
     def test_sampling_grid_is_the_clock_falling_edge(self):
         # Clock k's falling 50 % crossing: half a period after its rising one.

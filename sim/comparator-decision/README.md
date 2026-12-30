@@ -447,3 +447,14 @@ probe reproduces all 14 comparable grid readings. The revised probe reports
 `.partials/` (one completed variant, so a fleet capacity refusal on the other
 does not discard 45 corners) and `.artifacts/` (the raw `klt sim` report and
 the batch receipt) are gitignored.
+
+## First-stage chopper comparison (#533)
+
+The original `loop` and `trip` fixtures run against both assemblies with
+the same 10 µA shared bias. Each output records the independent netlist
+and deck hashes, measurements and native status of both runs. For example,
+
+    python3 -I sim/run_chop_comparison.py comparator-decision loop --probe --output loop-tt.json
+
+Use `trip` for the threshold/hysteresis fixture. Omit `--probe` to submit
+the original coverage to the fleet. [Nominal results](../../spec/decisions/DR-022-first-integrator-chopper.md)

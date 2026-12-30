@@ -777,3 +777,18 @@ fixture tests.
   answer "even at the bound?". Both parameter files and their provenance are
   committed beside the bench, derived from the records by
   `run_ci.py --bmodel-params`, never hand-typed.
+
+## First-stage chopper comparison (#533)
+
+`sim/run_chop_comparison.py` runs the selected request against the
+original first integrator and the first-stage chopper at 5 µA. The archived
+`pre_v0` control uses its original netlist. The `i106_` variants also
+capture the input sampling switch. Use a separate output for every case.
+
+    python3 -I sim/run_chop_comparison.py integrator-ci post_dac --probe --output post-dac-tt.json
+    python3 -I sim/run_chop_comparison.py integrator-ci post_v0 --mc --hosts 7 --output post-v0-mc.json
+
+Omitting `--probe` uses the original batch coverage. The `pre_v0` and
+`post_v0` requests have 100 mismatch draws at each of seven anchors with
+`--mc`. A changed netlist can alter device-level draws. Compare the
+per-anchor distributions and the reported coverage of mismatch families.

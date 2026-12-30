@@ -14,6 +14,7 @@ BASE_MODULATOR = "design/modulator/modulator.spice"
 CHOP_MODULATOR = "design/modulator/modulator_chop.spice"
 BASE_OTA = "design/ota/ota_fd.spice"
 CHOP_OTA = "design/ota/ota_chop.spice"
+GROUPS = {"pair": ("XM1", "XM2"), "sinks": ("XMN1", "XMN2"), "sources": ("XMP1", "XMP2")}
 
 
 def chopped_modulator(body):
@@ -91,11 +92,19 @@ def verify_measurements(rep, raw, request, probe):
             expected.add((f"{p}/{v:.3f}V/{t:g}C{suffix}", p, v, t, i))
     identities = [(c["corner_id"], *sc.corner_key(c), (c.get("monte_carlo") or {}).get("sample_index"))
                   for c in rep["corners"]]
-    if len(identities) != len(expected) or set(identities) != expected or len(raw) != len(expected):
+    if (len(identities) != len(expected) or set(identities) != expected
+            or set(raw) != {point[0] for point in expected}):
         raise ValueError("incomplete or duplicated PVT/sample set")
+    if rep.get("status") not in ("pass", "fail") or any(
+            c.get("status") not in ("pass", "fail") for c in rep["corners"]):
+        raise ValueError("simulator returned an incomplete or erroneous run")
+    if mc:
+        reported = rep["environment"].get("monte_carlo") or {}
+        if any(reported.get(k) != mc[k] for k in ("n", "seed", "vary", "seed_scope")):
+            raise ValueError("Monte Carlo population or seed policy differs from the request")
     for cid, row in raw.items():
         missing = [m["name"] for m in request["measurements"]
-                   if row[m["name"]] is None or not math.isfinite(row[m["name"]])]
+                   if row.get(m["name"]) is None or not math.isfinite(row[m["name"]])]
         if missing:
             raise ValueError(f"{cid} missing {missing}; diagnostics {row['diagnostics']}")
 

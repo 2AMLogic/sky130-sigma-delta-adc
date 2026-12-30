@@ -1,0 +1,117 @@
+{
+  "pdk_sources_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "engine": "47",
+  "provenance": {
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.14",
+    "pdk": {
+      "name": "sky130A",
+      "source": "--pdk-root flag",
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "install": {
+        "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+        "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "via": "artifact-broker",
+        "synced": "2026-11-23T07:17:36Z"
+      },
+      "store_layout": "manager_family"
+    },
+    "deck": {
+      "name": "sky130.lib.spice",
+      "content_hash": "sha256:17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
+      "released": false
+    },
+    "input": {
+      "content_hash": "sha256:5f4dac70bce951b632ecbea648b8797a7014be033d14f4c77e2ebb2efd10eca4",
+      "role": "netlist"
+    }
+  },
+  "netlist_closure": [
+    {
+      "path": "sim/.chop-sim-1i9yp13d/modulator_noise_q1_ib10u.cir",
+      "scope": "repo",
+      "sha256": "5f4dac70bce951b632ecbea648b8797a7014be033d14f4c77e2ebb2efd10eca4"
+    },
+    {
+      "path": "design/ota/ota_fd.spice",
+      "scope": "repo",
+      "sha256": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977"
+    },
+    {
+      "path": "design/modulator/comparator/comparator.spice",
+      "scope": "repo",
+      "sha256": "cb1cfac0f055297827874c930c8dac10a332073c96a6b8e5e2ee880180c1c89e"
+    },
+    {
+      "path": "design/modulator/modulator_chop.spice",
+      "scope": "repo",
+      "sha256": "e178947de5bfd1ae91866350f9c9d002734a20345f92c7202c2887af0c8f7697"
+    }
+  ],
+  "model_netlists": {
+    "design/modulator/modulator_chop.spice": "e178947de5bfd1ae91866350f9c9d002734a20345f92c7202c2887af0c8f7697",
+    "design/ota/ota_fd.spice": "7f4724e9631c05760bc98d161100c41b06928b98e0526c027e6a9271d70f7977",
+    "design/modulator/comparator/comparator.spice": "cb1cfac0f055297827874c930c8dac10a332073c96a6b8e5e2ee880180c1c89e"
+  },
+  "deck_sha256": "5f4dac70bce951b632ecbea648b8797a7014be033d14f4c77e2ebb2efd10eca4",
+  "grid_request_sha256": "58cafbe595c5e3df8eb0fd844e83b7245433971da296dae0b789f2ee1c13ace8",
+  "executed_request_sha256": "fb5965f2a863b1b1e287282478874642241db8f79a551079b9662644b883789f",
+  "quantity": "held phi2 noise across Ci, before aperture sampling",
+  "state": "crossed",
+  "stage": 1,
+  "shared_bias_uA": 10,
+  "corner_set": "nominal only",
+  "baseline_sha256": "45836ccf31698313398a5eaf2214b44ed5bf34b9e5ca284d0ffab3bc534226e6",
+  "image_centre_Hz": 2560000.0,
+  "sidebands_Hz": [
+    [
+      2540000.0,
+      2559998.779296875
+    ],
+    [
+      2560001.220703125,
+      2580000.0
+    ]
+  ],
+  "corners": {
+    "tt/1.800V/27C": {
+      "flicker": {
+        "lower_Ci_V2": 4.816957024650292e-12,
+        "upper_Ci_V2": 4.785125959952541e-12,
+        "sum_Ci_V2": 9.602082984602833e-12,
+        "listed_by_group_Ci_V2": {
+          "ota1": 9.602082984602836e-12,
+          "other": 2.9217967609367754e-28,
+          "int1_switches": 1.1639211135477505e-30,
+          "ota2": 1.019200665773511e-30,
+          "comparator": 1.9565251078192337e-39,
+          "int2_switches": 6.51790014063431e-41,
+          "clkgen": 6.8276519898395e-43
+        },
+        "listed_stage1_device_pairs_Ci_V2": {
+          "pair": 3.988578058464794e-12,
+          "sinks": 5.4719894828713785e-12,
+          "sources": 1.306327858751553e-13
+        },
+        "unlisted_Ci_V2": 0.0
+      },
+      "thermal": {
+        "lower_Ci_V2": 4.8234954951001335e-12,
+        "upper_Ci_V2": 4.823254044619193e-12,
+        "sum_Ci_V2": 9.646749539719327e-12,
+        "listed_by_group_Ci_V2": {
+          "ota1": 9.409798418031875e-12,
+          "int1_switches": 2.369506702627944e-13
+        },
+        "listed_stage1_device_pairs_Ci_V2": {
+          "pair": 3.5462493681142026e-12,
+          "sinks": 2.8446870156756554e-12,
+          "sources": 2.3333337393679736e-12
+        },
+        "unlisted_Ci_V2": 4.514246589217657e-19
+      }
+    }
+  }
+}

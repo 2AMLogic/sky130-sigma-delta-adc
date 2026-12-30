@@ -577,24 +577,27 @@ def observed_small_signal(raw):
 
 def run_chopped(a):
     out = held_output(HERE, a)
-    if sc.refuse_existing_output(a.record, out):
+    diag = out.with_name(f"diagnostic-{out.name}")
+    if sc.refuse_existing_output(a.record, out) or sc.refuse_existing_output(a.record, diag):
         return 2
     prefix = "probe" if a.probe else "record"
     gain_path = a.gain_record or GAIN_RECORD.with_name(f"{prefix}-i533-{a.chop_state}.json")
     try:
         gain = json.loads(gain_path.read_text())
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         print(f"REFUSE: the same-state ota-gain result is required: {exc}", file=sys.stderr)
+        return 1
+    if gain.get("pass") is not True or gain.get("state") != a.chop_state:
+        print("REFUSE: same-state gain reference must pass", file=sys.stderr)
         return 1
     try:
         rep, raw, rec = simulate_held(HERE, a, instrument=small_signal_probes)
     except ValueError as exc:
         print(f"REFUSE: {exc}", file=sys.stderr)
         return 1
-    for key in ("state", "ibias_uA", "ota_netlist_sha256", "pdk_sources_stamp"):
-        if gain.get(key) != rec[key] or gain.get("pass") is not True:
-            print("REFUSE: invalid or unmatched held-state gain reference", file=sys.stderr)
-            return 1
+    if any(gain.get(k) != rec[k] for k in ("ibias_uA", "ota_netlist_sha256", "pdk_sources_stamp")):
+        print("REFUSE: unmatched held-state gain bias, circuit or PDK", file=sys.stderr)
+        return 1
     corners = extract(rep)
     if not segments_present(corners) or not segments_settled(corners):
         return 1
@@ -606,7 +609,6 @@ def run_chopped(a):
         if a.record:
             # Preserve the failed comparison for diagnosis. The compression
             # record stays unwritten, as in the original bench.
-            diag = out.with_name(f"diagnostic-{out.name}")
             rec.update(pass_criterion="small-signal reference within 0.5 dB of ota-gain",
                        disposition="compression record refused", gain_crosscheck=xcheck,
                        direct_small_signal=observed, gain_record_sha256=sc.sha256(gain_path))

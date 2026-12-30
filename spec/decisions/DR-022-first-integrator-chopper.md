@@ -28,6 +28,7 @@ All values below are transistor-level simulations at tt/1.800 V/27 °C. The inte
 | Static stage-one flicker across Ci from 2.56 MHz to 100 GHz | 4.087 × 10⁻⁹ V² | 2.308 × 10⁻⁹ V² in both orientations, −2.48 dB |
 | Static stage-one thermal + shot across Ci from 1 Hz to 20 kHz | 5.940 × 10⁻¹² V² | 4.839 × 10⁻¹² V², −0.89 dB |
 | Static stage-one thermal + shot across Ci from 2.56 MHz to 100 GHz | 1.694 × 10⁻⁸ V² | 1.636 × 10⁻⁸ V², −0.15 dB |
+| Standalone OTA residual at 97.66 ns, 1.1 pF per side | 2.14 × 10⁻⁷ | 2.12 × 10⁻⁶ straight, 2.13 × 10⁻⁶ crossed |
 | Held-phase OTA gain | 56.74 dB | 58.62 dB in both orientations |
 | Standalone quiescent VDDA current including bias | 172.39 µA | 173.83 µA in both orientations |
 | Assembled VDDA + reference power, 40 complete clocks of the 15 kHz stimulus | 0.78572 mW | 0.80117 mW, +15.45 µW |
@@ -45,6 +46,30 @@ At the falling 1.3 V crossing of φ2, a ±0.5 mV differential gate stimulus gave
 | XMP1/XMP2 | −0.378 µV/cycle | 63.9 dB | +298 µV | 933 µV |
 
 These results resolve a polarity reversal in each source group. The nonzero mean held voltage includes charge already stored on Ci. This short window cannot separate startup charge, slowly decaying charge and rectified offset, or resolve a spectrum down to 1.2207 Hz. The folded-offset and full-band suppression criteria remain unresolved. [Input pair](../../sim/modulator-noise/probe-i533-offset-pair-tt.json) · [NMOS sinks](../../sim/modulator-noise/probe-i533-offset-sinks-tt.json) · [PMOS sources](../../sim/modulator-noise/probe-i533-offset-sources-tt.json)
+
+### Checks against the original circuit
+
+The nominal operating-point test verified all 23 continuously biased devices in saturation in both switch orientations. The independently measured AC gain increased by 1.88 dB. A second estimate from the integrator's alternating DAC test increased from 56.50 to 58.37 dB. Both estimates use the bias applied by the assembled block. [Operating point](../../sim/ota-op-smoke/probe-i533-straight.json) · [AC gain](../../sim/ota-gain/probe-i533-straight.json) · [DAC steps](../../sim/integrator-ci/probe-i533-post_dac.json)
+
+The nominal swing test refused the compression curve in both orientations. At 0.2 Vpp with a 2 pF feedback capacitor, gain inferred from the drawn capacitor ratio was 58.043 dB against 58.619 dB from AC. The difference of 0.575 dB exceeds the 0.5 dB admission limit. The reference circuit gave 56.574 dB against 56.743 dB and passed. Measuring the OTA differential input and output directly in the candidate gave 58.615 dB at the same endpoints for both capacitor loads. That supports the AC result and identifies the drawn feedback ratio as a source of error. A qualified large-signal compression curve is still owed. [Straight diagnostic](../../sim/ota-swing/diagnostic-probe-i533-straight.json) · [Crossed diagnostic](../../sim/ota-swing/diagnostic-probe-i533-crossed.json) · [Reference swing](../../sim/ota-swing/record.json)
+
+The comparator-decision fixtures compare both assembled netlists at 10 µA shared. Each made seven decisions that changed sign. The worst decision time increased from 0.868% to 0.872% of φ1. Hysteresis increased from 0.463 to 0.595 mV and the estimated trip offset moved from −105 to +55 µV. These are deterministic nominal simulations. [In-loop decision](../../sim/comparator-decision/probe-i533-loop.json) · [Trip sweep](../../sim/comparator-decision/probe-i533-trip.json)
+
+In the first-integrator charge-injection fixture with zero signal and nulled DAC, the mean differential step changed from 19.4 to 81.9 pV per cycle. With the actual DAC, differential steps still alternated at about 0.598 V. The two-clock residual changed from −447 to −361 µV and the mean common-mode step increased from 0.71 to 29.8 µV. At 0.2 V input the sampled differential was 0.200000 V just before the switch opened in both circuits. The post-opening samples were 0.200845 V for both to six decimals. [Nulled DAC](../../sim/integrator-ci/probe-i533-post_v0.json) · [Live DAC](../../sim/integrator-ci/probe-i533-post_dac.json) · [Input sampling](../../sim/integrator-ci/probe-i533-i106_post_v0p2.json)
+
+### Source power around the first folding image
+
+A separate linear-frequency sweep at 500 Hz spacing resolves both sidebands around 2.56 MHz. These source frequencies can reach the converter grading band after half-rate commutation. The table sums the two sidebands, each 1.2207 Hz to 20 kHz from the carrier. It reports source power across the held first-stage Ci. The pole, aperture and waveform during commutation determine how much reaches the converter input.
+
+| Held power across first-stage Ci | Original | Chopper, either orientation |
+|---|---:|---:|
+| All flicker sources | 1.8315 × 10⁻¹¹ V² | 9.6021 × 10⁻¹² V² |
+| XM1/XM2 flicker | 1.0653 × 10⁻¹¹ V² | 3.9886 × 10⁻¹² V² |
+| XMN1/XMN2 flicker | 7.4688 × 10⁻¹² V² | 5.4720 × 10⁻¹² V² |
+| XMP1/XMP2 flicker | 1.7831 × 10⁻¹³ V² | 1.3063 × 10⁻¹³ V² |
+| All thermal and shot sources | 1.1825 × 10⁻¹¹ V² | 9.6467 × 10⁻¹² V² |
+
+The two orientations agree to the digits shown. The static second-stage grade-band flicker and above-Nyquist thermal readings also agree with the production second stage within 0.0001 dB at nominal. [Reference image](../../sim/modulator-noise/probe-i533-image1-spectrum-reference.json) · [Straight image](../../sim/modulator-noise/probe-i533-image1-spectrum-straight.json) · [Crossed image](../../sim/modulator-noise/probe-i533-image1-spectrum-crossed.json) · [Stage two straight](../../sim/modulator-noise/probe-i533-q2-straight-tt.json) · [Stage two crossed](../../sim/modulator-noise/probe-i533-q2-crossed-tt.json)
 
 ## Qualification and layout
 

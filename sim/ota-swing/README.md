@@ -136,3 +136,14 @@ run), layout parasitics, and the switch charge-injection effects
 how the loop behaves *through* the transient at a compressed swing (slew
 during the step, CMFB recovery) is `sim/ota-settling`'s question, asked here
 only up to its own 0.45 V step.
+
+### Held first-stage chopper (#533)
+
+The `--chop-state straight` and `--chop-state crossed` options select
+the candidate in a legal φ2 state. Run `sim/ota-gain/run_gain.py` with
+the same state and coverage first. With `--probe --record` the swing
+runner checks the state-specific nominal AC result. The fleet swing run
+checks the corresponding rows in the state-specific grid of AC results.
+The swing fixture also measures the actual differential OTA input at both
+0.2 Vpp endpoints. If the original 0.5 dB comparison fails, an append-only
+diagnostic contains both gain readings. [Nominal diagnostics](../../spec/decisions/DR-022-first-integrator-chopper.md)

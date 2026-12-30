@@ -6,7 +6,7 @@ import unittest
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
-from chop_fixture import BASE_MODULATOR, CHOP_MODULATOR, held_ota
+from chop_fixture import BASE_MODULATOR, CHOP_MODULATOR, held_ota, verify_measurements
 from settling_common import join_continuations
 
 
@@ -59,6 +59,46 @@ class FirstStageCircuit(unittest.TestCase):
             self.assertEqual(held.count(" 0 vdda vdda 0 ota_chop\n"), 2)
             for name in ("Xotaa", "Xotab"):
                 self.assertIn(f"Lstate_{name} {name}.xch.sh {rail} 1e12", held)
+
+
+class SimulationIdentity(unittest.TestCase):
+    def setUp(self):
+        self.key = "tt/1.800V/27C"
+        self.corner = {"process": "tt", "supply_v": {"vdda": 1.8}, "temperature_c": 27}
+        self.request = {"corners": {"units": [self.corner]}, "measurements": [{"name": "gain"}]}
+        self.report = {"status": "fail", "corners": [{**self.corner, "corner_id": self.key, "status": "fail"}]}
+        self.data = {self.key: {"gain": 0.5, "diagnostics": []}}
+
+    def test_physical_limit_miss_retains_its_measurements(self):
+        verify_measurements(self.report, self.data, self.request, False)
+
+    def test_wrong_corner_short_run_and_error_refuse(self):
+        self.report["corners"][0]["process"] = "ss"
+        with self.assertRaises(ValueError):
+            verify_measurements(self.report, self.data, self.request, False)
+        self.report["corners"][0].update(process="tt", status="error")
+        with self.assertRaises(ValueError):
+            verify_measurements(self.report, self.data, self.request, False)
+        self.report["corners"][0]["status"] = "pass"
+        self.data[self.key]["gain"] = None
+        with self.assertRaises(ValueError):
+            verify_measurements(self.report, self.data, self.request, False)
+
+    def test_mc_requires_each_sample_and_the_requested_population(self):
+        mc = {"n": 2, "seed": 5, "vary": "mismatch", "seed_scope": "point"}
+        self.request["monte_carlo"] = mc
+        self.report["environment"] = {"monte_carlo": dict(mc)}
+        self.report["corners"] = [{**self.corner, "corner_id": self.key + f"/mc{i}", "status": "pass",
+                                   "monte_carlo": {"sample_index": i}} for i in range(2)]
+        data = {c["corner_id"]: self.data[self.key] for c in self.report["corners"]}
+        verify_measurements(self.report, data, self.request, False)
+        self.report["environment"]["monte_carlo"]["seed"] += 1
+        with self.assertRaises(ValueError):
+            verify_measurements(self.report, data, self.request, False)
+        self.report["environment"]["monte_carlo"]["seed"] = mc["seed"]
+        self.report["corners"][1]["monte_carlo"]["sample_index"] = 0
+        with self.assertRaises(ValueError):
+            verify_measurements(self.report, data, self.request, False)
 
 
 if __name__ == "__main__":

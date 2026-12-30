@@ -16,12 +16,11 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 from make_request import BW_HZ, FS_HZ, PHI2_COND_V, TPER
-from chop_fixture import BASE_MODULATOR as BASE, CHOP_MODULATOR as CHOP, BASE_OTA as OTA
+from chop_fixture import BASE_MODULATOR as BASE, CHOP_MODULATOR as CHOP, BASE_OTA as OTA, GROUPS
 from settling_common import ngspice_version, require_pinned_stamp
 
 TONE = "sim/modulator-tran/modulator_tran_long_ib10u.cir"
 COMP = "design/modulator/comparator/comparator.spice"
-GROUPS = {"pair": ("XM1", "XM2"), "sinks": ("XMN1", "XMN2"), "sources": ("XMP1", "XMP2")}
 CLOCK_START = 10e-9
 OFFSET = 0.5e-3
 INJECT_AT = 8 * TPER
@@ -38,7 +37,7 @@ def replace_line(text, pattern, replacement):
     return text
 
 
-def offset_ota(netlist, group, sign, experiment, frozen):
+def offset_ota(netlist, group, sign, experiment, frozen, quadrature):
     """Add noiseless differential series stimuli at the gates of one matched pair."""
     start = netlist.index(".subckt ota_chop ")
     end = netlist.index(".ends", start)
@@ -56,15 +55,19 @@ def offset_ota(netlist, group, sign, experiment, frozen):
         node = f"{device}_test_gate"
         cell = cell[:match.start(1)] + node + cell[match.end(1):]
         amplitude = sign * polarity * OFFSET / 2
-        if experiment == "offset":
+        if experiment in ("offset", "offset-startup"):
             drive = f"PWL(0 0 {INJECT_AT:.12g} 0 {INJECT_AT + 1e-9:.12g} {amplitude:.12g})"
         else:
-            drive = f"SIN(0 {amplitude:.12g} {BW_HZ:g} {INJECT_AT:.12g})"
+            frequency = FS_HZ / 2 if experiment == "first-image" else BW_HZ
+            # A quarter-period onset shift gives the second quadrature while
+            # both sources are exactly zero before they turn on.
+            delay = INJECT_AT + (0.25 / frequency if quadrature else 0)
+            drive = f"SIN(0 {amplitude:.12g} {frequency:g} {delay:.12g})"
         cell += f"Vtest_{device} {node} {gate} {drive}\n"
     return netlist[:start] + cell + netlist[end:]
 
 
-def circuit(sources, candidate, experiment, group=None, sign=None, frozen=False):
+def circuit(sources, candidate, experiment, group=None, sign=None, frozen=False, quadrature=False, reverse=False):
     body = sources[TONE]
     mod = sources[CHOP if candidate else BASE]
     if candidate:
@@ -75,10 +78,12 @@ def circuit(sources, candidate, experiment, group=None, sign=None, frozen=False)
         # subtraction while leaving the nominal reference source impedance.
         for src in ("Vrefp", "Vrefn", "Vinp", "Vinn"):
             body = replace_line(body, rf"^({src} \S+ 0) .*$", r"\1 0.9")
-        mod = offset_ota(mod, group, sign, experiment, frozen)
+        mod = offset_ota(mod, group, sign, experiment, frozen, quadrature)
     if candidate and not frozen:
         # Choose the same divide-by-two startup polarity for +/- injection.
-        body += "\n.nodeset v(xmod.xi1.xota.xch.sh)=1.8 v(xmod.xi1.xota.xch.q)=1.8 v(xmod.xi1.xota.xch.qb)=0\n"
+        high, low = ("0", "1.8") if reverse else ("1.8", "0")
+        body += (f"\n.nodeset v(xmod.xi1.xota.xch.sh)={high} v(xmod.xi1.xota.xch.q)={high} "
+                 f"v(xmod.xi1.xota.xch.qb)={low}\n")
     for file, cell in ((BASE, mod), (OTA, sources[OTA]), (COMP, sources[COMP])):
         body = replace_line(body, rf'^\.include "\.\./\.\./{re.escape(file)}"$', lambda _: cell)
     return body
@@ -174,22 +179,56 @@ def offset_result(plus, minus):
     dq_p, dq_m = (np.diff(trace.charge_V)[n-1:] for trace in (plus, minus))
     out_p, out_m = (trace.samples["v(o1d)"][n:] for trace in (plus, minus))
     return {"body_sha256": [plus.body_sha256, minus.body_sha256], "samples": len(out_p),
+            "first_aperture_positive": bool(plus.samples[PHASES[0]][0] > 0.9),
             "across_Ci_increment": amplitudes((dq_p - dq_m) / 2),
             "stage1_output": amplitudes((out_p - out_m) / 2),
             "even_in_offset_stage1_output": amplitudes((out_p + out_m) / 2),
             "applied_positive_stage1_output": amplitudes(out_p)}
 
 
+def signed_response(directory, sources, lib, args, frozen=False, quadrature=False, reverse=False):
+    count = 8 + WARMUP + (256 if args.experiment == "band-edge" else 32)
+    traces = []
+    for sign in (1, -1):
+        body = circuit(sources, True, args.experiment, args.group, sign, frozen, quadrature, reverse)
+        traces.append(run_trace(directory, body, lib, count, True, frozen, args.max_step_ns))
+    return offset_result(*traces)
+
+
+def first_image(directory, sources, lib, args):
+    """Resolve both quadratures of the first folding image at the real aperture."""
+    runs = [signed_response(directory, sources, lib, args, quadrature=q) for q in (False, True)]
+    # At fs/2 the two input phases can give different DC responses. The
+    # squared complex gain uses both, as required for a stationary noise tone.
+    return {"frequency_Hz": FS_HZ / 2, "differential_gate_peak_V": OFFSET,
+            "sine": runs[0], "quarter_period_delayed_sine": runs[1],
+            "increment_to_dc_V_per_V": float(np.hypot(
+                *(r["across_Ci_increment"]["dc_V"] for r in runs)) / OFFSET)}
+
+
+def startup_response(directory, sources, lib, args):
+    runs = [signed_response(directory, sources, lib, args, reverse=r) for r in (False, True)]
+    if runs[0]["first_aperture_positive"] == runs[1]["first_aperture_positive"]:
+        raise ValueError("both starts converged to the same sampled divider polarity")
+    by_start = {"straight" if run["first_aperture_positive"] else "crossed": run for run in runs}
+    components = {}
+    for quantity in ("across_Ci_increment", "stage1_output"):
+        straight, crossed = (by_start[s][quantity]["dc_V"] for s in ("straight", "crossed"))
+        components[quantity] = {"independent_of_start_V": 0.5 * (straight + crossed),
+                                "changes_with_start_V": 0.5 * (straight - crossed)}
+    return {"differential_gate_peak_V": OFFSET, "starts": by_start, "signed_mean_components": components}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("experiment", choices=("signal", "offset", "band-edge"))
+    ap.add_argument("experiment", choices=("signal", "offset", "band-edge", "first-image", "offset-startup"))
     ap.add_argument("--group", choices=GROUPS)
     ap.add_argument("--pdk-root")
     ap.add_argument("--max-step-ns", type=float, choices=(0.25, 0.5), default=0.25)
     ap.add_argument("--output", type=Path, required=True)
     a = ap.parse_args()
     if (a.group is None) != (a.experiment == "signal"):
-        ap.error("--group selects a device pair for offset and band-edge probes only")
+        ap.error("--group selects a device pair for a perturbation probe")
     if a.output.exists():
         ap.error(f"record already exists: {a.output}")
     pin = json.loads((REPO / "sim/pdk.json").read_text())
@@ -205,13 +244,14 @@ def main():
             for name, candidate in (("baseline", False), ("chopped", True)):
                 body = circuit(sources, candidate, a.experiment)
                 result[name] = signal_result(run_trace(tmp, body, lib, 48, candidate, False, a.max_step_ns))
+        elif a.experiment == "first-image":
+            result.update(first_image(tmp, sources, lib, a))
+        elif a.experiment == "offset-startup":
+            result.update(startup_response(tmp, sources, lib, a))
         else:
             result["differential_gate_peak_V"] = OFFSET
-            count = 8 + WARMUP + (256 if a.experiment == "band-edge" else 32)
             for name, frozen in (("chopped", False), ("fixed_polarity", True)):
-                runs = [run_trace(tmp, circuit(sources, True, a.experiment, a.group, sign, frozen),
-                                  lib, count, True, frozen, a.max_step_ns) for sign in (1, -1)]
-                result[name] = offset_result(*runs)
+                result[name] = signed_response(tmp, sources, lib, a, frozen=frozen)
             key = "dc_V" if a.experiment == "offset" else "20kHz_peak_V"
             active, fixed = (result[k]["across_Ci_increment"][key] for k in ("chopped", "fixed_polarity"))
             result["increment_suppression_dB"] = 20 * np.log10(abs(fixed / active)) if fixed and active else None

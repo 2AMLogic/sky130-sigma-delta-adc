@@ -399,3 +399,9 @@ sample directory. The local probe covers tt/1.800 V/27 °C.
     python3 -I sim/modulator-tran/run_tran.py --chopped-int1 --probe --record
     python3 -I sim/modulator-tran/run_tran.py --chopped-int1 --long --probe --record
     python3 -I sim/modulator-tran/run_tran.py --chopped-int1 --long --record
+
+A candidate record also requires one alternating polarity enable per
+recorded clock. It reports the count of each enable and its earliest and
+latest delay from φ1. For a local candidate run on a slower machine,
+`--probe-timeout-s N` changes the wall-clock allowance. The integration
+step, number of samples and record-admission checks retain their values.
