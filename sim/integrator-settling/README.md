@@ -364,6 +364,13 @@ to a temporary copy of the request; the committed request is unchanged, and
 the settling, noise and transient records carry a `submit_override` block
 naming both request hashes.
 
+## `int2` at its assembled load (issue #586)
+
+`o2p`/`o2n` drive only the comparator inputs, so the 1.1 pF bound of
+`request_int2.json` is not the load the stage sees. At the assembled load
+`int2` passes 45/45: [`sim/int2-load`](../int2-load/README.md). The `int2`
+request and records here are kept as the bound they were.
+
 ## B-model comparison at permitted input amplitudes
 
     python3 -I sim/integrator-settling/bmodel_threshold.py --out /tmp/settling.json
@@ -540,8 +547,9 @@ gap, and it only exercises the phi2 **rising** edge; turn-*off* of `Sti`/`Str`
 against the real `clkgen` non-overlap -- where that skew could briefly leave a
 half open into the summing node -- is not covered here and is owed to the
 clock-generator timing work. Not measured and not bounded by any number in this
-file. `int2`'s
-1 pF is a bound, not an extracted comparator input capacitance. The B-model
+file. The
+1 pF in `request_int2.json` is a bound, not the load `int2` drives (see "`int2`
+at its assembled load" above). The B-model
 threshold covers the linear part of settling only (above). Nothing here is
 measured and nothing relaxes DR-005 or the spec.
 

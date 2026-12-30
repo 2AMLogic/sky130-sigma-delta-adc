@@ -35,7 +35,8 @@ committed cell (`6857c4ca`), simulated:
 | Stage | 45-corner grid | Worst `err_phase` | Nominal tt/1.800 V/27 C |
 |---|---|---|---|
 | `int1` (0.1 pF) | **45/45** | 5.17e-5 at `ss`/1.620 V/-40 C | 2.88e-6 |
-| `int2` (1.1 pF bound) | **13/45** | 1.43e-3 at `fs`/1.620 V/125 C | 1.05e-4 (misses 1e-4) |
+| `int2` (1.1 pF bound, superseded) | 13/45 | 1.43e-3 at `fs`/1.620 V/125 C | 1.05e-4 (misses 1e-4) |
+| `int2` (assembled load: comparator + 0.12 pF) | **45/45** | 6.38e-5 at `ss`/1.620 V/-40 C | 4.89e-7 |
 
 **Assembled noise and supply draw at 10 µA, 45 corners (simulated):** 1/f
 fails at 45/45 (−17.5 to −20.4 dB); thermal + shot is unresolved at 45/45
@@ -47,7 +48,11 @@ swing limit and none is cross-checked against model B.
 [transient record](../../sim/modulator-tran/record-long-ib10u.json) ·
 [cross-check](../../sim/bmodel/xcheck-record-long-ib10u.json)
 
-The `int2` remedy is open (issue #586).
+`int2` drives only the comparator inputs, so it is graded at that load and
+needs no change (issue #586,
+[corrigendum 03](../../spec/decisions/DR-005-corrigendum-03.md),
+[record](../../sim/int2-load/record-i586-int2-load.json)). The margin
+is small: `t_1e4` is up to 93.6 ns of 97.66 ns.
 [`int1` record](../../sim/integrator-settling/record-i539-5uA-int1-6857c4ca.json) ·
 [`int2` record](../../sim/integrator-settling/record-i539-5uA-int2-6857c4ca.json) ·
 [nominal probe](../../sim/integrator-settling/probe-i539-5uA-tt-6857c4ca.json) ·
@@ -648,7 +653,10 @@ points of both variants. As built, `int1` was 29/45 with 0/15 at 1.620 V.
 All of this is at 5 µA into one OTA; at the 2.5 µA the assembled block
 applies, `int1` is 0/45 ("Assembled bias and phase-end error", above).
 
-### Open item: `int2` does not pass, and is not claimed to
+### Historical open item (issue #92): `int2` under the 1.1 pF bound
+
+**Closed by issue #586** ("Assembled bias and phase-end error", above). The
+text below is the position before the load was established.
 
 `int2` is **not** a second circuit -- it is this cell with 1 pF per side added,
 the case-A bound for the next stage's `Cs` plus the comparator input. It passes
