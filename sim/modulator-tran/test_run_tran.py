@@ -520,6 +520,39 @@ class PartialBindings(rtc.RunnerCase):
         self.assertIn("modulator_netlist_sha256", err)
         self.assert_no_publication()
 
+    def test_overlapping_writers_publish_exactly_one_record(self):
+        # Both writers pass the availability check before either publishes:
+        # the second one runs to completion from inside the first one's last
+        # pre-write step.
+        self.run_main([], {MK.TAG: (report(), {})})
+        check = RUNNER.inputs_unchanged
+        competitor = []
+
+        def overlap(hashes):
+            if not competitor:
+                competitor.append(None)
+                competitor[0] = self.run_main(["--record"], {})
+                competitor.append({p: p.read_bytes() for p in published()})
+            return check(hashes)
+
+        def published():
+            return [self.here / "record.json",
+                    *sorted((self.here / MK.SAMPLES_DIR).iterdir())]
+
+        with mock.patch.object(RUNNER, "inputs_unchanged", overlap):
+            rc, _, err = self.run_main(["--record"], {})
+        self.assertEqual(competitor[0][0], 0, competitor[0][2])
+        self.assertEqual(rc, 2)
+        self.assertIn("records are append-only", err)
+        self.assertEqual({p: p.read_bytes() for p in published()}, competitor[1])
+
+    def test_failed_publication_releases_the_reserved_samples_dir(self):
+        self.run_main([], {MK.TAG: (report(), {})})
+        with mock.patch.object(RUNNER, "publish_record", side_effect=OSError("full")):
+            with self.assertRaises(OSError):
+                self.run_main(["--record"], {})
+        self.assert_no_publication()
+
     def test_resume_uses_only_the_submitted_circuit(self):
         original = self.cell.read_bytes()
         self.run_main([], {})

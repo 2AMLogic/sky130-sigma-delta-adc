@@ -16,7 +16,9 @@ as in run_settling.py and run_ci.py).
 import argparse
 import hashlib
 import json
+import os
 import pathlib
+import shutil
 import sys
 import tempfile
 
@@ -470,16 +472,32 @@ def samples_dir_for(record_name):
 
 
 def write_samples(samples, outdir):
-    outdir.mkdir(parents=True, exist_ok=True)
+    # The exclusive mkdir is the reservation: of two writers that both passed
+    # the earlier availability check, only one gets the directory, and the
+    # other raises FileExistsError having touched nothing.
+    outdir.mkdir(parents=True)
     index = {}
-    for cid, s in sorted(samples.items()):
-        name = f"{corner_slug(s_corner(s))}.json"
-        path = outdir / name
-        path.write_text(dump_samples(s))
-        # Index entries are relative to the record, in its own samples directory.
-        index[cid] = {"file": f"{outdir.name}/{name}", "sha256": sha256(path),
-                      "n_clocks": s["n_clocks"]}
+    try:
+        for cid, s in sorted(samples.items()):
+            name = f"{corner_slug(s_corner(s))}.json"
+            path = outdir / name
+            path.write_text(dump_samples(s))
+            # Index entries are relative to the record, in its own samples directory.
+            index[cid] = {"file": f"{outdir.name}/{name}", "sha256": sha256(path),
+                          "n_clocks": s["n_clocks"]}
+    except BaseException:
+        shutil.rmtree(outdir, ignore_errors=True)
+        raise
     return index
+
+
+def publish_record(out, text):
+    """Make the complete record appear at `out` in one step, never replacing
+    an existing file (os.link fails with FileExistsError)."""
+    with tempfile.TemporaryDirectory(dir=out.parent, prefix=".publish-") as td:
+        staged = pathlib.Path(td) / out.name
+        staged.write_text(text)
+        os.link(staged, out)
 
 
 def s_corner(s):
@@ -593,13 +611,27 @@ def main():
 
     if not inputs_unchanged(input_hashes):
         return 1
-    index = write_samples(samples, outdir)
-    rec = build_record({"corners": corners, "samples_index": index,
-                        "staged_request_sha256": saved.get("staged_request_sha256")},
-                       stamp, pin, saved["environment"], window_s,
-                       input_hashes=input_hashes, provenance=saved.get("provenance"))
-    rec["measurement_rollup"] = saved.get("measurement_rollup", [])
-    out.write_text(json.dumps(rec, indent=2) + "\n")
+    try:
+        index = write_samples(samples, outdir)
+    except FileExistsError:
+        print(f"REFUSE: {outdir.name} exists; records are append-only "
+              "(use --record-name)", file=sys.stderr)
+        return 2
+    try:
+        rec = build_record({"corners": corners, "samples_index": index,
+                            "staged_request_sha256": saved.get("staged_request_sha256")},
+                           stamp, pin, saved["environment"], window_s,
+                           input_hashes=input_hashes, provenance=saved.get("provenance"))
+        rec["measurement_rollup"] = saved.get("measurement_rollup", [])
+        publish_record(out, json.dumps(rec, indent=2) + "\n")
+    except BaseException as exc:
+        # Only the directory this invocation reserved is removed.
+        shutil.rmtree(outdir, ignore_errors=True)
+        if isinstance(exc, FileExistsError):
+            print(f"REFUSE: {out.name} exists; records are append-only "
+                  "(use --record-name)", file=sys.stderr)
+            return 2
+        raise
     print(f"wrote {out.name}: pass={rec['pass']} "
           f"({rec['summary']['pass']}/{rec['summary']['corner_count']} anchors)")
     return 0 if rec["pass"] else 1

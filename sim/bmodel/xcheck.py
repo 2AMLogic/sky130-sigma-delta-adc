@@ -85,6 +85,7 @@ here):
 - |mean(y_B) - mean(y_T)| <= 0.05
 """
 import argparse
+import hashlib
 import json
 import pathlib
 import sys
@@ -291,7 +292,8 @@ def waveform_stats(a):
     }
 
 
-def compare_corner(corner_path, b_side_path, t_samples_path, long=False):
+def compare_corner(corner_path, b_side_path, t_samples_path, long=False, *,
+                   t_index=None):
     """All comparisons for one corner. Returns the record entry.
 
     `long=True` reads the tone bin from the long bench's record and — when
@@ -301,8 +303,16 @@ def compare_corner(corner_path, b_side_path, t_samples_path, long=False):
     corner = brun.load_corner(corner_path)
     with open(b_side_path) as f:
         b = json.load(f)
-    with open(t_samples_path) as f:
-        t = json.load(f)
+    sample_bytes = pathlib.Path(t_samples_path).read_bytes()
+    digest = hashlib.sha256(sample_bytes).hexdigest()
+    if t_index is not None and digest != t_index["sha256"]:
+        raise ValueError(f"{t_samples_path}: SHA-256 does not match the T record's sample index")
+    t = json.loads(sample_bytes)
+    if t_index is not None and (
+            t.get("corner_id") != t_index["corner_id"]
+            or t.get("n_clocks") != t_index["n_clocks"]):
+        raise ValueError(f"{t_samples_path}: corner or clock count differs "
+                         "from the T sample index")
 
     n = int(t["n_clocks"])
     yb = np.asarray(b["y"], dtype=np.float64)
@@ -429,7 +439,7 @@ def compare_corner(corner_path, b_side_path, t_samples_path, long=False):
         "b_side_file": rel_path(b_side_path),
         "b_side_sha256": sha256(b_side_path),
         "t_samples_file": rel_path(t_samples_path),
-        "t_samples_sha256": sha256(t_samples_path),
+        "t_samples_sha256": "sha256:" + digest,
         "record_length_clocks": n,
         "window": "Blackman-Harris 4-term",
         "bin_bw_hz": fs / n,
@@ -579,29 +589,73 @@ def finalise_entry(entry, long=False):
 MODULATOR_NETLIST = REPO / "design/modulator/modulator.spice"
 
 
-def t_identity_mismatch(b, tpath, long=False):
-    """None when the T samples the comparator selected are the ones the B
-    side was generated from AND come from the circuit now in the repo;
-    otherwise a sentence saying which. Without this a B side generated on
-    one T file (or against one netlist) can be graded against another and
-    the mixed verdict published."""
-    want = b.get("t_samples_sha256")
-    got = sha256(tpath)
-    if want != got:
-        return (f"the B side was generated from T samples {b.get('t_samples_file')} "
-                f"({str(want)[:19]}...), but the comparator selected "
-                f"{rel_path(tpath)} ({got[:19]}...) by record length and corner")
+def indexed_sample(record_path, record, corner):
+    """Find the indexed T sample for the B corner by its physical coordinates."""
+    process, voltage, temp = corner["corner_id"].split("/")
+    want = (process, float(voltage.removesuffix("V")), float(temp.removesuffix("C")))
+    matches = [cid for cid, c in record["corners"].items()
+               if (c["process"], c["supply_v"]["vdda"], c["temperature_c"]) == want]
+    if not matches:
+        return None
+    if len(matches) != 1:
+        raise ValueError(f"{record_path}: more than one indexed T corner for {corner['corner_id']}")
+    cid = matches[0]
+    index = record["samples"].get(cid)
+    if index is None:
+        raise ValueError(f"{record_path}: no sample index entry for {cid}")
+    path = pathlib.Path(record_path).parent / index["file"]
+    if index["n_clocks"] != record["record_length"]["modulator_clocks"]:
+        raise ValueError(f"{record_path}: indexed clock count differs from the record for {cid}")
+    return path, {**index, "corner_id": cid}
+
+
+def t_identity_mismatch(b, tpath, long=False, corner=None):
+    """None when the T samples at `tpath` are the ones the B side was
+    generated from AND the T record binding the circuit now in the repo
+    indexes that very file, with that digest, corner and clock count;
+    otherwise a sentence saying which check failed. The owning record's
+    netlist hash alone says nothing about a sample file it does not index.
+    `corner` is the corner being graded (default: the one the T file states)."""
     rec = T_RECORDS[long]
     try:
-        with open(rec) as f:
-            owner = json.load(f).get("modulator_netlist_sha256")
-    except (OSError, ValueError) as exc:
-        return f"the owning T record {rel_path(rec)} is unreadable ({exc})"
-    cur = brun._sha256(MODULATOR_NETLIST)
-    if owner != cur:
-        return (f"the owning T record {rel_path(rec)} binds modulator netlist "
-                f"{str(owner)[:12]}..., but design/modulator/modulator.spice "
-                f"now hashes to {cur[:12]}...: T evidence is from another circuit")
+        sample_bytes = pathlib.Path(tpath).read_bytes()
+    except OSError as exc:
+        return f"the T samples {rel_path(tpath)} are unreadable ({exc})"
+    digest = hashlib.sha256(sample_bytes).hexdigest()
+    want = b.get("t_samples_sha256")
+    if want != "sha256:" + digest:
+        return (f"the B side was generated from T samples {b.get('t_samples_file')} "
+                f"({str(want)[:19]}...), but the comparator selected "
+                f"{rel_path(tpath)} (sha256:{digest[:12]}...) for this corner")
+    try:
+        record = json.loads(pathlib.Path(rec).read_bytes())
+        owner = record.get("modulator_netlist_sha256")
+        cur = brun._sha256(MODULATOR_NETLIST)
+        if owner != cur:
+            return (f"the owning T record {rel_path(rec)} binds modulator netlist "
+                    f"{str(owner)[:12]}..., but design/modulator/modulator.spice "
+                    f"now hashes to {cur[:12]}...: T evidence is from another circuit")
+        t = json.loads(sample_bytes)
+        if corner is None:
+            corner = {"corner_id":
+                      f"{t['process']}/{t['vdda_v']}V/{t['temperature_c']}C"}
+        indexed = indexed_sample(rec, record, corner)
+    except (OSError, ValueError, KeyError) as exc:
+        return f"the owning T record {rel_path(rec)} cannot be checked ({exc!r})"
+    if indexed is None:
+        return (f"the owning T record {rel_path(rec)} indexes no sample for "
+                f"{corner['corner_id']}")
+    path, index = indexed
+    if path.resolve() != pathlib.Path(tpath).resolve():
+        return (f"the owning T record {rel_path(rec)} indexes {rel_path(path)} "
+                f"for {corner['corner_id']}, not {rel_path(tpath)}")
+    if index["sha256"] != digest:
+        return (f"{rel_path(tpath)} does not match the digest in the sample "
+                f"index of {rel_path(rec)}")
+    if (t.get("corner_id") != index["corner_id"]
+            or t.get("n_clocks") != index["n_clocks"]):
+        return (f"{rel_path(tpath)}: corner or clock count differs from the "
+                f"sample index of {rel_path(rec)}")
     return None
 
 
@@ -622,17 +676,22 @@ def unavailable_entry(corner_path, why):
     }
 
 
-def no_t_samples_entry(corner_path, long=False):
+def no_t_samples_entry(corner_path, long=False, *, record=None):
     """A corner with no committed T bitstream is reported uncross-checked,
     never skipped (issue #128 acceptance criteria)."""
     corner = brun.load_corner(corner_path)
+    record_path = T_RECORDS[long]
+    if record is None:
+        record = json.loads(pathlib.Path(record_path).read_text())
+    directories = sorted({str(pathlib.Path(x["file"]).parent)
+                          for x in record["samples"].values()})
     return {
         "corner_id": corner["corner_id"],
         "corner_params_file": rel_path(corner_path),
         "corner_params_sha256": sha256(corner_path),
         "t_samples_file": None,
-        "error": (f"no committed T samples at "
-                  f"{T_SAMPLES_DIRS[long] / (corner['sample_slug'] + '.json')}"),
+        "error": (f"no committed T samples indexed for this corner in {record_path}"
+                  f" (indexed directories: {', '.join(directories)})"),
     }
 
 
@@ -753,7 +812,7 @@ def main(argv=None):
     ap.add_argument("--long", action="store_true",
                     help="the corrigendum's 4096-clock record (DR-001 "
                          "corrigendum 01, issue #290): T samples from "
-                         "samples-long/, tone bin from record-long.json, and "
+                         "the sample index and tone bin in record-long.json, and "
                          "DR-001 item 3's in-band SNDR leg computed where the "
                          "band resolves")
     ap.add_argument("--record", required=True, help="output record (exclusive create)")
@@ -764,27 +823,36 @@ def main(argv=None):
         ap.error("give --corner or --all")
 
     entries = []
-    for cpath in corners:
-        corner = brun.load_corner(cpath)
-        tpath = T_SAMPLES_DIRS[args.long] / f"{corner['sample_slug']}.json"
-        if not tpath.is_file():
-            entries.append(no_t_samples_entry(cpath, long=args.long))
-            continue
-        bpath = (pathlib.Path(args.b_dir) / f"{args.b_prefix}{corner['sample_slug']}.json") \
-            if args.all else pathlib.Path(args.b_side)
-        if not bpath.is_file():
-            entries.append({
-                "corner_id": corner["corner_id"],
-                "corner_params_file": rel_path(cpath),
-                "error": f"no B-side samples at {bpath}; run run.py --xcheck first",
-            })
-            continue
-        with open(bpath) as f:
-            why = t_identity_mismatch(json.load(f), tpath, long=args.long)
-        if why:
-            entries.append(unavailable_entry(cpath, why))
-            continue
-        entries.append(compare_corner(cpath, bpath, tpath, long=args.long))
+    record_path = T_RECORDS[args.long]
+    try:
+        record = json.loads(pathlib.Path(record_path).read_bytes())
+        for cpath in corners:
+            corner = brun.load_corner(cpath)
+            indexed = indexed_sample(record_path, record, corner)
+            if indexed is None:
+                entries.append(no_t_samples_entry(cpath, long=args.long, record=record))
+                continue
+            tpath, t_index = indexed
+            bpath = (pathlib.Path(args.b_dir) / f"{args.b_prefix}{corner['sample_slug']}.json") \
+                if args.all else pathlib.Path(args.b_side)
+            if not bpath.is_file():
+                entries.append({
+                    "corner_id": corner["corner_id"],
+                    "corner_params_file": rel_path(cpath),
+                    "error": f"no B-side samples at {bpath}; run run.py --xcheck first",
+                })
+                continue
+            with open(bpath) as f:
+                why = t_identity_mismatch(json.load(f), tpath, long=args.long,
+                                          corner=corner)
+            if why:
+                entries.append(unavailable_entry(cpath, why))
+                continue
+            entries.append(compare_corner(cpath, bpath, tpath, long=args.long,
+                                          t_index=t_index))
+    except (OSError, ValueError, KeyError) as e:
+        print(f"REFUSE: {e}", file=sys.stderr)
+        return 1
     entries = [e if e.get("unavailable") else finalise_entry(e, long=args.long)
                for e in entries]
 
