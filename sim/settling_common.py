@@ -54,8 +54,8 @@ a bench that measures something else (issue #102).
 
 `join_continuations` and `ngspice_version` are here for the same reason: they
 are toolchain, not bench content, and the local single-corner probe runners
-(`integrator-settling/run_diag.py`, `integrator-settling/run_variants.py`,
-`switch-probe/run_probe.py`, `integrator-ci/run_ci.py`) each need them.
+(`integrator-settling/run_diag.py`, `switch-probe/run_probe.py`,
+`integrator-ci/run_ci.py`) each need them.
 """
 import hashlib, json, math, os, pathlib, re, shutil, subprocess, sys, tempfile
 from itertools import product

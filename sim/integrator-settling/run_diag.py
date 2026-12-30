@@ -31,14 +31,7 @@ T_EDGE = 40e-9      # just after the phi2 edge, where a slewing OTA would show
 
 
 def fom_lines():
-    """The record's own figures of merit, as .control lines, defined once.
-
-    Both probe blocks in this directory build on this list: `probes()` below,
-    and `run_variants.probes_min()`, which keeps its own smaller, device-probe-
-    free block but must report the *same* scalars under the same definitions
-    for its numbers to stay comparable with record.json. One list means that
-    holds by construction rather than by two hand-kept copies agreeing.
-    """
+    """Return ngspice .control lines for the figures of merit in record.json."""
     return [
         "let vod_pre = v(vod)[0]",
         "let vod_end = v(vod)[length(v(vod))-1]",
@@ -146,9 +139,7 @@ def fill_deck(net, netlist_bytes, corner, temp, vdda, load, probe_block, pdk_lib
     """Fill diag_1v62.cir.tmpl for one transient.
 
     `net` is the netlist file the deck reads; `netlist_bytes` is its content,
-    which the `Xint` instance line is derived from. `load` and `probe_block`
-    are what the two benches on this deck differ in -- everything else about
-    the fill is the same, so a change to the deck's placeholders lands in both.
+    which the `Xint` instance line is derived from.
     """
     return ((HERE / "diag_1v62.cir.tmpl").read_text()
             .replace("{{PDK_LIB}}", f'"{pdk_lib}"').replace("{{CORNER}}", corner)
@@ -163,7 +154,7 @@ def fill_deck(net, netlist_bytes, corner, temp, vdda, load, probe_block, pdk_lib
 def baseline_netlist(rev):
     """design/integrator/integrator.spice as of `rev`, or None after a REFUSE.
 
-    The diagnosis benches run the pre-fix cell, so the baseline comes out of
+    The diagnostic probe runs the pre-fix cell, so the baseline comes out of
     git rather than the working tree and stays reproducible after a fix lands.
     A caller that gets None has already had the reason printed on stderr.
     """
@@ -177,16 +168,11 @@ def baseline_netlist(rev):
 
 
 def run_deck(tag, netlist_bytes, corner, temp, vdda, load, probe_block, pdk_lib, ng, tmp):
-    """One `ngspice -b` of a filled diag_1v62.cir.tmpl deck; -> {scalar: value}.
+    """Run the filled diag_1v62.cir.tmpl deck with ngspice and return its scalars.
 
-    Both runners on this deck go through here -- `run()` below and
-    `run_variants.run()` -- so the netlist/deck file naming, the invocation,
-    the scalar parse and the refusal are one definition (issue #105 shared
-    `fom_lines`/`fill_deck` for the same reason). `load` and `probe_block`
-    are what the two differ in. The parse accepts the plain names
-    `fom_lines()` prints and the `m_`-prefixed `.meas` results alike; a run
-    that failed or printed no figure of merit exits with the REFUSE line
-    after the tail of its log.
+    Accept plain names from `fom_lines()` and strip the `m_` prefix from
+    `.meas` results. If ngspice fails or omits a required figure of merit,
+    print the log tail and exit with REFUSE.
     """
     net = tmp / f"integrator-{tag}.spice"
     net.write_bytes(netlist_bytes)
