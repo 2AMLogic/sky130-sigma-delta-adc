@@ -21,7 +21,7 @@ and wins over this file. Tracking issue: #3 (its hand-kept checklist is stale).
 | 4 LVS clean | met: `layout/analog/lvs-modulator.report.json` (#32) | met: `layout/digital/lvs-decimator.report.json` (#82) |
 | 5 Corner verification | unmet (`check_failed`): envelope fails row 11 (integrator swing, #148) | met at ten liberty corners (#132; parasitic-annotated in #35); 35 DR-002 points uncovered, #131 |
 | 6 Monte Carlo | unmet: #34 | not applicable, hash-bound statement (#134) |
-| 7 Post-layout | unmet: #35 | met: SDF-annotated gate-level run on the #588 netlist, 8/8 (`verification/decimator/fv-sdf-decimator.report.json`; #162, #588) |
+| 7 Post-layout | unmet: #35 | met. All 8 gate-level tests passed on the #588 netlist with interconnect-only SDF annotation ([run report](verification/decimator/fv-sdf-decimator.report.json), #162). |
 | 8 Characterization report | unmet (`check_failed`): rows still `partial`/`pending` in `measurements/characterization.md` | same envelope |
 | 9 Testbenches shipped | met | met |
 | 10 Repo hygiene | met | met |
@@ -66,14 +66,16 @@ Evidence on `main` that does not yet move a row:
   follows #122, whose stream now exists.
 - **Comparator pin move** (#511, done, DR-018): the comparator is pinned at `67105a8dd507`, the DR-014 DRC
   waiver is discharged, and the analog layout and the evidence bound to it are regenerated.
-- **Decimator electrical rules** (#559, #588): the route carries a 0.5 ns max-transition
-  constraint, derived from the measured tt-to-ss slew ratio. The parasitic-annotated STA
-  of this route reports no max-transition or max-capacitance violation at the ten declared
-  corners. The power records, standalone SDF export, and recovered P&R power
-  audit cover the #588 route. The complete SDF-annotated gate-level result is
-  pending; the full in-flow P&R response remains historical at #559. Boundary hold closure remains provisional under
-  DR-021 (#562)
+- **Decimator electrical rules** (#559, #588). The route carries a 0.5 ns max-transition
+  constraint derived from the measured tt-to-ss slew ratio
   ([DR-020](spec/decisions/DR-020-decimator-electrical-rules.md), proposed).
+  Parasitic-annotated STA reports zero max-transition and max-capacitance violations
+  across all ten declared corners. The power records, standalone SDF export, and recovered P&R power
+  audit cover the #588 route. The full in-flow P&R response is from #559.
+  All 8 gate-level tests passed with partial SDF annotation. The run annotated
+  only interconnect delays, omitting SDF `IOPATH` and `TIMINGCHECK` entries
+  ([gate-level report](verification/decimator/fv-sdf-decimator.report.json)).
+  Under DR-021 (#562), `din` hold closure at the two slow 1.60 V corners remains provisional.
 - **Item 8**: turns `met` only when rows 1 to 3, 5 and 11 to 14 of
   `measurements/characterization.md` leave `partial`/`pending` (#34, #35).
 
