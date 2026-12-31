@@ -79,16 +79,8 @@ FLICKER = "flicker"
 COMPLETENESS_TOL = 1e-3           # klt's own: leaf power sum vs onoise_spectrum
 SHAPE_TOL = 0.10                  # spot-derived spectrum vs the band integral
 
-Q_KEYS = ("nz_tot", "nz_bb", "nz_audio", "nz_grade", "nz_sub", "nz_fold",
-          "nz_rms_trunc1", "nz_rms_trunc2", "trunc_vs_total_rms_rel",
-          "nz_dens_100meg", "nz_dens_top", "nz_total_native", "total_vs_native_rel",
-          "fl_grade", "fl_bb", "fl_sub", "fl_fold", "th_bb", "th_sub", "th_fold",
-          *(f"fl_d{i:02d}" for i in range(1, len(mk.SPOT_HZ) + 1)),
-          *(f"th_d{i:02d}" for i in range(1, len(mk.SPOT_HZ) + 1)))
 CROSS_KEYS = {"phi2_half": ("x_phi2_half_rise", "x_phi2_half_fall"),
               "phi2_cond": ("x_phi2_cond_rise", "x_phi2_cond_fall")}
-CLK_KEYS = ("p_ana", "vdda_v", *(k for pair in CROSS_KEYS.values() for k in pair))
-KEYS = {"q1": Q_KEYS, "q2": Q_KEYS, "clk": CLK_KEYS}
 
 # Noise values are read as rms volts by klt; every band integral is carried
 # as a variance from here on.
@@ -566,6 +558,10 @@ def variant_key(v, x, circuit):
             "deck_sha256": sha256(HERE / f"modulator_noise_{v}{x}.cir")}
 
 
+def keys_for(variant):
+    return tuple(card["name"] for card in mk.variant_request(variant)["measurements"])
+
+
 def expected_corners(probe):
     """The requested DR-002 grid (or its nominal probe), keyed by klt corner ID."""
     grid = mk.variant_request("clk")["corners"]
@@ -608,6 +604,7 @@ def run_variants(run, x, probe, tmp, hosts, *, pin, pdk_root):
         partial = PARTIALS / f"{v}{x}.json"
         request_path = HERE / f"request_{v}{x}.json"
         key = keys[v]
+        measurement_keys = keys_for(v)
         analysis = json.loads(request_path.read_text())["analysis"]
         probe_text = None
         if v not in run:
@@ -625,7 +622,7 @@ def run_variants(run, x, probe, tmp, hosts, *, pin, pdk_root):
             outdir = None if probe else PARTIALS / "klt-run" / f"out-{v}{x}"
             res = run_klt(request_path, probe, tmp, v, None,
                           artifacts_dir=None if probe else pathlib.Path(f"{ARTIFACTS}{x}"),
-                          keys=KEYS[v], hosts=None if probe else hosts, outdir=outdir,
+                          keys=measurement_keys, hosts=None if probe else hosts, outdir=outdir,
                           resume=outdir is not None and (outdir / "batch-shards.json").exists(),
                           probe_text=probe_text, pdk_root=pdk_root if probe else None)
             if res is None:
@@ -644,7 +641,7 @@ def run_variants(run, x, probe, tmp, hosts, *, pin, pdk_root):
             continue
         corners = extract(rep)
         problems = corners_ok(corners)
-        required = set(KEYS[v])
+        required = set(measurement_keys)
         for cid, c in corners.items():
             if missing := required - c["m"].keys():
                 problems.append((cid, f"missing measurements: {', '.join(sorted(missing))}"))
