@@ -35,20 +35,20 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import importlib.util
 import json
 import pathlib
 import re
-import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 DIGITAL = HERE.parent
 REPO = HERE.parents[2]
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(DIGITAL))
 
 import make_vectors as mv  # noqa: E402
 import vcd_activity as va  # noqa: E402
+from run_spef import RUN_DRC, parse, run_klt, sha256  # noqa: E402
 
 SCRATCH = HERE / ".klt" / "activity"
 ACTIVITY_REQUEST = HERE / "activity_request.json"
@@ -83,20 +83,6 @@ STAND_INS = {
 
 MISS = ("the pinned sky130_fd_sc_hd ships no liberty file at or above 1.60 V for this "
         "point, so no klt sta run can report power here (DR-016; the gap DR-008 declares)")
-
-
-def _load_run_drc():
-    spec = importlib.util.spec_from_file_location("run_drc_for_power", DIGITAL.parent / "run_drc.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-RUN_DRC = _load_run_drc()
-
-
-def sha256(path: pathlib.Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def rel(path: pathlib.Path) -> str:
@@ -198,7 +184,7 @@ def build_activity(anchors: list[dict], trace: dict, log: str, vcd_sha: str,
     }
 
 
-def build_power(anchors: list[dict], activity: dict, reports: dict[str, dict],
+def build_power(anchors: list[dict], reports: dict[str, dict],
                 report_shas: dict[str, str]) -> dict:
     """power-decimator.json: the seven sta reports read onto the 45 DR-002 points."""
     corners = json.loads(STA_REQUEST.read_text())["pdk"]["corners"]
@@ -321,11 +307,6 @@ def klt_report_problems(report: dict, stamp: str | None) -> list[str]:
     return problems
 
 
-def run_klt(klt: list[str], args: list[str]) -> tuple[int, str, str]:
-    result = subprocess.run([*klt, *args], cwd=REPO, text=True, capture_output=True)
-    return result.returncode, result.stdout, result.stderr
-
-
 def regenerate(klt: list[str]) -> int:
     anchors = mv.anchors()
     outputs = [mv.OUTPUT, ACTIVITY_REPORT, ACTIVITY_RECORD, POWER_RECORD]
@@ -351,7 +332,7 @@ def regenerate(klt: list[str]) -> int:
     mv.OUTPUT.write_text(mv.render(anchors))
     created = [mv.OUTPUT]
     code, out, err = run_klt(klt, ["functional-verification", rel(ACTIVITY_REQUEST), *pdk,
-                                   "-o", rel(SCRATCH), "--format", "json"])
+                                   "-o", rel(SCRATCH), "--format", "json"], cwd=REPO)
     report = parse(out)
     if code != 0 or report.get("status") != "pass":
         for path in created:
@@ -394,13 +375,14 @@ def regenerate(klt: list[str]) -> int:
         sta_request_path(anchor).write_text(json.dumps(
             sta_request(block["activity"], block["duty"]), indent=2) + "\n")
         created.append(sta_request_path(anchor))
-        code, out, err = run_klt(klt, ["sta", rel(sta_request_path(anchor)), *pdk, "--format", "json"])
+        code, out, err = run_klt(klt, ["sta", rel(sta_request_path(anchor)), *pdk, "--format", "json"],
+                                 cwd=REPO)
         reports[anchor] = parse(out)
         texts[sta_report_path(anchor)] = out
         if code != 0:
             print(f"run_power.py: klt sta on {anchor} exited {code}: {err[-600:]}", file=sys.stderr)
     shas = {a: sha256_text(texts[sta_report_path(a)]) for a in reports}
-    power = build_power(anchors, activity, reports, shas)
+    power = build_power(anchors, reports, shas)
     problems = [f"{a}: {p}" for a, r in reports.items() for p in klt_report_problems(r, stamp)]
     problems += record_problems(power, activity, reports, sha256(SPEF), shas)
     if problems:
@@ -421,15 +403,6 @@ def regenerate(klt: list[str]) -> int:
 
 def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
-
-
-def parse(out: str) -> dict:
-    """A klt JSON envelope from its stdout; an error envelope or no envelope is `{}`."""
-    try:
-        report = json.loads(out)
-    except ValueError:
-        return {}
-    return {} if "error" in report else report
 
 
 def check(klt: list[str]) -> int:
@@ -454,7 +427,7 @@ def check(klt: list[str]) -> int:
                for a in anchors]
     drifted = False
     for args in checks:
-        code, _, err = run_klt(klt, list(args))
+        code, _, err = run_klt(klt, list(args), cwd=REPO)
         if code == 3:
             drifted = True
             print(f"run_power.py: {args[3]} drifted", file=sys.stderr)
