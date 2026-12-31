@@ -155,9 +155,26 @@ class SdfEvidence(unittest.TestCase):
         path = "verification/decimator/fv-sdf-decimator.report.json"
         report = load(rs.REPO / path)
         self.assertEqual((report["status"], report["passed_count"], report["test_count"]), ("pass", 8, 8))
-        self.assertTrue(report["environment"]["sdf"]["annotated"])
+        annotation = report["environment"]["sdf"]
+        self.assertTrue(annotation["annotated"])
+        self.assertTrue(annotation["partial"])
+        self.assertEqual(annotation["entries"], "interconnect")
         self.assertEqual(report["environment"]["sources"][0]["sha256"], rs.sha256(HERE / "decimator_pnr.v"))
         self.assertEqual(report["provenance"]["sdf_sha256"], rs.sha256(HERE / "decimator.sdf"))
+
+        # The recorded OpenSTA export writes one INTERCONNECT entry per line.
+        sdf = (HERE / "decimator.sdf").read_text()
+        interconnect = re.findall(r"^[ \t]*\(INTERCONNECT\b[^\n]*", sdf, re.M)
+        self.assertEqual(len(interconnect), 14_167)
+        self.assertEqual({entry.split(maxsplit=3)[-1].strip() for entry in interconnect},
+                         {"(0.000:0.000:0.000))"})
+        iopath_count = len(re.findall(r"^[ \t]*\(IOPATH\b", sdf, re.M))
+        drops = annotation["dropped"]
+        self.assertEqual(iopath_count, 14_933)
+        self.assertEqual(drops["iopath_interconnect_only"]["count"], iopath_count)
+        self.assertEqual(drops["timingcheck"]["count"], 924)
+        self.assertEqual(drops["zero_delay_internal_bus_net_interconnect"]["count"], 2_785)
+
         self.assertEqual(load(MANIFEST)["evidence"]["7.digital"],
                          [{"file": path, "content_hash": report["provenance"]["input"]["content_hash"]}])
         verdict = next(item for item in load(VERDICT)["items"] if item["id"] == 7 and item["partition"] == "digital")
