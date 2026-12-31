@@ -8,8 +8,26 @@ Chronological record of merged PRs and closed issues, maintained by the Guide ro
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-31
+
+- **PR #607**: Reconcile decimator roadmap with the gate-level report
+- **PR #591**: layout: repair the overloaded decimator net with a 0.5 ns max-transition target (#588)
+- **PR #603**: sim/bmodel: share the model-B SNDR bin selection across its three estimators
+- **PR #604**: Isolate request files for overlapping local simulation probes
+- **PR #601**: layout: reuse run_spef helpers in the decimator power runner
+- **PR #602**: Derive assembled-noise measurement keys from request cards
+- **Issue #588** (closed): Repair the overloaded decimator net and re-check the digital layout
+- **Issue #600** (closed): Share the model-B SNDR bin selection across its three estimators
+- **Issue #598** (closed): Use one temporary request path for local simulation probes
+- **Issue #592** (closed): Reuse run_spef helpers in the decimator power runner and drop the unused build_power argument
+- **Issue #593** (closed): Derive assembled-noise measurement keys from the request cards
+
 ### 2026-12-30
 
+- **PR #599**: Retire the issue #92 integrator switch-variants runner
+- **PR #597**: sim,spec: int2 passes 45/45 at its assembled load; no second-stage change (#586)
+- **Issue #548** (closed): Retire the issue #92 one-off diagnostic runners (run_diag.py, run_variants.py), keeping their results
+- **Issue #586** (closed): Decide the second-stage settling remedy at the 10 µA shared bias
 - **PR #595**: sim: seven-anchor 10 uA transient, power and model-B cross-check (#539)
 - **PR #594**: sim: 10 µA shared bias — int1 settling 45/45 and 45-corner noise (part of #539)
 - **Issue #539** (closed): Complete the seven-anchor transient and power regrade at 10 µA shared bias
