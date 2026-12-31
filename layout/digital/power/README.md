@@ -44,8 +44,8 @@ word. `make_vectors.py` copies them into a Verilog source the bench compiles, so
 vectors are inside the activity report's own `provenance.input.content_hash`.
 
 **The activity model.** The bench runs the routed netlist on each stream with zero delays
-and dumps the nets of the DUT's own scope: 4419 variables, 5305 bits, which is every one
-of the DEF's 5323 nets except the 18 that declare no connection (`prod[33]`,
+and dumps the nets of the DUT's own scope: 4483 variables, 5369 bits, which is every one
+of the DEF's 5387 nets except the 18 that declare no connection (`prod[33]`,
 `rnd[18]` … `rnd[34]`). `vcd_activity.py` reduces the trace over the window from the
 first clock edge that samples the record to the one after the last — 4096 clocks, the
 filter's start-up included, the reset before it — to two numbers per anchor: the mean
@@ -55,7 +55,7 @@ included.
 
 `klt sta` takes that pair as `constraints.power_activity` and applies it to every pin of
 the design. That is the tool's only activity input, and it is the limit of these numbers:
-a net is not timed at its own rate. At `tt/27C/1.80V`, the clock and its 148 tree nets toggle twice per clock and carry 17 % of the toggles, 1821 bits toggle less than once in ten clocks (30 of them never), and the rest are spread widely around the mean; the model
+a net is not timed at its own rate. At `tt/27C/1.80V`, the clock and its 148 tree nets toggle twice per clock and carry 18 % of the toggles, 2327 bits toggle less than once in ten clocks (31 of them never), and the rest are spread widely around the mean; the model
 spreads their mean over all of them. A zero-delay run also has no hazards but delta-cycle ones, and the
 parasitics are the lumped SPEF of `layout/digital/decimator.spef`. The clock driver, the
 input and output loads and the modulator are outside the design and the number.
@@ -66,30 +66,30 @@ The bench passed on every vector: 64 strobes, none of them X, all equal to the m
 
 | | range over the seven vectors |
 |---|---|
-| `activity` (toggles per bit per clock) | 0.3165 – 0.3177 |
-| `duty` | 0.4865 – 0.4896 |
-| toggles per clock | 1679 – 1685 |
+| `activity` (toggles per bit per clock) | 0.3093 – 0.3103 |
+| `duty` | 0.4875 – 0.4905 |
+| toggles per clock | 1660 – 1666 |
 
 The seven streams agree within 0.4 %, so at a given liberty corner `P_dig` moves by less
 than 0.2 % with the vector. Per corner, in mW:
 
 | Declared liberty corner | stands in for | `P_dig`, own vector | `P_dig` over the seven vectors | engine-default activity |
 |---|---|---|---|---|
-| `tt_025C_1v80` | tt/27C/1.80V | 0.5368 (`tt-1.800V-27C`) | 0.5363 – 0.5372 | 0.3567 |
-| `tt_100C_1v80` | tt/125C/1.80V | — | 0.5576 – 0.5585 | 0.3712 |
-| `ss_100C_1v60` | ss/125C/1.62V | 0.4523 (`ss-1.620V-125C`) | 0.4521 – 0.4528 | 0.3061 |
-| `ss_n40C_1v60` | ss/-40C/1.62V | 0.4070 (`ss-1.620V-m40C`) | 0.4069 – 0.4075 | 0.2708 |
-| `ss_n40C_1v76` | ss/-40C/1.80V | — | 0.5031 – 0.5039 | 0.3359 |
-| `ff_100C_1v65` | ff/125C/1.62V | — | 0.4861 – 0.4868 | 0.3327 |
-| `ff_n40C_1v65` | ff/-40C/1.62V | — | 0.4358 – 0.4365 | 0.2928 |
-| `ff_n40C_1v76` | ff/-40C/1.80V | — | 0.4985 – 0.4992 | 0.3346 |
-| `ff_100C_1v95` | ff/125C/1.98V | 0.7092 (`ff-1.980V-125C`) | 0.7081 – 0.7092 | 0.4845 |
-| `ff_n40C_1v95` | ff/-40C/1.98V | 0.6197 (`ff-1.980V-m40C`) | 0.6193 – 0.6203 | 0.4140 |
+| `tt_025C_1v80` | tt/27C/1.80V | 0.5358 (`tt-1.800V-27C`) | 0.5353 – 0.5361 | 0.3570 |
+| `tt_100C_1v80` | tt/125C/1.80V | — | 0.5563 – 0.5572 | 0.3716 |
+| `ss_100C_1v60` | ss/125C/1.62V | 0.4521 (`ss-1.620V-125C`) | 0.4519 – 0.4525 | 0.3069 |
+| `ss_n40C_1v60` | ss/-40C/1.62V | 0.4063 (`ss-1.620V-m40C`) | 0.4062 – 0.4068 | 0.2710 |
+| `ss_n40C_1v76` | ss/-40C/1.80V | — | 0.5023 – 0.5030 | 0.3361 |
+| `ff_100C_1v65` | ff/125C/1.62V | — | 0.4853 – 0.4860 | 0.3335 |
+| `ff_n40C_1v65` | ff/-40C/1.62V | — | 0.4349 – 0.4356 | 0.2930 |
+| `ff_n40C_1v76` | ff/-40C/1.80V | — | 0.4975 – 0.4982 | 0.3349 |
+| `ff_100C_1v95` | ff/125C/1.98V | 0.7072 (`ff-1.980V-125C`) | 0.7062 – 0.7072 | 0.4858 |
+| `ff_n40C_1v95` | ff/-40C/1.98V | 0.6181 (`ff-1.980V-m40C`) | 0.6178 – 0.6187 | 0.4143 |
 
-- **`P_dig` is 0.4069 – 0.7092 mW**, lowest at `ss_n40C_1v60` and highest at
+- **`P_dig` is 0.4062 – 0.7072 mW**, lowest at `ss_n40C_1v60` and highest at
   `ff_100C_1v95`. The last column is the same report's `estimated_power_mw` under
   OpenSTA's built-in activity (0.1, from `../sta-spef-decimator.report.json`): the
-  measured activity is about three times that, and the number 46 – 51 % higher.
+  measured activity is about three times that, and the number 45 – 50 % higher.
 - **Five DR-002 points have their own vector**: the long record exists at seven anchors,
   and five of them are the point their liberty corner stands in for. The other five
   stand-in corners are reported as a range over all seven vectors, and say so in

@@ -162,10 +162,12 @@ def sta_problems(report: dict, spef_sha: str) -> list[str]:
             problems.append(f"{name}: timing_status {corner.get('timing_status')!r}")
         if (corner.get("power_basis") or {}).get("parasitics") != "spef_annotated":
             problems.append(f"{name}: power_basis is {corner.get('power_basis')}")
+        electrical = corner.get("electrical_checks") or {}
+        if electrical.get("parasitics_source") != "spef":
+            problems.append(f"{name}: electrical checks are not against the SPEF")
         for check in ("max_transition", "max_capacitance"):
-            if (corner.get("electrical_checks") or {}).get("parasitics_source") != "spef":
-                problems.append(f"{name}: electrical checks are not against the SPEF")
-                break
+            if (electrical.get(check) or {}).get("coverage") != "checked":
+                problems.append(f"{name}: {check} coverage is not checked")
     return problems
 
 
@@ -203,6 +205,7 @@ def timing_deltas(baseline: dict, spef: dict) -> list[dict]:
             "setup_delta_ns": round(corner["worst_slack_ns"] - old["worst_slack_ns"], 6),
             "hold_delta_ns": round(corner["worst_hold_slack_ns"] - old["worst_hold_slack_ns"], 6),
             "fmax_delta_mhz": round(corner["fmax_mhz"] - old["fmax_mhz"], 4),
+            "fmax_loss_pct": 100 * (old["fmax_mhz"] - corner["fmax_mhz"]) / old["fmax_mhz"],
             "power_delta_pct": round(100 * (corner["estimated_power_mw"] / old["estimated_power_mw"] - 1), 3),
             "clock_latency_ns": corner["clock_propagation"]["max_network_latency_ns"],
         })

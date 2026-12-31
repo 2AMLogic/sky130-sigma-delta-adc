@@ -38,16 +38,16 @@ corner in the cited record, or the only one it has.
 | 2 | Peak SNDR >= 80 dB | partial | ss/1.620V/125C (71.35 dB) | `sim/bmodel/item5-model-run.json`, `sim/bmodel/xcheck-record.json` (B with T-extracted corner parameters; 65,534 analysed sinc³ outputs per FFT, the pre-#114 window) | All seven B peaks fall 6.8–8.7 dB below target. The 1024-clock T record cannot resolve in-band SNDR, and the long-record cross-check method awaits DR-001 ratification (#290). Re-extract the parameters and repeat the cross-check and sweeps when loop scaling (#148) or first-stage flicker cancellation (#533) changes the circuit. |
 | 3 | 2nd-order single-bit SC modulator | partial | all seven DR-002 anchors (1024-clock transient) | `sim/modulator-tran/record.json`, `sim/bmodel/xcheck-record.json`, `sim/bmodel/model.py` | The 1024-clock transient leaves the DR-001 in-band SNDR leg incomplete. Re-run the long T transient and cross-check on the assembled circuit when loop scaling (#148) or first-stage flicker cancellation (#533) changes it. |
 | 4 | OSR 128 | evidenced | all seven DR-002 anchors (B) | `sim/bmodel/item5-model-run.json` (rows 1 and 4) | none |
-| 5 | Modulator clock 5.12 MHz | partial | all seven DR-002 anchors (1024 clock edges) | `sim/modulator-tran/record.json` (phi1_edges, bs_edges pass at every anchor), `sim/modulator-pex/report.json` (P: phi1_edges 1024 and bs_edges within limits on the extracted leg at all seven anchors) | raw klt sim report not retained, so no envelope cites it; envelope credit waits on #148 (or upstream klt row-scoped citation credit, klayout-tools issue 6027) |
+| 5 | Modulator clock 5.12 MHz | partial | all seven DR-002 anchors (1024 clock edges) | `sim/modulator-tran/record.json` and `sim/modulator-tran/report.json` (phi1_edges, bs_edges pass at every anchor), `sim/modulator-pex/report.json` (P: phi1_edges 1024 and bs_edges within limits on the extracted leg at all seven anchors) | the retained `sim/modulator-tran/report.json` fails row 11; the pin gives no row-5 coverage credit from that failing envelope (#148, klayout-tools issue 6027) |
 | 6 | Output rate 80 kSps | evidenced | tt/27C/1.80V (RTL sim) | `verification/decimator/record.json` | none for function; corner timing evidenced at the ten declared liberty corners (`layout/digital/sta-decimator.report.json`), which DR-008 sets as the digital partition's corner set; the other 35 DR-002 points are a declared gap under DR-008, not evidenced and not closable by a further STA run |
 | 7 | 16-bit two's complement word | evidenced | tt/27C/1.80V (RTL sim) | `verification/decimator/record.json` | none |
 | 8 | Passband ripple <= 0.1 dB | evidenced | analytic (0.0401 dB peak-to-peak) | `verification/decimator/record.json` | none |
 | 9 | Stopband >= 90 dB (alias bands), >= 75 dB (gaps) | evidenced | analytic (93.91 dB at 300 kHz alias bands, 79.20 dB at 284.5 kHz gaps) | `verification/decimator/record.json` | none |
 | 10 | CIC order >= 3, then FIR | evidenced | none (structure; CIC order 4, 41-tap FIR) | `rtl/decimator.v` | none |
-| 11 | Differential input <= 0.5 VREF | partial | all seven DR-002 anchors (swing measured and failing) | `sim/modulator-tran/record.json` (o1/o2_swing_pp fail the 1.39 Vpp section 5.4 bound at every anchor, worst 3.500 Vpp; #148), `sim/modulator-pex/report.json` (P: both fail the same bound on the extracted leg at every anchor, o1 worst 3.214 Vpp) | swing failure recorded, not fixed (#148); raw klt sim report not retained, so no envelope cites it; envelope credit also waits on #148 (klayout-tools issue 6027 upstream) |
+| 11 | Differential input <= 0.5 VREF | partial | all seven DR-002 anchors (swing measured and failing) | `sim/modulator-tran/record.json` and `sim/modulator-tran/report.json` (o1/o2_swing_pp fail the 1.39 Vpp section 5.4 bound at every anchor, worst 3.500 Vpp; #148), `sim/modulator-pex/report.json` (P: both fail the same bound on the extracted leg at every anchor, o1 worst 3.214 Vpp) | swing failure recorded in `sim/modulator-tran/report.json`, cited for row 11 by the manifest; fixing it waits on #148 |
 | 12 | Supply 1.62-1.98 V | partial | 1.62 V and 1.98 V anchors (transient ran) | `sim/modulator-tran/record.json` (seven anchors spanning the supply range; no row-12-tagged limit) | no row-12-tagged measurement in any committed envelope; the spec_row 12 tagging is deferred to the next justified re-run, owned by #148 |
-| 13 | P_ana <= 1 mW, P_dig reported | partial | ff/1.980V/125C (0.5804 mW, pass) | `sim/modulator-tran/record.json` (p_ana tagged row 13, pass at all seven anchors), `sim/modulator-pex/report.json` (P: p_ana passes on the extracted leg at all seven anchors, worst 0.6179 mW at ff/1.980V/125C, 4.7-5.8 % above the schematic leg), `layout/digital/power/power-decimator.json` (P_dig, simulated: 0.4069-0.7092 mW over the ten declared liberty corners under a stated activity basis, DR-016; higher than before the #559 re-route, which took the netlist from 19 688 to 19 848 instances, see DR-016-corrigendum-01) | raw klt sim report not retained, so no envelope cites it; envelope credit waits on #148 (klayout-tools issue 6027 upstream); P_dig is reported on the ten DR-002 points that have a liberty stand-in and is a declared gap on the other 35 (DR-016) |
-| 14 | DRC + LVS clean, post-layout | partial | all seven DR-002 anchors (extracted leg) | `sim/modulator-pex/report.json` (P: the modulator alone, extracted from `layout/analog/modulator.gds` and re-simulated; the decimation filter is not in the stream), `layout/digital/sta-spef-decimator.report.json` (the digital partition's post-route timing with its extracted parasitics: constrained, zero setup and hold violations, at all ten declared corners, on nominal-interconnect parasitics; it also reports 1 max-capacitance net and 11 max-transition rows at ss_n40C_1v60, see DR-020, proposed), `layout/analog/drc-modulator-20261209T211532Z.report.json` (the analog partition's DRC: clean, 0 violations, no waiver), `layout/digital/drc-decimator-20261225T162324Z.report.json` (the digital partition's DRC: clean, 0 violations, no waivers), `layout/top/drc-adc_top-20261225T162519Z.report.json` (the assembled top's DRC: clean, 0 violations, no waiver; no klt signoff row re-grades it, and the layout generator's DRC gate is its only check) | post-layout with the decimation filter in place and a digital activity vector is not evidenced: a declared gap for T1 item 7 per `spec/decisions/DR-017-item7-digital-in-place-declared-gap.md` (no klt route; the assembled top stream exists), the row stays open under #35; DRC is met with no waiver (T1 item 3 in the verdict of record) and LVS is met in both partitions (T1 item 4 in the verdict of record) |
+| 13 | P_ana <= 1 mW, P_dig reported | partial | ff/1.980V/125C (0.5804 mW, pass) | `sim/modulator-tran/record.json` and `sim/modulator-tran/report.json` (p_ana tagged row 13, pass at all seven anchors), `sim/modulator-pex/report.json` (P: p_ana passes on the extracted leg at all seven anchors, worst 0.6179 mW at ff/1.980V/125C, 4.7-5.8 % above the schematic leg), `layout/digital/power/power-decimator.json` (P_dig, simulated: 0.4062-0.7072 mW over the ten declared liberty corners and seven global activity vectors on the #588 route; the slow-cold point under its own vector is 0.4063 mW. Scope: single-channel 16-bit/80 kSps decimator, excluding clock driver, I/O loads and modulator; see `spec/decisions/DR-016-corrigendum-02.md`) | the retained `sim/modulator-tran/report.json` has passing analog power measurements but fails row 11 and is cited for row 11 only; row 13 lacks coverage credit from that failing envelope (#148, klayout-tools issue 6027); P_dig is reported on the ten DR-002 points that have a liberty stand-in and is a declared gap on the other 35 (DR-016) |
+| 14 | DRC + LVS clean, post-layout | partial | all seven DR-002 anchors (extracted leg) | `sim/modulator-pex/report.json` (P: the modulator alone, extracted from `layout/analog/modulator.gds` and re-simulated; the decimation filter is not in the stream), `layout/digital/sta-spef-decimator.report.json` (the digital partition's post-route timing with its extracted parasitics: constrained, zero setup and hold violations, at all ten declared corners, on nominal-interconnect parasitics; zero max-transition and max-capacitance violations on the #588 route, see DR-020, proposed), `layout/analog/drc-modulator-20261229T202618Z.report.json` (the analog partition's DRC: clean, 0 violations, no waiver), `layout/digital/drc-decimator-20261229T202618Z.report.json` (the digital partition's DRC: clean, 0 violations, no waivers), `layout/top/drc-adc_top-20261230T000405Z.report.json` (the assembled top's DRC: clean, 0 violations, no waiver; no klt signoff row re-grades it, and the layout generator's DRC gate is its only check) | post-layout with the decimation filter in place and a digital activity vector is not evidenced: a declared gap for T1 item 7 per `spec/decisions/DR-017-item7-digital-in-place-declared-gap.md` (no klt route; the assembled top stream exists), the row stays open under #35; DRC is met with no waiver (T1 item 3 in the verdict of record) and LVS is met in both partitions (T1 item 4 in the verdict of record) |
 
 ### Notes on the cited records
 
@@ -133,13 +133,11 @@ corner in the cited record, or the only one it has.
   the 1.39 Vpp bound — failing at every anchor (#148). Row 13: p_ana worst
   0.5804 mW at ff/1.980V/125C against the 1 mW limit — passing at every
   anchor; the vcm source is reported as p_vcm and is not in the sum. Row 12:
-  no row-tagged measurement. The bench's raw `klt sim` report was not
-  retained (`sim/modulator-tran/.artifacts/` is gitignored), so the manifest
-  declares these rows gaps with those findings in the gap reasons rather
-  than citing an envelope that does not exist; re-running the bench to
-  regenerate a citable report is out of scope (#125's bench). Per the #33
-  verdict of record, rows 5 and 13 pass their limits at all seven anchors
-  but klt 0.9.2 credits no per-row coverage from a failing envelope
+  no row-tagged measurement. The raw `klt sim` report is retained at
+  `sim/modulator-tran/report.json`, and the manifest cites it for row 11.
+  Its overall status is `fail` because of the swing measurements. Per the
+  #33 verdict of record, rows 5 and 13 pass their limits at all seven anchors,
+  but the pinned grader credits no per-row coverage from a failing envelope
   (2AMLogic/klayout-tools#6027), so they resolve when #148 lands or klt
   gains row-scoped citation credit.
 - **Rows 1, 2, 4, 11 (B, ideal parameters).**
@@ -250,29 +248,29 @@ library is `sky130_fd_sc_hd`.
 | Quantity | Value | Corner | Evidence | Status |
 |---|---|---|---|---|
 | Cell area (synthesized) | 49 062.05 um^2, 5 390 instances | corner-independent (cell areas) | `verification/decimator/record.json` | evidenced (synthesis) |
-| Placed die / core area | 129 758 um^2 die, 121 877 um^2 core, 43.0 % utilization | corner-independent | `layout/README.md`, `layout/digital/decimator.gds` | evidenced (place-and-route) |
-| Fmax at the ten declared `sky130_fd_sc_hd` liberty corners | 28.22 MHz worst, 115.07 MHz best; every declared corner clears the 5.12 MHz clock | ss/-40C/1.60V binds (setup slack 159.883 ns of the 195.3125 ns period) | `layout/digital/sta-decimator.report.json` | evidenced (STA on the routed DEF; propagated clock, no SPEF) |
+| Placed die / core area | 129 758 um^2 die, 121 877 um^2 core, 43.6 % utilization | corner-independent | `layout/README.md`, `layout/digital/decimator.gds` | evidenced (place-and-route) |
+| Fmax at the ten declared `sky130_fd_sc_hd` liberty corners | 28.26 MHz worst, 115.97 MHz best; every declared corner clears the 5.12 MHz clock | ss/-40C/1.60V binds (setup slack 159.926 ns of the 195.3125 ns period) | `layout/digital/sta-decimator.report.json` | evidenced (STA on the routed DEF; propagated clock, no SPEF) |
 | Fmax at the other 35 DR-002 corners | none | the sf, fs, 1.98 V, 125 C and 27 C points | none | declared-gap per `spec/decisions/DR-008-digital-timing-corners.md`: the pinned PDK ships no liberty file for these points, so no STA run can close it. Not evidenced, and outside the digital partition's corner set per that record; it reopens only if a PDK pin bump brings new liberty files |
-| Fmax at the ten declared corners, parasitic-annotated | 26.39 MHz worst, 106.54 MHz best; every declared corner clears the 5.12 MHz clock | ss/-40C/1.60V binds (setup slack 157.415 ns of the 195.3125 ns period) | `layout/digital/sta-spef-decimator.report.json` | evidenced (SPEF-annotated STA on the routed DEF; propagated clock; the extracted lumped R/C of `layout/digital/decimator.spef`) |
-| Power `P_dig` at the ten DR-002 points with a liberty stand-in | 0.4069-0.7092 mW | ff/125C/1.98V, through `ff_100C_1v95` (0.7092 mW under its own stream) | `layout/digital/power/power-decimator.json` | evidenced (simulated: OpenSTA power on the routed DEF with the extracted SPEF, activity 0.3165-0.3177 from the seven long transistor-level streams; DR-016) |
+| Fmax at the ten declared corners, parasitic-annotated | 26.58 MHz worst, 107.79 MHz best | ss/-40C/1.60V binds (setup slack 157.690 ns of the 195.3125 ns period) | `layout/digital/sta-spef-decimator.report.json` | evidenced (STA on the #588 routed DEF with its extracted parasitics, nominal interconnect) |
+| Power `P_dig` at the ten DR-002 points with a liberty stand-in | 0.4062-0.7072 mW | ff/125C/1.98V, through `ff_100C_1v95` (0.7072 mW under its own stream) | `layout/digital/power/power-decimator.json` | evidenced (simulated on the #588 route; global activity model) |
 | Power at the other 35 DR-002 corners | none | the sf, fs, 1.98 V, 125 C and 27 C points | none | declared-gap per `spec/decisions/DR-016-decimator-power-corner-set.md`: power reads the same liberty files timing does, and the pinned PDK ships none for these points, so no klt sta run can report it there. Not evidenced; it reopens with the same pin bump as the Fmax gap |
 
-- **Fmax.** `klt sta` (0.8.0, OpenROAD `26Q3-1510-g6cb3f2b704`) on the committed
+- **Fmax.** `klt sta` (0.10.0, OpenROAD `26Q3-1510-g6cb3f2b704`) on the committed
   routed DEF, one fixed geometry characterized at ten corners in one request
   (`layout/digital/sta_request.json`, `pdk.corners`), clock `clk` at 195.3125 ns
   (fs = 5.12 MHz, spec row 5). Every corner reports
   `timing_status: "constrained"` with non-negative setup and hold slack and zero
-  setup/hold violations; worst setup is 159.883 ns at `ss_n40C_1v60` (Fmax 28.22 MHz), worst hold 0.2699 ns at `ff_n40C_1v95`. The Fmax figures are
+  setup/hold violations; worst setup is 159.926 ns at `ss_n40C_1v60` (Fmax 28.26 MHz), worst hold 0.26954 ns at `ff_n40C_1v95`. The Fmax figures are
   OpenSTA's extrapolated `1/(T - WNS)`, not a bisected search. The clock is
   **propagated** (`clock_mode: "propagated"`, `constraints.propagated_clock: true`),
   so the DEF's own clock tree carries insertion delay into both the launch and the
   capture edge: the per-corner `clock_propagation` block reports worst network
-  latency from 0.3119 ns at `ff_n40C_1v95` to 0.9653 ns at `ss_n40C_1v60`. On the layout before the #559 re-route, the superseded ideal-clock run of that DEF gave worst setup 157.898 ns
+  latency from 0.3133 ns at `ff_n40C_1v95` to 0.9670 ns at `ss_n40C_1v60`. On the layout before the #559 re-route, the superseded ideal-clock run of that DEF gave worst setup 157.898 ns
   (Fmax 26.73 MHz) and worst hold 0.2586 ns — propagation costs setup and earns
   hold, and the verdict is unchanged. There is no SPEF: routed-DEF timing with no
-  extracted wire parasitics, so the insertion delay above is estimated from the
-  DEF's interconnect rather than extracted; the parasitic-annotated report
-  below supersedes this report's timing figures, and both are cited.
+  extracted wire parasitics. The insertion delay above is estimated from the
+  routed DEF. The comparison with extracted timing below uses the #588 reports
+  on the same DEF. The #559 reports are historical at `c23693e`.
   Every corner reports
   `constraint_completeness: "incomplete"` — 17 unconstrained endpoints
   (`dout[15:0]`, `dout_valid`), because no block-boundary I/O delay budget is
@@ -283,32 +281,33 @@ library is `sky130_fd_sc_hd`.
   the digital partition's corner set and declares the other 35 DR-002 points a
   gap no further run can close. The router's
   max-transition and max-capacitance violations against the library limits
-  do not appear in this no-SPEF report: it counts zero of both at all ten corners since the #559 re-route.
+  do not appear in this no-SPEF report: it counts zero of both at all ten corners
+  on the #588 route. The separate sixteen-corner routing estimate is in `layout/digital/pnr-decimator.route-sweep.json`.
 - **Fmax, parasitic-annotated (T1 item 5, #35).**
-  `layout/digital/sta-spef-decimator.report.json` is the request above plus the
-  extracted SPEF (`layout/digital/decimator.spef`, `klt extract --parasitics`
-  over `layout/digital/decimator.gds`): the same DEF, the same ten corners, the
-  same propagated clock. Every corner is `constrained` with zero setup and hold
-  violations; worst setup is 157.415 ns at `ss_n40C_1v60` (Fmax 26.39 MHz), worst hold 0.28701 ns at `ff_n40C_1v95`, best Fmax 106.54 MHz. Against the
-  no-SPEF report the parasitics cost setup 0.688-2.468 ns and 7.0-8.0 % of Fmax
-  at every corner and earn hold 0.0159-0.0515 ns; annotation is complete at
-  every corner (5307 of 5307 timed nets, no reader warning). Electrical rules against the SPEF are reported, not graded: nine corners read zero of both, and `ss_n40C_1v60` reads 1 net over its max-capacitance limit and 11 max-transition rows on the net it drives (DR-020, proposed). `layout/README.md` has the per-corner table and the
+  `layout/digital/sta-spef-decimator.report.json` times the #588 DEF with its
+  extracted SPEF (`layout/digital/decimator.spef`), using the same ten corners
+  and propagated clock. Every corner is `constrained` with zero setup and hold
+  violations; worst setup is 157.690 ns at `ss_n40C_1v60` (Fmax 26.58 MHz), worst hold 0.28897 ns at `ff_n40C_1v95`, best Fmax 107.79 MHz. Against the
+  no-SPEF report the parasitics cost setup 0.654-2.236 ns and 5.88-7.05 % of Fmax relative to the no-SPEF frequency
+  at every corner and earn hold 0.0167-0.0543 ns; annotation is complete at
+  every corner (5371 of 5371 timed nets, no reader warning). Electrical rules against the SPEF are reported, not graded: all ten corners read zero of both; `ss_n40C_1v60` reads 0 net over its max-capacitance limit, where the #559 route read 1 net and 11 max-transition rows (DR-020, proposed). `layout/README.md` has the per-corner table and the
   model's limits.
 - **Power `P_dig` (spec row 13, #35; DR-016).**
-  `layout/digital/power/power-decimator.json`, simulated, with its basis:
+  `layout/digital/power/power-decimator.json` reports simulated power for the
+  #588 route:
   - *Source and record length.* Each of the seven long transistor-level streams
     of `sim/modulator-tran/samples-long/` (source T, 4096 modulator clocks =
     64 output words, one per DR-002 anchor) is the activity vector.
   - *Activity.* The routed gate netlist runs each stream at zero delay and the
     bench checks all 64 words against the bit-exact model; the toggles of its
-    5305 traced bits reduce to one activity and one duty per stream
-    (0.3165-0.3177 and 0.4865-0.4896), which `klt sta` applies to every pin
+    5369 traced bits reduce to one activity and one duty per stream
+    (0.3093-0.3103 and 0.4875-0.4905), which `klt sta` applies to every pin
     (`constraints.power_activity`) on the routed DEF with the extracted SPEF.
-  - *Result.* `P_dig` is 0.4069-0.7092 mW over the ten declared liberty
+  - *Result.* `P_dig` is 0.4062-0.7072 mW over the ten declared liberty
     corners, lowest at `ss_n40C_1v60` and highest at `ff_100C_1v95`. Five
     DR-002 points are reported under their own stream and five as a range over
     all seven, which is under 0.2 % wide. The measured activity reads
-    46-51 % higher than the engine's built-in default.
+    45-50 % higher than the engine's built-in default.
   - *Misses.* The other 35 DR-002 points are recorded as misses with their
     reason: no liberty file at or above 1.60 V, the gap DR-008 records for
     timing and DR-016 extends to power.

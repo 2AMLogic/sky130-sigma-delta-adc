@@ -156,7 +156,7 @@
     }
   ],
   "region_um": null,
-  "component_count": 17292,
+  "component_count": 17460,
   "components": [
     {
       "id": "adc_top:0",
@@ -384,7 +384,7 @@
             20
           ],
           "shape_count": 20,
-          "area_um2": 39.8871
+          "area_um2": 39.2897
         },
         {
           "name": "met2",
@@ -392,8 +392,8 @@
             69,
             20
           ],
-          "shape_count": 15,
-          "area_um2": 17.8844
+          "shape_count": 9,
+          "area_um2": 17.935
         },
         {
           "name": "met3",
@@ -401,8 +401,8 @@
             70,
             20
           ],
-          "shape_count": 39,
-          "area_um2": 300.1943
+          "shape_count": 34,
+          "area_um2": 300.2375
         },
         {
           "name": "met4",
@@ -430,8 +430,8 @@
             68,
             44
           ],
-          "shape_count": 14,
-          "area_um2": 0.315
+          "shape_count": 12,
+          "area_um2": 0.27
         },
         {
           "name": "via2",
@@ -439,8 +439,8 @@
             69,
             44
           ],
-          "shape_count": 5,
-          "area_um2": 0.2
+          "shape_count": 3,
+          "area_um2": 0.12
         },
         {
           "name": "via3",
@@ -460,7 +460,7 @@
       "touches_crop_boundary": false
     },
     {
-      "id": "adc_top:60",
+      "id": "adc_top:61",
       "cell": "adc_top",
       "bbox_um": {
         "left": 167.785,
@@ -476,7 +476,7 @@
             20
           ],
           "shape_count": 25660,
-          "area_um2": 6361.3737
+          "area_um2": 6404.9944
         },
         {
           "name": "met1",
@@ -484,7 +484,7 @@
             68,
             20
           ],
-          "shape_count": 20758,
+          "shape_count": 20741,
           "area_um2": 10921.872
         },
         {
@@ -578,7 +578,7 @@
       "touches_crop_boundary": false
     },
     {
-      "id": "adc_top:61",
+      "id": "adc_top:62",
       "cell": "adc_top",
       "bbox_um": {
         "left": 167.785,
@@ -593,8 +593,8 @@
             67,
             20
           ],
-          "shape_count": 29885,
-          "area_um2": 7039.868075
+          "shape_count": 29873,
+          "area_um2": 7101.13955
         },
         {
           "name": "met1",
@@ -602,7 +602,7 @@
             68,
             20
           ],
-          "shape_count": 20680,
+          "shape_count": 20663,
           "area_um2": 10753.8432
         },
         {
@@ -696,11 +696,11 @@
       "touches_crop_boundary": false
     },
     {
-      "id": "adc_top:5606",
+      "id": "adc_top:5498",
       "cell": "adc_top",
       "bbox_um": {
         "left": 294.71,
-        "bottom": -218.035,
+        "bottom": -224.53,
         "right": 525.14,
         "top": 435.845
       },
@@ -720,8 +720,8 @@
             68,
             20
           ],
-          "shape_count": 24,
-          "area_um2": 4.5005
+          "shape_count": 20,
+          "area_um2": 4.2746
         },
         {
           "name": "met2",
@@ -729,8 +729,8 @@
             69,
             20
           ],
-          "shape_count": 12,
-          "area_um2": 16.3015
+          "shape_count": 14,
+          "area_um2": 17.2219
         },
         {
           "name": "met3",
@@ -739,7 +739,7 @@
             20
           ],
           "shape_count": 8,
-          "area_um2": 114.9115
+          "area_um2": 115.6015
         },
         {
           "name": "met4",
@@ -805,7 +805,7 @@
       "x_um": 524.64,
       "y_um": 18.88,
       "found": true,
-      "component_id": "adc_top:5606"
+      "component_id": "adc_top:5498"
     },
     {
       "name": "bs_run",
@@ -813,7 +813,7 @@
       "x_um": 524.64,
       "y_um": -84.115,
       "found": true,
-      "component_id": "adc_top:5606"
+      "component_id": "adc_top:5498"
     },
     {
       "name": "bs_decimator_pin",
@@ -821,7 +821,7 @@
       "x_um": 522.505,
       "y_um": -187.105,
       "found": true,
-      "component_id": "adc_top:5606"
+      "component_id": "adc_top:5498"
     },
     {
       "name": "clk_modulator_pad",
@@ -901,7 +901,7 @@
       "x_um": 342.815,
       "y_um": -334.325,
       "found": true,
-      "component_id": "adc_top:61"
+      "component_id": "adc_top:62"
     },
     {
       "name": "VSSD_strap",
@@ -909,7 +909,7 @@
       "x_um": 342.815,
       "y_um": -347.925,
       "found": true,
-      "component_id": "adc_top:60"
+      "component_id": "adc_top:61"
     }
   ],
   "excerpt": "verbatim except that components carrying no rail label and named by no probe are omitted; component_count is the whole run's",
@@ -925,10 +925,10 @@
           "adc_top:0"
         ],
         "VDDD": [
-          "adc_top:61"
+          "adc_top:62"
         ],
         "VSSD": [
-          "adc_top:60"
+          "adc_top:61"
         ]
       },
       "analog_components": [
@@ -936,8 +936,8 @@
         "adc_top:1"
       ],
       "digital_components": [
-        "adc_top:60",
-        "adc_top:61"
+        "adc_top:61",
+        "adc_top:62"
       ],
       "merged_components": [],
       "pass": true
@@ -946,7 +946,7 @@
       "method": "klt components --probe at both ends and the middle of each crossing, at the shield's tie, walls and plane, and at each rail's labelled pin: probes share a component_id exactly when their metal is joined",
       "probes": {
         "bs_run": {
-          "component_id": "adc_top:5606",
+          "component_id": "adc_top:5498",
           "labels": [
             "A2",
             "B",
@@ -981,5 +981,5 @@
       "pass": true
     }
   },
-  "input_sha256": "b2a953aecea928200d214a5e39dbb21bd86c7acfac969f0cd6fe844e2b3b3d06"
+  "input_sha256": "522e6e2b9054f2520cdcabe7cfccf2ba0eeacfc9eb0d1296f5cc02da4be7c04e"
 }

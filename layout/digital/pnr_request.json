@@ -26,7 +26,7 @@
   "constraints": {
     "clock_port": "clk",
     "clock_period_ns": 195.3125,
-    "max_transition_ns": 0.75
+    "max_transition_ns": 0.5
   },
   "seed": 1,
   "target_stage": "route",

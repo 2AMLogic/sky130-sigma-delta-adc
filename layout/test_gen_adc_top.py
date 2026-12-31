@@ -43,7 +43,7 @@ from layout_test_common import load_generator  # noqa: E402
 
 gt = load_generator("../top/gen_adc_top.py")
 TOP = HERE / "top"
-CRITERION_DECIMATOR_SHA = "8bad7658eafd088e510ca96b8aae1c9537fa89340ae2c9aca934892b11896920"
+CRITERION_DECIMATOR_SHA = "4b25ab4eca513fab42cb2eef78d0f6cb16fc7cf2ad338038c5e67d5efd25ce2e"
 DECISION = "spec/decisions/DR-015-domain-crossing.md"
 
 INS = gt.read_inputs()
