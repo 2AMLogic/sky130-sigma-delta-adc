@@ -514,6 +514,12 @@ the exact dropped entry counts. Icarus implements SDF delay annotation but
 its TIMINGCHECK limitation leaves `$setup`/`$hold`/`$width` operating against
 the cell library's placeholder timing.
 
+All 14,167 `INTERCONNECT` entries in the #588 export carry zero delay. The
+report records 2,785 additional drops under `zero_delay_internal_bus_net_interconnect`.
+klt identifies these internal bus connections from the gate netlist because
+the SDF entries can name ordinary instance pins at both ends. The SDF adds zero
+delay to the passing functional run on the routed netlist.
+
 **Reproduce** (from the repo root, pinned klt on `PATH` — e.g.
 `uvx --from "klayout-tools==$(cat .github/klt-version)" --with cocotb klt …`;
 Icarus >= 13 is required for `options.sdf`). The committed request keeps its
