@@ -365,11 +365,12 @@ class RequestShape(unittest.TestCase):
             self.assertEqual(r["analysis"]["args"].split()[0], mk.VARIANTS[v]["output"])
             self.assertEqual(r["batch"]["capacity_wait_s"], sc.CAPACITY_WAIT_S)
 
-    def test_every_key_the_runner_reads_is_requested(self):
-        q = {m["name"] for m in json.loads((HERE / "request_q1.json").read_text())["measurements"]}
-        c = {m["name"] for m in json.loads((HERE / "request_clk.json").read_text())["measurements"]}
-        self.assertEqual(set(rn.Q_KEYS) - q, set())
-        self.assertEqual(set(rn.CLK_KEYS) - c, set())
+    def test_required_keys_match_each_committed_request(self):
+        for bias in (mk.IBIAS_A, mk.IBIAS_NEW_A):
+            for v in mk.VARIANTS:
+                path = HERE / f"request_{v}{mk.bias_suffix(bias)}.json"
+                cards = json.loads(path.read_text())["measurements"]
+                self.assertEqual(rn.keys_for(v), tuple(card["name"] for card in cards), path.name)
 
     def test_the_bands_are_the_ones_dr_009_grades(self):
         self.assertEqual(mk.F0_HZ, 80000.0 / 2 ** 16)
@@ -676,6 +677,16 @@ class VariantCache(unittest.TestCase):
                    supply_v={"vdda": 1.62}, temperature_c=125)
         code, out = self.run_nominal_record(reports)
         self.assertEqual(code, 1)
+        self.assertFalse(out.exists())
+
+    def test_nominal_record_refuses_a_missing_new_clock_measurement(self):
+        reports = {v: self.report(v, probe=True) for v in rn.VARIANTS}
+        cards = mk.transient_measurements() + [sc.measurement("vdda_mv", "1000*vdda_v", "mV")]
+        err = io.StringIO()
+        with mock.patch.object(mk, "transient_measurements", return_value=cards), contextlib.redirect_stderr(err):
+            code, out = self.run_nominal_record(reports)
+        self.assertEqual(code, 1)
+        self.assertIn("clk tt/1.800V/27C: missing measurements: vdda_mv", err.getvalue())
         self.assertFalse(out.exists())
 
     def test_grid_requires_every_point_once_even_with_the_right_row_count(self):
