@@ -176,7 +176,7 @@ def main():
                 results[v] = saved
                 continue
             got = sc.run_klt(HERE / f"request_{v}.json", a.probe, tmp, v,
-                             HERE / f"probe_request_{v}.json", pdk_root=root if a.probe else None,
+                             pdk_root=root if a.probe else None,
                              artifacts_dir=None if a.probe else HERE / ".artifacts",
                              keys=CIN_KEYS if cin else sc.KEYS)
             if got is None:

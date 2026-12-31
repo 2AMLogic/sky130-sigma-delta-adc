@@ -623,7 +623,7 @@ def run_variants(run, x, probe, tmp, hosts, *, pin, pdk_root):
         else:
             probe_text = probe_request_text(request_path) if probe else None
             outdir = None if probe else PARTIALS / "klt-run" / f"out-{v}{x}"
-            res = run_klt(request_path, probe, tmp, v, None,
+            res = run_klt(request_path, probe, tmp, v,
                           artifacts_dir=None if probe else pathlib.Path(f"{ARTIFACTS}{x}"),
                           keys=KEYS[v], hosts=None if probe else hosts, outdir=outdir,
                           resume=outdir is not None and (outdir / "batch-shards.json").exists(),

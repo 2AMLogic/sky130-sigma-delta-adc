@@ -548,7 +548,7 @@ class RunnerCase(unittest.TestCase):
 
     def run_main(self, corners, argv=(), status="pass"):
         """main() with run_klt returning `corners[variant]`; returns (rc, out)."""
-        def fake(request_path, probe, tmpdir, tag, probe_path, **kw):
+        def fake(request_path, probe, tmpdir, tag, **kw):
             if corners.get(tag) is None:
                 return None
             return report(status), corners[tag]
@@ -860,7 +860,7 @@ class RunnerCase(unittest.TestCase):
     def test_work_and_resume_reach_the_klt_runner(self):
         seen = {}
 
-        def fake(request_path, probe, tmpdir, tag, probe_path, **kw):
+        def fake(request_path, probe, tmpdir, tag, **kw):
             seen[tag] = kw
             return report(), grid(loop_corner if tag == "loop" else trip_corner)
 

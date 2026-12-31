@@ -105,6 +105,56 @@ class LaunchTimeoutOverride(unittest.TestCase):
                 sc.with_launch_timeout(__file__, bad)
 
 
+class RunKltRequest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
+        cards = self.tmp / "cards"
+        cards.mkdir()
+        (cards / "deck.cir").touch()
+        self.parent = cards / "request.json"
+        self.parent.write_text(json.dumps({"netlist": "deck.cir", "backend": "batch"}))
+        self.report = mock.Mock(stdout='{"corners": []}', stderr="")
+
+    def test_overlapping_same_tag_probes_keep_their_own_request_until_return(self):
+        expected = sc.probe_request_text(self.parent).encode()
+        paths = []
+
+        def launch(cmd, **kwargs):
+            path = pathlib.Path(cmd[2])
+            paths.append(path)
+            submitted = path.read_bytes()
+            self.assertEqual(submitted, expected)
+            self.assertTrue((path.parent / json.loads(submitted)["netlist"]).is_file())
+            if len(paths) == 1:
+                sc.run_klt(self.parent, True, self.tmp / "inner", "gain")
+                self.assertFalse(paths[1].exists())
+                self.assertEqual(path.read_bytes(), expected)
+            else:
+                self.assertNotEqual(path, paths[0])
+                self.assertTrue(paths[0].is_file())
+            return self.report
+
+        artifacts = self.tmp / "artifacts"
+        with mock.patch.object(sc.subprocess, "run", side_effect=launch):
+            sc.run_klt(self.parent, True, self.tmp / "outer", "gain", artifacts_dir=artifacts)
+        self.assertFalse(paths[0].exists())
+        self.assertEqual((artifacts / "request-gain.json").read_bytes(), expected)
+
+    def test_failed_probe_launch_cleans_up_the_submitted_request(self):
+        with mock.patch.object(sc.subprocess, "run", side_effect=OSError("launch failed")) as run:
+            with self.assertRaisesRegex(OSError, "launch failed"):
+                sc.run_klt(self.parent, True, self.tmp, "gain")
+        self.assertFalse(pathlib.Path(run.call_args.args[0][2]).exists())
+        self.assertTrue(self.parent.is_file())
+
+    def test_batch_submits_the_parent_card(self):
+        with mock.patch.dict(sc.os.environ, {sc.LAUNCH_TIMEOUT_ENV: ""}), \
+                mock.patch.object(sc.subprocess, "run", return_value=self.report) as run:
+            sc.run_klt(self.parent, False, self.tmp, "gain")
+        self.assertEqual(pathlib.Path(run.call_args.args[0][2]), self.parent)
+        self.assertTrue(self.parent.is_file())
+
+
 class MeasurementsPresent(unittest.TestCase):
     def test_dead_fleet_job_is_refused(self):
         """45 entries, every err_phase null: the count gate alone would pass."""
@@ -614,7 +664,7 @@ class RunVariantSet(unittest.TestCase):
     # ---- the fake bench ------------------------------------------------
 
     def fake_run_klt(self, submits):
-        def run_klt(request_path, probe, tmpdir, tag, probe_path, **kw):
+        def run_klt(request_path, probe, tmpdir, tag, **kw):
             self.calls.append(tag)
             self.kwargs.append(kw)
             return submits.get(tag)
@@ -623,7 +673,6 @@ class RunVariantSet(unittest.TestCase):
     def hooks(self):
         return dict(
             request_fn=lambda v: self.tmp / f"request_{v}.json",
-            probe_request_fn=lambda v: self.tmp / f"probe_request_{v}.json",
             tag_fn=lambda v: v,
             partial_fn=lambda v: self.partials / f"{v}.json",
             shas_fn=lambda v: {"request_sha256": v, "deck_sha256": v},
@@ -798,7 +847,6 @@ class RunVariantSet(unittest.TestCase):
             res = sc.submit_variant(
                 self.fake_run_klt({"t": (self.report(job="j"), self.corners())}),
                 self.tmp / "request_t.json", self.tmp / "work", "t",
-                self.tmp / "probe_t.json",
                 summarize_fn=lambda v, c: {"corner_count": len(c)},
                 shas={"request_sha256": "r", "deck_sha256": "d"},
                 env_fields=lambda e: {"monte_carlo_env": e.get("monte_carlo")})
@@ -818,7 +866,7 @@ class RunVariantSet(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             sc.submit_variant(
                 self.fake_run_klt({"t": (self.report(), self.corners())}),
-                self.tmp / "r.json", self.tmp / "work", "t", self.tmp / "p.json",
+                self.tmp / "r.json", self.tmp / "work", "t",
                 summarize_fn=lambda v, c: {"corner_count": len(c)},
                 shas={}, status_line=True)
         self.assertIn('"status": "pass"', out.getvalue())
@@ -828,7 +876,7 @@ class RunVariantSet(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             sc.submit_variant(
                 self.fake_run_klt({"t": (self.report(), self.corners())}),
-                self.tmp / "r.json", self.tmp / "work", "t", self.tmp / "p.json",
+                self.tmp / "r.json", self.tmp / "work", "t",
                 summarize_fn=lambda v, c: {"corner_count": len(c)},
                 shas={})
         self.assertNotIn('"status"', out.getvalue())

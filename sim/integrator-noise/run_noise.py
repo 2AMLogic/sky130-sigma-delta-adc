@@ -814,7 +814,6 @@ def main():
     sets, reps = {}, {}
     for v in mk.VARIANTS:
         res = run_klt(where / f"request_{v}.json", a.probe, tmp, v,
-                      where / f"probe_request_{v}.json",
                       artifacts_dir=None if a.probe else ARTIFACTS, keys=KEYS,
                       hosts=None if a.probe else a.hosts)
         if res is None:

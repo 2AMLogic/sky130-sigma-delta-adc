@@ -530,7 +530,7 @@ def self_test(tmp):
         r = json.loads((HERE / "request_post_v0.json").read_text())
         r["netlist"] = deck.name
         req.write_text(json.dumps(r, indent=2))
-        res = run_klt(req, True, tmp, "selftest", HERE / ".selftest_probe.json", keys=mk.KEYS)
+        res = run_klt(req, True, tmp, "selftest", keys=mk.KEYS)
     finally:
         for f in (cell, deck, req):
             f.unlink(missing_ok=True)
@@ -539,8 +539,7 @@ def self_test(tmp):
         return 1
     skewed = next(iter(res[1].values()))[SENTINEL]
     base = sc.submit_variant(run_klt, HERE / "request_post_v0.json", tmp, "post_v0",
-                             HERE / ".selftest_probe_base.json", probe=True,
-                             summarize_fn=lambda v, c: summarize(c, SENTINEL),
+                             probe=True, summarize_fn=lambda v, c: summarize(c, SENTINEL),
                              shas=shas("post_v0"), keys=mk.KEYS)
     if base is None:
         return 1
@@ -576,8 +575,7 @@ def probe_step(variant, tmp):
         p = HERE / f".probe_step_{step}.json"
         p.write_text(json.dumps(r, indent=2))
         try:
-            res = run_klt(p, True, tmp, f"step-{step}", HERE / f".probe_step_pr_{step}.json",
-                          keys=mk.KEYS)
+            res = run_klt(p, True, tmp, f"step-{step}", keys=mk.KEYS)
         finally:
             p.unlink(missing_ok=True)
         if res is None:
@@ -812,7 +810,6 @@ def main():
             res = sc.run_probe(
                 a.probe, tmp, run_klt_fn=run_klt,
                 request_fn=lambda v: HERE / f"request_{v}.json",
-                probe_request_fn=lambda v: HERE / f"probe_request_{v}.json",
                 tag_fn=lambda v: v,
                 summarize_fn=lambda v, c: summarize(c, SENTINEL), shas_fn=shas,
                 keys=mk.KEYS, hosts=None, capacity_wait_s=a.capacity_wait)
@@ -838,7 +835,6 @@ def main():
             want, run, tmp, run_klt_fn=run_klt, artifacts_dir=ARTIFACTS,
             request_fn=lambda v: HERE / (f"request_mc_{v}.json" if a.mc
                                          else f"request_{v}.json"),
-            probe_request_fn=lambda v: HERE / f"probe_request_{tag(v)}.json",
             tag_fn=tag,
             partial_fn=lambda v: partial_path(v, a.mc),
             shas_fn=lambda v: mc_shas(v) if a.mc else shas(v),

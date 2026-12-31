@@ -132,8 +132,7 @@ def main():
                 return False
             return validate_result(v, result, submitted[v], pin, bool(a.probe))
 
-        inputs = dict(run_klt_fn=run_klt, request_fn=lambda v: tmp / f"request_{v}.json",
-                      probe_request_fn=lambda v: tmp / f"probe_request_{v}.json", tag_fn=tag,
+        inputs = dict(run_klt_fn=run_klt, request_fn=lambda v: tmp / f"request_{v}.json", tag_fn=tag,
                       shas_fn=lambda v: submitted[v], summarize_fn=lambda v, c: summarize(c),
                       report_fields=report_fields, status_line=True)
         stages = (a.record_stage,) if a.record_stage else VARIANTS

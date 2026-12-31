@@ -411,7 +411,6 @@ def main():
             res = sc.run_probe(
                 a.probe, tmp, run_klt_fn=run_klt,
                 request_fn=lambda v: HERE / f"request_i106_{v}.json",
-                probe_request_fn=lambda v: HERE / f"probe_request_i106-{v}.json",
                 tag_fn=lambda v: f"i106-{v}",
                 summarize_fn=lambda v, c: summarize(c), shas_fn=shas,
                 keys=mk.I106_KEYS, hosts=None, capacity_wait_s=a.capacity_wait)
@@ -425,7 +424,6 @@ def main():
         results = sc.run_variant_set(
             VARIANTS, run, tmp, run_klt_fn=run_klt, artifacts_dir=ARTIFACTS,
             request_fn=lambda v: HERE / f"request_i106_{v}.json",
-            probe_request_fn=lambda v: HERE / f"probe_request_i106-{v}.json",
             tag_fn=lambda v: f"i106-{v}",
             partial_fn=partial_path,
             shas_fn=shas, summarize_fn=lambda v, c: summarize(c),

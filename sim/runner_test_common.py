@@ -225,7 +225,7 @@ class RunnerCase(unittest.TestCase):
 
     def run_main(self, argv, submits):
         """main() with argv; `submits` maps run_klt tag -> its return value."""
-        def fake_run_klt(request_path, probe, tmpdir, tag, probe_path, **kw):
+        def fake_run_klt(request_path, probe, tmpdir, tag, **kw):
             self.calls.append(tag)
             self.kwargs.append(kw)
             return submits.get(tag)
