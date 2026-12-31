@@ -17,7 +17,7 @@
         "role": "testbench",
         "path": "sim/bmodel/ceiling_gap.py",
         "passed": true,
-        "content_hash": "sha256:b2954d1bf78699cf913d7273296b2e6a4eb8402b6cafdb04fdad92f77f450c10"
+        "content_hash": "sha256:b7e81bc7b1481180e3c1301f035b437ca1f7305bd22fcd25afbbc3bee5277ec1"
       },
       {
         "check": "present",
@@ -31,7 +31,7 @@
         "role": "testbench",
         "path": "sim/bmodel/test_bmodel.py",
         "passed": true,
-        "content_hash": "sha256:01a1dd40a5bb1383e6d7fb056195e1adf984cb0615a08cc340ab33c70edaa808"
+        "content_hash": "sha256:4484a1956417cb31cac4d05be189313cb8172fa73759a044b1d1098475a6bff1"
       },
       {
         "check": "present",

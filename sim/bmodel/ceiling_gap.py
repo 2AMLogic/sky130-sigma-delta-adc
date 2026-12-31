@@ -200,9 +200,8 @@ def fold_through_decimator(y, skip, n_clk, n_out, cycles, decim=sndr.DECIM):
     win = sndr.blackman_harris(n_clk)
     p = np.abs(np.fft.rfft(y[skip : skip + n_clk] * win)) ** 2
     edge = int(round(sndr.BW_HZ * n_clk / model.FS_HZ))
-    lobe = np.arange(cycles - sndr.LOBE, cycles + sndr.LOBE + 1)
-    band = np.arange(sndr.DC_EXCL_BINS + 1, edge + 1)
-    b = np.setdiff1d(band, lobe)                     # in-band noise bins
+    lobe = sndr.tone_lobe_bins(cycles)
+    b = sndr.inband_noise_bins(edge, cycles)
 
     nyq = n_clk // 2
     m = np.arange(0, nyq // n_out + 2)[:, None]
