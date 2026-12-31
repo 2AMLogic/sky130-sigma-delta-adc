@@ -3,7 +3,7 @@
 Backlog snapshot generated from GitHub labels by the Guide role. See the [roadmap](ROADMAP.md) for project direction. Only the region between the markers is machine-generated.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-30T05:28:35Z (snapshot; compare against live labels)_
+_Generated: 2026-12-31T07:47:34Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -20,9 +20,7 @@ _None._
 
 `loom:important`; taken before unlabelled work.
 
-- **#533**: First integrator: chop the first OTA (input pair and NMOS sinks) to reach DR-009's 1/f line — resizing stops 17 dB short
-- **#586**: Decide the second-stage settling remedy at the 10 µA shared bias
-- **#588**: Repair the overloaded decimator net and re-check the digital layout
+- **#533**: First integrator: chop the first OTA (input pair and NMOS sinks) to reach DR-009's 1/f line — resizing stops 17 dB short *(held)*
 - **#589**: Measure random offset of the comparator and amplifier with device mismatch *(held)*
 
 ## Ready
@@ -41,14 +39,13 @@ _None._
 
 Issues currently being built (`loom:building`).
 
-- **#586**: Decide the second-stage settling remedy at the 10 µA shared bias
-- **#588**: Repair the overloaded decimator net and re-check the digital layout
+_None._
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-- **#591**: layout: repair the overloaded decimator net with a 0.5 ns max-transition target (#588)
+_None._
 
 ## Approved (Awaiting Merge)
 
@@ -63,15 +60,14 @@ Issues carrying `loom:curated`.
 - **#3**: Track the gap to T1 (klayout-tools design-evidence-tiers.md) *(curated)*
 - **#35**: T1 item 7 (post-layout verification): klt pex of the modulator with the decimator in place, and an SDF-annotated decimator re-run *(curated)* *(held)*
 - **#290**: DR-001 decision-record change: ratify the long-record cross-check leg that row 2's remaining evidence waits on *(curated)* *(held)*
-- **#548**: Retire the issue #92 one-off diagnostic runners (run_diag.py, run_variants.py), keeping their results *(curated)* *(held)*
-- **#586**: Decide the second-stage settling remedy at the 10 µA shared bias *(curated)*
-- **#588**: Repair the overloaded decimator net and re-check the digital layout *(curated)*
+- **#533**: First integrator: chop the first OTA (input pair and NMOS sinks) to reach DR-009's 1/f line — resizing stops 17 dB short *(curated)* *(held)*
 - **#589**: Measure random offset of the comparator and amplifier with device mismatch *(curated)* *(held)*
 
 ## Proposed (Architect / Hermit)
 
-- **#592**: Reuse run_spef helpers in the decimator power runner and drop the unused build_power argument *(hermit)*
-- **#593**: Derive assembled-noise measurement keys from the request cards *(hermit)*
+- **#605**: Reuse the decimator model’s taps for the cocotb tone-gain check *(hermit)*
+- **#606**: Replace the transient runner’s test-only anchor wrapper with coverage of the live gate *(hermit)*
+- **#608**: Share the drawn MiM capacitance calculation between the two noise benches *(hermit)*
 
 ## Epics
 
@@ -83,13 +79,13 @@ _None._
 |------|-------|
 | Operator merge-risk holds | 0 |
 | Very important | 1 |
-| Important | 4 |
+| Important | 2 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 2 |
+| In Progress (`loom:building`) | 0 |
 | Held, no other bucket | 10 |
-| PRs awaiting review | 1 |
+| PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 7 |
-| Architect / Hermit proposals | 2 |
+| Curated | 5 |
+| Architect / Hermit proposals | 3 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
