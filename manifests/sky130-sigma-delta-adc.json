@@ -349,6 +349,12 @@
       "file": "sim/modulator-pex/report.json",
       "content_hash": "sha256:050a05992c5d1bda61b65acfbc8a251cba2b7cbae0c3cc31a28825812ee52ad6"
     },
+    "7.digital": [
+      {
+        "file": "verification/decimator/fv-sdf-decimator.report.json",
+        "content_hash": "sha256:48ab0356b6d56c65040ff07a5dd241fe1b8f2f5bb8140b213e4b64b515b30af4"
+      }
+    ],
     "8.analog": {
       "file": "attestation/item8-envelope.json"
     },

@@ -11,7 +11,7 @@ and wins over this file. Tracking issue: #3 (its hand-kept checklist is stale).
 ## Where it stands
 
 `klt signoff` (pinned klt 0.10.0) grades 22 rows, 11 items by two partitions:
-**15 met, 1 not applicable, 6 unmet.**
+**16 met, 1 not applicable, 5 unmet.**
 
 | T1 item | Analog (modulator) | Digital (decimator) |
 |---|---|---|
@@ -21,7 +21,7 @@ and wins over this file. Tracking issue: #3 (its hand-kept checklist is stale).
 | 4 LVS clean | met: `layout/analog/lvs-modulator.report.json` (#32) | met: `layout/digital/lvs-decimator.report.json` (#82) |
 | 5 Corner verification | unmet (`check_failed`): envelope fails row 11 (integrator swing, #148) | met at ten liberty corners (#132; parasitic-annotated in #35); 35 DR-002 points uncovered, #131 |
 | 6 Monte Carlo | unmet: #34 | not applicable, hash-bound statement (#134) |
-| 7 Post-layout | unmet: #35 | unmet (`no_evidence`): #588 SDF export is current; the passing gate-level report is pending (#588) |
+| 7 Post-layout | unmet: #35 | met: SDF-annotated gate-level run on the #588 netlist, 8/8 (`verification/decimator/fv-sdf-decimator.report.json`; #162, #588) |
 | 8 Characterization report | unmet (`check_failed`): rows still `partial`/`pending` in `measurements/characterization.md` | same envelope |
 | 9 Testbenches shipped | met | met |
 | 10 Repo hygiene | met | met |

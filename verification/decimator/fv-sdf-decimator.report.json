@@ -13,49 +13,49 @@
       "name": "random_bits",
       "status": "passed",
       "sim_time_ns": 38591.0,
-      "real_time_s": 28.752
+      "real_time_s": 53.54
     },
     {
       "name": "biased_random_bits",
       "status": "passed",
       "sim_time_ns": 48031.00000000001,
-      "real_time_s": 31.963
+      "real_time_s": 62.219
     },
     {
       "name": "first_output_latency",
       "status": "passed",
       "sim_time_ns": 3231.0,
-      "real_time_s": 1.075
+      "real_time_s": 2.18
     },
     {
       "name": "alternating_input_is_midscale",
       "status": "passed",
       "sim_time_ns": 25631.0,
-      "real_time_s": 6.283
+      "real_time_s": 12.526
     },
     {
       "name": "full_scale_saturates",
       "status": "passed",
       "sim_time_ns": 51230.999999999985,
-      "real_time_s": 15.861
+      "real_time_s": 30.923
     },
     {
       "name": "step_response_overshoot",
       "status": "passed",
       "sim_time_ns": 153631.0,
-      "real_time_s": 45.811
+      "real_time_s": 119.087
     },
     {
       "name": "reset_mid_stream",
       "status": "passed",
       "sim_time_ns": 11591.0,
-      "real_time_s": 4.845
+      "real_time_s": 14.52
     },
     {
       "name": "tone_gain_matches_analytic_response",
       "status": "passed",
       "sim_time_ns": 348221.0,
-      "real_time_s": 197.324
+      "real_time_s": 500.521
     }
   ],
   "coverage": null,
@@ -68,12 +68,12 @@
     "results_xml": {
       "path": null,
       "scope": "external",
-      "sha256": "sha256:cd4cb91778a02695b5ca422720860c367ba35b694a9c15e317bc9a2b50e5751f"
+      "sha256": "sha256:d2533d2c8d68f5c6548f26884e29a75a5040dcaffd1c891611578f1ad840838f"
     },
     "test_log": {
       "path": null,
       "scope": "external",
-      "sha256": "sha256:29e5887c28af4e1638d7ad66ba05b77482c26fc6b7b62fbb4de3e313672bd42c"
+      "sha256": "sha256:d69f875d1a62ca5a75851fde93e25123f7260068c0a12aa6358626d7e38f927d"
     },
     "build_log": {
       "path": null,
@@ -90,7 +90,7 @@
       "file": {
         "path": null,
         "scope": "external",
-        "sha256": "sha256:76b6eb178da982cb7e8447c9d735ee6b523c62d22e78f3fc3cafc3cb75a240f9"
+        "sha256": "sha256:39b1257fbee2762eb826629d7eb5dcfa5d0d5b9877ad926031545224bebe7e54"
       },
       "corner": "typ",
       "entries": "interconnect",
@@ -98,7 +98,7 @@
       "partial": true,
       "dropped": {
         "iopath_interconnect_only": {
-          "count": 14863,
+          "count": 14933,
           "reason": "The request selected options.sdf.entries: 'interconnect' (net-delay back-annotation only), so every non-INTERCONNECT delay entry -- on a real write_sdf output, the IOPATH module-path delays -- was removed from the SDF text before annotation and counted here. This drop is requested, not derived from an Icarus limitation: on a timing-clean design (positive setup/hold slack at the SDF's own corner) IOPATH annotation on the sky130 specify-branch models kills the design in Icarus even at a 10x-relaxed clock period, while INTERCONNECT-only annotation simulates correctly (issue #2364) -- this mode makes that configuration first-class and honestly reported instead of hand-filtered. A run that did not select the mode never carries this class"
         },
         "timingcheck": {
@@ -106,7 +106,7 @@
           "reason": "Icarus Verilog implements SDF delay annotation (IOPATH/INTERCONNECT) but not SDF TIMINGCHECK -- every TIMINGCHECK section in the SDF is dropped, so $setup/$hold/$width checks run against the cell library's own placeholder timing, not the characterised limits in the SDF"
         },
         "zero_delay_internal_bus_net_interconnect": {
-          "count": 2790,
+          "count": 2785,
           "reason": "Icarus Verilog fails to insert an intermodpath for EVERY INTERCONNECT entry that runs across a bit-select of an internal wire -- both endpoints are ordinary instance pins, and the entry's text is byte-identical to an entry on a scalar net that annotates cleanly, so the decision is made from the netlist the run already compiles (measured live on Icarus 13.0, issue #6075: 0-of-N entries applied at any fanout, unlike a top-level port bit's last-declared-survivor rule). Entries whose every min:typ:max delay value is zero model no delay at any corner, so they are removed before annotation and counted here instead of failing the run -- a non-zero-delay entry on the same net is left in place and still fails loudly"
         }
       },
@@ -117,7 +117,7 @@
       {
         "path": null,
         "scope": "external",
-        "sha256": "fa3a2dd069a7f31f79ecea9d2d8b9fe41268f6f96aaca1d9a8074787bab8c195"
+        "sha256": "d2c14cdddb1c12ca70d5a2e033831c34c846182713aa7ef0c9191d28809a8bc6"
       },
       {
         "path": null,
@@ -135,14 +135,14 @@
     "klt_version": "0.10.0",
     "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
     "klt_reinstall_spec": "klayout-tools==0.10.0",
-    "klayout_version": "0.30.13",
+    "klayout_version": "0.30.14",
     "pdk": null,
     "deck": null,
     "input": {
       "role": "source",
-      "content_hash": "sha256:9da10efe88927095db18f555a6e73d0a7600d7a946330f6a50c021d7852ab3b7"
+      "content_hash": "sha256:48ab0356b6d56c65040ff07a5dd241fe1b8f2f5bb8140b213e4b64b515b30af4"
     },
-    "request_sha256": "0e5a1585073c1ea4e392b83aa7a31365083a7bba4b6eb521e0007a7e0952dd05",
-    "sdf_sha256": "76b6eb178da982cb7e8447c9d735ee6b523c62d22e78f3fc3cafc3cb75a240f9"
+    "request_sha256": "fee4c56c6b820912f3f963e75ed098458ee50628619ea88133214d336bc2525e",
+    "sdf_sha256": "39b1257fbee2762eb826629d7eb5dcfa5d0d5b9877ad926031545224bebe7e54"
   }
 }

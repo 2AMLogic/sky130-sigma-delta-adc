@@ -112,7 +112,7 @@ CI re-grades the manifest with the `klayout-tools` version pinned in
 record no longer reproduces (`klt signoff --check`, which names the drifted
 fields) or when the record's `build.version` is not that pin.
 The committed verdict grades 22 T1 rows — 11 items across the analog and
-digital partitions — as 15 met, 1 not applicable and 6 unmet; the per-item
+digital partitions — as 16 met, 1 not applicable and 5 unmet; the per-item
 state is in the record.
 Regenerate it with:
 

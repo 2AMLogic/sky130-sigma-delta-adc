@@ -471,11 +471,12 @@ The whole-chain response check (`verification/decimator/response.py`, spec rows 
 
 ## SDF-annotated gate-level re-simulation (T1 item 7, digital)
 
-For #588 the digital item 7 grade remains `unmet` (`no_evidence`). The SDF export
-covers the as-built `digital/decimator_pnr.v` on #588. The passing full cocotb
-report `../verification/decimator/fv-sdf-decimator.report.json` remains the
-historical #559 gate-level run; its citation is withheld pending a complete
-passing run against the current netlist and SDF.
+The item-7 digital evidence is the cocotb suite run against the as-built
+`digital/decimator_pnr.v` on #588 with `digital/decimator.sdf` back-annotated:
+`../verification/decimator/fv-sdf-decimator.report.json`, `status: "pass"`,
+8 tests, 0 failed, 0 skipped, klt 0.10.0, Icarus 13.0, cocotb 2.1.0, seed 1,
+`environment.sdf.annotated: true` and `partial: true` (the entry mode below).
+Its `provenance.sdf_sha256` and source digest name the current SDF and netlist.
 
 The SDF was exported from the #588 committed DEF and SPEF at the original
 `tt_025C_1v80` liberty corner using `klt sta` (klt 0.10.0, OpenROAD

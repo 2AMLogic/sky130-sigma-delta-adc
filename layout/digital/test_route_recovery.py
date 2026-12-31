@@ -151,17 +151,17 @@ class SdfEvidence(unittest.TestCase):
         self.assertEqual(sdf_types, {name: cell for name, cell in net_types.items() if not cell.endswith("__diode_2")})
         self.assertEqual(sdf_types["_4583_"], "sky130_fd_sc_hd__clkbuf_2")
 
-    def test_historical_functional_report_is_not_cited_on_current_route(self):
-        # Withhold the historical run until the #588 gate-level suite completes.
-        # A later passing report must be bound to both current artifacts.
-        report = load(rs.REPO / "verification/decimator/fv-sdf-decimator.report.json")
-        self.assertEqual(report["status"], "pass")
-        self.assertNotEqual(report["environment"]["sources"][0]["sha256"], rs.sha256(HERE / "decimator_pnr.v"))
-        self.assertNotEqual(report["provenance"]["sdf_sha256"], rs.sha256(HERE / "decimator.sdf"))
-        self.assertIsNone(load(MANIFEST)["evidence"].get("7.digital"))
+    def test_functional_report_is_cited_and_bound_to_current_route(self):
+        path = "verification/decimator/fv-sdf-decimator.report.json"
+        report = load(rs.REPO / path)
+        self.assertEqual((report["status"], report["passed_count"], report["test_count"]), ("pass", 8, 8))
+        self.assertTrue(report["environment"]["sdf"]["annotated"])
+        self.assertEqual(report["environment"]["sources"][0]["sha256"], rs.sha256(HERE / "decimator_pnr.v"))
+        self.assertEqual(report["provenance"]["sdf_sha256"], rs.sha256(HERE / "decimator.sdf"))
+        self.assertEqual(load(MANIFEST)["evidence"]["7.digital"],
+                         [{"file": path, "content_hash": report["provenance"]["input"]["content_hash"]}])
         verdict = next(item for item in load(VERDICT)["items"] if item["id"] == 7 and item["partition"] == "digital")
-        self.assertEqual((verdict["status"], verdict["reason"]), ("unmet", "no_evidence"))
-
+        self.assertEqual(verdict["status"], "met")
 
 if __name__ == "__main__":
     unittest.main()
