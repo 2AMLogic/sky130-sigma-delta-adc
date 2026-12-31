@@ -171,40 +171,26 @@ def band_bins(n, fs, band_hz):
     return np.arange(1, edge + 1), edge
 
 
-def lobe_bins(tone_bin):
-    return np.arange(tone_bin - sndr.LOBE, tone_bin + sndr.LOBE + 1)
-
-
 def inband_and_noise(p, n, fs, band_hz, tone_bin):
     """(in-band power bins 1..edge, out-of-band noise power excluding the
     tone lobe and DC) for one spectrum."""
     band, edge = band_bins(n, fs, band_hz)
     band = band[(band != 0)]
     noise = np.arange(edge + 1, len(p))
-    noise = np.setdiff1d(noise, lobe_bins(tone_bin), assume_unique=False)
+    noise = np.setdiff1d(noise, sndr.tone_lobe_bins(tone_bin), assume_unique=False)
     return float(p[band].sum()), float(p[noise].sum()), edge, noise
-
-
-def inband_noise_bin_indices(edge, tone_bin):
-    """The in-band noise bins of spec sec 1.2's estimator: bins above the
-    DC-leakage exclusion (sndr.DC_EXCL_BINS, bins 0..4) up to the band edge,
-    minus the tone lobe -- exactly sndr.sndr_db's band, so the leg is the
-    same estimator that produced the row-2 B numbers it checks. Empty at the
-    1024-clock record (the DC-leakage exclusion plus the lobe leave nothing),
-    3 bins (5..7) at the 4096-clock record."""
-    band = np.arange(sndr.DC_EXCL_BINS + 1, edge + 1)
-    return np.setdiff1d(band, lobe_bins(tone_bin), assume_unique=False)
 
 
 def inband_sndr(p, edge, tone_bin):
     """(signal, noise, SNDR dB, noise-bin count) for one spectrum: signal =
     the tone-lobe sum, noise = the in-band noise bins above the DC-leakage
-    exclusion, lobe-summed per spec sec 1.2's estimator -- the noise band is
-    sndr.sndr_db's verbatim (DC_EXCL_BINS+1..edge minus the lobe). No ENBW:
+    exclusion, lobe-summed per spec sec 1.2's estimator -- the noise bins are
+    sndr.inband_noise_bins, as in sndr.sndr_db. Empty at the 1024-clock
+    record, 3 bins (5..7) at the 4096-clock record. No ENBW:
     the window's sum(w^2) appears in numerator and denominator and cancels
     (issue #107). None when there are no in-band noise bins."""
-    noise_bins = inband_noise_bin_indices(edge, tone_bin)
-    sig = float(p[lobe_bins(tone_bin)].sum())
+    noise_bins = sndr.inband_noise_bins(edge, tone_bin)
+    sig = float(p[sndr.tone_lobe_bins(tone_bin)].sum())
     if len(noise_bins) == 0:
         return sig, None, None, 0
     noi = float(p[noise_bins].sum())

@@ -956,10 +956,10 @@ class CrossCheckLong(unittest.TestCase):
         _, edge = xcheck.band_bins(self.N, fs, sndr.BW_HZ)
         self.assertEqual(edge, 16)
         self.assertEqual(sndr.BW_HZ * self.N / fs, 16.0)
-        lobe = xcheck.lobe_bins(12)
+        lobe = sndr.tone_lobe_bins(12)
         self.assertEqual(int(lobe[0]), 8)
         self.assertEqual(int(lobe[-1]), 16)
-        noise = xcheck.inband_noise_bin_indices(edge, 12)
+        noise = sndr.inband_noise_bins(edge, 12)
         self.assertEqual([int(b) for b in noise], list(range(5, 8)))
 
     def test_band_does_not_resolve_at_1024(self):
@@ -968,7 +968,7 @@ class CrossCheckLong(unittest.TestCase):
         fs = run.model.FS_HZ
         _, edge = xcheck.band_bins(1024, fs, sndr.BW_HZ)
         self.assertEqual(edge, 4)
-        self.assertEqual(len(xcheck.inband_noise_bin_indices(edge, 3)), 0)
+        self.assertEqual(len(sndr.inband_noise_bins(edge, 3)), 0)
 
     def test_near_identical_pair_passes_all_legs_including_sndr(self):
         with tempfile.TemporaryDirectory() as td:

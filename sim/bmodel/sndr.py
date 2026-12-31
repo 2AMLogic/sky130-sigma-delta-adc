@@ -47,6 +47,20 @@ def odd_cycles(n_out, f_target_hz=2e3, fout_hz=FOUT_HZ):
     return m if m % 2 else m + 1
 
 
+def tone_lobe_bins(tone_bin):
+    """Bins of the windowed tone's main lobe: ``tone_bin +/- LOBE``."""
+    return np.arange(tone_bin - LOBE, tone_bin + LOBE + 1)
+
+
+def inband_noise_bins(edge, tone_bin):
+    """In-band noise bins: above the DC exclusion up to ``edge``, minus the lobe.
+
+    Empty when nothing remains. The caller chooses how ``edge`` is rounded.
+    """
+    band = np.arange(DC_EXCL_BINS + 1, edge + 1)
+    return np.setdiff1d(band, tone_lobe_bins(tone_bin))
+
+
 def check_fft_geometry(n, cycles, fout_hz=FOUT_HZ, bw_hz=BW_HZ):
     """Refuse record lengths whose tone lobe and noise band cannot be resolved.
 
@@ -69,9 +83,8 @@ def sndr_db(rec, cycles, fout_hz=FOUT_HZ, bw_hz=BW_HZ):
     edge = check_fft_geometry(n, cycles, fout_hz, bw_hz)
     win = blackman_harris(n)
     p = np.abs(np.fft.rfft(rec * win)) ** 2
-    lobe = np.arange(cycles - LOBE, cycles + LOBE + 1)
-    band = np.arange(DC_EXCL_BINS + 1, edge + 1)
-    noise_bins = np.setdiff1d(band, lobe)
+    lobe = tone_lobe_bins(cycles)
+    noise_bins = inband_noise_bins(edge, cycles)
     enbw = n * np.sum(win**2) / np.sum(win) ** 2  # window property, reported; NOT a correction
     sig = p[lobe].sum()
     noise = p[noise_bins].sum()
