@@ -568,8 +568,7 @@ def main():
         else:
             tmp = SCRATCH
             tmp.mkdir(parents=True, exist_ok=True)
-        res = run_klt(HERE / mk.REQUEST, a.probe, tmp, "swing",
-                      HERE / "probe_request_swing.json", keys=KEYS,
+        res = run_klt(HERE / mk.REQUEST, a.probe, tmp, "swing", keys=KEYS,
                       artifacts_dir=None if a.probe else ARTIFACTS,
                       resume=a.resume and not a.probe)
         if res is None:

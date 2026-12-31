@@ -30,7 +30,7 @@ def main():
     if refuse_existing_output(a.record, out):
         return 2
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="ota-settling-"))
-    res = run_klt(HERE / "request.json", a.probe, tmp, "ota", HERE / "probe_request.json")
+    res = run_klt(HERE / "request.json", a.probe, tmp, "ota")
     if res is None:
         return 1
     rep, corners = res

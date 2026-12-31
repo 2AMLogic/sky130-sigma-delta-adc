@@ -598,7 +598,7 @@ def run_nominal(pin, pdk_root, submitted, out=None, sdir=None):
         ARTIFACTS.mkdir(exist_ok=True)
         artifacts = pathlib.Path(tempfile.mkdtemp(prefix=f"{tag}-", dir=ARTIFACTS))
     with tempfile.TemporaryDirectory(prefix="modulator-tran-probe-") as tmp:
-        res = run_klt(request_path, True, tmp, tag, None, keys=KEYS, artifacts_dir=artifacts,
+        res = run_klt(request_path, True, tmp, tag, keys=KEYS, artifacts_dir=artifacts,
                       probe_text=probe_text, pdk_root=pdk_root)
     if res is None:
         print("REFUSE: no usable nominal report", file=sys.stderr)
@@ -723,7 +723,7 @@ def main():
     fresh = saved is None
     if fresh:
         SCRATCH.mkdir(parents=True, exist_ok=True)
-        res = run_klt(HERE / B.REQUEST, False, SCRATCH, B.TAG, None, keys=KEYS,
+        res = run_klt(HERE / B.REQUEST, False, SCRATCH, B.TAG, keys=KEYS,
                       artifacts_dir=ARTIFACTS, resume=a.resume)
         if res is None:
             print(f"REFUSE: no usable report (see .artifacts/klt-{B.TAG}.stderr.txt); "

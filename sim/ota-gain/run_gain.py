@@ -109,7 +109,6 @@ def main():
         return 2
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="ota-gain-"))
     res = run_klt(HERE / "request.json", a.probe, tmp, "gain",
-                  HERE / "probe_request_gain.json",
                   artifacts_dir=None if a.probe else ARTIFACTS, keys=KEYS,
                   hosts=None if a.probe else a.hosts)
     if res is None:

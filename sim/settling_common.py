@@ -470,7 +470,7 @@ def report_identity_problems(rep, netlists, pin, *, deck_sha256):
     return bad
 
 
-def run_klt(request_path, probe, tmpdir, tag, probe_path, *,
+def run_klt(request_path, probe, tmpdir, tag, *,
             capacity_wait_s=CAPACITY_WAIT_S, artifacts_dir=None, keys=KEYS,
             hosts=None, outdir=None, resume=False, probe_text=None, pdk_root=None):
     """Run `klt sim` on request_path; with probe, on one local tt/27C/1.8V corner.
@@ -483,9 +483,10 @@ def run_klt(request_path, probe, tmpdir, tag, probe_path, *,
     `keys` selects which measurements are carried into the per-corner dict
     (default: the settling benches' KEYS).
 
-    `probe_text` submits an already derived nominal request from a unique file
-    beside the parent, preserving relative netlist paths. With `artifacts_dir`
-    set, the submitted request is retained alongside the report.
+    A probe submits a unique request file beside the parent so relative netlist
+    paths resolve. Its contents come from `probe_text` when supplied, otherwise
+    from `probe_request_text(request_path)`. With `artifacts_dir` set, the
+    submitted request is retained alongside the report.
 
     `outdir` overrides the per-run scratch directory (default: a fresh one
     under `tmpdir`). A stable one is what makes `resume` possible: `klt sim`
@@ -514,15 +515,12 @@ def run_klt(request_path, probe, tmpdir, tag, probe_path, *,
     if probe:
         if probe_text is None:
             probe_text = probe_request_text(request_path)
-            probe_path = pathlib.Path(probe_path)
-            probe_path.write_text(probe_text, encoding="utf-8")
-        else:
-            with tempfile.NamedTemporaryFile(
-                mode="w", encoding="utf-8", dir=request_path.parent,
-                prefix=f"probe_request_{tag}-", suffix=".json", delete=False,
-            ) as f:
-                f.write(probe_text)
-                probe_path = pathlib.Path(f.name)
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=request_path.parent,
+            prefix=f"probe_request_{tag}-", suffix=".json", delete=False,
+        ) as f:
+            f.write(probe_text)
+            probe_path = pathlib.Path(f.name)
         cmd[2] = str(probe_path)
         cmd += ["--backend", "local"]
     else:
@@ -669,7 +667,7 @@ def anchors_complete(corner_keys, expected=len(ANCHOR_POINTS)):
 # ARTIFACTS on the runner module.
 
 
-def submit_variant(run_klt_fn, request_path, tmp, tag, probe_path, *,
+def submit_variant(run_klt_fn, request_path, tmp, tag, *,
                    variant=None, probe=False, artifacts_dir=None,
                    summarize_fn, shas, env_fields=None, report_fields=None, status_line=False,
                    **run_klt_kw):
@@ -690,7 +688,7 @@ def submit_variant(run_klt_fn, request_path, tmp, tag, probe_path, *,
     can retain other report metadata needed to validate cached results.
     """
     v = tag if variant is None else variant
-    res = run_klt_fn(request_path, probe, tmp, tag, probe_path,
+    res = run_klt_fn(request_path, probe, tmp, tag,
                      artifacts_dir=None if probe else artifacts_dir, **run_klt_kw)
     if res is None:
         print(f"{tag}: no usable report (see .artifacts/klt-{tag}.stderr.txt); "
@@ -710,8 +708,7 @@ def submit_variant(run_klt_fn, request_path, tmp, tag, probe_path, *,
     return result
 
 
-def run_probe(variant, tmp, *, run_klt_fn, request_fn,
-              probe_request_fn, tag_fn, summarize_fn, shas_fn,
+def run_probe(variant, tmp, *, run_klt_fn, request_fn, tag_fn, summarize_fn, shas_fn,
               env_fields=None, report_fields=None, status_line=False, **run_klt_kw):
     """One local tt/27C/1.8V corner of one variant; None means refuse (exit 1).
 
@@ -723,7 +720,7 @@ def run_probe(variant, tmp, *, run_klt_fn, request_fn,
     probe (issue #417).
     """
     res = submit_variant(run_klt_fn, request_fn(variant), tmp, tag_fn(variant),
-                         probe_request_fn(variant), variant=variant, probe=True,
+                         variant=variant, probe=True,
                          summarize_fn=summarize_fn, shas=shas_fn(variant),
                          env_fields=env_fields, report_fields=report_fields, status_line=status_line,
                          **run_klt_kw)
@@ -735,7 +732,7 @@ def run_probe(variant, tmp, *, run_klt_fn, request_fn,
 
 
 def run_variant_set(want, run, tmp, *, run_klt_fn, artifacts_dir, request_fn,
-                    probe_request_fn, tag_fn, partial_fn, shas_fn, summarize_fn,
+                    tag_fn, partial_fn, shas_fn, summarize_fn,
                     reuse_label_fn=None, submit_kwargs_fn=None, usable_fn=None,
                     env_fields=None, report_fields=None, validate_fn=None, status_line=False):
     """The want-vs-run loop: reuse a partial, submit fresh, cache. -> results.
@@ -749,12 +746,12 @@ def run_variant_set(want, run, tmp, *, run_klt_fn, artifacts_dir, request_fn,
     leaves the variant missing; `refuse_missing_variants` turns that into
     the exit-1 refusal.
 
-    The hooks are the per-bench spellings: `request_fn`/`probe_request_fn`/
-    `tag_fn` name the request, probe request and run_klt tag for a variant;
-    `partial_fn` the cache path; `reuse_label_fn` (default: the partial's
-    filename) the reuse line's label; `shas_fn` the hash gate;
-    `summarize_fn(variant, corners)` the summary; and `submit_kwargs_fn(v)`
-    any extra run_klt kwargs (keys, capacity_wait_s, hosts, outdir, resume).
+    `request_fn` and `tag_fn` name each variant's request and run_klt tag.
+    `partial_fn` gives its cache path, and `reuse_label_fn` supplies the label
+    printed on reuse (default: the partial's filename). `shas_fn` supplies
+    the expected hashes, `summarize_fn(variant, corners)` builds the summary,
+    and `submit_kwargs_fn(v)` supplies any extra run_klt kwargs (keys,
+    capacity_wait_s, hosts, outdir, resume).
     `validate_fn(v, result)`, when given, admits both fresh and cached results
     before they can participate in a record or be saved as a completed variant.
     """
@@ -768,7 +765,7 @@ def run_variant_set(want, run, tmp, *, run_klt_fn, artifacts_dir, request_fn,
                 results[v] = saved
             continue
         res = submit_variant(
-            run_klt_fn, request_fn(v), tmp, tag_fn(v), probe_request_fn(v),
+            run_klt_fn, request_fn(v), tmp, tag_fn(v),
             variant=v, artifacts_dir=artifacts_dir, summarize_fn=summarize_fn,
             shas=shas_fn(v), env_fields=env_fields, report_fields=report_fields,
             status_line=status_line,
