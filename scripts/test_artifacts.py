@@ -1,4 +1,5 @@
 """Stored-output fixtures. Only the loopback broker serves bytes to the real klt."""
+import gzip
 import hashlib
 import json
 import os
@@ -92,11 +93,12 @@ def revision(root, objects):
     commit(root)
 
 
-def checkout(root):
+def checkout(root, *scripts):
     # Pin the replay independently of later changes to the real ADC.
     git(store.ROOT, "clone", "-q", "--shared", "--no-checkout", ".", str(root))
     git(root, "checkout", "-q", "--detach", BASE)
-    shutil.copy2(store.ROOT / "scripts/artifacts.py", root / "scripts")
+    for script in ("scripts/artifacts.py", *scripts):
+        shutil.copy2(store.ROOT / script, root / script)
 
 
 @contextmanager
@@ -221,6 +223,124 @@ class Selection(unittest.TestCase):
 
 
 class BrokerReplay(unittest.TestCase):
+    def run_cli(self, root, script, *args, status=0):
+        result = subprocess.run([sys.executable, "-I", script, *args], cwd=root,
+                                text=True, capture_output=True, timeout=90)
+        self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+        return result.stderr
+
+    def test_item8_binds_the_selected_def_in_both_workflow_checks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scratch = Path(tmp).resolve()
+            root = scratch / "source"
+            script = "attestation/item8_envelope.py"
+            checkout(root, script)
+            report = root / "measurements/characterization.md"
+            citation = f"`{store.DIGITAL}`"
+            report.write_text(report.read_text().replace(citation, f"{citation}, `{store.DEF}`"))
+            route = root / store.DEF
+            selected = route.read_bytes()
+            old = git(root, "show", f"aa28d97e19ec121c6691dffc7d3f97377962e7ec:{store.DEF}")
+            route.write_bytes(old)
+            # An uncited selection need not be available to check this report.
+            revision(root, {store.DEF: selected, store.TOP: b"uncited"})
+            gh = scratch / "gh"
+            gh.write_text("#!/bin/sh\necho OPEN\n")
+            gh.chmod(0o755)
+            envelope = root / "attestation/item8-envelope.json"
+            checks = [("--check",), ("--check", "--verify-issues")]
+            with broker({store.DEF: selected}) as blobs, patch.dict(
+                    os.environ, PATH=str(scratch) + os.pathsep + os.environ["PATH"]):
+                self.run_cli(root, script)
+                correct = envelope.read_text()
+                digest = hashlib.sha256(selected).hexdigest()
+                self.assertEqual(json.loads(correct)["metrics"]["evidence_sha256"][store.DEF],
+                                 "sha256:" + digest)
+                self.assertEqual(route.read_bytes(), old)
+                for args in checks:
+                    self.run_cli(root, script, *args)
+                envelope.write_text(correct.replace(digest, hashlib.sha256(old).hexdigest()))
+                for args in checks:
+                    self.assertIn("is stale", self.run_cli(root, script, *args, status=1))
+                envelope.write_text(correct)
+                route.unlink()
+                self.run_cli(root, script, "--check")
+                # Even a matching local copy cannot replace missing custody.
+                route.write_bytes(selected)
+                del blobs[digest]
+                for args in [(), *checks]:
+                    self.assertIn("missing", self.run_cli(root, script, *args, status=1))
+                self.assertEqual(envelope.read_text(), correct)
+
+    def test_regenerate_and_check_a_second_stored_extraction(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scratch = Path(tmp).resolve()
+            root = scratch / "source"
+            script = "layout/digital/run_spef.py"
+            checkout(root, script)
+            objects = {name: (root / name).read_bytes()
+                       for name in (store.DIGITAL, store.DEF, store.EXTRACT)}
+            for name in objects:
+                (root / name).unlink()
+            report = root / store.EXTRACT
+            spef = report.with_name("decimator.spef")
+            sta = report.with_name("sta-spef-decimator.report.json")
+            for path in (spef, sta):
+                path.rename(scratch / path.name)
+            revision(root, objects)
+            # Replay the recorded engine outputs with a new elapsed time.
+            # Artifact verification and retrieval still use the pinned klt.
+            extract = json.loads(gzip.decompress(objects[store.EXTRACT]))
+            extract["timing"]["total_seconds"] += 1
+            write(scratch / "extract.json", extract)
+            shim = scratch / "klt"
+            shim.write_text(f"""#!/usr/bin/env python3
+import json, os, shutil, sys
+from pathlib import Path
+
+here = Path(__file__).parent
+if sys.argv[1] == "pdk":
+    stamp = json.loads(Path("sim/pdk.json").read_text())["sources_stamp"]
+    print(json.dumps({{"root": "fixture", "version": stamp}}))
+elif sys.argv[1] in ("extract", "sta"):
+    if "--check" in sys.argv:
+        sys.exit(0)
+    if sys.argv[1] == "extract":
+        shutil.copyfile(here / "decimator.spef", "decimator.spef")
+        report = json.loads((here / "extract.json").read_text())
+        report["spef_path"] = str(Path("decimator.spef").resolve())
+        print(json.dumps(report))
+    else:
+        sys.stdout.buffer.write((here / "sta-spef-decimator.report.json").read_bytes())
+else:
+    klt = {store.pinned_klt(root)!r}
+    os.execvp(klt[0], klt + sys.argv[1:])
+""")
+            shim.chmod(0o755)
+            with broker(objects) as blobs, patch.dict(
+                    os.environ, PATH=str(scratch) + os.pathsep + os.environ["PATH"]):
+                # Regeneration needs custody of the route only. Even an
+                # unreachable previous report cannot block its successor.
+                old = hashlib.sha256(objects[store.EXTRACT]).hexdigest()
+                del blobs[old]
+                self.run_cli(root, script)
+                objects[store.EXTRACT] = report.read_bytes()
+                self.assertEqual(json.loads(gzip.decompress(objects[store.EXTRACT])), extract)
+                self.assertIn("append-only", self.run_cli(root, script, status=1))
+                self.assertEqual(report.read_bytes(), objects[store.EXTRACT])
+                for path in (spef, sta):
+                    self.assertEqual(path.read_bytes(), (scratch / path.name).read_bytes())
+                for name in (store.DIGITAL, store.DEF):
+                    self.assertFalse((root / name).exists())
+
+                report.unlink()
+                revision(root, objects)
+                self.assertTrue((root / store.manifest(old)).is_file())
+                self.assertIn("missing", self.run_cli(root, script, "--check", status=1))
+                blobs[hashlib.sha256(objects[store.EXTRACT]).hexdigest()] = objects[store.EXTRACT]
+                self.run_cli(root, script, "--check")
+                self.assertFalse(report.exists())
+
     def test_record_and_drc_over_verified_inputs(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "source"
@@ -288,10 +408,9 @@ class BrokerReplay(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             scratch = Path(tmp).resolve()
             root = scratch / "source"
-            checkout(root)
+            checkout(root, "layout/digital/run_sta_din.py")
             digital = root / "layout/digital"
             runner = digital / "run_sta_din.py"
-            shutil.copy2(store.ROOT / runner.relative_to(root), runner)
             objects = {store.DEF: (root / store.DEF).read_bytes()}
             (root / store.DEF).unlink()
             evidence = [*digital.glob("sta_io_din_*_request.json"), *digital.glob("sta-io-din-*.json")]
