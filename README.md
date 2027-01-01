@@ -114,15 +114,14 @@ fields) or when the record's `build.version` is not that pin.
 The committed verdict grades 22 T1 rows — 11 items across the analog and
 digital partitions — as 16 met, 1 not applicable and 5 unmet; the per-item
 state is in the record.
-Regenerate it with:
+Regenerate it with `python3 -I scripts/artifacts.py --render`. This runs
+the pinned grader and keeps verdicts with unmet items.
 
-```
-uvx --from "klayout-tools==$(cat .github/klt-version)" klt signoff \
-    --manifest manifests/sky130-sigma-delta-adc.json --format json \
-    > manifests/sky130-sigma-delta-adc.signoff.json
-```
-
-(`klt signoff` exits 3 while any T1 item is unmet; that is a valid run.)
+[Stored revisions](manifests/artifacts.md) take precedence over any older
+checkout bytes. The [selection](manifests/artifacts.json) is currently
+empty. Once it names an output, grading and byte checks require access to
+the artifact broker. The GDS reproduction checks can compare digests
+offline when their generator inputs are available.
 
 A manifest `content_hash` pin follows one invariant: a citation declares a
 pin if and only if the cited file carries `provenance.input.content_hash`,

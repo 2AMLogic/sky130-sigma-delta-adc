@@ -9,8 +9,8 @@ and the bitstream shielded (DR-015).
 
     python3 layout/top/gen_adc_top.py            # regenerate + verify + emit
     python3 layout/top/gen_adc_top.py --check    # regenerate into a temp dir,
-                                                 # byte-compare, re-bind the
-                                                 # committed evidence
+                                                 # compare the selected SHA-256,
+                                                 # re-bind the committed evidence
     python3 layout/top/gen_adc_top.py --negative-control
                                                  # with a regeneration: also
                                                  # prove the rail grade sees a
@@ -89,6 +89,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
+sys.path.insert(0, str(REPO / "scripts"))
+import artifacts as store
 sys.path.insert(0, str(HERE.parent / "analog"))
 
 from gds_shapes import Transform, flatten as gds_flatten, labels as gds_labels, read_layout  # noqa: E402
@@ -212,13 +214,14 @@ def union(boxes) -> list[float]:
             max(b[2] for b in boxes), max(b[3] for b in boxes)]
 
 
-def read_inputs() -> dict:
+def read_inputs(decimator=None) -> dict:
     """Pin both partition streams and read every anchor the plan derives from.
 
     Nothing is transcribed: a pad is wherever the stream labels the port, and
     the metal the crossing continues is the metal under that label.
     """
-    mod_gds, dec_gds = repo_file(MODULATOR["file"]), repo_file(DECIMATOR["file"])
+    mod_gds = repo_file(MODULATOR["file"])
+    dec_gds = decimator or repo_file(DECIMATOR["file"])
     pinned(mod_gds, MODULATOR["sha256"], "modulator stream")
     pinned(dec_gds, DECIMATOR["sha256"], "decimator stream")
     mod, dec = read_layout(mod_gds), read_layout(dec_gds)
@@ -475,14 +478,14 @@ def check_clear(plan: dict, ins: dict) -> dict:
             "same_net_pin_metal": {f"{n} on {s}": c for (n, s), c in sorted(same_net.items())}}
 
 
-def compose_request(plan: dict, out_dir: Path) -> dict:
+def compose_request(plan: dict, out_dir: Path, decimator=None) -> dict:
     return {
         "schema": "klt.gen_compose.request/1",
         "pdk": {"variant": PDK_VARIANT},
         "blocks": [
             {"id": "modulator", "cell": {"gds_path": rel(repo_file(MODULATOR["file"]), out_dir),
                                          "cell_name": MODULATOR["cell"]}},
-            {"id": "decimator", "cell": {"gds_path": rel(repo_file(DECIMATOR["file"]), out_dir),
+            {"id": "decimator", "cell": {"gds_path": rel(decimator or repo_file(DECIMATOR["file"]), out_dir),
                                          "cell_name": DECIMATOR["cell"]},
              "orientation": plan["decimator"]["orientation"]},
             {"id": "route", "generator_report": "draw.json"},
@@ -498,14 +501,14 @@ def compose_request(plan: dict, out_dir: Path) -> dict:
     }
 
 
-def compose(klt_cmd: list, out_dir: Path, plan: dict) -> dict:
+def compose(klt_cmd: list, out_dir: Path, plan: dict, decimator=None) -> dict:
     """``klt draw`` the top's own metal, then ``klt gen-compose`` the two
     pinned streams and it, as a placer only (no connectivity, no routing)."""
     (out_dir / "draw.request.json").write_text(json.dumps(plan["drawing"].params(), indent=1) + "\n")
     r = run([*klt_cmd, "draw", "--params", "draw.request.json", "--cell-name", ROUTE_CELL,
              "-o", "route.gds", "--format", "json"], cwd=out_dir)
     (out_dir / "draw.json").write_text(r.stdout)
-    request = compose_request(plan, out_dir)
+    request = compose_request(plan, out_dir, decimator)
     (out_dir / "compose.request.json").write_text(json.dumps(request, indent=2) + "\n")
     r = run([*klt_cmd, "gen-compose", "compose.request.json", "--format", "json"], cwd=out_dir)
     gds = out_dir / f"{TOP_CELL}.gds"
@@ -882,14 +885,14 @@ def plan_view(summary: dict) -> dict:
 
 
 def flow(klt_cmd: list, pdk_root: Path, out_dir: Path, *, evidence: bool = True,
-         negative_control: bool = False, say=print) -> dict:
+         negative_control: bool = False, say=print, decimator=None) -> dict:
     pdk_args = ["--pdk", PDK_VARIANT, "--pdk-root", str(pdk_root)]
     out_dir.mkdir(parents=True, exist_ok=True)
-    ins = read_inputs()
+    ins = read_inputs(decimator)
     plan = make_plan(ins)
     clear = check_clear(plan, ins)
     say(f"  crossing clears the placed streams ({clear['foreign_shapes_in_window']} shapes in the window)")
-    compose(klt_cmd, out_dir, plan)
+    compose(klt_cmd, out_dir, plan, decimator)
     placed = check_placed(out_dir, plan)
     say(f"  composed: {', '.join(placed['instances'])}")
     summary = build_summary(plan, ins, klt_pin(klt_cmd), placed, clear)
@@ -943,11 +946,11 @@ def commit(result: dict, out_dir: Path) -> None:
     (HERE / "assembly.json").write_text(json.dumps(result["summary"], indent=2) + "\n")
 
 
-def verify_evidence(klt_cmd: list, fresh: dict) -> list:
+def verify_evidence(klt_cmd: list, fresh: dict, stream: Path | None = None) -> list:
     """Why the committed evidence does not bind to the committed stream; empty
     when it does."""
     problems = []
-    stream_sha = sha256_of(HERE / f"{TOP_CELL}.gds")
+    stream_sha = sha256_of(stream or HERE / f"{TOP_CELL}.gds")
     try:
         summary = json.loads((HERE / "assembly.json").read_text())
         comps = json.loads((HERE / COMPONENTS_NAME).read_text())
@@ -978,7 +981,10 @@ def verify_evidence(klt_cmd: list, fresh: dict) -> list:
             problems.append("assembly.json's negative-control grade is not the committed report's")
     elif summary.get("evidence", {}).get("negative_control") is not None:
         problems.append("assembly.json records a negative control whose report is not committed")
-    r = run([*klt_cmd, "drc", "--check", rel(HERE / DRC_NAME, REPO)], cwd=REPO, check=False)
+    # For a stored target the freshly reproduced bytes are the DRC input.
+    # klt still checks the report's layout hash, deck and waivers.
+    override = [str(stream)] if stream else []
+    r = run([*klt_cmd, "drc", *override, "--check", rel(HERE / DRC_NAME, REPO)], cwd=REPO, check=False)
     if r.returncode != 0:
         problems.append(f"klt drc --check {DRC_NAME} exited {r.returncode}: "
                         f"{(r.stdout + r.stderr).strip()[-300:]}")
@@ -1068,8 +1074,8 @@ def main() -> int:
         description=f"Generate and verify layout/top/{TOP_CELL}.gds and its committed evidence; "
                     "see layout/README.md, 'Assembled top'.")
     parser.add_argument("--check", action="store_true",
-                        help="regenerate into a temp dir, byte-compare the GDS against the committed "
-                             "stream at the recorded klt build, and re-bind the committed evidence "
+                        help="regenerate into a temp dir, compare the GDS with the selected "
+                             "digest at the recorded klt build, and re-bind the committed evidence "
                              "to it; write nothing. Exit 0 pass, 1 regression or stale evidence, "
                              "2 cannot verify")
     parser.add_argument("--negative-control", action="store_true",
@@ -1093,8 +1099,16 @@ def main() -> int:
         return 2
     tmp = Path(tempfile.mkdtemp(prefix="adc-top-check-" if args.check else "adc-top-gen-"))
     try:
+        entries = store.selected(REPO)
+        decimator = REPO / store.DIGITAL
+        # A locally reproduced generator input suffices for reproduction alone.
+        # Both its selected hash and the assembly's independent pin must match.
+        if store.DIGITAL in entries and not (
+                args.check and decimator.is_file() and sha256_of(decimator) == entries[store.DIGITAL]["sha256"]):
+            decimator = tmp / "decimator.gds"
+            store.fetch(REPO, entries[store.DIGITAL], decimator, store.pinned_klt(REPO))
         if not args.check:
-            result = flow(klt_cmd, pdk_root, tmp, negative_control=args.negative_control)
+            result = flow(klt_cmd, pdk_root, tmp, negative_control=args.negative_control, decimator=decimator)
             commit(result, tmp)
             problems = verify_evidence(klt_cmd, result)
             for line in problems:
@@ -1106,24 +1120,26 @@ def main() -> int:
                   f"the crossing's own {result['drc']['crossing']['crossing_violation_count']}; "
                   f"rail separation and crossings PASS)")
             return 0
-        if not (HERE / f"{TOP_CELL}.gds").exists():
+        expected = store.expected(REPO, COMMITTED_STREAM, entries)
+        if expected is None:
             print(f"--check: CANNOT VERIFY -- {HERE / (TOP_CELL + '.gds')} does not exist yet",
                   file=sys.stderr)
             return 2
-        fresh = flow(klt_cmd, pdk_root, tmp, evidence=False, say=lambda _m: None)
-        committed, regenerated = (HERE / f"{TOP_CELL}.gds").read_bytes(), (tmp / f"{TOP_CELL}.gds").read_bytes()
-        if committed != regenerated:
+        fresh = flow(klt_cmd, pdk_root, tmp, evidence=False, say=lambda _m: None, decimator=decimator)
+        regenerated = tmp / f"{TOP_CELL}.gds"
+        actual = sha256_of(regenerated)
+        if expected != actual:
             print(f"gen_adc_top.py --check: FAIL -- regenerated GDS differs from {TOP_CELL}.gds under the "
-                  f"recorded build (committed {len(committed)} bytes, fresh {len(regenerated)} bytes) -- "
+                  f"recorded build (expected {expected}, fresh {actual}) -- "
                   "a generator or input regression, not a toolchain mismatch", file=sys.stderr)
             return 1
-        problems = verify_evidence(klt_cmd, fresh)
+        problems = verify_evidence(klt_cmd, fresh, regenerated if COMMITTED_STREAM in entries else None)
         for line in problems:
             print(f"gen_adc_top.py --check: FAIL -- {line}", file=sys.stderr)
         if problems:
             return 1
         print(f"gen_adc_top.py --check: PASS -- regenerated GDS is byte-identical to {TOP_CELL}.gds "
-              f"({len(committed)} bytes) and the committed evidence binds to it")
+              f"({regenerated.stat().st_size} bytes) and the committed evidence binds to it")
         return 0
     finally:
         if args.keep_scratch:

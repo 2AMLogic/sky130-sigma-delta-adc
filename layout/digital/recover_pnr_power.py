@@ -13,11 +13,17 @@ Run with the pinned klayout-tools and its tested KLayout in the Python environme
 import argparse
 import json
 import pathlib
+import sys
 import tempfile
 
-import run_spef as rs
-
 HERE = pathlib.Path(__file__).resolve().parent
+if __name__ == "__main__":
+    sys.path.insert(0, str(HERE.parents[1] / "scripts"))
+    import artifacts
+    artifacts.driver(__file__, [artifacts.DIGITAL, artifacts.DEF],
+                     replace=("pnr-decimator.power-recovery.json",))
+
+import run_spef as rs
 REQUEST = HERE / "pnr_request.json"
 SWEEP = HERE / "pnr-decimator.route-sweep.json"
 REPORT = HERE / "pnr-decimator.power-recovery.json"

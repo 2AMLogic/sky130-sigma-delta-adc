@@ -38,6 +38,16 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 
+if __name__ == "__main__":
+    sys.path.insert(0, str(REPO / "scripts"))
+    import artifacts
+    # The previous report is evidence for --check, but an output of a new run.
+    inputs = [artifacts.DIGITAL, artifacts.DEF]
+    if "--check" in sys.argv:
+        inputs.append(artifacts.EXTRACT)
+    artifacts.driver(__file__, inputs,
+                     append=("decimator.spef", "spef-decimator.report.json.gz", "sta-spef-decimator.report.json"))
+
 EXTRACT_REQUEST = HERE / "spef_request.json"
 EXTRACT_REPORT = HERE / "spef-decimator.report.json.gz"
 STA_REQUEST = HERE / "sta_spef_request.json"
@@ -304,7 +314,7 @@ def check(klt: list[str]) -> int:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0], allow_abbrev=False)
     ap.add_argument("--check", action="store_true", help="verify the committed evidence; run nothing")
     a = ap.parse_args()
     try:

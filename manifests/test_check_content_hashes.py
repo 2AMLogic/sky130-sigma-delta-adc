@@ -213,6 +213,14 @@ class EdgeCaseTests(FixtureTree):
         self.assertIn("attest/gone.json", violations[0])
         self.assertIn("does not exist", violations[0])
 
+    def test_citations_cannot_bypass_selection_with_absolute_or_parent_paths(self) -> None:
+        report = self.envelope(provenance_hash=GOOD, rel="sim/modulator-tran/report.json")
+        for rel in (str(self.root / report), "sim/../" + report):
+            with self.subTest(rel=rel):
+                violations = self.violations_for({"5.analog": {"file": rel, "content_hash": GOOD}})
+                self.assertEqual(len(violations), 1, violations)
+                self.assertIn("repository-relative", violations[0])
+
     def test_citation_list_is_handled_per_element(self) -> None:
         verifiable = self.envelope(provenance_hash=GOOD, rel="attest/sta.json")
         unverifiable = self.envelope(provenance_hash=None, rel="attest/fv.json")
@@ -322,24 +330,7 @@ class CommittedManifestTests(unittest.TestCase):
         entry = manifest["evidence"]["8.analog"]
         self.assertNotIn("content_hash", entry, "the issue's fix is no longer in place")
         entry["content_hash"] = "sha256:" + "0" * 64
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            # Mirror every repo directory the manifest cites so the only
-            # violation is the re-added pin, not a forest of missing files.
-            cited: list[str] = []
-            for value in manifest["evidence"].values():
-                if isinstance(value, list):
-                    cited.extend(b["file"] for b in value)
-                elif isinstance(value, dict) and isinstance(value.get("not_applicable"), dict):
-                    cited.extend(b["file"] for b in value["not_applicable"].values())
-                elif isinstance(value, dict):
-                    cited.append(value["file"])
-            for name in sorted({Path(f).parts[0] for f in cited}):
-                (root / name).symlink_to(REPO_ROOT / name, target_is_directory=True)
-            (root / "manifests").mkdir()
-            path = root / "manifests" / "manifest.json"
-            path.write_text(json.dumps(manifest), encoding="utf-8")
-            violations = cch.check_manifest(path)
+        violations = cch.check_evidence(manifest["evidence"], REPO_ROOT)
         self.assertEqual(len(violations), 1, violations)
         self.assertIn("8.analog", violations[0])
 
@@ -352,24 +343,7 @@ class CommittedManifestTests(unittest.TestCase):
         entry = manifest["evidence"]["9"]
         self.assertIn("content_hash", entry, "the issue's fix is no longer in place")
         del entry["content_hash"]
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            # Mirror every repo directory the manifest cites so the only
-            # violation is the dropped pin, not a forest of missing files.
-            cited: list[str] = []
-            for value in manifest["evidence"].values():
-                if isinstance(value, list):
-                    cited.extend(b["file"] for b in value)
-                elif isinstance(value, dict) and isinstance(value.get("not_applicable"), dict):
-                    cited.extend(b["file"] for b in value["not_applicable"].values())
-                elif isinstance(value, dict):
-                    cited.append(value["file"])
-            for name in sorted({Path(f).parts[0] for f in cited}):
-                (root / name).symlink_to(REPO_ROOT / name, target_is_directory=True)
-            (root / "manifests").mkdir()
-            path = root / "manifests" / "manifest.json"
-            path.write_text(json.dumps(manifest), encoding="utf-8")
-            violations = cch.check_manifest(path)
+        violations = cch.check_evidence(manifest["evidence"], REPO_ROOT)
         self.assertEqual(len(violations), 1, violations)
         self.assertIn("9", violations[0])
 

@@ -33,9 +33,9 @@ Declared pins are not unique: two entries may cite different files that
 attest the same declared input (2.digital and 3.digital share one value), so
 pins are compared per entry, never for uniqueness across the manifest.
 
-Deliberately tool-free (stdlib only, no `klt`, no EDA tools) so it runs as a
-plain step in CI beside the files it guards, in the style of
-`attestation/item8_envelope.py` and `spec/test_decimator_rows.py`.
+Read the supplied manifest in place, even for an untracked candidate.
+If its checkout selects a stored revision of cited evidence, the pinned
+`klt` must verify and retrieve that revision before the pin can be checked.
 
     python3 -I manifests/check_content_hashes.py                # the committed manifest
     python3 -I manifests/check_content_hashes.py --manifest P   # another manifest
@@ -49,10 +49,15 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import subprocess
 import sys
+from contextlib import ExitStack
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+import artifacts
+
 DEFAULT_MANIFEST = REPO_ROOT / "manifests" / "sky130-sigma-delta-adc.json"
 
 
@@ -93,6 +98,8 @@ def check_binding(key: str, binding: object, root: Path, pins_own_file: bool) ->
     rel = binding.get("file")
     if not isinstance(rel, str) or not rel.strip():
         return [f'{key}: entry names no "file"']
+    if Path(rel).is_absolute() or ".." in Path(rel).parts:
+        return [f"{key}: expected a repository-relative citation: {rel}"]
     path = root / rel
     if not path.is_file():
         return [f"{key}: cited file {rel} does not exist"]
@@ -146,6 +153,18 @@ def check_binding(key: str, binding: object, root: Path, pins_own_file: bool) ->
     return []
 
 
+def has_artifact_index(root: Path) -> bool:
+    """Allow standalone evidence trees and checkouts predating artifact storage."""
+    index = root / artifacts.INDEX
+    if index.exists() or index.is_symlink():
+        return True
+    if not (root / ".git").exists():
+        return False
+    # A deleted selection must fail verification, never revive the old bytes.
+    with artifacts.isolated_git():
+        return bool(subprocess.check_output(["git", "ls-tree", "HEAD", "--", artifacts.INDEX], cwd=root))
+
+
 def check_manifest(manifest_path: Path) -> list[str]:
     """All violations in the manifest at `manifest_path`.
 
@@ -160,26 +179,42 @@ def check_manifest(manifest_path: Path) -> list[str]:
     evidence = manifest.get("evidence")
     if not isinstance(evidence, dict):
         return ['manifest has no "evidence" object to check']
+    return check_evidence(evidence, root)
 
+
+def check_evidence(evidence: dict, root: Path) -> list[str]:
+    """Check the supplied bindings against the revisions selected in `root`."""
     violations: list[str] = []
+    bindings: list[tuple[str, object, bool]] = []
     for key, value in evidence.items():
         if isinstance(value, list):
             for index, element in enumerate(value):
-                violations.extend(
-                    check_binding(f"{key}[{index}]", element, root, pins_own_file=False)
-                )
+                bindings.append((f"{key}[{index}]", element, False))
         elif isinstance(value, dict) and isinstance(value.get("not_applicable"), dict):
             for role, binding in value["not_applicable"].items():
-                violations.extend(
-                    check_binding(f"{key}.{role}", binding, root, pins_own_file=True)
-                )
+                bindings.append((f"{key}.{role}", binding, True))
         elif isinstance(value, dict):
-            violations.extend(check_binding(key, value, root, pins_own_file=False))
+            bindings.append((key, value, False))
         else:
             violations.append(
                 f"{key}: evidence entry is neither a citation, a list of "
                 "citations, nor a not_applicable binding"
             )
+    # Resolve all cited outputs together. Only evidence reads switch trees.
+    cited = {
+        Path(binding["file"]).as_posix()
+        for _, binding, _ in bindings
+        if isinstance(binding, dict) and isinstance(binding.get("file"), str)
+    }
+    with ExitStack() as stack:
+        evidence_root = root
+        try:
+            if cited & artifacts.OUTPUTS and has_artifact_index(root):
+                evidence_root = stack.enter_context(artifacts.inputs(root, cited))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.CalledProcessError) as exc:
+            return [f"cannot resolve cited evidence: {exc}"]
+        for key, binding, pins_own_file in bindings:
+            violations.extend(check_binding(key, binding, evidence_root, pins_own_file))
     return violations
 
 

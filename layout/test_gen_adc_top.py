@@ -27,13 +27,17 @@ sits in ``layout/`` rather than beside its generator because
 ``unittest discover -s layout`` collects ``layout/test_*.py`` alone, and a
 new discovery entry would mean editing the attested gate script.
 """
+import contextlib
 import copy
+import io
 import hashlib
 import json
 import pathlib
 import re
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parent
@@ -84,6 +88,36 @@ def probe(report, name):
 def bbox_violation(rule, x, y):
     return {"rule": rule, "bbox": {"left": round(x * 1000), "bottom": round(y * 1000),
                                    "right": round(x * 1000) + 300, "top": round(y * 1000) + 300}}
+
+
+class Reproduction(unittest.TestCase):
+    def test_check_compares_the_selected_digest_offline(self):
+        stored = {gt.COMMITTED_STREAM: {"sha256": hashlib.sha256(b"top").hexdigest()}}
+        for entries, old in (({}, b"top"), (stored, None), (stored, b"tox")):
+            for fresh, expected in ((b"top", 0), (b"tox", 1)):
+                with self.subTest(old=old, fresh=fresh), tempfile.TemporaryDirectory() as work:
+                    repo = pathlib.Path(work)
+                    target = repo / gt.COMMITTED_STREAM
+                    target.parent.mkdir(parents=True)
+                    if old:
+                        target.write_bytes(old)
+
+                    def regenerate(_cmd, _pdk, out, **kwargs):
+                        (out / target.name).write_bytes(fresh)
+                        return {}
+
+                    with (mock.patch.object(gt, "REPO", repo),
+                          mock.patch.object(gt, "HERE", target.parent),
+                          mock.patch.object(gt.store, "selected", return_value=entries),
+                          mock.patch.object(gt.store, "fetch", side_effect=AssertionError("store access")),
+                          mock.patch.object(gt, "resolve_klt", return_value=(["klt"], "fixture")),
+                          mock.patch.object(gt, "flow", side_effect=regenerate),
+                          mock.patch.object(gt, "verify_evidence", return_value=[]) as verify,
+                          mock.patch.object(sys, "argv", ["gen_adc_top.py", "--check"]),
+                          contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO())):
+                        self.assertEqual(gt.main(), expected)
+                        self.assertEqual(verify.call_count, int(expected == 0))
+                    self.assertEqual(target.read_bytes() if target.exists() else None, old)
 
 
 class Inputs(unittest.TestCase):

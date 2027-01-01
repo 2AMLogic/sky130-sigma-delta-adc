@@ -37,6 +37,8 @@ from typing import NamedTuple
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+import artifacts
 MANIFEST = "manifests/sky130-sigma-delta-adc.json"
 PIN_FILE = ".github/klt-version"
 PDK_PIN = "sim/pdk.json"
@@ -254,8 +256,9 @@ def pinned_klt(explicit: str | None = None) -> list[str]:
 
 def drc(klt: list[str], layout: str, top: str, *extra: str) -> dict:
     """One `klt drc` from the repository root; the report, or why there is none."""
-    result = subprocess.run([*klt, "drc", layout, "--deck", DECK, "--top", top, *extra,
-                             "--format", "json"], cwd=REPO_ROOT, text=True, capture_output=True)
+    with artifacts.inputs(REPO_ROOT, [layout]) as root:
+        result = subprocess.run([*klt, "drc", layout, "--deck", DECK, "--top", top, *extra,
+                                 "--format", "json"], cwd=root, text=True, capture_output=True)
     sys.stderr.write(result.stderr[-2000:])
     try:
         return json.loads(result.stdout)
@@ -368,9 +371,9 @@ def regenerate_top(klt: list[str]) -> int:
     return 0
 
 
-def check(klt: list[str], *, rerun: bool) -> int:
+def check(klt: list[str], *, rerun: bool, root: Path = REPO_ROOT) -> int:
     """The gates on the committed JSON, then `klt drc --check` on each committed report."""
-    problems = evidence_problems()
+    problems = evidence_problems(root)
     for problem in problems:
         print(f"FAIL: {problem}", file=sys.stderr)
     if problems:
@@ -378,7 +381,7 @@ def check(klt: list[str], *, rerun: bool) -> int:
     worst = 0
     for name in committed_reports():
         result = subprocess.run([*klt, "drc", "--check", name, *(["--rerun"] if rerun else [])],
-                                cwd=REPO_ROOT)
+                                cwd=root)
         worst = max(worst, result.returncode)
     return worst
 
@@ -405,7 +408,8 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(committed_reports()))
         return 0
     if args.verify:
-        problems = evidence_problems()
+        with artifacts.inputs(REPO_ROOT, [DIGITAL.layout, TOP.layout]) as root:
+            problems = evidence_problems(root)
         for problem in problems:
             print(f"FAIL: {problem}", file=sys.stderr)
         return 1 if problems else 0
@@ -415,7 +419,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"run_drc.py: CANNOT VERIFY -- {exc}", file=sys.stderr)
         return 2
     if args.check or args.rerun:
-        return check(klt, rerun=args.rerun)
+        with artifacts.inputs(REPO_ROOT, [DIGITAL.layout, TOP.layout]) as root:
+            return check(klt, rerun=args.rerun, root=root)
     if args.top:
         return regenerate_top(klt)
     return regenerate(klt)

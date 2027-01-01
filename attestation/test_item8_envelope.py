@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Grammar tests for attestation/item8_envelope.py.
 
-Fixtures only: these mutate a copy of the committed
-`measurements/characterization.md` in memory and assert what the parser accepts
-and rejects. No EDA tools, no network, no writes.
+Grammar tests mutate copies of `measurements/characterization.md`. Envelope
+checks resolve any cited stored evidence through the artifact broker.
 
 The cases that matter are the ones guarding the `declared-gap` status (#131): a
 limit no further run can close is cited to the ratified record that declares it,
@@ -19,6 +18,7 @@ import importlib.util
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -62,6 +62,11 @@ def only_gap_errors(text: str) -> list[str]:
 class CommittedReport(unittest.TestCase):
     def test_report_parses_clean(self):
         self.assertEqual([], errors(REPORT))
+
+    def test_citations_cannot_bypass_selection_with_absolute_or_parent_paths(self):
+        for path in (str(ROOT / RECORD), "spec/../" + RECORD):
+            with self.subTest(path=path):
+                self.assertTrue(any("repository-relative" in e for e in errors(REPORT.replace(RECORD, path))))
 
     def test_declared_gap_rows_are_gaps_citing_their_records(self):
         _, dec, cited, issues, _ = env.parse(REPORT)
@@ -136,7 +141,12 @@ class DeclaredGapGrammar(unittest.TestCase):
     def test_rejects_declared_gap_citing_a_record_that_does_not_exist(self):
         bad = (f"{GAP_ROW_PREFIX} none | the points | none | declared-gap per "
                "`spec/decisions/DR-099-not-written.md` |")
-        self.assertTrue(any("does not exist" in e for e in only_gap_errors(with_gap_row(bad))))
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp) / "characterization.md"
+            report.write_text(with_gap_row(bad))
+            with mock.patch.object(env, "REPORT", str(report)):
+                _, errors, _ = env.build()
+        self.assertTrue(any("other 35 DR-002 corners" in e and "does not exist" in e for e in errors))
 
     def test_rejects_declared_gap_that_also_cites_evidence(self):
         bad = (f"{GAP_ROW_PREFIX} none | the points | "
@@ -340,11 +350,16 @@ class MainExitMapping(unittest.TestCase):
 class GhLaunchFailure(unittest.TestCase):
     """A gh that cannot start is exit 3, never a traceback (#328).
 
-    Runs the script itself with `sys.executable` under a PATH we control, so
-    the coverage is offline: no gh is reachable and none is invoked.
+    Run the script with a restricted PATH so it can resolve stored evidence
+    but cannot reach the host's gh.
     """
 
     def run_checker(self, path_dir: Path, *flags: str) -> subprocess.CompletedProcess:
+        # uvx needs to find Python, and its relocatable klt launcher uses
+        # realpath and dirname to locate the interpreter beside the script.
+        for name in ("git", "klt", "uvx", "python3", "realpath", "dirname"):
+            if tool := shutil.which(name):
+                (path_dir / name).symlink_to(tool)
         return subprocess.run(
             [sys.executable, "-I", str(ROOT / "attestation" / "item8_envelope.py"), *flags],
             capture_output=True, text=True, cwd=ROOT,

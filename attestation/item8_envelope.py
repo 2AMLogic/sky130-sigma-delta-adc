@@ -48,6 +48,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import artifacts
+
 REPORT = "measurements/characterization.md"
 ENVELOPE = "attestation/item8-envelope.json"
 VERDICTS = {"evidenced", "partial", "pending"}
@@ -59,10 +62,6 @@ ISSUE_RE = re.compile(r"#(\d+)")
 # where these issue numbers do not exist).
 GH_REPO = "2AMLogic/sky130-sigma-delta-adc"
 RECORD_RE = re.compile(r"spec/decisions/DR-\d+-[^`]+\.md$")
-
-
-def sha256(path: Path) -> str:
-    return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def table_after(text: str, heading: str) -> list[list[str]]:
@@ -80,14 +79,17 @@ def table_after(text: str, heading: str) -> list[list[str]]:
 
 
 def parse(text: str):
-    errors, cited, issues = [], set(), set()
+    """Collect citations by row before looking for any of their bytes."""
+    errors, cited, issues = [], {}, set()
 
-    def check_paths(label: str, cell: str) -> list[str]:
+    def citations(label: str, cell: str) -> list[str]:
         paths = PATH_RE.findall(cell)
         for p in paths:
-            if not (ROOT / p).is_file():
-                errors.append(f"{label}: cited file does not exist: {p}")
-        cited.update(paths)
+            path = Path(p)
+            if path.is_absolute() or ".." in path.parts:
+                errors.append(f"{label}: expected a repository-relative citation: {p}")
+                continue
+            cited.setdefault(p, []).append(label)
         return paths
 
     rows = []
@@ -99,7 +101,7 @@ def parse(text: str):
         label = f"row {n}"
         if verdict not in VERDICTS:
             errors.append(f"{label}: verdict {verdict!r} not in {sorted(VERDICTS)}")
-        paths = check_paths(label, c[4])
+        paths = citations(label, c[4])
         if verdict == "pending" and (paths or c[4].lower() != "none"):
             errors.append(f"{label}: a pending row cites no evidence (write 'none')")
         if verdict in ("evidenced", "partial") and not paths:
@@ -118,7 +120,7 @@ def parse(text: str):
             errors.append(f"decimator table: malformed row {c[:1]}")
             continue
         status, label = c[4], f"decimator '{c[0]}'"
-        paths = check_paths(label, c[3])
+        paths = citations(label, c[3])
         refs = ISSUE_RE.findall(status)
         done = status.startswith("evidenced")
         gap = status.startswith("declared-gap")
@@ -128,7 +130,7 @@ def parse(text: str):
             errors.append(f"{label}: evidenced but cites no evidence file")
         records = []
         if gap:
-            records = [q for q in check_paths(label, status) if RECORD_RE.search(q)]
+            records = [q for q in citations(label, status) if RECORD_RE.search(q)]
             if not records:
                 errors.append(f"{label}: a declared gap must cite the ratified record "
                               "that declares it (`spec/decisions/DR-NNN-*.md`)")
@@ -162,8 +164,18 @@ def is_met(rows: list[dict], dec: list[dict]) -> bool:
 
 
 def build() -> tuple[dict, list[str], set[str]]:
-    report = ROOT / REPORT
-    rows, dec, cited, issues, errors = parse(report.read_text())
+    report = (ROOT / REPORT).read_bytes()
+    rows, dec, cited, issues, errors = parse(report.decode())
+    # Resolve only the cited selections. Both existence and digest must refer
+    # to the same verified bytes, even in the standalone --verify-issues step.
+    hashes = {}
+    with artifacts.inputs(ROOT, {Path(p).as_posix() for p in cited}) as root:
+        for p in sorted(cited):
+            path = root / p
+            if path.is_file():
+                hashes[p] = "sha256:" + artifacts.sha256(path)
+            else:
+                errors.extend(f"{label}: cited file does not exist: {p}" for label in cited[p])
     met = is_met(rows, dec)
     counts = {v: sum(r["verdict"] == v for r in rows) for v in sorted(VERDICTS)}
     envelope = {
@@ -180,10 +192,10 @@ def build() -> tuple[dict, list[str], set[str]]:
         ),
         "source": REPORT,
         "metrics": {
-            "report_sha256": sha256(report),
+            "report_sha256": "sha256:" + hashlib.sha256(report).hexdigest(),
             "spec_rows": rows,
             "decimator": dec,
-            "evidence_sha256": {p: sha256(ROOT / p) for p in sorted(cited) if (ROOT / p).is_file()},
+            "evidence_sha256": hashes,
             "pending_issues": sorted(issues, key=int),
         },
     }
@@ -232,7 +244,11 @@ def main() -> int:
     ap.add_argument("--verify-issues", action="store_true")
     args = ap.parse_args()
 
-    envelope, errors, issues = build()
+    try:
+        envelope, errors, issues = build()
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        print(f"error: could not bind characterization evidence: {exc}", file=sys.stderr)
+        return 1
     could_not_run: list[str] = []
     if args.verify_issues:
         bad, could_not_run = verify_issues(issues)

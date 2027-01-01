@@ -18,7 +18,7 @@ class IndexedTransientSamples(unittest.TestCase):
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
-        self.tmp = pathlib.Path(scratch.name)
+        self.tmp = pathlib.Path(scratch.name).resolve()
         tran = REPO / "sim/modulator-tran"
         self.record = json.loads((tran / "record-long-ib10u-tt.json").read_text())
         self.source = self.tmp / "sim/modulator-tran/record-long-ib10u-tt-rerun.json"
