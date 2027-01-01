@@ -38,6 +38,7 @@ import json
 import math
 import os
 import pathlib
+import shutil
 import sys
 import tempfile
 from contextlib import ExitStack
@@ -47,9 +48,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 if __name__ == "__main__":
     sys.path.insert(0, str(HERE.parents[1] / "scripts"))
     import artifacts
-    artifacts.driver(__file__, [artifacts.DEF],
-                     append=("sta_io_din_*_request.json", "sta-io-din-decimator.*.report.json",
-                             "sta-io-din-decimator.binding.json"))
+    artifacts.driver(__file__, [artifacts.DEF], output_dir=HERE)
 
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[1] / "sim"))
@@ -232,14 +231,16 @@ def run_group(klt: list[str], root: str, group: str, path: pathlib.Path) -> str:
     return out
 
 
-def regenerate(klt: list[str]) -> int:
+def regenerate(klt: list[str], output_dir: pathlib.Path | None = None) -> int:
+    output_dir = output_dir or HERE
     try:
         with ExitStack() as cleanup:
-            # Lock the output directory before checking names.
-            directory = os.open(HERE, os.O_RDONLY)
+            # All writers share this lock even when their input trees differ.
+            directory = os.open(output_dir, os.O_RDONLY)
             cleanup.callback(os.close, directory)
             fcntl.flock(directory, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            for path in (*evidence_paths(), BINDING):
+            for evidence in (*evidence_paths(), BINDING):
+                path = output_dir / evidence.name
                 if path.exists() or path.is_symlink():
                     raise ValueError(f"evidence is append-only and {path.name} exists; nothing was launched")
 
@@ -253,6 +254,13 @@ def regenerate(klt: list[str]) -> int:
                 out = run_group(klt, root, group, staged[request_path(group)])
                 staged[report_path(group)] = stage(private, report_path(group), out)
             staged[BINDING] = stage(private, BINDING, json.dumps(binding(staged), indent=2) + "\n")
+            # The verified input tree can be on a different filesystem. Finish
+            # copying into private, destination-local files before linking them.
+            if output_dir != HERE:
+                local = pathlib.Path(cleanup.enter_context(
+                    tempfile.TemporaryDirectory(dir=output_dir, prefix=".sta-din-")))
+                staged = {output_dir / p.name: shutil.copyfile(src, local / p.name)
+                          for p, src in staged.items()}
             publish(staged)
     except BlockingIOError:
         print("run_sta_din.py: REFUSE: another writer is regenerating the evidence", file=sys.stderr)
@@ -282,13 +290,13 @@ def check(klt: list[str]) -> int:
     return 0
 
 
-def main() -> int:
+def main(*, output_dir: pathlib.Path = HERE) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--check", action="store_true", help="verify the committed evidence; run nothing")
     a = ap.parse_args()
     try:
         klt = rs.RUN_DRC.pinned_klt()
-        return check(klt) if a.check else regenerate(klt)
+        return check(klt) if a.check else regenerate(klt, output_dir)
     except (rs.RUN_DRC.CannotVerify, rs.RUN_DRC.OffPin) as exc:
         print(f"run_sta_din.py: CANNOT VERIFY -- {exc}", file=sys.stderr)
         return 2

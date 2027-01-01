@@ -42,6 +42,10 @@ set -uo pipefail
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd -- "$repo_root" || exit 1
 
+# A read-only status probe (e.g. the behavioural model's provenance check)
+# must not refresh the caller's index while this gate runs in a Git hook.
+export GIT_OPTIONAL_LOCKS=0
+
 # The tool-free checks, as "<cwd>|<command>". `python3` is rewritten to the
 # interpreter chosen below at run time.
 BYTE_CHECKS=(
@@ -425,6 +429,9 @@ scratch="$(mktemp -d)" || exit 1
 trap 'rm -rf -- "$scratch"' EXIT
 "$PY" -I scripts/artifacts.py --prepare "$scratch/tree" || exit 1
 if [[ -d "$scratch/tree" ]]; then
+  # A hook's repository and index must not follow us into the private clone.
+  git_vars="$(git rev-parse --local-env-vars)" || exit 1
+  while read -r var; do unset "$var"; done <<< "$git_vars"
   repo_root="$scratch/tree"
 fi
 run_step "pinned-klt step: klt $GRADE" "." "$KLT_CMD $GRADE"

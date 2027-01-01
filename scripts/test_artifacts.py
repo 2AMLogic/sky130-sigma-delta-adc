@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -18,6 +19,12 @@ BASE = "176cc22ff8852ff028b9ddde0b9f17769ca12149"
 REPO = "2AMLogic/sky130-sigma-delta-adc"
 
 
+def setUpModule():
+    # This suite creates and commits in independent repositories. A hook's
+    # Git environment would override even git -C in their subprocesses.
+    unittest.enterModuleContext(store.isolated_git())
+
+
 def git(root, *args):
     return subprocess.check_output(["git", "-C", str(root), *args])
 
@@ -26,6 +33,35 @@ def commit(root):
     git(root, "add", "-A")
     git(root, "-c", "user.name=Fixture", "-c", "user.email=test@example.org",
         "commit", "-qm", "Fixture revision")
+
+
+class HookEnvironment(unittest.TestCase):
+    def test_fixture_commits_leave_the_callers_head_index_and_files_alone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            parent = Path(tmp).resolve()
+            git(parent, "init", "-q")
+            tracked = parent / "tracked"
+            tracked.write_text("committed")
+            commit(parent)
+            tracked.write_text("staged")
+            git(parent, "add", "tracked")
+            tracked.write_text("unstaged")
+            index = parent / ".git/index"
+            head = git(parent, "rev-parse", "HEAD")
+            staged = index.read_bytes()
+            for extra in ({}, {"GIT_DIR": str(parent / ".git")}):
+                with self.subTest(extra=extra):
+                    result = subprocess.run(
+                        [sys.executable, "-I", "-m", "unittest", "discover", "-s", "scripts",
+                         "-p", "test_artifacts.py", "-k", "test_selection_is_explicit_and_append_only"],
+                        cwd=store.ROOT, env={**os.environ, "GIT_INDEX_FILE": str(index), **extra},
+                        text=True, capture_output=True)
+                    self.assertEqual(git(parent, "rev-parse", "HEAD"), head)
+                    self.assertEqual(index.read_bytes(), staged)
+                    self.assertEqual(git(parent, "show", ":tracked"), b"staged")
+                    self.assertEqual(tracked.read_text(), "unstaged")
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn("Ran 1 test", result.stderr)
 
 
 def write(path, obj):
@@ -54,6 +90,13 @@ def revision(root, objects):
             "command": f"git show {BASE}:{name}", "checks": {"fixture": "replay recorded verdict"}})
     write(root / store.INDEX, selection)
     commit(root)
+
+
+def checkout(root):
+    # Pin the replay independently of later changes to the real ADC.
+    git(store.ROOT, "clone", "-q", "--shared", "--no-checkout", ".", str(root))
+    git(root, "checkout", "-q", "--detach", BASE)
+    shutil.copy2(store.ROOT / "scripts/artifacts.py", root / "scripts")
 
 
 @contextmanager
@@ -179,11 +222,9 @@ class Selection(unittest.TestCase):
 
 class BrokerReplay(unittest.TestCase):
     def test_record_and_drc_over_verified_inputs(self):
-        # Pin the replay independently of later changes to the real ADC.
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "source"
-            git(store.ROOT, "clone", "-q", "--shared", "--no-checkout", ".", str(root))
-            git(root, "checkout", "-q", "--detach", BASE)
+            checkout(root)
             objects = {name: (root / name).read_bytes() for name in store.OUTPUTS}
             for name in objects:
                 if name in (store.DIGITAL, store.DEF):
@@ -191,12 +232,26 @@ class BrokerReplay(unittest.TestCase):
                 else:
                     (root / name).write_bytes(b"older tracked revision")
             revision(root, objects)
-            with broker(objects) as blobs:
+            # A hook's absolute index lacks the selected GDS. Both rendering and
+            # regrading must see the verified replacement in the private index.
+            index = root / ".git/index"
+            before = index.read_bytes()
+            with broker(objects) as blobs, patch.dict(os.environ, GIT_INDEX_FILE=str(index)):
+                record = store.BLOCK + ".signoff.json"
+                original = (root / record).read_bytes()
+                subprocess.run([sys.executable, "-I", "scripts/artifacts.py", "--render"],
+                               cwd=root, check=True)
+
+                def verdicts(data):
+                    return [(row["partition"], row["id"], row["status"], row["reason"])
+                            for row in json.loads(data)["items"]]
+
+                self.assertEqual(verdicts((root / record).read_bytes()), verdicts(original))
+                (root / record).write_bytes(original)
                 with store.inputs(root, store.OUTPUTS) as tree:
                     for name, data in objects.items():
                         self.assertEqual((tree / name).read_bytes(), data)
                     klt = store.pinned_klt(tree)
-                    record = "manifests/sky130-sigma-delta-adc.signoff.json"
                     subprocess.run([*klt, "signoff", "--manifest", record.replace(".signoff", ""),
                                     "--check", record], cwd=tree, check=True)
                     item8 = [sys.executable, "-I", "attestation/item8_envelope.py", "--check"]
@@ -214,6 +269,8 @@ class BrokerReplay(unittest.TestCase):
                     subprocess.run(drc, cwd=tree, check=True)
                     (tree / store.TOP).write_bytes(b"stale")
                     self.assertEqual(subprocess.run(drc, cwd=tree, capture_output=True).returncode, 3)
+                self.assertEqual(os.environ["GIT_INDEX_FILE"], str(index))
+                self.assertEqual(index.read_bytes(), before)
                 self.assertFalse((root / store.DIGITAL).exists())
                 self.assertEqual((root / store.TOP).read_bytes(), b"older tracked revision")
                 entry = store.selected(root)[store.TRAN]
@@ -226,3 +283,60 @@ class BrokerReplay(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "missing"):
                     store.fetch(root, entry, root / "bad", klt)
                 self.assertFalse((root / "bad").exists())
+
+    def test_stored_def_competing_writer_preserves_the_first_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scratch = Path(tmp).resolve()
+            root = scratch / "source"
+            checkout(root)
+            digital = root / "layout/digital"
+            runner = digital / "run_sta_din.py"
+            shutil.copy2(store.ROOT / runner.relative_to(root), runner)
+            objects = {store.DEF: (root / store.DEF).read_bytes()}
+            (root / store.DEF).unlink()
+            evidence = [*digital.glob("sta_io_din_*_request.json"), *digital.glob("sta-io-din-*.json")]
+            self.assertEqual(len(evidence), 5)
+            for path in evidence:
+                path.rename(scratch / path.name)
+            revision(root, objects)
+
+            # Replay only PDK discovery and STA. During the first STA call,
+            # run the competing CLI synchronously so there's no timing race.
+            shim = scratch / "klt"
+            shim.write_text(f"""#!/usr/bin/env python3
+import json, os, subprocess, sys
+from pathlib import Path
+
+here = Path(__file__).parent
+if sys.argv[1] == "pdk":
+    stamp = json.loads(Path("sim/pdk.json").read_text())["sources_stamp"]
+    print(json.dumps({{"root": "fixture", "version": stamp}}))
+elif sys.argv[1] == "sta":
+    request = Path(sys.argv[2])
+    calls = here / "calls"
+    first = not calls.exists()
+    with calls.open("a") as log:
+        log.write(request.name + "\\n")
+    if first:
+        other = subprocess.run([sys.executable, "-I", {str(runner)!r}], capture_output=True, text=True)
+        (here / "other").write_text(json.dumps([other.returncode, other.stdout, other.stderr]))
+    group = request.stem.split("_")[3]
+    sys.stdout.buffer.write((here / f"sta-io-din-decimator.{{group}}.report.json").read_bytes())
+else:
+    klt = {store.pinned_klt(root)!r}
+    os.execvp(klt[0], klt + sys.argv[1:])
+""")
+            shim.chmod(0o755)
+            with broker(objects), patch.dict(os.environ, PATH=str(scratch) + os.pathsep + os.environ["PATH"]):
+                first = subprocess.run([sys.executable, "-I", str(runner)], cwd=root, text=True,
+                                       capture_output=True, timeout=90)
+            self.assertEqual(first.returncode, 0, first.stderr)
+            code, out, err = json.loads((scratch / "other").read_text())
+            self.assertEqual(code, 1)
+            self.assertIn("another writer", err)
+            self.assertNotIn("written", out)
+            self.assertEqual((scratch / "calls").read_text().splitlines(),
+                             ["sta_io_din_ss1v60_request.json", "sta_io_din_rest_request.json"])
+            for path in evidence:
+                self.assertEqual(path.read_bytes(), (scratch / path.name).read_bytes())
+            self.assertFalse((root / store.DEF).exists())

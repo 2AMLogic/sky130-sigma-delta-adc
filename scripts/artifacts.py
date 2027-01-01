@@ -28,6 +28,17 @@ OUTPUTS = {DIGITAL, TOP, DEF, EXTRACT, TRAN}
 BLOCK = "manifests/sky130-sigma-delta-adc"
 
 
+@contextmanager
+def isolated_git():
+    """Let Git discover each checkout from cwd, even when invoked by a hook."""
+    local = subprocess.check_output(["git", "rev-parse", "--local-env-vars"], text=True).splitlines()
+    saved = {key: os.environ.pop(key) for key in local if key in os.environ}
+    try:
+        yield
+    finally:
+        os.environ.update(saved)
+
+
 def sha256(path):
     with path.open("rb") as source:
         return hashlib.file_digest(source, "sha256").hexdigest()
@@ -132,7 +143,7 @@ def fetch(root, entry, destination, klt):
         raise ValueError(f"{name}: fetched output differs from {ref}")
 
 
-def prepare(root, tree, entries):
+def _prepare(root, tree, entries):
     """Copy tracked working files (including local edits) and only verified replacements.
 
     A private clone supplies history for regression fixtures and a disposable
@@ -140,13 +151,8 @@ def prepare(root, tree, entries):
     """
     if tree.exists():
         raise ValueError(f"refusing to prepare an existing directory: {tree}")
-    # A Git hook can export the caller's index and object directory. Never
-    # let those override the scratch clone's own paths.
-    local = subprocess.check_output(["git", "rev-parse", "--local-env-vars"], cwd=root, text=True).splitlines()
-    env = {k: v for k, v in os.environ.items() if k not in local}
-    subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(root), str(tree)],
-                   env=env, check=True)
-    subprocess.run(["git", "read-tree", "HEAD"], cwd=tree, env=env, check=True)
+    subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(root), str(tree)], check=True)
+    subprocess.run(["git", "read-tree", "HEAD"], cwd=tree, check=True)
     paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode().split("\0")
     for name in paths:
         if not name or name in entries:
@@ -160,27 +166,32 @@ def prepare(root, tree, entries):
     klt = pinned_klt(root)
     for name, entry in entries.items():
         fetch(tree, entry, tree / name, klt)
-    subprocess.run(["git", "add", "-f", "--", *entries], cwd=tree, env=env, check=True)
+    subprocess.run(["git", "add", "-f", "--", *entries], cwd=tree, check=True)
 
 
 @contextmanager
 def inputs(root, names):
     """Use the real checkout unchanged unless a requested input is stored."""
-    entries = {k: v for k, v in selected(root).items() if k in names}
-    if not entries:
-        yield root
-        return
-    with tempfile.TemporaryDirectory(prefix="adc-evidence-") as tmp:
-        tree = Path(tmp) / "tree"
-        prepare(root, tree, entries)
-        yield tree
+    # Keep the caller's Git paths out of the entire operation. In particular
+    # klt signoff asks Git which evidence files are tracked after staging.
+    with isolated_git():
+        entries = {k: v for k, v in selected(root).items() if k in names}
+        if not entries:
+            yield root
+            return
+        with tempfile.TemporaryDirectory(prefix="adc-evidence-") as tmp:
+            tree = Path(tmp) / "tree"
+            _prepare(root, tree, entries)
+            yield tree
 
 
-def driver(script, names, *, replace=(), append=()):
+def driver(script, names, *, replace=(), append=(), **main_kwargs):
     """Run a layout CLI with request-relative inputs in the verified tree.
 
     Called before importing sibling runners (they bind paths at import time).
     Only a successful regeneration publishes files, never the staged inputs.
+    A runner with its own publication protocol can take the real destination
+    as a keyword argument to main instead of using replace or append.
     """
     if {"-h", "--help"}.intersection(sys.argv):
         return
@@ -196,7 +207,7 @@ def driver(script, names, *, replace=(), append=()):
                     sys.exit(f"{rel}: append-only evidence already exists for {pattern}")
         sys.path.insert(0, str(staged.parent))
         # Import without invoking the __main__ dispatch a second time.
-        status = runpy.run_path(str(staged))["main"]()
+        status = runpy.run_path(str(staged))["main"](**main_kwargs)
         if not status and writing:
             for name in replace:
                 shutil.copyfile(staged.with_name(name), Path(script).with_name(name))
@@ -231,13 +242,14 @@ def main():
                 sys.exit("klt signoff did not produce a verdict")
             (ROOT / (BLOCK + ".signoff.json")).write_bytes(result.stdout)
         return
-    entries = selected()
-    if args.names:
-        if not set(args.names) <= OUTPUTS:
-            parser.error("unknown ADC output")
-        entries = {k: v for k, v in entries.items() if k in args.names}
-    if entries and args.prepare:
-        prepare(ROOT, args.prepare.resolve(), entries)
+    with isolated_git():
+        entries = selected()
+        if args.names:
+            if not set(args.names) <= OUTPUTS:
+                parser.error("unknown ADC output")
+            entries = {k: v for k, v in entries.items() if k in args.names}
+        if entries and args.prepare:
+            _prepare(ROOT, args.prepare.resolve(), entries)
     print(f"artifacts: {len(entries)} stored output(s) selected", file=sys.stderr)
 
 

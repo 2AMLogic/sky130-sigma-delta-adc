@@ -45,14 +45,14 @@
         "role": "hygiene",
         "path": "scripts/artifacts.py",
         "passed": true,
-        "content_hash": "sha256:6250822da9ff622422b0b09b76b24bcaa5d5040bdaa5edbae2027d050290c98c"
+        "content_hash": "sha256:e3e95cab04404a9bc11d563890a594ce9b9a53b3d4e3616573a44730e913e207"
       },
       {
         "check": "present",
         "role": "hygiene",
         "path": "scripts/check-ci.sh",
         "passed": true,
-        "content_hash": "sha256:c69ef2b243992ebc8555de00adfb16459aadf5f9a688dd7d549f1b778041135e"
+        "content_hash": "sha256:ef7210f71fda10f9435c11620e3a63b7b52afa98997c64c6c637d9bd4cd1426e"
       },
       {
         "check": "command",

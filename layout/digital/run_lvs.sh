@@ -31,6 +31,9 @@ scratch="$(mktemp -d)"
 trap 'rm -rf -- "$scratch"' EXIT
 python3 -I "$REPO_ROOT/scripts/artifacts.py" --prepare "$scratch/tree" layout/digital/decimator.gds
 if [[ -d "$scratch/tree" ]]; then
+  # A hook's repository and index must not follow us into the private clone.
+  git_vars="$(git rev-parse --local-env-vars)" || exit 1
+  while read -r var; do unset "$var"; done <<< "$git_vars"
   cd "$scratch/tree/layout/digital"
 else
   cd "$HERE"

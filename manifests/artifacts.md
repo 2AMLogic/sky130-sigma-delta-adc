@@ -89,6 +89,10 @@ tool run, use `python3 -I scripts/artifacts.py --prepare "$scratch/tree"`
 with a fresh scratch directory and run the tool in that tree. With no stored
 selection the command leaves the tree absent and the checkout is already the
 input. Discard the scratch directory after use. Never commit its index.
+If a Git hook runs a tool in the prepared tree, unset the variables listed
+by `git rev-parse --local-env-vars` in the subshell that runs the tool.
+Otherwise Git can still read the hook's index after changing directories.
+The gate and layout drivers do this automatically.
 
 The required `signoff` job runs the hosted metadata checks and a loopback
 broker replay. The real byte checks are mandatory. Before activating storage,
