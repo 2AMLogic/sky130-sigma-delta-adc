@@ -16,6 +16,9 @@ from unittest.mock import patch
 
 import artifacts as store
 
+sys.path.insert(0, str(store.ROOT / "manifests"))
+import check_content_hashes as pins
+
 BASE = "176cc22ff8852ff028b9ddde0b9f17769ca12149"
 REPO = "2AMLogic/sky130-sigma-delta-adc"
 
@@ -362,6 +365,51 @@ else:
                 self.run_cli(root, script, "--check")
                 self.assertFalse(report.exists())
 
+    def test_content_hashes_use_the_manifest_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve() / "source"
+            script = "manifests/check_content_hashes.py"
+            checkout(root, script)
+            manifest = root / (store.BLOCK + ".json")
+            # BASE predates storage. A checkout that never had a selection
+            # can still be checked using just its tracked evidence.
+            self.assertEqual(pins.check_manifest(manifest), [])
+            data = json.loads(manifest.read_text())
+            citation = data["evidence"]["5.analog"][1]
+            old_pin = citation["content_hash"]
+            new_pin = "sha256:" + "9" * 64
+            # Leave the old, matching report tracked. Only the broker has
+            # the report for the new input. The uncited top stays offline.
+            report = {"provenance": {"input": {"content_hash": new_pin}}}
+            objects = {store.TRAN: json.dumps(report).encode()}
+            revision(root, {**objects, store.TOP: b"uncited"})
+            candidate = manifest.with_name("candidate.json")
+            citation["content_hash"] = new_pin
+            write(candidate, data)
+
+            def assert_rejected(*details):
+                violations = pins.check_manifest(manifest)
+                self.assertEqual(len(violations), 1, violations)
+                result = subprocess.run(
+                    [sys.executable, "-I", script, "--manifest", str(manifest)],
+                    cwd=store.ROOT, text=True, capture_output=True, timeout=90)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                for detail in details:
+                    self.assertIn(detail, violations[0])
+                    self.assertIn(detail, result.stdout)
+
+            with broker(objects) as blobs:
+                assert_rejected("5.analog[1]", old_pin, new_pin)
+                # Only the evidence comes from the private clone. The caller's
+                # untracked candidate pins the new input and must pass.
+                self.run_cli(root, script, "--manifest", str(candidate))
+                self.assertEqual(pins.check_manifest(candidate), [])
+                blobs.clear()
+                assert_rejected(store.TRAN, "missing")
+            (root / store.INDEX).unlink()
+            assert_rejected(store.INDEX)
+
     def test_record_and_drc_over_verified_inputs(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve() / "source"
@@ -396,16 +444,12 @@ else:
                     subprocess.run([*klt, "signoff", "--manifest", record.replace(".signoff", ""),
                                     "--check", record], cwd=tree, check=True)
                     item8 = [sys.executable, "-I", "attestation/item8_envelope.py", "--check"]
-                    pins = [sys.executable, "-I", "manifests/check_content_hashes.py"]
                     subprocess.run(item8, cwd=tree, check=True)
-                    subprocess.run(pins, cwd=tree, check=True)
-                    # The report digest selects it, but the citation still pins
-                    # the netlist and the grader must preserve check_failed.
+                    # Item 8 binds the bytes of the whole report.
                     report = json.loads((tree / store.TRAN).read_text())
                     report["provenance"]["input"]["content_hash"] = "sha256:" + "0" * 64
                     write(tree / store.TRAN, report)
-                    for cmd in (item8, pins):
-                        self.assertEqual(subprocess.run(cmd, cwd=tree, capture_output=True).returncode, 1)
+                    self.assertEqual(subprocess.run(item8, cwd=tree, capture_output=True).returncode, 1)
                     drc = [*klt, "drc", "--check", "layout/top/drc.report.json"]
                     subprocess.run(drc, cwd=tree, check=True)
                     (tree / store.TOP).write_bytes(b"stale")
