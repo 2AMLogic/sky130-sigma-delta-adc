@@ -364,7 +364,7 @@ else:
 
     def test_record_and_drc_over_verified_inputs(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp) / "source"
+            root = Path(tmp).resolve() / "source"
             checkout(root)
             objects = {name: (root / name).read_bytes() for name in store.OUTPUTS}
             for name in objects:
