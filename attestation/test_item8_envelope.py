@@ -19,6 +19,7 @@ import importlib.util
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -345,6 +346,11 @@ class GhLaunchFailure(unittest.TestCase):
     """
 
     def run_checker(self, path_dir: Path, *flags: str) -> subprocess.CompletedProcess:
+        # Keep only the tools needed to resolve stored inputs. gh must still
+        # be missing or non-executable, exactly as each test sets it up.
+        for name in ("git", "klt", "uvx"):
+            if tool := shutil.which(name):
+                (path_dir / name).symlink_to(tool)
         return subprocess.run(
             [sys.executable, "-I", str(ROOT / "attestation" / "item8_envelope.py"), *flags],
             capture_output=True, text=True, cwd=ROOT,

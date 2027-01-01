@@ -34,6 +34,13 @@ from typing import NamedTuple
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[1]
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    import artifacts
+    artifacts.driver(__file__, [artifacts.TOP, artifacts.DEF, artifacts.DIGITAL],
+                     replace=("lvs_reference.spice", "lvs_request.json", "lvs-adc_top.report.json"))
+
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "analog"))
 

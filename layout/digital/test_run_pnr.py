@@ -101,7 +101,7 @@ def report(stamp=STAMP, *, provenance=True, pdk=True, artifacts=("a.gds", "a.def
 
 
 @contextlib.contextmanager
-def fake_flow(rep, *, returncode=0, argv=("run_pnr.py",), committed=None, fresh=b"GDS"):
+def fake_flow(rep, *, returncode=0, argv=("run_pnr.py",), committed=None, fresh=b"GDS", entries=None):
     """Redirect the runner at a throwaway repo tree and feed it `rep`.
 
     `committed` maps an OUT file name to the bytes already sitting next to the
@@ -127,6 +127,7 @@ def fake_flow(rep, *, returncode=0, argv=("run_pnr.py",), committed=None, fresh=
         out = mock.Mock(returncode=returncode, stdout=json.dumps(rep), stderr="")
         err = io.StringIO()
         with mock.patch.object(RUNNER, "REPO", repo), \
+             mock.patch.object(RUNNER.store, "selected", return_value=entries or {}), \
              mock.patch.object(RUNNER, "HERE", here), \
              mock.patch.object(RUNNER.subprocess, "run", return_value=out), \
              mock.patch.object(sys, "argv", list(argv)), \
@@ -180,6 +181,18 @@ class PdkPinRefusal(unittest.TestCase):
             rc = RUNNER.main()
             self.assertEqual(rc, 0)
             self.assertEqual((here / "decimator.gds").read_bytes(), b"GDS")
+
+    def test_check_compares_the_selected_digest_offline(self):
+        stored = {RUNNER.store.DIGITAL: {"sha256": hashlib.sha256(b"GDS").hexdigest()}}
+        for entries, old in (({}, b"GDS"), (stored, None), (stored, b"GDX")):
+            for fresh, expected in ((b"GDS", 0), (b"GDX", 3)):
+                with self.subTest(old=old, fresh=fresh), fake_flow(
+                        report(), argv=("run_pnr.py", "--check"), entries=entries,
+                        committed={"decimator.gds": old} if old else {}, fresh=fresh) as (_, here, _err):
+                    self.assertEqual(RUNNER.main(), expected)
+                    RUNNER.subprocess.run.assert_called_once()
+                    path = here / "decimator.gds"
+                    self.assertEqual(path.read_bytes() if path.exists() else None, old)
 
     def test_absent_sdf_preserves_the_current_route(self):
         """A report that reached the gate but wrote no SDF cannot feed the fv

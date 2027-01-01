@@ -6,8 +6,9 @@
 Runs `klt place-and-route` on layout/digital/pnr_request.json against the pinned PDK
 (sim/pdk.json) and copies the routed GDS, DEF, as-built netlist and post-route SDF next
 to the request.
---check leaves the committed files alone and exits 3 if the fresh GDS differs from the
-committed one (raw bytes), else 0. The flow takes tens of minutes (detailed routing).
+--check writes no evidence. It exits 3 if the fresh GDS SHA-256 differs from the
+selected artifact digest or, for a tracked layout, the checkout digest. This comparison
+needs no broker. The flow takes tens of minutes (detailed routing).
 A non-check run also commits the klt response envelope itself as
 pnr-decimator.response.json (issue #333), with the producing checkout's absolute
 paths rewritten to repo-relative. For an interrupted post-route stage,
@@ -23,6 +24,9 @@ import argparse, hashlib, json, pathlib, subprocess, sys, tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
+sys.path.insert(0, str(REPO / "scripts"))
+import artifacts as store
+
 OUT = {"gds_path": "decimator.gds", "def_path": "decimator.def", "verilog_path": "decimator_pnr.v",
        "sdf_path": "decimator.sdf"}
 RESPONSE = "pnr-decimator.response.json"
@@ -83,6 +87,7 @@ def main():
     mode.add_argument("--check", action="store_true", help="compare, do not overwrite")
     mode.add_argument("--resume", action="store_true", help="reuse validated klt stage checkpoints")
     a = ap.parse_args()
+    entries = store.selected(REPO)
     pin = json.load(open(REPO / "sim/pdk.json"))
     cmd = ["klt", "place-and-route", str((HERE / "pnr_request.json").relative_to(REPO)),
            "--pdk", pin["variant"], "--format", "json"]
@@ -119,7 +124,7 @@ def main():
     for name, data in artifacts.items():
         dst = HERE / name
         h = hashlib.sha256(data).hexdigest()
-        have = hashlib.sha256(dst.read_bytes()).hexdigest() if dst.exists() else None
+        have = store.expected(REPO, dst.relative_to(REPO).as_posix(), entries)
         print(f"{name}: fresh {h}{'' if have is None else ' (committed matches)' if have == h else ' (committed DIFFERS)'}")
         drift |= name == OUT["gds_path"] and have != h
     if a.check:

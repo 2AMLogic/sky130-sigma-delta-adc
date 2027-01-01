@@ -38,6 +38,12 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 
+if __name__ == "__main__":
+    sys.path.insert(0, str(REPO / "scripts"))
+    import artifacts
+    artifacts.driver(__file__, [artifacts.DIGITAL, artifacts.DEF, artifacts.EXTRACT],
+                     append=("decimator.spef", "spef-decimator.report.json.gz", "sta-spef-decimator.report.json"))
+
 EXTRACT_REQUEST = HERE / "spef_request.json"
 EXTRACT_REPORT = HERE / "spef-decimator.report.json.gz"
 STA_REQUEST = HERE / "sta_spef_request.json"

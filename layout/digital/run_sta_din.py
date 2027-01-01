@@ -43,6 +43,14 @@ import tempfile
 from contextlib import ExitStack
 
 HERE = pathlib.Path(__file__).resolve().parent
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(HERE.parents[1] / "scripts"))
+    import artifacts
+    artifacts.driver(__file__, [artifacts.DEF],
+                     append=("sta_io_din_*_request.json", "sta-io-din-decimator.*.report.json",
+                             "sta-io-din-decimator.binding.json"))
+
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[1] / "sim"))
 

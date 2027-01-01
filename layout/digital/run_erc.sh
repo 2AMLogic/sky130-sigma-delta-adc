@@ -22,7 +22,14 @@ klt() { uvx --from "klayout-tools==${KLT_VERSION}" klt "$@"; }
 GDS=decimator.gds
 SPEC=erc_request.json
 REPORT=erc-decimator.report.json
-cd "$HERE"
+scratch="$(mktemp -d)"
+trap 'rm -rf -- "$scratch"' EXIT
+python3 -I "$REPO_ROOT/scripts/artifacts.py" --prepare "$scratch/tree" layout/digital/decimator.gds
+if [[ -d "$scratch/tree" ]]; then
+  cd "$scratch/tree/layout/digital"
+else
+  cd "$HERE"
+fi
 case "${1:-}" in
   "")
     rc=0
@@ -47,7 +54,7 @@ if status != "clean":
     sys.exit(f"erc_status is {status!r}, not 'clean' -- a finding is a real result (issue #333 step 3)")
 print("erc_status:", status, "| findings:", rep.get("erc_finding_count"))
 PY
-    mv "$REPORT.tmp" "$REPORT"
+    mv "$REPORT.tmp" "$HERE/$REPORT"
     ;;
   --check) klt erc --check "$REPORT" ;;
   --rerun) klt erc --check "$REPORT" --rerun ;;

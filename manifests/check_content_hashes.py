@@ -53,6 +53,9 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+import artifacts
+
 DEFAULT_MANIFEST = REPO_ROOT / "manifests" / "sky130-sigma-delta-adc.json"
 
 
@@ -193,7 +196,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     try:
-        violations = check_manifest(args.manifest)
+        if args.manifest.resolve().parent.parent == REPO_ROOT:
+            with artifacts.inputs(REPO_ROOT, [artifacts.TRAN]) as root:
+                violations = check_manifest(root / args.manifest.resolve().relative_to(REPO_ROOT))
+        else:
+            violations = check_manifest(args.manifest)
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         print(f"::error file={args.manifest}::cannot check manifest: {exc}")
         return 1

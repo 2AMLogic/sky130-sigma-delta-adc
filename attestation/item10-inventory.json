@@ -8,6 +8,7 @@
     "LICENSE",
     ".github/klt-version",
     ".github/workflows/signoff.yml",
+    "scripts/artifacts.py",
     "scripts/check-ci.sh"
   ],
   "checks": [

@@ -44,7 +44,7 @@ cd -- "$repo_root" || exit 1
 
 # The tool-free checks, as "<cwd>|<command>". `python3` is rewritten to the
 # interpreter chosen below at run time.
-CHECKS=(
+BYTE_CHECKS=(
   # Item 8 (characterization report): the pinned klt's --attest takes only
   # items 1, 9 and 10, so attestation/item8_envelope.py regenerates the
   # generic envelope from measurements/characterization.md in memory and
@@ -55,8 +55,6 @@ CHECKS=(
   # `declared-gap` row cites the ratified record that declares it and never
   # reads as evidence (issue #131). Fixtures only: no EDA tools.
   ".|python3 -I -m unittest discover -s attestation -p 'test_*.py'"
-  # Item 1 digital netlist freshness, using a stubbed synthesis response.
-  ".|python3 -I -m unittest discover -s design/attest -p 'test_*.py'"
   ".|python3 -I -m unittest discover -s manifests -p 'test_check_content_hashes.py'"
   # The manifest's content_hash pins are the claim that a citation names
   # a particular declared input, and klt signoff verifies a citation's
@@ -68,9 +66,16 @@ CHECKS=(
   # provenance.input.content_hash and equals it -- a missing pin where the
   # file carries one fails too (issue #215); a not_applicable spec/statement
   # binding pins the cited file's own sha256. A stale pin fails the signoff
-  # --check in KLT_CHECKS first, as an item gone stale_evidence; this is the
+  # --check in GRADE first, as an item gone stale_evidence; this is the
   # check that names the offending key.
   ".|python3 -I manifests/check_content_hashes.py"
+)
+CHECKS=(
+  # Item 1 digital netlist freshness, using a stubbed synthesis response.
+  ".|python3 -I -m unittest discover -s design/attest -p 'test_*.py'"
+  # Committed selections and a replay with a loopback fixture broker.
+  ".|python3 -I scripts/artifacts.py"
+  ".|python3 -I -m unittest discover -s scripts -p 'test_*.py'"
   ".|python3 -I -m unittest discover -s manifests -p 'test_check_prose_counts.py'"
   # The status documents hand-state the record's headline counts
   # ("N met, M not applicable, K unmet"), which is how ROADMAP.md said
@@ -160,6 +165,8 @@ CHECKS=(
   # point honest, and the committed record-i143.json's own consistency.
   # Fixtures only: no fleet, no ngspice, no klt.
   ".|python3 -I -m unittest discover -s sim/modulator-noise -p 'test_*.py'"
+)
+BYTE_CHECKS+=(
   # The post-layout comparison's inputs and record-admission gates (T1 item
   # 7, analog; issue #35): the schematic DUT is the LVS reference with one
   # line changed, the deck and request are the transient bench's, and the
@@ -230,6 +237,8 @@ CHECKS=(
   # item 3 `met` in both partitions. `-s layout` collects `layout/test_*.py`
   # alone; the partition directories have their own entries above and below.
   ".|python3 -I -m unittest discover -s layout -p 'test_*.py'"
+)
+CHECKS+=(
   # The switch probes' pure parts: that the issue #106 pass-gate sweep still
   # covers the spec row 11 input range at the resolution it claims, and that
   # the probed device pair still matches design/integrator/integrator.spice.
@@ -250,9 +259,8 @@ CHECKS=(
 # The klt --check steps, as bare commands: the item-9/item-10 attestation
 # re-hashes, then the verdict-of-record check (#483). Each is run through
 # the pinned klt resolved below, so a pass uses exactly the klayout-tools
-# version CI installs (.github/klt-version). Nothing else here may call klt
-# for a signoff: a full re-attest executes the bench and stays out of this
-# gate. The one other klt caller is the DRC freshness loop below.
+# version CI installs (.github/klt-version). A full re-attest executes the
+# bench and stays out of this gate.
 #
 # The verdict-of-record entry re-grades manifests/sky130-sigma-delta-adc.json
 # and compares the result with the committed record field by field (0 match,
@@ -260,14 +268,13 @@ CHECKS=(
 # replaces the render-and-`cmp` the workflow used to run: that failed on a
 # `build` block that moved with the install's provisioning route, which
 # `--check` excludes on purpose -- the producer pin it carried is asserted
-# by manifests/check_signoff_producer.py in CHECKS instead. Last in this
-# list, so an envelope drift is named by its own re-hash step before the
-# record it made stale is reported.
+# by manifests/check_signoff_producer.py in CHECKS instead. Run GRADE after
+# broker verification so both the regrade and DRC see the selected bytes.
 KLT_CHECKS=(
   "klt signoff --attest 9 --inventory attestation/item9-inventory.json --check attestation/item9-envelope.json"
   "klt signoff --attest 10 --inventory attestation/item10-inventory.json --check attestation/item10-envelope.json"
-  "klt signoff --manifest manifests/sky130-sigma-delta-adc.json --check manifests/sky130-sigma-delta-adc.signoff.json"
 )
+GRADE="signoff --manifest manifests/sky130-sigma-delta-adc.json --check manifests/sky130-sigma-delta-adc.signoff.json"
 
 # ---------------------------------------------------------------------------
 # Interpreter: prefer the repo-local .venv the README's Reproduce step creates,
@@ -371,7 +378,7 @@ if [ "${#DRC_REPORTS[@]}" -eq 0 ]; then
   exit 1
 fi
 
-total=$(( ${#CHECKS[@]} + ${#KLT_CHECKS[@]} + ${#DRC_REPORTS[@]} + 1 ))
+total=$(( ${#CHECKS[@]} + ${#BYTE_CHECKS[@]} + ${#KLT_CHECKS[@]} + ${#DRC_REPORTS[@]} + 2 ))
 step=0
 
 run_step() {
@@ -393,16 +400,34 @@ run_step() {
 run_step "committed JSON parses" "." \
   "'$PY' -I -c \"import json,pathlib; fs=sorted(pathlib.Path('manifests').rglob('*.json')); assert fs, 'no manifests found'; [json.load(open(f)) for f in fs]; print('ok:', len(fs), 'manifest JSON files parse')\""
 
-# The klt --check steps, right after the JSON parse: --check re-hashes or
-# re-grades and runs no bench, so these are the fastest detectors of the
-# inventory/envelope drift that failed PR #306's CI twice and of a stale
-# verdict of record, and failing here spares the python suites.
+# The attestation --check steps run first to catch inventory/envelope drift.
 # The entries carry a bare leading "klt " (the command uvx would run);
 # "$KLT_CMD" is that command in both branches, so the prefix is stripped
 # and re-prefixed with the resolved runner.
 for entry in "${KLT_CHECKS[@]}"; do
   run_step "pinned-klt step: $entry" "." "$KLT_CMD ${entry#klt }"
 done
+
+# Run the metadata and independent checks even on a host without store
+# access. Every byte-dependent step below is required. A broker failure
+# must stop the job before any older checkout bytes can be graded.
+run_checks() {
+  local entry cwd cmd
+  for entry in "$@"; do
+    cwd="${entry%%|*}"
+    cmd="${entry#*|}"
+    run_step "$cmd" "$cwd" "${cmd/#python3/$PY}"
+  done
+}
+run_checks "${CHECKS[@]}"
+
+scratch="$(mktemp -d)" || exit 1
+trap 'rm -rf -- "$scratch"' EXIT
+"$PY" -I scripts/artifacts.py --prepare "$scratch/tree" || exit 1
+if [[ -d "$scratch/tree" ]]; then
+  repo_root="$scratch/tree"
+fi
+run_step "pinned-klt step: klt $GRADE" "." "$KLT_CMD $GRADE"
 
 # DRC freshness (issue #31): T1 item 3 needs *fresh* `klt drc` reports, and
 # `klt signoff` re-hashes a citation's layout but never its deck -- a report
@@ -419,10 +444,6 @@ for report in "${DRC_REPORTS[@]}"; do
   run_step "pinned-klt step: klt drc --check $report" "." "$KLT_CMD drc --check $report"
 done
 
-for entry in "${CHECKS[@]}"; do
-  cwd="${entry%%|*}"
-  cmd="${entry#*|}"
-  run_step "$cmd" "$cwd" "${cmd/#python3/$PY}"
-done
+run_checks "${BYTE_CHECKS[@]}"
 
 printf '\ncheck:ci: PASS - %d checks\n' "$total"

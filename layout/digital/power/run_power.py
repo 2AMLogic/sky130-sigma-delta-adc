@@ -43,6 +43,15 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 DIGITAL = HERE.parent
 REPO = HERE.parents[2]
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(REPO / "scripts"))
+    import artifacts
+    artifacts.driver(__file__, [artifacts.DEF],
+                     append=("decimator_power_vectors.v", "activity-decimator.report.json",
+                             "activity-decimator.json", "power-decimator.json",
+                             "sta-power-*.request.json", "sta-power-*.report.json"))
+
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(DIGITAL))
 

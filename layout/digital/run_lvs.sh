@@ -27,9 +27,16 @@ PDK_ROOT="$(klt pdk find --pdk sky130A | sed -n 's/^root: //p')"
 export PDK_ROOT
 REQUEST=lvs_request.json
 REPORT=lvs-decimator.report.json
-cd "$HERE"
+scratch="$(mktemp -d)"
+trap 'rm -rf -- "$scratch"' EXIT
+python3 -I "$REPO_ROOT/scripts/artifacts.py" --prepare "$scratch/tree" layout/digital/decimator.gds
+if [[ -d "$scratch/tree" ]]; then
+  cd "$scratch/tree/layout/digital"
+else
+  cd "$HERE"
+fi
 case "${1:-}" in
-  "")      klt lvs "$REQUEST" --format json > "$REPORT" ;;
+  "")      klt lvs "$REQUEST" --format json > "$HERE/$REPORT" ;;
   --check) klt lvs --check "$REPORT" ;;
   --rerun) klt lvs --check "$REPORT" --rerun ;;
   *) echo "usage: $0 [--check | --rerun]" >&2; exit 2 ;;

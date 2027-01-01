@@ -43,6 +43,8 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
+sys.path.insert(0, str(REPO / "scripts"))
+import artifacts
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 import make_request as mk  # noqa: E402
@@ -335,7 +337,10 @@ def print_summary(report: dict) -> None:
               f"{(s['worst_representation_delta_pct'] or {'value': float('nan')})['value']:>9.3f} "
               f"{(s['worst_parasitic_delta_pct'] or {'value': float('nan')})['value']:>9.3f}")
     # The comparison is meaningful only for the committed 1024-clock record.
-    diffs = baseline_differences(report) if report.get("corner_count") == len(mk.tran.ANCHOR_POINTS) else {}
+    diffs = {}
+    if report.get("corner_count") == len(mk.tran.ANCHOR_POINTS):
+        with artifacts.inputs(REPO, [artifacts.TRAN]) as root:
+            diffs = baseline_differences(report, root / artifacts.TRAN)
     worst = max(diffs.values(), key=lambda d: d["max_rel"], default=None)
     if worst:
         print(f"schematic leg against sim/modulator-tran/report.json: largest relative "

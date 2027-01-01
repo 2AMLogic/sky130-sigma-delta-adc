@@ -28,6 +28,14 @@ import pathlib
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(HERE.parents[1] / "scripts"))
+    import artifacts
+    artifacts.driver(__file__, [artifacts.DEF],
+                     append=("sta-io-decimator.report.json", "sta-io-decimator.negative-control.report.json",
+                             "sta-io-decimator.binding.json"))
+
 sys.path.insert(0, str(HERE))
 
 import run_spef as rs  # noqa: E402

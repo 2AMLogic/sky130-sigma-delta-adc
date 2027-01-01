@@ -37,6 +37,10 @@ jobs:
   signoff:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # A URL alone grants no access. Stored selections require a runner
+      # admitted by the broker. Unreachable inputs fail the required job.
+      KLT_ARTIFACT_BROKER: ${{ vars.KLT_ARTIFACT_BROKER }}
     steps:
       # Full history: the pre-#92 fixture test compares the committed cell
       # against `git show e310b5f:...`, and a depth-1 clone makes it skip.
@@ -152,8 +156,8 @@ jobs:
 
       # Same envelope, plus: every issue a partial/pending row cites is still
       # open (issue #187; a closed citation sat unnoticed for two weeks --
-      # #170). A second step, not a flag on the one above, so the offline
-      # `--check` in scripts/check-ci.sh stays offline;
+      # #170). A second step, not a flag on the one above, so the gate
+      # in scripts/check-ci.sh needs no GitHub API access;
       # this one is noted there as workflow-only. No `if:` fork gate:
       # a skipped step is a green step (ci-principles.md rule 6). Fork PRs run
       # this too: the script pins `-R` to this repo (gh would otherwise
