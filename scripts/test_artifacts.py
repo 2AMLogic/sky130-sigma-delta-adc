@@ -229,6 +229,27 @@ class BrokerReplay(unittest.TestCase):
         self.assertEqual(result.returncode, status, result.stdout + result.stderr)
         return result.stderr
 
+    def test_gh_launch_failures_with_stored_gds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scratch = Path(tmp).resolve()
+            root = scratch / "source"
+            suite = "attestation/test_item8_envelope.py"
+            checkout(root, "attestation/item8_envelope.py", suite)
+            gds = root / store.DIGITAL
+            objects = {store.DIGITAL: gds.read_bytes()}
+            gds.unlink()
+            revision(root, objects)
+            # Exercise uv's relocatable launcher even when CI pip-installs klt.
+            if klt := shutil.which("klt"):
+                (scratch / "real-klt").symlink_to(klt)
+                launcher = scratch / "klt"
+                launcher.write_text('''#!/bin/sh
+exec "$(dirname -- "$(realpath -- "$0")")"/real-klt "$@"
+''')
+                launcher.chmod(0o755)
+            with broker(objects), patch.dict(os.environ, PATH=str(scratch) + os.pathsep + os.environ["PATH"]):
+                self.run_cli(root, suite, "GhLaunchFailure")
+
     def test_item8_binds_the_selected_def_in_both_workflow_checks(self):
         with tempfile.TemporaryDirectory() as tmp:
             scratch = Path(tmp).resolve()

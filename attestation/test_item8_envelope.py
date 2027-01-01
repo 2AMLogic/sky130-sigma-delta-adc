@@ -350,14 +350,14 @@ class MainExitMapping(unittest.TestCase):
 class GhLaunchFailure(unittest.TestCase):
     """A gh that cannot start is exit 3, never a traceback (#328).
 
-    Runs the script itself with `sys.executable` under a PATH we control, so
-    the coverage is offline: no gh is reachable and none is invoked.
+    Run the script with a restricted PATH so it can resolve stored evidence
+    but cannot reach the host's gh.
     """
 
     def run_checker(self, path_dir: Path, *flags: str) -> subprocess.CompletedProcess:
-        # Keep only the tools needed to resolve stored inputs. gh must still
-        # be missing or non-executable, exactly as each test sets it up.
-        for name in ("git", "klt", "uvx"):
+        # uvx needs to find Python, and its relocatable klt launcher uses
+        # realpath and dirname to locate the interpreter beside the script.
+        for name in ("git", "klt", "uvx", "python3", "realpath", "dirname"):
             if tool := shutil.which(name):
                 (path_dir / name).symlink_to(tool)
         return subprocess.run(
