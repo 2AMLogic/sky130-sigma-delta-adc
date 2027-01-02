@@ -111,6 +111,26 @@ failed to bracket the trip a graded failure rather than a quiet number:
 `span_up`/`span_dn`, `step_up`/`step_dn` (it moved, and in the intended
 direction).
 
+**Where a flip is timed.** `tflip_up`/`tflip_dn` are the first stored sample
+in each window at which `dp − dn` has crossed to the other rail, and `k` is
+the clock that sample belongs to. Each window runs from 2 ns before the
+sweep's first edge to 2 ns before the edge after its last clock, inclusive, so
+a flip on the sweep's last clock — which lands *after* that clock's edge — is
+timed at its own sample and graded to that clock. The sentinel `first_time()`
+falls back on is the window's end: a sweep that never flips still lands on
+the sweep's last clock (`t_up`, `v_trip_up`, `tdec_up` all finite), and
+`flip_up`/`flip_dn` are what fail it. Until #622 the sentinel was the last
+clock's own edge, *inside* the window, so a flip after it was clipped to the
+edge: a negative decision time, and in ngspice 47 `floor()` at an exact edge
+read a clock low (`k_dn = 22` for a flip 5 ns after edge 23). No recorded
+corner is touched — the 44 that flipped in both directions did so by clocks
+11 and 21, before either old sentinel — but the one fallback corner,
+`sf`/1.620 V/−40 °C, carries the artefact: its committed `tdec_up` of
+−1.45 ns is the old sentinel minus the `phi1` rise. The committed
+`record.json` stays as recorded and keeps pinning the request that produced
+it: that text is kept beside the live one as `request_trip_pre622.json`
+(the two differ in nothing but the two sentinels), so the pin still resolves.
+
 The delivered step depends on the charge transferred through the integrator
 cascade. On the historical grid, `ss`/1.620 V/−40 °C moved just +5.6 µV
 and −6.6 µV at its two flips. Both passed the 2 µV direction floor
@@ -434,6 +454,7 @@ of these, here or anywhere: this repo has no kickback row.
 | `comparator_decision_loop.cir`, `comparator_decision_trip.cir` | generated; do not hand-edit |
 | `make_request.py` | timing grid, staircase design, measurement lists, both requests |
 | `request_loop.json`, `request_trip.json` | generated `klt sim` requests (DR-002 full grid) |
+| `request_trip_pre622.json` | the `trip` request `record.json` was produced from, frozen (not generated): the live request with the two flip sentinels still on the sweep's last clock edge. Kept so the record's `request_sha256` resolves |
 | `run_decision.py` | submits, gates, derives, writes the record |
 | `test_run_decision.py` | fixture tests for the derivations and the gates |
 | `record.json` | the append-only grid record |
