@@ -93,7 +93,7 @@ def report_corner(cid, n_clocks=None, status="pass", rec_clocks=MK.REC_CLOCKS, *
         ms.append({"name": f"sb_{k:05d}", "value": vdda if i % 2 else 0.0})
         ms.append({"name": f"s1_{k:05d}", "value": 0.1 * ((i % 7) - 3)})
         ms.append({"name": f"s2_{k:05d}", "value": 0.05 * ((i % 5) - 2)})
-    return {"corner_id": cid, "process": proc, "supply_v": {"vdda": vdda},
+    return {"corner_id": cid, "process": proc, "supply_v": {"vdda": vdda, "vclk": vdda},
             "temperature_c": float(temp.rstrip("C")), "status": status,
             "measurements": ms, "diagnostics": []}
 
@@ -112,7 +112,7 @@ class RecordGates(unittest.TestCase):
         self.corners, self.samples = RUNNER.extract(report())
 
     def test_complete_run_passes_every_gate(self):
-        self.assertTrue(RUNNER.anchors_complete(self.corners))
+        self.assertTrue(RUNNER.anchor_units_complete(list(self.corners.values())))
         self.assertTrue(RUNNER.scalars_present(self.corners))
         self.assertTrue(RUNNER.samples_present(self.samples))
         self.assertTrue(RUNNER.clock_ran_at_fs(self.corners))
@@ -120,7 +120,7 @@ class RecordGates(unittest.TestCase):
 
     def test_missing_anchor_is_refused(self):
         corners, _ = RUNNER.extract(report(n_anchors=6))
-        ok, err = refuses(RUNNER.anchors_complete, corners)
+        ok, err = refuses(RUNNER.anchor_units_complete, list(corners.values()))
         self.assertFalse(ok)
         self.assertIn("6 of 7 DR-002 anchor points", err)
 
@@ -135,7 +135,7 @@ class RecordGates(unittest.TestCase):
                 self.assertTrue(RUNNER.samples_present(samples))
                 self.assertTrue(RUNNER.clock_ran_at_fs(corners))
                 self.assertTrue(RUNNER.power_routes_agree(corners, WINDOW_S))
-                ok, err = refuses(RUNNER.anchors_complete, corners)
+                ok, err = refuses(RUNNER.anchor_units_complete, list(corners.values()))
                 self.assertFalse(ok)
                 self.assertIn("missing: [('tt', 1.8, 27)]", err)
                 key = ("tt", vdda, float(temp))
@@ -145,7 +145,7 @@ class RecordGates(unittest.TestCase):
         # A fleet job that dies still returns one entry per point, so the
         # count gate alone would let an empty grid become a record.
         corners, _ = RUNNER.extract(report(p_ana=None))
-        self.assertTrue(RUNNER.anchors_complete(corners))
+        self.assertTrue(RUNNER.anchor_units_complete(list(corners.values())))
         ok, err = refuses(RUNNER.scalars_present, corners)
         self.assertFalse(ok)
         self.assertIn("p_ana", err)
@@ -181,7 +181,7 @@ class RecordGates(unittest.TestCase):
         rep["corners"][3]["status"] = "fail"
         corners, samples = RUNNER.extract(rep)
         # Every admission gate still passes: the corner was simulated.
-        self.assertTrue(RUNNER.anchors_complete(corners))
+        self.assertTrue(RUNNER.anchor_units_complete(list(corners.values())))
         self.assertTrue(RUNNER.scalars_present(corners))
         self.assertTrue(RUNNER.clock_ran_at_fs(corners))
         rec = RUNNER.build_record(
@@ -463,26 +463,9 @@ LONG_WINDOW_S = MK.N_REC_LONG * MK.TPER
 def long_report(n_anchors=len(ANCHOR_IDS)):
     """A klt sim report shaped like the long bench's: the same scalars, but
     per-clock sample cards on the long bench's clock range (64..4159)."""
-    def corner(cid):
-        proc, _, temp = cid.split("/")
-        vdda = float(cid.split("vdda=")[1].split("V")[0])
-        vals = scalars()
-        vals["e_vdda"] = vals["p_vdda"] * LONG_WINDOW_S
-        vals["phi1_edges"] = MK.N_REC_LONG
-        vals["bs_edges"] = 2000
-        ms = [{"name": k, "value": v, "status": "pass"} for k, v in vals.items()]
-        ms.append({"name": "bs_edges", "value": vals["bs_edges"], "status": "pass",
-                   "crossings": {"times": [1e-6, 2e-6], "edges": ["rise", "fall"],
-                                 "truncated": False}})
-        for i, k in enumerate(MK.LONG.REC_CLOCKS):
-            ms.append({"name": f"sb_{k:05d}", "value": vdda if i % 2 else 0.0})
-            ms.append({"name": f"s1_{k:05d}", "value": 0.1 * ((i % 7) - 3)})
-            ms.append({"name": f"s2_{k:05d}", "value": 0.05 * ((i % 5) - 2)})
-        return {"corner_id": cid, "process": proc, "supply_v": {"vdda": vdda},
-                "temperature_c": float(temp.rstrip("C")), "status": "pass",
-                "measurements": ms, "diagnostics": []}
-    return {"corners": [corner(cid) for cid in ANCHOR_IDS[:n_anchors]],
-            "environment": {"engine_version": "46"}, "measurements": []}
+    return report(n_anchors=n_anchors, rec_clocks=MK.LONG.REC_CLOCKS,
+                  e_vdda=scalars()["p_vdda"] * LONG_WINDOW_S,
+                  phi1_edges=MK.N_REC_LONG, bs_edges=2000)
 
 
 class LongBenchRequest(unittest.TestCase):
@@ -550,7 +533,7 @@ class LongBenchRequest(unittest.TestCase):
     def test_complete_4096_clock_run_passes_every_gate(self):
         corners, samples = RUNNER.extract(long_report(),
                                           rec_clocks=MK.LONG.REC_CLOCKS)
-        self.assertTrue(RUNNER.anchors_complete(corners))
+        self.assertTrue(RUNNER.anchor_units_complete(list(corners.values())))
         self.assertTrue(RUNNER.scalars_present(corners))
         self.assertTrue(RUNNER.samples_present(samples, n_rec=MK.N_REC_LONG))
         self.assertTrue(RUNNER.clock_ran_at_fs(corners, n_rec=MK.N_REC_LONG))
@@ -675,7 +658,6 @@ class TransientProvenance(unittest.TestCase):
         corner = report_corner(ANCHOR_IDS[0], status=status, rec_clocks=MK.LONG_IB10.REC_CLOCKS,
                                o1_swing_pp=3.367672, o2_swing_pp=1.2, phi1_edges=MK.N_REC_LONG,
                                e_vdda=4.7e-4 * MK.LONG_IB10.TPER * MK.N_REC_LONG)
-        corner["supply_v"]["vclk"] = 1.8
         grades = RUNNER.measurement_map(corner)
         grades["o1_swing_pp"]["status"] = status
         grades["bs_edges"]["status"] = "pass"
@@ -781,7 +763,6 @@ class TransientProvenance(unittest.TestCase):
             "max": swing_limit,
         }
         for c in rep["corners"]:
-            c["supply_v"]["vclk"] = c["supply_v"]["vdda"]
             measurements = RUNNER.measurement_map(c)
             measurements["o1_swing_pp"]["status"] = o1_grade
             measurements["o2_swing_pp"]["value"] = 1.2
@@ -827,12 +808,9 @@ class TransientProvenance(unittest.TestCase):
             self.assertFalse(out.exists())
             submit.assert_not_called()
 
-    def test_anchor_report_limits_and_grades_are_checked_before_caching(self):
-        for rep, message in (
-            (self.anchor_report(swing_limit=4.0, o1_grade="pass"), "report measurement limits differ"),
-            (self.anchor_report(o1_grade="pass"), "grade conflicts"),
-        ):
-            with self.subTest(message=message), tempfile.TemporaryDirectory() as td:
+    def test_anchor_report_is_checked_before_caching(self):
+        def check(fault, rep, message):
+            with self.subTest(fault=fault), tempfile.TemporaryDirectory() as td:
                 tmp = pathlib.Path(td)
                 code, out, err, _ = self.run_anchors(tmp, rep)
                 self.assertEqual(code, 1)
@@ -840,6 +818,16 @@ class TransientProvenance(unittest.TestCase):
                 self.assertFalse(out.exists())
                 self.assertFalse(self.partial_path(tmp).exists())
                 self.assertFalse((tmp / "samples-record-a").exists())
+
+        check("limits", self.anchor_report(swing_limit=4.0, o1_grade="pass"),
+              "report measurement limits differ")
+        check("grade", self.anchor_report(o1_grade="pass"), "grade conflicts")
+        rep = self.anchor_report()
+        supply = rep["corners"][1]["supply_v"]
+        supply["vclk"] = 1.8
+        check("mismatched vclk", rep, "vclk must match vdda")
+        del supply["vclk"]
+        check("missing vclk", rep, "vclk must match vdda")
 
     def test_failing_anchors_are_recorded_and_named_samples_are_append_only(self):
         with tempfile.TemporaryDirectory() as td:
@@ -869,27 +857,37 @@ class TransientProvenance(unittest.TestCase):
             self.assertEqual(code, 2)
             submit.assert_not_called()
 
-    def test_cached_limits_and_values_are_checked_again_on_record(self):
+    def test_cached_anchors_are_checked_again_on_record(self):
         with tempfile.TemporaryDirectory() as td:
             tmp = pathlib.Path(td)
             self.run_anchors(tmp, self.anchor_report())
             part = self.partial_path(tmp)
-            saved = json.loads(part.read_text())
-            for fault in ("rollup", "grade"):
+            saved = part.read_text()
+            for fault, message in (
+                ("rollup", "limits differ"),
+                ("grade", "grade conflicts"),
+                ("mismatched vclk", "vclk must match vdda"),
+                ("missing vclk", "vclk must match vdda"),
+            ):
                 with self.subTest(fault=fault):
-                    edited = json.loads(json.dumps(saved))
+                    edited = json.loads(saved)
+                    corner = edited["corners"][ANCHOR_IDS[0]]
                     if fault == "rollup":
                         next(m for m in edited["measurement_rollup"]
                              if m["name"] == "o1_swing_pp")["limits"]["max"] = 4.0
-                    else:
-                        corner = edited["corners"][ANCHOR_IDS[0]]
+                    elif fault == "grade":
                         corner["measurement_status"]["o1_swing_pp"] = "pass"
                         corner["status"] = "pass"
+                    elif fault == "mismatched vclk":
+                        corner["supply_v"]["vclk"] = 1.62
+                    else:
+                        del corner["supply_v"]["vclk"]
                     part.write_text(json.dumps(edited))
                     code, out, err, submit = self.run_anchors(tmp, None, name="record-b.json")
                     self.assertEqual(code, 1)
-                    self.assertIn("limits differ" if fault == "rollup" else "grade conflicts", err)
+                    self.assertIn(message, err)
                     self.assertFalse(out.exists())
+                    self.assertFalse((tmp / "samples-record-b").exists())
                     submit.assert_not_called()
 
     def test_lost_shard_is_not_cached_and_resume_ignores_incomplete_legacy_partial(self):
