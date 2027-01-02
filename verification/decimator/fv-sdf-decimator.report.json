@@ -13,49 +13,49 @@
       "name": "random_bits",
       "status": "passed",
       "sim_time_ns": 38591.0,
-      "real_time_s": 53.54
+      "real_time_s": 100.176
     },
     {
       "name": "biased_random_bits",
       "status": "passed",
       "sim_time_ns": 48031.00000000001,
-      "real_time_s": 62.219
+      "real_time_s": 108.012
     },
     {
       "name": "first_output_latency",
       "status": "passed",
       "sim_time_ns": 3231.0,
-      "real_time_s": 2.18
+      "real_time_s": 2.037
     },
     {
       "name": "alternating_input_is_midscale",
       "status": "passed",
       "sim_time_ns": 25631.0,
-      "real_time_s": 12.526
+      "real_time_s": 18.598
     },
     {
       "name": "full_scale_saturates",
       "status": "passed",
       "sim_time_ns": 51230.999999999985,
-      "real_time_s": 30.923
+      "real_time_s": 62.553
     },
     {
       "name": "step_response_overshoot",
       "status": "passed",
       "sim_time_ns": 153631.0,
-      "real_time_s": 119.087
+      "real_time_s": 147.568
     },
     {
       "name": "reset_mid_stream",
       "status": "passed",
       "sim_time_ns": 11591.0,
-      "real_time_s": 14.52
+      "real_time_s": 21.975
     },
     {
       "name": "tone_gain_matches_analytic_response",
       "status": "passed",
       "sim_time_ns": 348221.0,
-      "real_time_s": 500.521
+      "real_time_s": 673.303
     }
   ],
   "coverage": null,
@@ -68,17 +68,17 @@
     "results_xml": {
       "path": null,
       "scope": "external",
-      "sha256": "sha256:d2533d2c8d68f5c6548f26884e29a75a5040dcaffd1c891611578f1ad840838f"
+      "sha256": "sha256:9857ecda5231eceadf6f09c8170359a52749a7257c390e76508001aa2a8f5566"
     },
     "test_log": {
       "path": null,
       "scope": "external",
-      "sha256": "sha256:d69f875d1a62ca5a75851fde93e25123f7260068c0a12aa6358626d7e38f927d"
+      "sha256": "sha256:5b9ea4a381010621f02c62e8b3f32e06352885e568e462a668f9e288525e40fe"
     },
     "build_log": {
       "path": null,
       "scope": "external",
-      "sha256": "sha256:32d6de3225d3f08f0c91005c16e7243ed9d30ca69a886896b912472a4d51e5fb"
+      "sha256": "sha256:9098ea2d1ee2f1745dcaa755bdf4fbbcf12ca3ae28430cf1dcf52d4943f141d8"
     },
     "random_seed": 1,
     "source_defines": [],
@@ -142,7 +142,7 @@
       "role": "source",
       "content_hash": "sha256:48ab0356b6d56c65040ff07a5dd241fe1b8f2f5bb8140b213e4b64b515b30af4"
     },
-    "request_sha256": "fee4c56c6b820912f3f963e75ed098458ee50628619ea88133214d336bc2525e",
+    "request_sha256": "66ae0a75790234ef69fc0e6c1618024113e23dc3c2b9accb4c1c6779993edeae",
     "sdf_sha256": "39b1257fbee2762eb826629d7eb5dcfa5d0d5b9877ad926031545224bebe7e54"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 4,
   "engine": "icarus",
   "hdl_toplevel": "decimator",
   "testbench": "test_decimator",
@@ -13,49 +13,49 @@
       "name": "random_bits",
       "status": "passed",
       "sim_time_ns": 38591.0,
-      "real_time_s": 2.248
+      "real_time_s": 5.145
     },
     {
       "name": "biased_random_bits",
       "status": "passed",
       "sim_time_ns": 48031.00000000001,
-      "real_time_s": 3.63
+      "real_time_s": 8.719
     },
     {
       "name": "first_output_latency",
       "status": "passed",
       "sim_time_ns": 3231.0,
-      "real_time_s": 0.255
+      "real_time_s": 0.384
     },
     {
       "name": "alternating_input_is_midscale",
       "status": "passed",
       "sim_time_ns": 25631.0,
-      "real_time_s": 1.62
+      "real_time_s": 4.18
     },
     {
       "name": "full_scale_saturates",
       "status": "passed",
       "sim_time_ns": 51230.999999999985,
-      "real_time_s": 3.275
+      "real_time_s": 7.134
     },
     {
       "name": "step_response_overshoot",
       "status": "passed",
       "sim_time_ns": 153631.0,
-      "real_time_s": 9.791
+      "real_time_s": 20.818
     },
     {
       "name": "reset_mid_stream",
       "status": "passed",
       "sim_time_ns": 11591.0,
-      "real_time_s": 0.762
+      "real_time_s": 1.596
     },
     {
       "name": "tone_gain_matches_analytic_response",
       "status": "passed",
       "sim_time_ns": 348221.0,
-      "real_time_s": 24.997
+      "real_time_s": 47.397
     }
   ],
   "coverage": null,
@@ -63,13 +63,54 @@
   "environment": {
     "engine": "icarus",
     "engine_version": "13.0",
+    "tools": [],
     "cocotb_version": "2.1.0",
-    "results_xml": "/tmp/klt-fv-decimator/results_icarus.xml",
-    "test_log": "/tmp/klt-fv-decimator/test_icarus.log",
-    "build_log": "/tmp/klt-fv-decimator/build_icarus.log",
+    "results_xml": {
+      "path": null,
+      "scope": "external",
+      "sha256": "sha256:36e8b3d3971b30eb6387011979b3ed8345c1d5ba7ac5f98f2e21c34979e30db9"
+    },
+    "test_log": {
+      "path": null,
+      "scope": "external",
+      "sha256": "sha256:4977a32b20b19602c4f2886a310a71334d50e1bbb32190f0cd214f346c0cacc9"
+    },
+    "build_log": {
+      "path": null,
+      "scope": "external",
+      "sha256": "sha256:f93debc7e54944194da7ee146b6b65ad3ed8bd56b7c0690cfe9e8f2796a19577"
+    },
     "random_seed": 1,
-    "source_defines": {},
+    "source_defines": [],
+    "env": {},
+    "parameters": {},
+    "plusargs": [],
     "initial_state": null,
-    "sdf": null
+    "sdf": null,
+    "sources": [
+      {
+        "path": "rtl/decimator.v",
+        "scope": "repo",
+        "sha256": "2a77b51270910bdee6cfa421af221768bbd1dc0d9ca1afd69580b2f9c69b7376"
+      },
+      {
+        "path": "rtl/decimator_coef.v",
+        "scope": "repo",
+        "sha256": "a792c78fb3579d16505aed79b388db3460150af396794ed63a1707d07ddb85b6"
+      }
+    ]
+  },
+  "provenance": {
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.14",
+    "pdk": null,
+    "deck": null,
+    "input": {
+      "role": "source",
+      "content_hash": "sha256:aa6a844a0a7220f9f4fc6f665f902fffe78bda145fa516d04b110147dd2bc295"
+    },
+    "request_sha256": "f0f4c54f95f74d12df2a0c935e31484f850c8b05a940ea9dd342e3a988c2543a"
   }
 }

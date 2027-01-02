@@ -443,13 +443,11 @@ global model — the tool's only input — and the record says so beside every f
 
 ## Functional verification (T1 item 5, digital)
 
-The second half of the item-5 digital citation is `klt functional-verification` over the
-same cocotb suite CI already runs, against `rtl/decimator.v` + `rtl/decimator_coef.v`:
-request `../verification/decimator/fv_request.json`, report
-`../verification/decimator/fv-decimator.report.json` — `status: "pass"`, 8 tests, 0 failed,
-0 skipped, Icarus 13.0, cocotb 2.1.0, `random_seed` pinned to 1. It is a pre-layout,
-zero-delay RTL regression (`environment.sdf: null`); the SDF-annotated
-gate-level re-simulation is the next section. Reproduce with:
+For item 5, `klt functional-verification` runs the decimator cocotb suite against
+`rtl/decimator.v` and `rtl/decimator_coef.v` at zero delay (`environment.sdf: null`).
+The [RTL report](../verification/decimator/fv-decimator.report.json) records
+8 tests passed, 0 failed and 0 skipped with klt 0.10.0, Icarus 13.0, cocotb 2.1.0
+and seed 1. Run the regression from the repository root with the pinned tools.
 
 ```sh
 klt functional-verification verification/decimator/fv_request.json \
@@ -457,17 +455,15 @@ klt functional-verification verification/decimator/fv_request.json \
   > verification/decimator/fv-decimator.report.json
 ```
 
-`-o` is load-bearing for the committed artifact: the pinned klt writes the scratch log
-paths into `environment.results_xml`/`test_log`/`build_log` as **absolute** paths, so
-without it the report would carry the producing checkout's own directory. The same report
-carries no `provenance` block at all, which is why the manifest pins a `content_hash` for
-the STA citation (the routed DEF's own hash) but none for this one. Both gaps are filed
-upstream as 2AMLogic/klayout-tools#5550.
+The manifest pins the report's `provenance.input.content_hash` for the two RTL
+sources. `environment.sources` records each file's path and SHA-256. With the
+output directory outside the checkout, klt records hashes for the results XML
+and logs and leaves their paths null.
 
-The whole-chain response check (`verification/decimator/response.py`, spec rows 8-9) is
-**not** part of the item-5 citation: it stays gated by
-`verification/decimator/run_synth.py` and by its own CI step in
-`.github/workflows/signoff.yml`.
+The cocotb tone check uses the cycle model's quantized taps to calculate the
+expected gain at 5 and 20 kHz. The separate whole-chain sweep
+(`verification/decimator/response.py`, spec rows 8–9) runs in
+`verification/decimator/run_synth.py` and `scripts/check-ci.sh`.
 
 ## SDF-annotated gate-level re-simulation (T1 item 7, digital)
 

@@ -110,8 +110,6 @@ Evidence on `main` that does not yet move a row:
   needs a maintainer decision. This is the one external blocker on #29, and through
   it on analog items 2, 3, 4, 7 and 11.
 - **Cleanup proposals awaiting a maintainer ruling**: #95, #43; #81 waits on #43, #153 on PR #145.
-- **klayout-tools#5550**: the functional-verification report carries no provenance
-  block, so the manifest pins no `content_hash` for that citation.
 
 Which open issues are ready for a builder is the label-generated queue in
 `WORK_PLAN.md`, regenerated from the forge labels; this file asserts no snapshot

@@ -88,8 +88,8 @@ def check_binding(key: str, binding: object, root: Path, pins_own_file: bool) ->
     and only if the cited file carries `provenance.input.content_hash`, and
     then the pin must equal it -- a missing pin where the file carries one
     is a violation naming the hash the pin should carry (issue #215), and
-    absence stays valid only when the file carries none (5.digital[1]
-    today). `pins_own_file=True` is a `not_applicable` `spec`/`statement`
+    absence stays valid only when the file carries none, as for item 8.
+    `pins_own_file=True` is a `not_applicable` `spec`/`statement`
     binding: the pin is required, and must equal the cited file's own
     sha256, which is what klt hash-binds.
     """

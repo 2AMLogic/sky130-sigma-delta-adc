@@ -11,7 +11,6 @@ from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
 import model as m
-import response
 
 
 def tone_bits(amp, cycles_per_clock, n_clocks, seed_phase=0.0):
@@ -166,7 +165,7 @@ async def _tone_gain_db(dut, bin_k, n_out=256, settle=16):
     re_ = sum(v * math.cos(2 * math.pi * bin_k * n / n_out) for n, v in enumerate(y))
     im_ = sum(v * math.sin(2 * math.pi * bin_k * n / n_out) for n, v in enumerate(y))
     meas = 2 * math.hypot(re_, im_) / n_out / (amp * m.MID)
-    want = response.chain_mag(f0)
+    want = m.chain_mag(f0, b.model.h)
     return f0, 20 * math.log10(meas), 20 * math.log10(want)
 
 

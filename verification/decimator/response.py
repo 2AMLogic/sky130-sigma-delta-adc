@@ -34,10 +34,6 @@ STOP_LIMIT_DB = 90.0
 GAP_LIMIT_DB = 75.0
 
 
-def chain_mag(f, coefs=None):
-    return m.chain_mag(f, coefs if coefs is not None else m.load_coefs())
-
-
 def _grid(lo, hi):
     n = int(round((hi - lo) / STEP))
     return [lo + STEP * i for i in range(n + 1)]

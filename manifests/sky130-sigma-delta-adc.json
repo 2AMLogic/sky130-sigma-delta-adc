@@ -326,7 +326,8 @@
         "content_hash": "sha256:8214f81dc72c39e538d7dcd56932d277501b684c41eb3b4f7b03b00931546a58"
       },
       {
-        "file": "verification/decimator/fv-decimator.report.json"
+        "file": "verification/decimator/fv-decimator.report.json",
+        "content_hash": "sha256:aa6a844a0a7220f9f4fc6f665f902fffe78bda145fa516d04b110147dd2bc295"
       },
       {
         "file": "layout/digital/sta-spef-decimator.report.json",

@@ -890,7 +890,7 @@
           "citation": "verification/decimator/fv-decimator.report.json",
           "status": "met",
           "reason": null,
-          "content_hash": null,
+          "content_hash": "sha256:aa6a844a0a7220f9f4fc6f665f902fffe78bda145fa516d04b110147dd2bc295",
           "input_verified": null
         },
         {
@@ -919,7 +919,7 @@
           "command": null,
           "kind": "functional-verification",
           "check_status": "pass",
-          "content_hash": null,
+          "content_hash": "sha256:aa6a844a0a7220f9f4fc6f665f902fffe78bda145fa516d04b110147dd2bc295",
           "input_verified": null,
           "exit_status": 0
         },
