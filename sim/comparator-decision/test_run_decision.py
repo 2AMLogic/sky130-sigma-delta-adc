@@ -28,13 +28,18 @@ What is pinned here:
 - that the committed `record.json`'s `unbracketed_corner_dispositions` block
   is what the generator emits for that record's own corners -- decision
   record and probe pointers included, in the committed key order -- so a
-  `--record` run on the same inputs cannot drop them.
+  `--record` run on the same inputs cannot drop them;
+- that the one-corner trip probe grades flips with the committed grid
+  request's own six expressions, each defined before it is used and printed
+  once, and samples its per-clock held values with the grid's hold expression
+  (issue #613), so the two cannot drift apart unnoticed.
 """
 import contextlib
 import io
 import json
 import os
 import pathlib
+import re
 import shutil
 import sys
 import tempfile
@@ -274,6 +279,74 @@ class UnbracketedDispositionCase(unittest.TestCase):
 # ----------------------------------------------------------- bench geometry
 
 class TripProbeCase(unittest.TestCase):
+    @staticmethod
+    def control_lines():
+        """The probe's control block as (lines, [(name, expr), ...] in `let` order)."""
+        import run_trip_probe as probe
+
+        lines = probe.control_block(MR.T_END["trip"]).splitlines()
+        lets = [tuple(ln[len("let "):].split(" = ", 1))
+                for ln in lines if ln.startswith("let ")]
+        return lines, lets
+
+    @staticmethod
+    def committed_trip_request():
+        request = json.loads((HERE / "request_trip.json").read_text())
+        return {m["name"]: m["expr"] for m in request["measurements"]}
+
+    def test_flip_grading_is_the_committed_grid_request_in_dependency_order(self):
+        # Issue #613: the probe used to rebuild the flip windows, thresholds,
+        # fallback times and clock indices beside the grid's, and a change to
+        # its copy alone (a 60 % rising threshold) passed every test here.
+        # The probe's six flip rows are now compared with the request the
+        # record was produced from, not with a second call of the generator.
+        import run_trip_probe as probe
+
+        grid = self.committed_trip_request()
+        lines, lets = self.control_lines()
+        names = [n for n, _expr in lets]
+        # the six rows themselves, in the order the request evaluates them
+        self.assertEqual(probe.FLIP_ROWS,
+                         ("flip_up", "flip_dn", "tflip_up", "tflip_dn", "k_up", "k_dn"))
+        self.assertEqual([n for n in grid if n in probe.FLIP_ROWS], list(probe.FLIP_ROWS))
+        for row in probe.FLIP_ROWS:
+            self.assertEqual(names.count(row), 1, f"{row} is defined {names.count(row)} times")
+            self.assertEqual(dict(lets)[row], grid[row],
+                             f"{row} is not the committed grid expression")
+            # one scalar per `print`, and only once: run() keys scalars by name
+            self.assertEqual(lines.count(f"print {row}"), 1)
+            self.assertGreater(lines.index(f"print {row}"),
+                               lines.index(f"let {row} = {grid[row]}"))
+        # Every grid row an emitted expression reads must already be defined:
+        # ngspice evaluates the block top to bottom, so `k_up` needs `tflip_up`
+        # first, and a grid expression that grew a dependency on a row the
+        # probe does not emit would otherwise only fail inside the simulator.
+        for i, (name, expr) in enumerate(lets):
+            for ref in re.findall(r"[A-Za-z_]\w*", expr):
+                if ref in grid:
+                    self.assertIn(ref, names[:i], f"{name} reads {ref} before it is defined")
+        self.assertLess(names.index("tflip_up"), names.index("k_up"))
+        self.assertLess(names.index("tflip_dn"), names.index("k_dn"))
+
+    def test_per_clock_hold_is_the_grid_hold_expression(self):
+        # The probe reconstructs `span_up`/`span_dn` from its own per-clock
+        # held samples (run_trip_probe.trip_measurements), so those samples
+        # have to be the grid's hold expression on the grid's hold window:
+        # the difference of two of them is the committed span row, verbatim.
+        import run_trip_probe as probe
+
+        grid = self.committed_trip_request()
+        _lines, lets = self.control_lines()
+        held = dict(lets)
+        o2d = {k: held[f"o2d_{k}"] for k in probe.CLOCKS}
+        self.assertEqual(f"{o2d[MR.TRIP_UP_LAST]} - {o2d[MR.TRIP_UP_FIRST]}", grid["span_up"])
+        self.assertEqual(f"{o2d[MR.TRIP_DN_LAST]} - {o2d[MR.TRIP_DN_FIRST]}", grid["span_dn"])
+        # ... and every other node is sampled by that expression on that window
+        for k in probe.CLOCKS:
+            for tag in ("o1d", "dd", "cmpd"):
+                self.assertEqual(held[f"{tag}_{k}"], o2d[k].replace("v(o2d)", f"v({tag})"))
+        self.assertEqual(len(lets), 4 * len(probe.CLOCKS) + len(probe.FLIP_ROWS))
+
     def test_same_netlist_reproduces_historical_failed_bracket(self):
         import run_trip_probe as probe
 
