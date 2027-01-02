@@ -344,7 +344,9 @@ def evaluate(measurements, vectors, names=None):
     """
     ns = {"V": vectors, "T": vectors["time"],
           "_vecmin": lambda v: min(v.x), "_vecmax": lambda v: max(v.x),
-          "_mean": lambda v: sum(v.x) / len(v.x),
+          # fsum: a window mean of one held value is that value on every
+          # Python (3.11's sum() accumulates rounding; 3.12's does not)
+          "_mean": lambda v: math.fsum(v.x) / len(v.x),
           "_floor": lambda x: float(math.floor(x)), "_abs": abs}
     out = {}
     for m in measurements:
@@ -440,6 +442,11 @@ class TripExpressionCase(unittest.TestCase):
         return evaluate(MR.VARIANTS["trip"]["measurements"](), trip_waveform(**wave),
                         names=("flip_up", "flip_dn", "tflip_up", "tflip_dn", "k_up", "k_dn"))
 
+    def assert_held(self, got, want, what):
+        """Held voltages match their clock's staircase value to 1 pV."""
+        for g, w in zip(got, want):
+            self.assertAlmostEqual(g, w, delta=1e-12, msg=what)
+
     def test_the_flip_sentinels_sit_at_each_windows_end(self):
         # Only a sentinel at or beyond the window's last sample cannot win
         # over a qualifying sample; and the window closes W_LEAD before the
@@ -463,8 +470,8 @@ class TripExpressionCase(unittest.TestCase):
         self.assertEqual((v["tflip_up"], v["tflip_dn"]), (rise, fall))
         self.assertEqual((v["t_up"], v["t_dn"]), (MR.tedge(12), MR.tedge(23)))
         # the trip and previous voltages are clock 12/11 and clock 23/22
-        self.assertEqual((v["v_trip_up"], v["v_prev_up"]), (seen[12], seen[11]))
-        self.assertEqual((v["v_trip_dn"], v["v_prev_dn"]), (seen[23], seen[22]))
+        self.assert_held((v["v_trip_up"], v["v_prev_up"]), (seen[12], seen[11]), "v_trip_up")
+        self.assert_held((v["v_trip_dn"], v["v_prev_dn"]), (seen[23], seen[22]), "v_trip_dn")
         # and each decision time is from that clock's phi1 rise to the flip
         self.assertEqual((v["tphi1_up"], v["tphi1_dn"]),
                          (MR.tedge(12) + PHI1_DELAY, MR.tedge(23) + PHI1_DELAY))
@@ -532,7 +539,7 @@ class TripExpressionCase(unittest.TestCase):
         self.assertEqual(v["tflip_up"], flip_window(self.exprs()["tflip_up"])[0])
         self.assertEqual((v["k_up"], v["t_up"]), (12.0, MR.tedge(12)))
         self.assertTrue(MR.TRIP_UP_FIRST + 1 <= v["k_up"] <= MR.TRIP_UP_LAST)
-        self.assertEqual((v["v_trip_up"], v["v_prev_up"]), (seen[12], seen[11]))
+        self.assert_held((v["v_trip_up"], v["v_prev_up"]), (seen[12], seen[11]), "v_trip_up")
         self.assertEqual(v["tphi1_up"], MR.tedge(12) + PHI1_DELAY)
         self.assertAlmostEqual(v["tdec_up"], v["tflip_up"] - v["tphi1_up"], delta=1e-18)
         # No falling transition, after a rising flip on clock 8: flip_dn fails
@@ -546,11 +553,11 @@ class TripExpressionCase(unittest.TestCase):
         self.assertEqual(v["tflip_dn"], flip_window(self.exprs()["tflip_dn"])[0])
         self.assertEqual((v["k_dn"], v["t_dn"]), (23.0, MR.tedge(23)))
         self.assertTrue(MR.TRIP_DN_FIRST + 1 <= v["k_dn"] <= MR.TRIP_DN_LAST)
-        self.assertEqual((v["v_trip_dn"], v["v_prev_dn"]), (seen[23], seen[22]))
+        self.assert_held((v["v_trip_dn"], v["v_prev_dn"]), (seen[23], seen[22]), "v_trip_dn")
         self.assertEqual(v["tphi1_dn"], MR.tedge(23) + PHI1_DELAY)
         self.assertAlmostEqual(v["tdec_dn"], v["tflip_dn"] - v["tphi1_dn"], delta=1e-18)
         self.assertEqual((v["flip_up"], v["k_up"], v["tflip_up"]), (1.0, 8.0, rise))
-        self.assertEqual((v["v_trip_up"], v["v_prev_up"]), (seen[8], seen[7]))
+        self.assert_held((v["v_trip_up"], v["v_prev_up"]), (seen[8], seen[7]), "v_trip_up")
 
     def test_early_flips_keep_their_own_clock_time_and_windows(self):
         rise, fall = MR.tedge(8) + 2e-9, MR.tedge(19) + 3e-9
@@ -559,8 +566,8 @@ class TripExpressionCase(unittest.TestCase):
         v = evaluate(ms, trip_waveform(rise=rise, fall=fall))
         self.assertEqual((v["flip_up"], v["k_up"], v["tflip_up"]), (1.0, 8.0, rise))
         self.assertEqual((v["flip_dn"], v["k_dn"], v["tflip_dn"]), (1.0, 19.0, fall))
-        self.assertEqual((v["v_trip_up"], v["v_prev_up"]), (seen[8], seen[7]))
-        self.assertEqual((v["v_trip_dn"], v["v_prev_dn"]), (seen[19], seen[18]))
+        self.assert_held((v["v_trip_up"], v["v_prev_up"]), (seen[8], seen[7]), "v_trip_up")
+        self.assert_held((v["v_trip_dn"], v["v_prev_dn"]), (seen[19], seen[18]), "v_trip_dn")
         self.assertEqual((v["tdec_up"], v["tdec_dn"]),
                          (rise - v["tphi1_up"], fall - v["tphi1_dn"]))
         for tdec, late in ((v["tdec_up"], 2e-9), (v["tdec_dn"], 3e-9)):
