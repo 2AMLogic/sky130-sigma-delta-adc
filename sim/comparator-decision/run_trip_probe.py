@@ -5,8 +5,8 @@ Runs the committed `trip` deck at ONE corner (default sf / -40 C / 1.620 V,
 the corner `record.json` names in `corners_without_a_bracketed_trip`),
 locally, and captures the per-clock evidence the 45-corner run does not
 keep: the held v(o1d), v(o2d), dd and cmpd at every clock of the staircase,
-the flip grading re-derived as `make_request.trip_measurements()` defines
-it, and the bracket grounds from the grid runner. For matching simulation
+the flip grading by `make_request.trip_measurements()`'s own expressions,
+and the bracket grounds from the grid runner. For matching simulation
 inputs, also cross-check the probe against the grid at that corner.
 
 Simulated, one corner, local -- not a record and not a performance claim.
@@ -35,37 +35,29 @@ from settling_common import ngspice_version, pdk_stamp  # noqa: E402
 DECK = HERE / "comparator_decision_trip.cir"
 OUT_DEFAULT = "trip-probe-i150.json"
 CLOCKS = range(MR.TRIP_LAST_CLK + 1)          # 0 .. 23, the whole staircase
-
-# The bench's own grading windows (make_request.trip_measurements), so the
-# probe's flip rows are the same measurement the record grades, not a second
-# opinion of it.
-W_LEAD = MR.W_LEAD
-UP_A, UP_B = MR.tedge(MR.TRIP_UP_FIRST) - W_LEAD, MR.tedge(MR.TRIP_UP_LAST + 1) - W_LEAD
-DN_A, DN_B = UP_B, MR.tedge(MR.TRIP_DN_LAST + 1) - W_LEAD
-UP_SENT, DN_SENT = MR.tedge(MR.TRIP_UP_LAST), MR.tedge(MR.TRIP_DN_LAST)
 DIAGNOSTIC_PATTERNS = ("singular matrix", "nonconvergence", "Timestep too small")
 
 # Cross-host reproduction tolerance for the record cross-check: the committed
 # grid ran on the batch fleet, the probe runs here; same engine major version,
 # so agreement to a part in 1e6 of a millivolt-scale number is the honest bar.
 MATCH_RTOL = 1e-6
+# The rows the probe grades with the grid's own expressions, taken by name
+# from make_request.trip_measurements() so they are the same measurement the
+# record grades, not a second opinion of it. The order is load-bearing twice:
+# it is the key order of `trip_measurements` in a saved run, and the order
+# control_block() defines the rows in -- each `tflip` before the clock index
+# that is computed from it.
 FLIP_ROWS = ("flip_up", "flip_dn", "tflip_up", "tflip_dn", "k_up", "k_dn")
-
-
-def win(a, b):
-    return f"(time ge {a:.9g})*(time le {b:.9g})"
-
-
-def held(sig, a, b):
-    w = win(a, b)
-    return f"mean({sig}*({w}))/mean({w})"
 
 
 def control_block(t_end):
     """Save the decision-path nodes and derive one held value per clock.
 
-    Window and formula per clock are exactly the bench's `held()` on W_HOLD,
-    so a held probe value is directly comparable with the record's numbers.
+    Every expression is the bench's own (issue #613). The per-clock samples
+    are `make_request.held()` on W_HOLD, so a held probe value is directly
+    comparable with the record's numbers; the flip windows, thresholds,
+    fallback times and clock indices are the grid request's expressions
+    themselves. Only the choice of nodes and clocks to sample is the probe's.
     """
     L = [".control",
          "set numdgt=12",
@@ -77,18 +69,13 @@ def control_block(t_end):
         a, b = MR.tedge(k) + MR.W_HOLD[0], MR.tedge(k) + MR.W_HOLD[1]
         for tag, sig in (("o1d", "v(o1d)"), ("o2d", "v(o2d)"),
                          ("dd", "v(dd)"), ("cmpd", "v(cmpd)")):
-            L.append(f"let {tag}_{k} = {held(sig, a, b)}")
+            L.append(f"let {tag}_{k} = {MR.held(sig, a, b)}")
             names.append(f"{tag}_{k}")
-    # the bench's own flip grading, verbatim definitions
-    for tag, (a, b), sent in (("up", (UP_A, UP_B), UP_SENT),
-                              ("dn", (DN_A, DN_B), DN_SENT)):
-        m = (f"({win(a, b)})*(v(dd) ge 0.5*v(vdda))") if tag == "up" \
-            else (f"({win(a, b)})*(v(dd) le -0.5*v(vdda))")
-        L += [f"let m_{tag} = {m}",
-              f"let flip_{tag} = vecmax(m_{tag})",
-              f"let tflip_{tag} = vecmin(time*m_{tag} + {sent:.9g}*(1-m_{tag}))",
-              f"let k_{tag} = floor((tflip_{tag} - {MR.T0:.9g})/{MR.TCLK:.9g})"]
-        names += [f"flip_{tag}", f"tflip_{tag}", f"k_{tag}"]
+    # the bench's own flip grading: the grid request's expressions, by name
+    grid = {m["name"]: m["expr"] for m in MR.trip_measurements()}
+    for n in FLIP_ROWS:
+        L.append(f"let {n} = {grid[n]}")
+        names.append(n)
     for n in names:                       # one scalar per print: full precision
         L.append(f"print {n}")
     L.append(".endc")
