@@ -12,7 +12,7 @@ Covers the invariant's three failure modes and its two valid shapes:
     `provenance.input.content_hash` fails -- the invariant's other half,
     enforced since issue #215;
   * a citation declaring no pin on a file with no provenance hash passes
-    (`5.digital[1]` today);
+    (the item-8 envelope).
   * two entries citing different files that attest the same declared input
     pass on one shared pin value (`2.digital`/`3.digital` today) -- pins are
     compared per entry, never for uniqueness across the manifest.
@@ -135,8 +135,7 @@ class CitationTests(FixtureTree):
         self.assertIn(GOOD, violations[0])
 
     def test_no_pin_on_file_without_provenance_passes(self) -> None:
-        # Absence is valid only where the cited file itself carries no
-        # provenance hash (5.digital[1] today): no pin, no claim for klt.
+        # Absence is valid only where the cited file carries no provenance hash.
         cited = self.envelope(provenance_hash=None)
         self.assertEqual(self.violations_for({"5.digital": {"file": cited}}), [])
 
