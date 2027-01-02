@@ -31,17 +31,14 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 import make_request as mk  # noqa: E402
-from settling_common import (corner_key, join_continuations, klt_version,  # noqa: E402
+from noise_caps import drawn_geometry, mim_farads  # noqa: E402
+from settling_common import (corner_key, klt_version,  # noqa: E402
                              probe_request_text, refuse_existing_output,
                              report_identity_problems, require_pinned_stamp,
                              run_klt, save_partial, sha256)
 import loop_model as lm  # noqa: E402
 
 INTEGRATOR_NETLIST = REPO / "design/integrator/integrator.spice"
-# sky130A MIM at the typical cap section, the constants sim/integrator-noise/
-# run_noise.py derives its drawn capacitors with (test_run_noise.py checks the
-# two agree): area and perimeter terms and the m3 width/length offset.
-CAMIMC_F_PER_UM2, CPMIMC_F_PER_UM, M3_DW_UM = 2.0e-15, 0.19e-15, -0.025
 
 
 def drawn_ratio(netlist=INTEGRATOR_NETLIST):
@@ -51,16 +48,9 @@ def drawn_ratio(netlist=INTEGRATOR_NETLIST):
     stage's Ci increment is divided by to put it at that stage's input, which
     is how the signal itself is referred.
     """
-    geo = {}
-    for line in join_continuations(pathlib.Path(netlist).read_text()):
-        m = re.match(r"^X(Csi|Ci)_([pn])\s+.*\bW=([0-9.eE+-]+)\s+L=([0-9.eE+-]+)", line)
-        if m:
-            geo.setdefault(m.group(1), []).append((float(m.group(3)), float(m.group(4))))
-    def farads(key):
-        w, l = geo[key][0]
-        wc, lc = w + M3_DW_UM, l + M3_DW_UM
-        return CAMIMC_F_PER_UM2 * wc * lc + CPMIMC_F_PER_UM * 2.0 * (wc + lc)
-    return farads("Csi") / farads("Ci")
+    geo = drawn_geometry(pathlib.Path(netlist).read_text())
+    return mim_farads(*geo["Csi"]) / mim_farads(*geo["Ci"])
+
 
 ARTIFACTS = HERE / ".artifacts"   # raw klt reports / batch receipts, gitignored
 PARTIALS = HERE / ".partials"     # per-variant results and klt's shard maps, gitignored

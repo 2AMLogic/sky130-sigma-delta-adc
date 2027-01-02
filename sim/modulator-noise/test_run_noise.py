@@ -210,6 +210,16 @@ class LoopWeights(unittest.TestCase):
 
 
 class RunnerArithmetic(unittest.TestCase):
+    def test_drawn_ratio_requires_both_geometries(self):
+        with tempfile.TemporaryDirectory() as td:
+            cell = pathlib.Path(td) / "integrator.spice"
+            for present, missing in (("Csi", "Ci"), ("Ci", "Csi")):
+                with self.subTest(missing=missing):
+                    cell.write_text(f"X{present}_n a b sky130_fd_pr__cap_mim_m3_1 W=20 L=10\n")
+                    with self.assertRaises(KeyError) as exc:
+                        rn.drawn_ratio(cell)
+                    self.assertEqual(exc.exception.args, (missing,))
+
     def test_the_drawn_ratio_is_the_first_stage_bench_s(self):
         self.assertAlmostEqual(rn.drawn_ratio(), K, delta=1e-12)
         rec = json.loads((HERE.parent / "integrator-noise" / "record-i456.json").read_text())
