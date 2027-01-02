@@ -12,6 +12,8 @@ import argparse, hashlib, json, math, pathlib, re, shutil, subprocess, sys, temp
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
+from noise_caps import (CAMIMC_F_PER_UM2, CPMIMC_F_PER_UM, M3_DW_UM,  # noqa: E402
+                        drawn_geometry, mim_farads)
 from settling_common import (grid_complete, join_continuations, klt_version,  # noqa: E402
                              measurements_present, refuse_existing_output, require_pinned_stamp,
                              run_klt, sha256)
@@ -34,14 +36,6 @@ VFS_DIFF_V = 1.2            # 1 FS = VREFP - VREFN, the integrator-ci convention
 KTC_BUDGET_V2 = 4.5e-10     # spec 5.3, in-band sampling-switch kT/C share
 THERMAL_BUDGET_V2 = 9.0e-10 # spec 5.3, in-band total thermal share
 K_B = 1.380649e-23          # J/K, SI 2019 exact
-
-# sky130A MIM parameters, for the drawn-capacitance reference only (the
-# per-corner value this bench reports is derived from the simulation, not
-# from these). res_typical__cap_typical__lin.spice and
-# sky130_fd_pr__model__r+c.model.spice in the pinned PDK.
-CAMIMC_F_PER_UM2 = 2.00e-15
-CPMIMC_F_PER_UM = 0.19e-15
-M3_DW_UM = -0.025
 
 # The two separate convergence claims this bench makes, kept here (and pinned
 # by test_run_noise.py) because they are easy to conflate and a verdict depends
@@ -114,27 +108,21 @@ DEV_PTS_PER_SUMMARY = 1000000   # > the point count, so exactly one summary
 DEV_COVERAGE = 0.90         # the share the named device list must reach
 
 
-def mim_farads(w_um, l_um):
-    """sky130_fd_pr__cap_mim_m3_1 capacitance at the typical cap section."""
-    wc, lc = w_um + M3_DW_UM, l_um + M3_DW_UM
-    return CAMIMC_F_PER_UM2 * wc * lc + CPMIMC_F_PER_UM * 2.0 * (wc + lc)
-
-
 def drawn_caps(netlist=REPO / "design/integrator/integrator.spice"):
     """Cs and Ci as drawn in the cell, not the 1 pF / 2 pF planning values."""
-    geo = {}
-    for line in join_continuations(pathlib.Path(netlist).read_text()):
-        m = re.match(r"^X(Csi|Csr|Ci)_([pn])\s+.*\bW=([0-9.eE+-]+)\s+L=([0-9.eE+-]+)", line)
-        if m:
-            geo.setdefault(m.group(1), []).append((float(m.group(3)), float(m.group(4))))
+    geo = drawn_geometry(pathlib.Path(netlist).read_text())
+
     def one(key):
-        wl = geo.get(key) or []
-        return mim_farads(*wl[0]) if wl else None
-    cs, ci = one("Csi"), one("Ci")
+        if key not in geo:
+            return None, [None, None]
+        return mim_farads(*geo[key]), list(geo[key])
+
+    cs, cs_geometry = one("Csi")
+    ci, ci_geometry = one("Ci")
     return {
         "cs_drawn_F": cs, "ci_drawn_F": ci,
-        "cs_drawn_geometry_um": list(geo.get("Csi", [(None, None)])[0]),
-        "ci_drawn_geometry_um": list(geo.get("Ci", [(None, None)])[0]),
+        "cs_drawn_geometry_um": cs_geometry,
+        "ci_drawn_geometry_um": ci_geometry,
         "drawn_ratio_cs_over_ci": (cs / ci) if cs and ci else None,
         "planning_values_not_used": {"cs_pF": 1.0, "ci_pF": 2.0,
                                      "from": "spec/modulator-adc.md 5.3 planning values"},

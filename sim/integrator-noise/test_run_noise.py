@@ -12,6 +12,7 @@ import json
 import math
 import pathlib
 import sys
+import tempfile
 import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -258,6 +259,30 @@ class Temperature(unittest.TestCase):
 
 
 class CsEff(unittest.TestCase):
+    def test_drawn_caps_use_the_first_geometry_across_continuations(self):
+        with tempfile.TemporaryDirectory() as td:
+            cell = pathlib.Path(td) / "integrator.spice"
+            cell.write_text("XCsi_n a b sky130_fd_pr__cap_mim_m3_1\n+ W=2e1\n+ L=10\n"
+                            "XCsi_p a b sky130_fd_pr__cap_mim_m3_1 W=22 L=22\n"
+                            "XCi_n a b sky130_fd_pr__cap_mim_m3_1 W=40.64\n+ L=40.64\n"
+                            "XCi_p a b sky130_fd_pr__cap_mim_m3_1 W=31 L=31\n")
+            d = rn.drawn_caps(cell)
+        self.assertEqual(d["cs_drawn_geometry_um"], [20.0, 10.0])
+        self.assertEqual(d["ci_drawn_geometry_um"], [40.64, 40.64])
+        self.assertEqual(d["cs_drawn_F"], 4.098822500000001e-13)
+        self.assertEqual(d["ci_drawn_F"], 3.3300238500000006e-12)
+        self.assertEqual(d["drawn_ratio_cs_over_ci"], 0.12308688119455963)
+
+    def test_missing_ci_leaves_cs_intact_and_ratio_unknown(self):
+        with tempfile.TemporaryDirectory() as td:
+            cell = pathlib.Path(td) / "integrator.spice"
+            cell.write_text("XCsi_p a b sky130_fd_pr__cap_mim_m3_1 W=20 L=10\n")
+            d = rn.drawn_caps(cell)
+        self.assertEqual(d["cs_drawn_F"], 4.098822500000001e-13)
+        self.assertEqual(d["ci_drawn_geometry_um"], [None, None])
+        self.assertIsNone(d["ci_drawn_F"])
+        self.assertIsNone(d["drawn_ratio_cs_over_ci"])
+
     def test_cs_eff_inverts_four_kt_over_c(self):
         """The output sums four independent kT/C samplers, so var = 4kT/Cs."""
         cs = 1e-12
@@ -902,7 +927,6 @@ class CandidateStaging(unittest.TestCase):
     CANDIDATE = HERE / "candidates" / "i143-pair-w4.spice"
 
     def test_the_staged_decks_rewrite_the_includes_and_leave_the_requests_alone(self):
-        import tempfile
         with tempfile.TemporaryDirectory() as td:
             stage = rn.stage_candidate(self.CANDIDATE, td)
             ota = str(self.CANDIDATE.resolve())
