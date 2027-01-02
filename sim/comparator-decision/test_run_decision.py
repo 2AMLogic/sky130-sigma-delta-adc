@@ -32,11 +32,20 @@ What is pinned here:
 - that the one-corner trip probe grades flips with the committed grid
   request's own six expressions, each defined before it is used and printed
   once, and samples its per-clock held values with the grid's hold expression
-  (issue #613), so the two cannot drift apart unnoticed.
+  (issue #613), so the two cannot drift apart unnoticed;
+- that the trip request's own expressions, run on synthetic waveforms, time
+  a flip on the sweep's last clock where it lands rather than clipping it to
+  a sentinel inside the window, capture samples right up to each window's
+  end, and fail a missing flip on its flag while still landing on a valid
+  clock (issue #622);
+- that the committed record's `trip` request pin resolves to the frozen
+  pre-#622 request kept beside the regenerated one, which differs from it in
+  the two flip sentinels and nothing else.
 """
 import contextlib
 import io
 import json
+import math
 import os
 import pathlib
 import re
@@ -277,6 +286,297 @@ class UnbracketedDispositionCase(unittest.TestCase):
 
 
 # ----------------------------------------------------------- bench geometry
+
+PHI1_DELAY = 0.86e-9      # phi1 rise after the clk edge, tt / 27 C / 1.8 V
+PHI1_HIGH = 97.8e-9       # phi1 high time at the same corner
+O2D_MOVE = -50e-9         # o2d takes clock n's value this long before edge n
+                          # (mid-phi2 of clock n-1, where the integrator moves)
+
+
+class Vec:
+    """The least a vector needs for the trip request's expressions to run on
+    a synthetic waveform without ngspice: elementwise arithmetic and
+    comparisons that yield 1.0 / 0.0, as ngspice's do."""
+
+    __slots__ = ("x",)
+
+    def __init__(self, x):
+        self.x = list(x)
+
+    def _pair(self, other):
+        if isinstance(other, Vec):
+            return self.x, other.x
+        return self.x, [float(other)] * len(self.x)
+
+    def _op(self, other, fn):
+        a, b = self._pair(other)
+        return Vec(fn(p, q) for p, q in zip(a, b))
+
+    def __add__(self, o): return self._op(o, lambda p, q: p + q)
+    def __radd__(self, o): return self._op(o, lambda p, q: q + p)
+    def __sub__(self, o): return self._op(o, lambda p, q: p - q)
+    def __rsub__(self, o): return self._op(o, lambda p, q: q - p)
+    def __mul__(self, o): return self._op(o, lambda p, q: p * q)
+    def __rmul__(self, o): return self._op(o, lambda p, q: q * p)
+    def __truediv__(self, o): return self._op(o, lambda p, q: p / q)
+    def __rtruediv__(self, o): return self._op(o, lambda p, q: q / p)
+    def __ge__(self, o): return self._op(o, lambda p, q: 1.0 if p >= q else 0.0)
+    def __le__(self, o): return self._op(o, lambda p, q: 1.0 if p <= q else 0.0)
+    def __lt__(self, o): return self._op(o, lambda p, q: 1.0 if p < q else 0.0)
+
+
+_EXPR_WORDS = {"time": "T", "ge": ">=", "le": "<=", "lt": "<", "gt": ">",
+               "vecmin": "_vecmin", "vecmax": "_vecmax", "mean": "_mean",
+               "floor": "_floor", "abs": "_abs"}
+
+
+def as_python(expr):
+    """A generated ngspice expression as the Python expression it spells."""
+    py = re.sub(r"\b[A-Za-z_]\w*\b", lambda m: _EXPR_WORDS.get(m[0], m[0]), expr)
+    return re.sub(r"v\(([^()]+)\)", r'V["\1"]', py)
+
+
+def evaluate(measurements, vectors, names=None):
+    """Run a measurement list in order on `vectors`, as the request does.
+
+    Each result is visible to the rows after it, which is how `k_up` reads
+    `tflip_up` and `v_trip_up` reads `t_up`.
+    """
+    ns = {"V": vectors, "T": vectors["time"],
+          "_vecmin": lambda v: min(v.x), "_vecmax": lambda v: max(v.x),
+          # fsum: a window mean of one held value is that value on every
+          # Python (3.11's sum() accumulates rounding; 3.12's does not)
+          "_mean": lambda v: math.fsum(v.x) / len(v.x),
+          "_floor": lambda x: float(math.floor(x)), "_abs": abs}
+    out = {}
+    for m in measurements:
+        if names is None or m["name"] in names:
+            out[m["name"]] = eval(compile(as_python(m["expr"]), f"<{m['name']}>", "eval"),
+                                  {"__builtins__": {}}, ns)
+            ns[m["name"]] = out[m["name"]]
+    return out
+
+
+def graded_failures(measurements, values):
+    """The rows whose limits `values` violates, as klt would report them."""
+    bad = []
+    for m in measurements:
+        lim = m.get("limits")
+        v = values.get(m["name"])
+        if not lim or v is None:
+            continue
+        if ("min" in lim and v < lim["min"]) or ("max" in lim and v > lim["max"]):
+            bad.append(m["name"])
+    return bad
+
+
+def flip_window(expr):
+    """(window end, sentinel) as a `first_time` row spells them."""
+    return (float(re.search(r"time le (\S+?)\)", expr)[1]),
+            float(re.search(r"\+ (\S+?)\*\(1-", expr)[1]))
+
+
+def staircase_seen():
+    """The designed o2d the comparator is shown at each clock's phi1 rise."""
+    _card, sched = MR.trip_input_pwl()
+    return {n: (sched[n - 1][3] if n >= 1 else 0.0) for n in range(MR.TRIP_LAST_CLK + 1)}
+
+
+def trip_waveform(vdda=1.62, rise=None, fall=None, step=1e-9, store_events=True):
+    """Synthetic `trip` bench waveforms: every vector the request reads.
+
+    dd holds -vdda, goes to +vdda at `rise` and back at `fall` (None: that
+    transition never happens). phi1 rises PHI1_DELAY after every clk edge and
+    stays high PHI1_HIGH. o2d is the designed staircase: the value the
+    comparator is shown at clock n is on the node from O2D_MOVE before edge
+    n, so every hold window of that clock reads it. Samples sit `step` apart
+    and at every phi1 edge; `store_events` also puts one at `rise`/`fall`, so
+    an on-grid transition is stored at exactly its own time, and an off-grid
+    one at the next sample within `step`.
+    """
+    seen = staircase_seen()
+    t_end = MR.T_END["trip"]
+    ts = [i * step for i in range(int(t_end / step) + 1)] + [t_end]
+    for k in range(MR.TRIP_LAST_CLK + 2):
+        ts += [MR.tedge(k) + PHI1_DELAY, MR.tedge(k) + PHI1_DELAY + PHI1_HIGH]
+    if store_events:
+        ts += [t for t in (rise, fall) if t is not None]
+    ts = sorted(set(ts))
+
+    def phi1(t):
+        k = math.floor((t - MR.T0 - PHI1_DELAY) / MR.TCLK)
+        return vdda if k >= 0 and t < MR.tedge(k) + PHI1_DELAY + PHI1_HIGH else 0.0
+
+    def dd(t):
+        return vdda if rise is not None and t >= rise and (fall is None or t < fall) else -vdda
+
+    def o2d(t):
+        return seen.get(math.floor((t - MR.T0 - O2D_MOVE) / MR.TCLK), 0.0)
+
+    return {"time": Vec(ts), "vdda": Vec([vdda] * len(ts)), "dd": Vec(map(dd, ts)),
+            "o2d": Vec(map(o2d, ts)), "xmod.phi1": Vec(map(phi1, ts))}
+
+
+class TripExpressionCase(unittest.TestCase):
+    """The trip request's own expressions on synthetic waveforms (issue #622).
+
+    `first_time()` is the lesser of the first qualifying sample and the
+    sentinel. The sentinel used to be the sweep's last clock edge, INSIDE
+    the window, so a flip on that clock -- which lands after its edge -- was
+    clipped to the edge: a wrong timestamp (and decision time), windows on
+    the right clock only while floor() stayed above the integer, and a clock
+    low when it did not.
+    """
+
+    @staticmethod
+    def rows():
+        return MR.VARIANTS["trip"]["measurements"]()
+
+    @staticmethod
+    def exprs():
+        return {m["name"]: m["expr"] for m in MR.VARIANTS["trip"]["measurements"]()}
+
+    @staticmethod
+    def flips(**wave):
+        """The six flip rows evaluated on `trip_waveform(**wave)`."""
+        return evaluate(MR.VARIANTS["trip"]["measurements"](), trip_waveform(**wave),
+                        names=("flip_up", "flip_dn", "tflip_up", "tflip_dn", "k_up", "k_dn"))
+
+    def assert_held(self, got, want, what):
+        """Held voltages match their clock's staircase value to 1 pV."""
+        for g, w in zip(got, want):
+            self.assertAlmostEqual(g, w, delta=1e-12, msg=what)
+
+    def test_the_flip_sentinels_sit_at_each_windows_end(self):
+        # Only a sentinel at or beyond the window's last sample cannot win
+        # over a qualifying sample; and the window closes W_LEAD before the
+        # next edge, so the fallback index is the sweep's last clock with
+        # 2 ns to spare instead of floor() on an exact integer.
+        exprs = self.exprs()
+        for row, last in (("tflip_up", MR.TRIP_UP_LAST), ("tflip_dn", MR.TRIP_DN_LAST)):
+            end, sent = flip_window(exprs[row])
+            self.assertEqual(f"{sent:.9g}", f"{end:.9g}", row)
+            self.assertEqual(f"{end:.9g}", f"{MR.tedge(last + 1) - MR.W_LEAD:.9g}", row)
+
+    def test_a_flip_on_each_sweeps_last_clock_is_timed_where_it_lands(self):
+        # dd rises 5 ns after edge 12 and falls 5 ns after edge 23 at 1.62 V:
+        # both flips are found, on clocks 12 and 23, at their own samples.
+        rise, fall = MR.tedge(MR.TRIP_UP_LAST) + 5e-9, MR.tedge(MR.TRIP_DN_LAST) + 5e-9
+        seen = staircase_seen()
+        ms = self.rows()
+        v = evaluate(ms, trip_waveform(vdda=1.62, rise=rise, fall=fall))
+        self.assertEqual((v["flip_up"], v["flip_dn"]), (1.0, 1.0))
+        self.assertEqual((v["k_up"], v["k_dn"]), (12.0, 23.0))
+        self.assertEqual((v["tflip_up"], v["tflip_dn"]), (rise, fall))
+        self.assertEqual((v["t_up"], v["t_dn"]), (MR.tedge(12), MR.tedge(23)))
+        # the trip and previous voltages are clock 12/11 and clock 23/22
+        self.assert_held((v["v_trip_up"], v["v_prev_up"]), (seen[12], seen[11]), "v_trip_up")
+        self.assert_held((v["v_trip_dn"], v["v_prev_dn"]), (seen[23], seen[22]), "v_trip_dn")
+        # and each decision time is from that clock's phi1 rise to the flip
+        self.assertEqual((v["tphi1_up"], v["tphi1_dn"]),
+                         (MR.tedge(12) + PHI1_DELAY, MR.tedge(23) + PHI1_DELAY))
+        self.assertEqual((v["tdec_up"], v["tdec_dn"]),
+                         (rise - v["tphi1_up"], fall - v["tphi1_dn"]))
+        for tdec in (v["tdec_up"], v["tdec_dn"]):
+            self.assertAlmostEqual(tdec, 5e-9 - PHI1_DELAY, delta=1e-18)
+        self.assertEqual(graded_failures(ms, v), [])
+
+    def test_timestamps_are_the_first_stored_sample_within_a_step(self):
+        # The solver stores points at its own times, so the timestamp is the
+        # first stored sample past the transition: never before it, never
+        # more than one step after it.
+        step, late = 0.5e-9, 5.1e-9
+        rise, fall = MR.tedge(12) + late, MR.tedge(23) + late
+        v = self.flips(step=step, store_events=False, rise=rise, fall=fall)
+        self.assertEqual((v["flip_up"], v["flip_dn"]), (1.0, 1.0))
+        self.assertEqual((v["k_up"], v["k_dn"]), (12.0, 23.0))
+        for row, t in (("tflip_up", rise), ("tflip_dn", fall)):
+            self.assertGreater(v[row], t, row)
+            self.assertLessEqual(v[row], t + step, row)
+
+    def test_late_samples_near_each_window_end_are_captured(self):
+        # Both windows include their own end. A flip stored anywhere in the
+        # sweep's last clock -- up to the very last sample -- is timed at
+        # that sample and still graded to that clock.
+        exprs = self.exprs()
+        up_end, _ = flip_window(exprs["tflip_up"])
+        dn_end, _ = flip_window(exprs["tflip_dn"])
+        step = 2e-9
+        for t in (up_end - 3 * step, up_end - step, up_end):
+            v = self.flips(step=step, rise=t, fall=MR.tedge(19) + 3e-9)
+            self.assertEqual((v["flip_up"], v["tflip_up"], v["k_up"]), (1.0, t, 12.0), t)
+        for t in (dn_end - 3 * step, dn_end - step, dn_end):
+            v = self.flips(step=step, rise=MR.tedge(8) + 2e-9, fall=t)
+            self.assertEqual((v["flip_dn"], v["tflip_dn"], v["k_dn"]), (1.0, t, 23.0), t)
+
+    def test_a_sample_anywhere_in_a_window_is_timed_at_itself(self):
+        # The same, swept: every sample of each window beats the sentinel,
+        # from the first (an already-flipped decision, which the index gate
+        # then fails) to the last.
+        exprs = self.exprs()
+        step = 2e-9
+        for row, flip, other in (("tflip_up", "rise", {"fall": MR.tedge(19) + 3e-9}),
+                                 ("tflip_dn", "fall", {"rise": MR.tedge(8) + 2e-9})):
+            end, _ = flip_window(exprs[row])
+            start = float(re.search(r"time ge (\S+?)\)", exprs[row])[1])
+            for t in [start + i * (end - start) / 12 for i in range(12)] + [end]:
+                v = self.flips(step=step, **{flip: t}, **other)
+                self.assertEqual(v[row], t, (row, t))
+
+    def test_a_missing_flip_fails_its_flag_and_lands_on_the_sweeps_last_clock(self):
+        # No rising transition: flip_up fails grading, and every row built
+        # on tflip_up is still finite and on a valid in-window clock (the
+        # last of the rising sweep). The decision is still low when the
+        # falling window opens, so k_dn and step_dn fail with it -- the three
+        # grounds of the 2026-11-13 sf/1.620V/-40C corner, through the
+        # expressions themselves.
+        seen = staircase_seen()
+        ms = self.rows()
+        v = evaluate(ms, trip_waveform(rise=None, fall=None))
+        self.assertEqual(v["flip_up"], 0.0)
+        self.assertEqual(graded_failures(ms, v), ["flip_up", "k_dn", "step_dn"])
+        self.assertTrue(all(math.isfinite(x) for x in v.values()))
+        self.assertEqual(v["tflip_up"], flip_window(self.exprs()["tflip_up"])[0])
+        self.assertEqual((v["k_up"], v["t_up"]), (12.0, MR.tedge(12)))
+        self.assertTrue(MR.TRIP_UP_FIRST + 1 <= v["k_up"] <= MR.TRIP_UP_LAST)
+        self.assert_held((v["v_trip_up"], v["v_prev_up"]), (seen[12], seen[11]), "v_trip_up")
+        self.assertEqual(v["tphi1_up"], MR.tedge(12) + PHI1_DELAY)
+        self.assertAlmostEqual(v["tdec_up"], v["tflip_up"] - v["tphi1_up"], delta=1e-18)
+        # No falling transition, after a rising flip on clock 8: flip_dn fails
+        # grading, the fallback is the last clock of the falling sweep, and
+        # the earlier flip keeps its measured time and index.
+        rise = MR.tedge(8) + 2e-9
+        v = evaluate(ms, trip_waveform(rise=rise, fall=None))
+        self.assertEqual(v["flip_dn"], 0.0)
+        self.assertEqual(graded_failures(ms, v), ["flip_dn"])
+        self.assertTrue(all(math.isfinite(x) for x in v.values()))
+        self.assertEqual(v["tflip_dn"], flip_window(self.exprs()["tflip_dn"])[0])
+        self.assertEqual((v["k_dn"], v["t_dn"]), (23.0, MR.tedge(23)))
+        self.assertTrue(MR.TRIP_DN_FIRST + 1 <= v["k_dn"] <= MR.TRIP_DN_LAST)
+        self.assert_held((v["v_trip_dn"], v["v_prev_dn"]), (seen[23], seen[22]), "v_trip_dn")
+        self.assertEqual(v["tphi1_dn"], MR.tedge(23) + PHI1_DELAY)
+        self.assertAlmostEqual(v["tdec_dn"], v["tflip_dn"] - v["tphi1_dn"], delta=1e-18)
+        self.assertEqual((v["flip_up"], v["k_up"], v["tflip_up"]), (1.0, 8.0, rise))
+        self.assert_held((v["v_trip_up"], v["v_prev_up"]), (seen[8], seen[7]), "v_trip_up")
+
+    def test_early_flips_keep_their_own_clock_time_and_windows(self):
+        rise, fall = MR.tedge(8) + 2e-9, MR.tedge(19) + 3e-9
+        seen = staircase_seen()
+        ms = self.rows()
+        v = evaluate(ms, trip_waveform(rise=rise, fall=fall))
+        self.assertEqual((v["flip_up"], v["k_up"], v["tflip_up"]), (1.0, 8.0, rise))
+        self.assertEqual((v["flip_dn"], v["k_dn"], v["tflip_dn"]), (1.0, 19.0, fall))
+        self.assert_held((v["v_trip_up"], v["v_prev_up"]), (seen[8], seen[7]), "v_trip_up")
+        self.assert_held((v["v_trip_dn"], v["v_prev_dn"]), (seen[19], seen[18]), "v_trip_dn")
+        self.assertEqual((v["tdec_up"], v["tdec_dn"]),
+                         (rise - v["tphi1_up"], fall - v["tphi1_dn"]))
+        for tdec, late in ((v["tdec_up"], 2e-9), (v["tdec_dn"], 3e-9)):
+            self.assertAlmostEqual(tdec, late - PHI1_DELAY, delta=1e-18)
+        self.assertEqual(graded_failures(ms, v), [])
+        # phi1's fall is not a stored sample: the width is read to the
+        # sample before it, i.e. to within one step
+        self.assertTrue(PHI1_HIGH - 1e-9 <= v["phi1_width"] <= PHI1_HIGH, v["phi1_width"])
+
 
 class TripProbeCase(unittest.TestCase):
     @staticmethod
@@ -534,6 +834,32 @@ class StaircaseCase(unittest.TestCase):
             for name in (f"comparator_decision_{v}.cir", f"request_{v}.json"):
                 self.assertEqual((tmp / name).read_bytes(), (HERE / name).read_bytes(),
                                  f"{name} differs from make_request.py's output")
+
+    def test_the_records_trip_pin_resolves_to_the_superseded_request(self):
+        # record.json is append-only and pins the request that produced it.
+        # #622 regenerated request_trip.json, so the text it was produced from
+        # is kept beside it, frozen, for that pin to resolve to -- the
+        # repo-wide guard is test_settling_common.RecordRequestPinsResolve.
+        # The two differ in nothing but the two flip sentinels.
+        record = json.loads((HERE / "record.json").read_text())
+        superseded = HERE / "request_trip_pre622.json"
+        self.assertEqual(SC.sha256(superseded), record["variants"]["trip"]["request_sha256"])
+        was, live = (json.loads(p.read_text()) for p in (superseded, HERE / "request_trip.json"))
+        self.assertNotEqual(SC.sha256(HERE / "request_trip.json"),
+                            record["variants"]["trip"]["request_sha256"])
+        rows = {m["name"]: m for m in live["measurements"]}
+        self.assertEqual([m["name"] for m in was["measurements"] if rows[m["name"]] != m],
+                         ["tflip_up", "tflip_dn"])
+        for k in live:
+            if k != "measurements":
+                self.assertEqual(live[k], was[k], k)
+        for row, last in (("tflip_up", MR.TRIP_UP_LAST), ("tflip_dn", MR.TRIP_DN_LAST)):
+            old_end, old_sent = flip_window(next(m["expr"] for m in was["measurements"]
+                                                 if m["name"] == row))
+            new_end, new_sent = flip_window(rows[row]["expr"])
+            self.assertEqual(f"{old_end:.9g}", f"{new_end:.9g}", row)
+            self.assertEqual(f"{old_sent:.9g}", f"{MR.tedge(last):.9g}", row)
+            self.assertEqual(f"{new_sent:.9g}", f"{new_end:.9g}", row)
 
     def test_the_graded_rows_are_the_ones_the_record_claims(self):
         loop = {m["name"]: m.get("limits") for m in MR.VARIANTS["loop"]["measurements"]()}

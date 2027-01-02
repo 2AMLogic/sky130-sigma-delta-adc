@@ -48,12 +48,12 @@
     },
     {
       "name": "tflip_up",
-      "expr": "vecmin(time*(((time ge 7.8935e-07)*(time le 2.5471625e-06))*(v(dd) ge 0.5*v(vdda))) + 2.35385e-06*(1-(((time ge 7.8935e-07)*(time le 2.5471625e-06))*(v(dd) ge 0.5*v(vdda)))))",
+      "expr": "vecmin(time*(((time ge 7.8935e-07)*(time le 2.5471625e-06))*(v(dd) ge 0.5*v(vdda))) + 2.5471625e-06*(1-(((time ge 7.8935e-07)*(time le 2.5471625e-06))*(v(dd) ge 0.5*v(vdda)))))",
       "unit": "s"
     },
     {
       "name": "tflip_dn",
-      "expr": "vecmin(time*(((time ge 2.5471625e-06)*(time le 4.6956e-06))*(v(dd) le -0.5*v(vdda))) + 4.5022875e-06*(1-(((time ge 2.5471625e-06)*(time le 4.6956e-06))*(v(dd) le -0.5*v(vdda)))))",
+      "expr": "vecmin(time*(((time ge 2.5471625e-06)*(time le 4.6956e-06))*(v(dd) le -0.5*v(vdda))) + 4.6956e-06*(1-(((time ge 2.5471625e-06)*(time le 4.6956e-06))*(v(dd) le -0.5*v(vdda)))))",
       "unit": "s"
     },
     {

@@ -112,7 +112,10 @@ def first_time(mask, sentinel):
     """First stored time where `mask` is 1, else `sentinel`.
 
     `vecmin(time*mask)` alone is always 0 (the masked-out samples are 0), so
-    the masked-out samples have to be pushed above every real time instead.
+    the masked-out samples have to be pushed above every real time instead:
+    `sentinel` must sit at or beyond the last time `mask` can be 1. One
+    inside the window is the lesser of the two and wins over every
+    qualifying sample after it (#622).
     """
     return f"vecmin(time*({mask}) + {sentinel:.9g}*(1-({mask})))"
 
@@ -248,10 +251,15 @@ def trip_measurements():
     up_a, up_b = tedge(TRIP_UP_FIRST) - W_LEAD, tedge(TRIP_UP_LAST + 1) - W_LEAD
     dn_a, dn_b = up_b, tedge(TRIP_DN_LAST + 1) - W_LEAD
     uw, dw = time_window(up_a, up_b), time_window(dn_a, dn_b)
-    # Sentinels are real clock edges inside each window, so a corner whose
-    # decision never flips still evaluates every later expression on a valid
-    # clock instead of producing NaN; `flip_up`/`flip_dn` are what fail it.
-    up_sent, dn_sent = tedge(TRIP_UP_LAST), tedge(TRIP_DN_LAST)
+    # The sentinel is the window's own end, never an edge inside it: a flip
+    # on the sweep's last clock lands AFTER that clock's edge, and a sentinel
+    # there took the lesser of the two, clipping the timestamp (and with it
+    # tdec) and, the sentinel being exactly an edge, reading the index one
+    # clock low whenever the division rounded down (#622). At the window end
+    # the sentinel is beyond every sample, so a missing flip still lands on a
+    # valid clock -- the window closes W_LEAD before the next edge, so k is
+    # the sweep's last clock -- and `flip_up`/`flip_dn` are what fail it.
+    up_sent, dn_sent = up_b, dn_b
     m_up = f"({uw})*(v(dd) ge 0.5*v(vdda))"
     m_dn = f"({dw})*(v(dd) le -0.5*v(vdda))"
     ms = [
